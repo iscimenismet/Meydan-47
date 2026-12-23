@@ -16,14 +16,52 @@ void fragment(){
  ALBEDO = pow(COLOR.rgb, vec3(1.75)) * yan * (UV.y > .5 ? 1.5 : 1.1);
 }"""
 
-## 0 boya, 1 cam, 2 ışık
+## Araç gövdesi: tekerlek döner, ön teker kırılır, gövde süspansiyonla yatar. Değerler araç başına verilir.
+const ARAC_KOSE := """
+instance uniform float donme = 0.0;
+instance uniform float direksiyon = 0.0;
+instance uniform vec2 egim = vec2(0.0);
+instance uniform float fren = 0.0;
+instance uniform float tepe = 0.0;
+vec3 rx(vec3 p, float a){ float c = cos(a), s = sin(a); return vec3(p.x, c*p.y - s*p.z, s*p.y + c*p.z); }
+vec3 ry(vec3 p, float a){ float c = cos(a), s = sin(a); return vec3(c*p.x + s*p.z, p.y, -s*p.x + c*p.z); }
+vec3 rz(vec3 p, float a){ float c = cos(a), s = sin(a); return vec3(c*p.x - s*p.y, s*p.x + c*p.y, p.z); }
+void vertex(){
+ if (TEKER && UV.x > .5) {
+  vec3 o = vec3(UV2.x, UV.y, UV2.y);
+  float yon = UV.x > 1.5 ? direksiyon : 0.0;
+  VERTEX = ry(rx(VERTEX - o, -donme / UV.y), yon) + o;
+  NORMAL = ry(rx(NORMAL, -donme / UV.y), yon);
+ } else {
+  vec3 o = vec3(0.0, .4, 0.0);
+  VERTEX = rz(rx(VERTEX - o, egim.x), egim.y) + o;
+  NORMAL = rz(rx(NORMAL, egim.x), egim.y);
+ }
+}
+"""
+## Çakar düzeni: her yan üç kısa çakış yapar, sonra karşıya geçer.
+const CAKAR := """
+float cakar(float yan){ float f = fract(TIME * 1.55 + yan * .5) * 2.0; return f < 1.0 ? step(.5, fract(f * 3.0 + .5)) : 0.0; }
+"""
+const ARAC_ISIK := """
+void fragment(){
+ vec3 k = pow(COLOR.rgb, vec3(1.75));
+ if (UV.y > .5) ALBEDO = k * mix(.4, .3 + 1.7 * cakar(UV.x), tepe) + vec3(.16) * tepe * cakar(UV.x);
+ else if (UV.x > 4.5) ALBEDO = k * mix(.55, 2.2, fren) + vec3(.25, .04, .04) * fren;
+ else ALBEDO = k * 1.15;
+}"""
+
+## 0 boya, 1 cam, 2 ışık; araçta aynı üçlü 3, 4, 5 olarak hareketlidir.
 static func malzeme(tur := 0) -> ShaderMaterial:
 	if not _mat.has(tur):
 		var sh := Shader.new()
-		sh.code = ISIK if tur == 2 else GENEL
+		var bas := "shader_type spatial;\n" + ("render_mode unshaded;\n" if tur == 5 else "") + "const bool TEKER = %s;\n" % ("true" if tur == 3 else "false")
+		if tur == 5: sh.code = bas + ARAC_KOSE + CAKAR + ARAC_ISIK
+		elif tur > 2: sh.code = GENEL.replace("shader_type spatial;", bas).replace("void fragment", ARAC_KOSE + "void fragment")
+		else: sh.code = ISIK if tur == 2 else GENEL
 		var m := ShaderMaterial.new()
 		m.shader = sh
-		if tur == 1:
+		if tur in [1, 4]:
 			m.set_shader_parameter("puruz", .12)
 			m.set_shader_parameter("parlak", .8)
 		_mat[tur] = m
@@ -34,6 +72,7 @@ class Kurucu:
 	var dolu := [false, false, false]
 	var k := 0           # etkin yüzey: 0 boya, 1 cam, 2 ışık
 	var uv := Vector2.ZERO
+	var uv2 := Vector2.ZERO
 	func _init() -> void: for s in katman: s.begin(Mesh.PRIMITIVE_TRIANGLES)
 	func yuz(a: Vector3, b: Vector3, c: Vector3, d: Vector3, renk: Color) -> void:
 		var n := (c - a).cross(b - a).normalized()
@@ -41,6 +80,7 @@ class Kurucu:
 		dolu[k] = true
 		for p in [a, b, c, a, c, d]:
 			st.set_uv(uv)
+			st.set_uv2(uv2)
 			st.set_color(renk)
 			st.set_normal(n)
 			st.add_vertex(p)
@@ -72,7 +112,9 @@ class Kurucu:
 	## Düz çokgen, dışa bakan yön n.
 	func levha(p: Array, renk: Color) -> void:
 		for i in range(1, p.size() - 1): yuz(p[0], p[i], p[i + 1], p[i + 1], renk)
-	func tekerlek(x: float, z: float, r: float) -> void:
+	func tekerlek(x: float, z: float, r: float, on := false) -> void:
+		uv = Vector2(2 if on else 1, r)
+		uv2 = Vector2(x, z)
 		var s := signf(x)
 		var n := 14
 		for i in n:
@@ -84,13 +126,15 @@ class Kurucu:
 			else: yuz(c[0], c[1], c[2], c[3], Color("1a222d"))
 			var y := [f.call(a, r, .12), f.call(b, r, .12), f.call(b, r * .66, .13), f.call(a, r * .66, .13)]
 			var j := [f.call(a, r * .66, .13), f.call(b, r * .66, .13), f.call(b, r * .16, .08), f.call(a, r * .16, .08)]
-			var g := Color("c9d4de") if i % 2 else Color("6f8090")
+			var g := Color("d5dfe8") if i % 3 == 0 else Color("4c5a69")
 			if s > 0:
 				yuz(y[0], y[1], y[2], y[3], Color("10161e"))
 				yuz(j[0], j[1], j[2], j[3], g)
 			else:
 				yuz(y[3], y[2], y[1], y[0], Color("10161e"))
 				yuz(j[3], j[2], j[1], j[0], g)
+		uv = Vector2.ZERO
+		uv2 = Vector2.ZERO
 	## Yan görünüş çizgisini genişliğe uzatır. p: Vector2(z, y), önden arkaya üstten. cam_: cam olan kenarlar.
 	func kasa(p: Array, w: float, bel: float, ust: float, renk: Color, cam_: Array) -> void:
 		var hy: float = 0
@@ -108,12 +152,12 @@ class Kurucu:
 				var u := [Vector3(s * ga, a.y, a.x), Vector3(s * gb, b.y, b.x), Vector3(s * g.call(.3), .3, b.x), Vector3(s * g.call(.3), .3, a.x)]
 				if s < 0: u.reverse()
 				yuz(u[0], u[1], u[2], u[3], renk)
-	func bitir() -> ArrayMesh:
+	func bitir(kay := 0) -> ArrayMesh:
 		var m := ArrayMesh.new()
 		for i in 3:
 			if not dolu[i]: continue
 			katman[i].commit(m)
-			m.surface_set_material(m.get_surface_count() - 1, Modeller.malzeme(i))
+			m.surface_set_material(m.get_surface_count() - 1, Modeller.malzeme(i + kay))
 		return m
 
 ## boy, en, yükseklik, gövde, kuşak 1, kuşak 2, biçim, yazı
@@ -215,7 +259,6 @@ static func arac(k: int) -> ArrayMesh:
 		for s in [-1, 1]:
 			for z in [-1, 1]:
 				b.kutu(s * .45, .4, z * .45, .5, .06, .08, gri, 1.0, s * z * -.78)
-				b.kutu(s * .66, .44, z * .66, .72, .03, .72, Color("9fb4c7"), 1.0, .4)
 		b.k = 2
 		b.uv = Vector2(1, 1)
 		b.kutu(0, .5, .2, .16, .08, .16, Color("35f0c8"))
@@ -227,8 +270,8 @@ static func arac(k: int) -> ArrayMesh:
 		b.kutu(0, 1.02, -.38, .82, .05, .06, koyu)
 		b.kutu(0, .98, .72, .56, .4, .42, Color("f4f8fc"), .9)
 		_tepe(b, 1.36, .74, .34, Color("ff3247"), Color("2f8bff"))
-		b.tekerlek(.06, -.78, .38)
-		b.tekerlek(-.06, -.78, .38)
+		b.tekerlek(.06, -.78, .38, true)
+		b.tekerlek(-.06, -.78, .38, true)
 		b.tekerlek(.06, .78, .38)
 		b.tekerlek(-.06, .78, .38)
 	else:
@@ -257,9 +300,11 @@ static func arac(k: int) -> ArrayMesh:
 			match t:
 				"kamyon":
 					b.kutu(0, .75, z, W, H - .95, bl, g, .94)
-					b.kutu(0, H - .2, z - .4, .8, .35, .9, Color("28476b"), .8)
-					b.kutu(0, H + .02, z - 1.5, .2, .2, 1.8, gri)
-					b.kutu(0, H - .02, z - 2.4, .3, .28, .3, koyu)
+					b.kutu(0, H - .2, z - .4, 1.0, .22, 1.0, Color("28476b"), .85)
+					for s in [-1, 1]:
+						b.kutu(s * (W * .5 + .02), 1.5, z + .3, .05, .75, 1.1, Color("dfe7ee"))
+						b.kutu(s * (W * .5 - .02), H - .2, z + .8, .12, .12, bl * .55, gri)
+					b.kutu(0, .35, -L * .5 - .28, W * .96, .75, .12, koyu, .9)
 				"kamyonet":
 					b.kutu(0, .75, z, W, .3, bl, gri)
 					for i in 5: b.kutu(0, 1.05, z - bl * .4 + i * bl * .2, W - .3, .8, .14, Color("ffb02e") if i % 2 else Color.WHITE)
@@ -278,12 +323,8 @@ static func arac(k: int) -> ArrayMesh:
 				"merdiven":
 					b.kutu(0, .7, z, W, .75, bl, g)
 					for s in [-1, 1]: for i in 3: b.kutu(s * (W * .5 + .01), .8, z - bl * .33 + i * bl * .33, .04, .55, bl * .28, Color("b9c6d2"))
-					b.kutu(0, 1.45, z + bl * .28, 1.5, .5, 1.5, koyu, .8)
-					for s in [-1, 1]:
-						b.kutu(s * .42, 2.35, -.2, .1, .28, L * .92, Color("eef3f7"))
-						b.kutu(s * .32, 2.6, -.5, .08, .2, L * .85, gri)
-					for i in 16: b.kutu(0, 2.42, -L * .44 + i * L * .057, .84, .07, .08, gri)
-					b.kutu(0, 2.1, -L * .5 - .1, 1.1, .75, .8, Color("dfe7ee"))
+					b.kutu(0, 1.45, z + bl * .28, 1.6, .35, 1.6, koyu, .85)
+					for s in [-1, 1]: b.kutu(s * .55, 1.45, -L * .5 + 2.6, .14, .72, .14, gri)
 				"komuta":
 					b.kutu(0, .6, z, W + .05, H - .75, bl, g, .97)
 					b.k = 1
@@ -308,7 +349,7 @@ static func arac(k: int) -> ArrayMesh:
 				var m := []
 				for i in 11: m.append(Vector3(s * (W * .5 + .02), r + sin(PI * i / 10 ) * r * 1.22, z * L + cos(PI * i / 10) * r * 1.22 * -s))
 				b.levha(m, koyu)
-				b.tekerlek(s * (W * .5 - .06), z * L, r)
+				b.tekerlek(s * (W * .5 - .06), z * L, r, z == ak[0])
 		b.kutu(0, .3, -L * .5 - .04, W * .98, .22, .16, koyu)
 		b.kutu(0, .3, L * .5 + .04, W * .98, .22, .16, koyu)
 		b.kutu(0, .58, -L * .5 - .01, W * .42, .22, .05, Color("0f1824"))
@@ -316,7 +357,9 @@ static func arac(k: int) -> ArrayMesh:
 		b.k = 2
 		for s in [-1, 1]:
 			b.kutu(s * W * .37, .6, -L * .5 - .02, .34, .17, .06, Color("fff6cf"))
+			b.uv = Vector2(5, 0)
 			b.kutu(s * W * .4, .66, L * .5 + .01, .22, .24, .05, Color("e02330"))
+			b.uv = Vector2.ZERO
 		b.k = 0
 		if k != 31: for s in [-1, 1]: b.kutu(s * (W * .5 + .12), bel + .05, -L * (.22 if t == "sedan" else (.27 if t in ["suv", "zirh"] else .43)), .2, .16, .1, koyu)
 		if k < 93:
@@ -341,13 +384,45 @@ static func arac(k: int) -> ArrayMesh:
 		if k == 10:
 			for s in [-1, 1]: b.kutu(s * .4, H, .6, .36, .34, .5, koyu, .8)
 		if k in [4, 11, 92]: b.kutu(0, H, 1.2, 1.3, .22, 2.2, Color("dfe7ee"), .9)
-	_bellek[k] = b.bitir()
+	_bellek[k] = b.bitir(3)
 	return _bellek[k]
 
-## Araç ağı ve üzerindeki yazılar.
+## Araç düğümü: gövde ağı, "Govde" altında yazılar ve taret, merdiven, pervane gibi hareketli parçalar.
 static func arac_dugum(k: int) -> MeshInstance3D:
 	var d := MeshInstance3D.new()
 	d.mesh = arac(k)
+	var gv := Node3D.new()
+	gv.name = "Govde"
+	gv.position.y = .4
+	d.add_child(gv)
+	var ic := Node3D.new()
+	ic.name = "Ic"
+	ic.position.y = -.4
+	gv.add_child(ic)
+	var parca := func(ad: String, m: Mesh, p: Vector3) -> MeshInstance3D:
+		var n := MeshInstance3D.new()
+		n.name = ad
+		n.mesh = m
+		n.position = p
+		ic.add_child(n)
+		return n
+	match k:
+		5, 14:
+			parca.call("Pervane", pervane(), Vector3(0, 3.0, .1))
+			parca.call("Disk", disk(), Vector3(0, 3.02, .1))
+			var a = parca.call("Kuyruk", pervane(true), Vector3(.24, 2.35, 5.3))
+			a.rotation.z = PI / 2
+		30:
+			for x in [-1, 1]: for z in [-1, 1]:
+				parca.call("Pervane%d%d" % [x + 1, z + 1], pervane(true), Vector3(x * .66, .47, z * .66))
+		1: parca.call("Kule", kule(1), Vector3(0, 2.92, -.1))
+		25, 91: parca.call("Kule", kule(25), Vector3(0, 2.72, -2.3))
+		26:
+			var m = parca.call("Merdiven", merdiven(0), Vector3(0, 1.95, 2.6))
+			var u := MeshInstance3D.new()
+			u.name = "Uzanti"
+			u.mesh = merdiven(1)
+			m.add_child(u)
 	if not ARAC.has(k) or ARAC[k][7] == "": return d
 	var a: Array = ARAC[k]
 	var acik := Color(a[3]).get_luminance() > .55
@@ -357,12 +432,92 @@ static func arac_dugum(k: int) -> MeshInstance3D:
 		l.position = Vector3(s * (a[1] * .5 + .035), 1.24 if not sed and a[6] != "minibus" and a[6] != "zirh" else (.86 if a[6] == "sedan" else 1.14), .55 if not sed else .1)
 		if a[6] in ["otobus"]: l.position.y = 1.08
 		l.rotation.y = s * PI / 2
-		d.add_child(l)
+		ic.add_child(l)
 	if a[6] in ["otobus", "minibus", "kamyon", "komuta", "itfaiye"]:
-		var l := _yazi(a[7], Color("123a86") if acik else Color.WHITE, .008)
-		l.position = Vector3(0, a[2] + (.27 if a[6] == "otobus" else .06), a[0] * (.34 if a[6] == "minibus" else .3))
+		var l := _yazi(a[7], Color("123a86") if acik else Color.WHITE, .0058 if a[7].length() > 7 else .008)
+		l.position = Vector3(0, a[2] + (.27 if a[6] == "otobus" else .06), a[0] * (.34 if a[6] == "minibus" else (.4 if a[6] == "kamyon" else .3)))
 		l.rotation = Vector3(-PI / 2, 0, 0)
-		d.add_child(l)
+		ic.add_child(l)
+	return d
+
+## Su topu. Namlu -z yönüne bakar; ucu (0, .32, -1.55) noktasındadır.
+static func kule(k: int) -> ArrayMesh:
+	var ad := "kule%d" % k
+	if not _bellek.has(ad):
+		var b := Kurucu.new()
+		var o := 1.0 if k == 1 else .8
+		b.kutu(0, -.12, 0, .74 * o, .16, .74 * o, Color("1b2736"), .9)
+		b.kutu(0, .02, .05, .5 * o, .42, .62 * o, Color("28476b") if k == 1 else Color("a31a22"), .8)
+		for s in [-1, 1]: b.kutu(s * .28 * o, .08, 0, .08, .4, .3, Color("8fa3b5"))
+		b.kutu(0, .24, -.75, .17, .17, 1.1, Color("8fa3b5"))
+		b.kutu(0, .2, -1.4, .25, .25, .3, Color("1b2736"))
+		if k == 1:
+			b.kutu(.27, .4, -.2, .16, .16, .2, Color("0c1420"))
+			b.k = 1
+			b.kutu(.27, .42, -.31, .11, .11, .03, Color("3f8ebc"))
+			b.k = 0
+		_bellek[ad] = b.bitir()
+	return _bellek[ad]
+
+## Merdiven bölümleri, tabla ekseninden -z yönüne uzanır. 0 ana gövde, 1 içinden çıkan uç ve sepet.
+static func merdiven(i: int) -> ArrayMesh:
+	var ad := "mrd%d" % i
+	if not _bellek.has(ad):
+		var b := Kurucu.new()
+		var ak := Color("eef3f7")
+		var gri := Color("8fa3b5")
+		var x := .42 if i == 0 else .32
+		var l := 6.6 if i == 0 else 6.3
+		var y := .28 if i == 0 else .42
+		if i == 0: b.kutu(0, -.2, .1, 1.2, .55, 1.1, Color("1b2736"), .85)
+		for s in [-1, 1]:
+			b.kutu(s * x, y, -l * .5 + .2, .09, .1, l, ak if i == 0 else gri)
+			b.kutu(s * x, y + .32, -l * .5 + .2, .07, .07, l, ak if i == 0 else gri)
+			for j in 9: b.kutu(s * x, y, -.3 - j * l / 9.4, .05, .34, .05, gri)
+		for j in 15: b.kutu(0, y + .02, -.2 - j * l / 15.2, x * 2, .06, .07, gri)
+		if i == 1:
+			b.kutu(0, y - .25, -l - .3, 1.25, .1, .9, Color("d8232c"))
+			for s in [-1, 1]: b.kutu(s * .6, y - .2, -l - .3, .06, .85, .9, Color("dfe7ee"))
+			b.kutu(0, y - .2, -l - .73, 1.25, .85, .06, Color("dfe7ee"))
+		_bellek[ad] = b.bitir()
+	return _bellek[ad]
+
+## Yere düşen far ve çakar ışığı.
+static func isik_havuzu(L: float) -> MeshInstance3D:
+	if not _mat.has("havuz"):
+		var sh := Shader.new()
+		sh.code = """shader_type spatial;
+render_mode unshaded, blend_add, depth_draw_never, shadows_disabled;
+instance uniform float tepe = 0.0;
+instance uniform float far = 0.0;
+instance uniform float guc = .2;
+instance uniform float boy = 5.0;
+instance uniform vec3 r1 = vec3(1.0, .08, .1);
+instance uniform vec3 r2 = vec3(.1, .3, 1.0);
+varying vec2 y;
+""" + CAKAR + """
+void vertex(){ y = VERTEX.xz; }
+void fragment(){
+ float a = max(0.0, 1.0 - length((y - vec2(-1.6, 0.0)) / vec2(6.0, 7.0)));
+ float b = max(0.0, 1.0 - length((y - vec2(1.6, 0.0)) / vec2(6.0, 7.0)));
+ vec3 c = (r1 * a * a * cakar(0.0) + r2 * b * b * cakar(1.0)) * tepe * guc;
+ float ileri = -y.y - boy * .5;
+ float en = .55 + ileri * .2;
+ float h = smoothstep(0.0, .6, ileri) * exp(-ileri * .22) * (exp(-pow((y.x - .6) / en, 2.0)) + exp(-pow((y.x + .6) / en, 2.0)));
+ ALBEDO = c + vec3(1.0, .93, .74) * h * far;
+}"""
+		var m := ShaderMaterial.new()
+		m.shader = sh
+		_mat.havuz = m
+	var d := MeshInstance3D.new()
+	var p := PlaneMesh.new()
+	p.size = Vector2(16, 30)
+	p.material = _mat.havuz
+	d.mesh = p
+	d.position.y = .075
+	d.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	d.set_instance_shader_parameter("boy", L)
+	d.name = "Havuz"
 	return d
 
 static func _yazi(t: String, r: Color, b: float) -> Label3D:
@@ -376,25 +531,49 @@ static func _yazi(t: String, r: Color, b: float) -> Label3D:
 	l.shaded = false
 	return l
 
-static func pervane() -> ArrayMesh:
-	if not _bellek.has("p"):
+static func pervane(kucuk := false) -> ArrayMesh:
+	var ad := "p%d" % int(kucuk)
+	if not _bellek.has(ad):
 		var b := Kurucu.new()
-		b.kutu(0, 0, 0, 7.6, .06, .3, Color("24364a"))
-		b.kutu(0, 0, 0, .3, .06, 7.6, Color("24364a"))
-		_bellek.p = b.bitir()
-	return _bellek.p
+		if kucuk:
+			b.kutu(0, 0, 0, 1.0, .03, .1, Color("24364a"))
+			b.kutu(0, 0, 0, .1, .03, 1.0, Color("24364a"))
+		else:
+			for i in 4: b.kutu(cos(i * PI / 2) * 2.1, 0, sin(i * PI / 2) * 2.1, 3.7, .05, .26, Color("24364a"), 1.0, i * PI / 2)
+			b.kutu(0, -.1, 0, .5, .24, .5, Color("8fa3b5"), .8)
+		_bellek[ad] = b.bitir()
+	return _bellek[ad]
+
+## Dönen ana rotorun hareket bulanıklığı.
+static func disk() -> PlaneMesh:
+	if not _bellek.has("disk"):
+		var sh := Shader.new()
+		sh.code = """shader_type spatial;
+render_mode unshaded, blend_mix, depth_draw_never, cull_disabled, shadows_disabled;
+void fragment(){ vec2 p = UV * 2.0 - 1.0; float r = length(p); float a = atan(p.y, p.x);
+ float k = .5 + .5 * sin(a * 4.0 - TIME * 31.0);
+ ALBEDO = vec3(.1, .15, .22); ALPHA = step(r, .98) * smoothstep(.05, .3, r) * (.1 + .16 * k * k); }"""
+		var m := ShaderMaterial.new()
+		m.shader = sh
+		var p := PlaneMesh.new()
+		p.size = Vector2(8, 8)
+		p.material = m
+		_bellek.disk = p
+	return _bellek.disk
 
 # --- Animasyonlu figür -------------------------------------------------------
 # Tek ağ, kemik yerine köşe kimlikleri: UV.x = parça, UV.y = boya türü, UV2.x = takılı eşya grubu.
 # Hareketi gölgelendirici hesaplar; bu yüzden yüzlerce kişi tek çizimle canlanır.
-enum { DUR, YURU, KALKAN, COP, NISAN, TESLIM, SAKIN, TEDAVI, FIRLAT, KAVGA, YATIS, KELEPCE, HORTUM, ANONS, YUMRUK, COMEL, TRAFIK, TASI, KELEPCE_YURU }
-const ESYA := {"": 0, "cop": 1, "tufek": 2, "kalkan": 3, "megafon": 4, "hortum": 5, "canta": 6, "tas": 7, "isaret": 8}
+enum { DUR, YURU, KALKAN, COP, NISAN, TESLIM, SAKIN, TEDAVI, FIRLAT, KAVGA, YATIS, KELEPCE, HORTUM, ANONS, YUMRUK, COMEL, TRAFIK, TASI, KELEPCE_YURU, SARSIL, GOZ, SU, SPREY, SURUS, KOSU, ATES }
+const ESYA := {"": 0, "cop": 1, "tufek": 2, "kalkan": 3, "megafon": 4, "hortum": 5, "canta": 6, "tas": 7, "isaret": 8, "sprey": 9}
 const BAS := {"kep": 1, "kask": 2, "bere": 3, "itfaiye": 4, "kisa": 5, "uzun": 6, "bere2": 7, "baret": 8, "sef": 9}
 const BOYA := ["1557c9", "24384f", "2b3a4c", "d8342f", "e3ee35", "12b89d", "2f7fe0", "66793a", "159c86", "f0982a", "f4f7fb", "c9d92a", "37c79f", "ff7a2b", "3d6fa8", "16305c",
 	"e23a38", "f08a24", "c22e50", "4f7fae", "f2b632", "7a5bc0", "3f9b6c", "d9dee6", "8a4b3a", "2d3446", "5b2333", "e06a9a", "b8c94a", "6b7f93", "9a2f3a", "f6c531"]
 const PANTOLON := ["16294a", "23324a", "3b4a63", "5a4a3c", "2b2f38", "c2a878", "55702f", "2a2a2e"]
 const TEN := ["ffd3a0", "e8b07c", "c68a58", "8d5a3a"]
 
+## INSTANCE_CUSTOM: x eylem, y faz, z eşya + başlık, w renkler. COLOR.a: önceki eylem + geçiş oranı.
+## Çoklu ağ verisi yarım duyarlıklı saklanır; faz bu yüzden 0-62.8 arasında tutulur, sıklıklar .1'in katıdır.
 const FIGUR := """shader_type spatial;
 uniform vec3 boya[32];
 uniform vec3 pant[8];
@@ -402,7 +581,57 @@ uniform vec3 ten[4];
 varying vec3 renk;
 vec3 dx(vec3 p, vec3 o, float a){ p -= o; float c = cos(a), s = sin(a); return vec3(p.x, c*p.y - s*p.z, s*p.y + c*p.z) + o; }
 vec3 dz(vec3 p, vec3 o, float a){ p -= o; float c = cos(a), s = sin(a); return vec3(c*p.x - s*p.y, s*p.x + c*p.y, p.z) + o; }
-vec3 dy(vec3 p, float a){ float c = cos(a), s = sin(a); return vec3(c*p.x + s*p.z, p.y, -s*p.x + c*p.z); }
+vec3 dy(vec3 p, vec3 o, float a){ p -= o; float c = cos(a), s = sin(a); return vec3(c*p.x + s*p.z, p.y, -s*p.x + c*p.z) + o; }
+float gec(float a, float b, float x){ return smoothstep(a, b, x); }
+// k omuz (sol öne, sağ öne, sol yana, sağ yana), d dirsek ve kalça, b diz-eğilme-alçalma, g dönüş-baş-yatış-bilek, y omuz dönüşü ve baş eğimi
+void poz(int ey, float f, int esya, out vec4 k, out vec4 d, out vec4 b, out vec4 g, out vec4 y){
+ float sn = sin(f);
+ k = vec4(.06, .06, -.12, .12); d = vec4(.25, .25, 0.0, 0.0); b = vec4(0.0); g = vec4(0.0); y = vec4(0.0);
+ if (ey == 0) { k.x = .05 + sn*.04; k.y = .05 - sn*.04; g.y = sin(f*.4)*.4; b.z = .02 + sn*.015; b.w = -.01 + sn*.008; }
+ if (ey == 1 || ey == 17 || ey == 18) { d.z = sn*.62; d.w = -sn*.62; b.x = max(0.0, -cos(f))*.8 + .08; b.y = max(0.0, cos(f))*.8 + .08; k.x = -sn*.5; k.y = sn*.5; d.x = .45; d.y = .45; b.z = .06; b.w = -.02 - abs(sn)*.045; g.x = sn*.1; g.y = -sn*.08; }
+ if (ey == 24) { d.z = .18 + sn*.95; d.w = .18 - sn*.95; b.x = .3 + max(0.0, -cos(f))*1.35; b.y = .3 + max(0.0, cos(f))*1.35; k.x = -sn*.95; k.y = sn*.95; d.x = 1.5; d.y = 1.5; b.z = .24; b.w = -.05 + abs(cos(f))*.09; g.x = sn*.2; g.y = -sn*.18; }
+ if (ey == 17) { k.x = .9; k.y = .9; d.x = .9; d.y = .9; b.z = .16; }
+ if (ey == 18) { k.x = -.55; k.y = -.55; d.x = .9; d.y = .9; k.z = .35; k.w = -.35; b.z = .32; y.z = .35; }
+ if (esya == 2 && (ey == 1 || ey == 0 || ey == 24)) { k.x = .95; k.z = .5; d.x = .7; k.y = .55; d.y = 1.2; }
+ if (ey == 2) { float it = pow(max(0.0, sin(f*.6)), 6.0); k.x = 1.05 + it*.4; d.x = .5 - it*.4; k.z = .25; k.y = .85; d.y = 1.75; d.z = .35 + it*.25; d.w = -.4; b.x = .35; b.y = .3; b.z = .16 + it*.16; b.w = -.07; }
+ // Cop: gard, geri kurma, vuruş, geri dönüş. Tam kısım vuruş yönü, kesir ilerleme.
+ if (ey == 3) {
+  float v = fract(f), ters = mod(floor(f), 2.0);
+  float kur = gec(0.0, .26, v) * (1.0 - gec(.28, .4, v)), vur = gec(.28, .4, v) * (1.0 - gec(.56, .95, v));
+  vec4 kol = vec4(.95, 1.75, .1, 0.0);
+  vec4 kr = ters < .5 ? vec4(2.35, 1.45, .3, -.25) : vec4(1.55, 1.5, 0.0, 1.0);
+  vec4 vr = ters < .5 ? vec4(.72, .22, -.05, .5) : vec4(.95, .15, .1, -.4);
+  kol = mix(mix(kol, kr, kur), vr, vur);
+  k.y = kol.x; d.y = kol.y; k.w = kol.z; y.y = kol.w;
+  g.x = mix(-.2, ters < .5 ? -.65 : .5, kur); g.x = mix(g.x, ters < .5 ? .5 : -.45, vur); g.y = -g.x*.8;
+  g.w = kur*.35 + vur*.3;
+  k.x = mix(1.2, .55, vur); d.x = mix(.75, 1.5, vur); k.z = .12;
+  d.z = mix(.3, .7, vur); d.w = mix(-.32, -.55, vur); b.x = mix(.3, .6, vur); b.y = .15 + vur*.1; b.z = .1 - kur*.14 + vur*.3; b.w = -.05 - vur*.09;
+ }
+ if (ey == 4 || ey == 25) { float gt = ey == 25 ? exp(-f*7.0) * step(0.0, f) : 0.0; k.x = 1.2 + gt*.25; k.z = .5; d.x = .4; k.y = .95 + gt*.3; d.y = .7 + gt*.2; k.w = .1; d.z = .3; d.w = -.3 - gt*.1; b.x = .25; b.y = gt*.15; b.z = .08 - gt*.24 + (ey == 4 ? sn*.012 : 0.0); g.x = -.15 - gt*.18; b.w = -.04; y.z = .08; }
+ if (ey == 5) { k.x = 2.75 + sn*.06; k.y = 2.75 - sn*.06; k.z = -.3; k.w = .3; d.x = .35; d.y = .35; }
+ if (ey == 6) { k.x = 1.15 + sn*.22; k.y = 1.15 + sin(f + 1.2)*.22; d.x = .45; d.y = .45; k.z = .15; k.w = -.15; d.z = .12; d.w = -.12; g.y = sn*.2; b.z = .06; }
+ if (ey == 7) { b.w = -.42; d.z = 1.45; b.x = 1.6; d.w = -.15; b.y = 1.55; b.z = .55 + sn*.05; k.x = 1.0 + sn*.2; k.y = 1.0 + sn*.2; d.x = .15; d.y = .15; k.z = .3; k.w = -.3; y.z = .3; }
+ if (ey == 8) { float v = clamp(f, 0.0, 1.0); k.y = v < .5 ? mix(-.4, 2.9, v*2.0) : mix(2.9, .5, (v - .5)*2.0); d.y = v < .5 ? 1.3 : mix(1.3, .2, (v - .5)*2.0); k.x = mix(1.5, .3, v); d.x = .3; d.z = .75*gec(.2, .6, v); b.x = .35; d.w = -.45; b.y = .2; b.z = mix(-.25, .4, v); g.x = mix(-.6, .5, v); b.w = -.05; }
+ if (ey == 9 || ey == 14) { float a = sin(f*1.3), c = sin(f*1.3 + 3.14); a = max(0.0, a)*max(0.0, a); c = max(0.0, c)*max(0.0, c); k.x = .9 + a*.75; d.x = 1.75 - a*1.65; k.y = .9 + c*.75; d.y = 1.75 - c*1.65; k.z = .2; k.w = -.2; d.z = .35 + a*.15; d.w = -.3; b.x = .3; b.y = .2; g.x = (c - a)*.4; b.z = .12 + max(a, c)*.12; b.w = -.05 + sin(f*2.6)*.015; g.y = -g.x*.7; y.z = .12; }
+ if (ey == 14) { k.x = 2.6 + sn*.35; k.y = .3 + sin(f*.6)*.3; d.x = .3; d.y = .5; k.z = .2; k.w = 0.0; g.x = sin(f*.8)*.15; d.z = sin(f*.8)*.4; d.w = -d.z; b.x = .1; b.y = .1; b.w = abs(sin(f*.8))*.04; b.z = -.06; y.z = -.2; }
+ if (ey == 10) { g.z = 1.0; k.x = .2; k.y = .3; k.z = -.55; k.w = .5; d.x = .5; d.y = .3; d.z = .12; d.w = -.04; b.x = .3; y.x = 0.0; g.y = .35; }
+ if (ey == 11) { b.w = -.46; d.z = .1; b.x = 1.65; d.w = .1; b.y = 1.65; k.x = -.55; k.y = -.55; d.x = .9; d.y = .9; k.z = .35; k.w = -.35; b.z = .22 + sn*.02; y.z = .4; }
+ if (ey == 12) { k.x = 1.0; k.y = .95; d.x = .5; d.y = .85; k.z = .55; d.z = .4; d.w = -.4; b.x = .3; b.z = .16 + sn*.025; b.w = -.05 + sin(f*3.0)*.006; }
+ if (ey == 13) { k.y = 1.9; d.y = 1.5; k.w = -.25; k.x = .8 + sn*.3; d.x = .8; g.y = sn*.12; }
+ if (ey == 15) { b.w = -.5; d.z = 1.7; b.x = 2.1; d.w = 1.5; b.y = 2.0; b.z = .7; k.x = 2.5; k.y = 2.5; d.x = 2.0; d.y = 2.0; k.z = .3; k.w = -.3; }
+ if (ey == 16) { k.y = 1.5 + sin(f*.8)*1.1; d.y = .35; k.x = 1.5; k.z = -.9; d.x = .1; g.y = sin(f*.5)*.5; }
+ // Darbe: gövde geriye ve yana kıvrılır, kollar başı korur, diz çözülür.
+ if (ey == 19) { float v = clamp(f, 0.0, 1.0), s = gec(0.0, .18, v) * (1.0 - gec(.5, 1.0, v)); b.z = .15 - s*.5; g.x = .2 + s*.7; k.x = 1.3 + s*.8; k.y = 1.1 + s*.9; d.x = 1.9; d.y = 1.9; y.x = .5; y.y = .5; d.z = .2 + s*.5; b.x = .2 + s*.7; d.w = -.25 - s*.35; b.y = .2 + s*.3; b.w = -.05 - s*.13; y.z = .3 + s*.3; }
+ // Göz yakan gaz: eller yüzde, iki büklüm, öksürük nöbetleri ve sendeleme.
+ if (ey == 20) { float ok = pow(max(0.0, sin(f*.7)), 4.0) * (.6 + .4*sin(f*3.0)); b.z = .42 + ok*.38; k.x = 1.55 + sn*.06; k.y = 1.45 - sn*.06; d.x = 1.75 + sin(f*2.0)*.1; d.y = 1.85 - sin(f*2.0)*.1; y.x = .62; y.y = .62; y.z = .35 + ok*.3; g.y = sin(f*.6)*.25; g.x = sin(f*.5)*.3; d.z = .35 + sin(f*.8)*.3; d.w = -.1 - sin(f*.8)*.3; b.x = .45 + ok*.25; b.y = .35; b.w = -.09 - ok*.05; }
+ // Tazyikli su: kollar yüzü örter, gövde geri itilir, ayaklar kayar.
+ if (ey == 21) { b.z = -.32 + sn*.1; k.x = 1.75 + sn*.1; k.y = 1.6 - sn*.1; d.x = 1.35; d.y = 1.5; y.x = .75; y.y = .75; d.z = .75 + sn*.12; b.x = .35; d.w = -.05; b.y = .5; b.w = -.1; g.x = .25; y.z = .45; }
+ // Sprey: sağ kol gergin, sol el gardda, yarım dönük duruş.
+ if (ey == 22) { k.y = 1.5 + sn*.03; d.y = .06; y.y = .12 + sn*.1; k.x = 1.35; d.x = 1.0; k.z = .1; g.x = .32; g.y = -.3; d.z = .35; d.w = -.4; b.x = .3; b.y = .15; b.z = .1; b.w = -.05; }
+ if (ey == 23) { d.z = 1.25; d.w = 1.25; b.x = 1.35; b.y = 1.35; k.x = 1.05; k.y = 1.05; d.x = .35; d.y = .35; b.z = .3; y.z = -.2; k.z = -.1; k.w = .1; }
+ if (esya == 3 && (ey == 0 || ey == 1 || ey == 3 || ey == 4 || ey == 6 || ey == 8 || ey == 24 || ey == 25)) { k.x = 1.0 + (ey == 3 ? 0.0 : sn*.04); d.x = .55; k.z = .02; if (ey == 0) { k.y = .3; d.y = .9; } }
+}
 void vertex(){
  int ey = int(INSTANCE_CUSTOM.x + .5);
  float f = INSTANCE_CUSTOM.y;
@@ -411,50 +640,40 @@ void vertex(){
  int esya = es & 15, bas = es >> 4;
  int parca = int(UV.x + .5), tur = int(UV.y + .5), grup = int(UV2.x + .5);
  vec3 p = VERTEX, n = NORMAL;
- if (grup > 0 && grup < 20 && grup != esya) p = vec3(0.0, .8, 0.0);
- if (grup >= 20 && grup - 20 != bas) p = vec3(0.0, .8, 0.0);
- float sn = sin(f), kl = .06, kr = .06, ka = -.12, kb = .12, el = .25, er = .25, ll = 0.0, lr = 0.0, dl = 0.0, dr = 0.0, eg = 0.0, alt = 0.0, don = 0.0, ks = 0.0;
- if (ey == 0) { kl = .05 + sn*.03; kr = .05 - sn*.03; ks = sin(f*.37)*.35; }
- if (ey == 1 || ey == 17 || ey == 18) { ll = sn*.75; lr = -sn*.75; dl = max(0.0, -cos(f))*.9; dr = max(0.0, cos(f))*.9; kl = -sn*.7; kr = sn*.7; el = .7; er = .7; eg = .08; alt = -abs(sn)*.03; }
- if (ey == 17) { kl = .9; kr = .9; el = .9; er = .9; }
- if (ey == 18) { kl = -.55; kr = -.55; el = .9; er = .9; ka = .35; kb = -.35; eg = .25; }
- if (esya == 2 && (ey == 1 || ey == 0)) { kl = .95; ka = .5; el = .7; kr = .55; er = 1.2; }
- if (ey == 2) { kl = 1.05 + sn*.12; el = .5; ka = .25; kr = .5; er = 1.1; ll = .35; lr = -.4; dl = .35; dr = .3; eg = .16 + sn*.05; alt = -.07; }
- if (ey == 3) { float v = fract(f*.22); float h = v < .55 ? smoothstep(0.0, .55, v) : 1.0 - smoothstep(.55, .75, v); kr = .6 + h*2.1; er = .5 + h*.7; kl = .7; el = 1.0; ll = .4; lr = -.35; dl = .3; eg = .22 - h*.25; don = .3 - h*.6; alt = -.05; }
- if (ey == 4) { kl = 1.2; ka = .5; el = .4; kr = .95; er = .7; kb = .1; ll = .3; lr = -.3; dl = .25; eg = .06; don = -.15; alt = -.04; }
- if (ey == 5) { kl = 2.75 + sn*.06; kr = 2.75 - sn*.06; ka = -.3; kb = .3; el = .35; er = .35; }
- if (ey == 6) { kl = 1.15 + sn*.22; kr = 1.15 + sin(f + 1.2)*.22; el = .45; er = .45; ka = .15; kb = -.15; ll = .12; lr = -.12; ks = sn*.2; }
- if (ey == 7) { alt = -.42; ll = 1.45; dl = 1.6; lr = -.15; dr = 1.55; eg = .55; kl = 1.0 + sn*.16; kr = 1.0 + sn*.16; el = .15; er = .15; ka = .3; kb = -.3; }
- if (ey == 8) { float v = clamp(f, 0.0, 1.0); kr = v < .5 ? mix(-.4, 2.9, v*2.0) : mix(2.9, .5, (v - .5)*2.0); er = .5; kl = .9; el = .3; ll = .5*v; lr = -.45; eg = mix(-.2, .3, v); don = mix(.5, -.4, v); }
- if (ey == 9 || ey == 14) { float a = sin(f*1.3), b = sin(f*1.3 + 3.14); kl = 1.0 + max(0.0, a)*.7; el = 1.5 - max(0.0, a)*1.4; kr = 1.0 + max(0.0, b)*.7; er = 1.5 - max(0.0, b)*1.4; ka = .2; kb = -.2; ll = .35; lr = -.3; dl = .3; dr = .2; don = a*.28; eg = .12; alt = -.05 + abs(a)*.02; }
- if (ey == 14) { kl = 2.6 + sn*.35; kr = .3; el = .3; er = .5; don = 0.0; ll = sin(f*.8)*.5; lr = -ll; }
- if (ey == 11) { alt = -.46; ll = .1; dl = 1.65; lr = .1; dr = 1.65; kl = -.55; kr = -.55; el = .9; er = .9; ka = .35; kb = -.35; eg = .2; ks = .0; }
- if (ey == 12) { kl = 1.0; kr = .95; el = .5; er = .85; ka = .55; ll = .4; lr = -.4; dl = .3; eg = .12 + sn*.02; alt = -.05; }
- if (ey == 13) { kr = 1.9; er = 1.5; kb = -.25; kl = .8 + sn*.3; el = .8; ks = sn*.12; }
- if (ey == 15) { alt = -.5; ll = 1.7; dl = 2.1; lr = 1.5; dr = 2.0; eg = .7; kl = 2.5; kr = 2.5; el = 2.0; er = 2.0; ka = .3; kb = -.3; }
- if (ey == 16) { kr = 1.5 + sin(f*.8)*1.1; er = .35; kl = 1.5; ka = -.9; el = .1; ks = sin(f*.5)*.5; }
- if (esya == 3 && (ey < 5 || ey == 6 || ey == 8)) { kl = 1.0 + sn*.04; el = .55; ka = .02; }
+ bool gor = grup == 0 || grup == esya || grup == bas + 20 || (grup == 1 && esya == 3);
+ if (!gor) p = vec3(0.0, .8, 0.0);
+ vec4 k, d, b, g, y;
+ poz(ey, f, esya, k, d, b, g, y);
+ float gc = fract(COLOR.a) / .97;
+ if (gc < .99) {
+  vec4 k0, d0, b0, g0, y0;
+  poz(int(floor(COLOR.a + .001)), f, esya, k0, d0, b0, g0, y0);
+  gc = gc * gc * (3.0 - 2.0 * gc);
+  k = mix(k0, k, gc); d = mix(d0, d, gc); b = mix(b0, b, gc); g = mix(g0, g, gc); y = mix(y0, y, gc);
+ }
+ vec3 O = vec3(0.0);
  vec3 oL = vec3(-.3, 1.14, 0.0), oR = vec3(.3, 1.14, 0.0), dL = vec3(-.33, .87, 0.0), dR = vec3(.33, .87, 0.0);
  vec3 kL = vec3(-.13, .66, 0.0), kR = vec3(.13, .66, 0.0), zL = vec3(-.14, .35, 0.0), zR = vec3(.14, .35, 0.0);
- if (parca == 6) { p = dx(p, dL, el); n = dx(n, vec3(0.0), el); }
- if (parca == 7) { p = dx(p, dR, er); n = dx(n, vec3(0.0), er); }
- if (parca == 3 || parca == 6) { p = dz(dx(p, oL, kl), oL, ka); n = dz(dx(n, vec3(0.0), kl), vec3(0.0), ka); }
- if (parca == 4 || parca == 7) { p = dz(dx(p, oR, kr), oR, kb); n = dz(dx(n, vec3(0.0), kr), vec3(0.0), kb); }
- if (parca == 8) { p = dx(p, zL, -dl); n = dx(n, vec3(0.0), -dl); }
- if (parca == 9) { p = dx(p, zR, -dr); n = dx(n, vec3(0.0), -dr); }
- if (parca == 1 || parca == 8) { p = dx(p, kL, ll); n = dx(n, vec3(0.0), ll); }
- if (parca == 2 || parca == 9) { p = dx(p, kR, lr); n = dx(n, vec3(0.0), lr); }
- if (parca == 5) { p = dy(p, ks); n = dy(n, ks); }
+ if (grup == 1) { p = dx(p, vec3(.335, .6, 0.0), g.w); n = dx(n, O, g.w); }
+ if (parca == 6) { p = dx(p, dL, d.x); n = dx(n, O, d.x); }
+ if (parca == 7) { p = dx(p, dR, d.y); n = dx(n, O, d.y); }
+ if (parca == 3 || parca == 6) { p = dy(dz(dx(p, oL, k.x), oL, k.z), oL, -y.x); n = dy(dz(dx(n, O, k.x), O, k.z), O, -y.x); }
+ if (parca == 4 || parca == 7) { p = dy(dz(dx(p, oR, k.y), oR, k.w), oR, y.y); n = dy(dz(dx(n, O, k.y), O, k.w), O, y.y); }
+ if (parca == 8) { p = dx(p, zL, -b.x); n = dx(n, O, -b.x); }
+ if (parca == 9) { p = dx(p, zR, -b.y); n = dx(n, O, -b.y); }
+ if (parca == 1 || parca == 8) { p = dx(p, kL, d.z); n = dx(n, O, d.z); }
+ if (parca == 2 || parca == 9) { p = dx(p, kR, d.w); n = dx(n, O, d.w); }
+ if (parca == 5) { p = dy(dx(p, vec3(0.0, 1.27, 0.0), -y.z), O, g.y); n = dy(dx(n, O, -y.z), O, g.y); }
  bool ust = parca == 0 || (parca >= 3 && parca <= 7);
- if (ust) { p = dy(p, don); n = dy(n, don); p = dx(p, vec3(0.0, .66, 0.0), eg*-1.0); n = dx(n, vec3(0.0), -eg); }
- p.y += alt;
- if (ey == 10) { p = vec3(p.x, .16 - p.z*.8, -(p.y - .8)); n = vec3(n.x, -n.z, -n.y); }
+ if (ust) { p = dy(p, O, g.x); n = dy(n, O, g.x); p = dx(p, vec3(0.0, .66, 0.0), -b.z); n = dx(n, O, -b.z); }
+ p.y += b.w;
+ if (g.z > .001) { float a = g.z * 1.5708; p = dx(p, O, a); n = dx(n, O, a); p.y += .17 * g.z; p.z -= .8 * g.z; }
  VERTEX = p; NORMAL = normalize(n);
- vec3 k = COLOR.rgb;
- if (tur == 1) k *= boya[w & 31];
- if (tur == 2) k *= pant[(w >> 5) & 7];
- if (tur == 3) k *= ten[(w >> 8) & 3];
- renk = pow(k, vec3(1.75));
+ vec3 r = COLOR.rgb;
+ if (tur == 1) r *= boya[w & 31];
+ if (tur == 2) r *= pant[(w >> 5) & 7];
+ if (tur == 3) r *= ten[(w >> 8) & 3];
+ renk = pow(r, vec3(1.75));
 }
 void fragment(){ ALBEDO = renk; ROUGHNESS = .8; SPECULAR = .2; }"""
 
@@ -570,6 +789,8 @@ static func figur(polis: bool) -> ArrayMesh:
 	b.kutu(Vector3(.445, .42, 0), Vector3(.01, .16, .05), ak, 7, 0, 6)
 	b.boru(Vector3(.335, .5, 0), Vector3(.335, .59, 0), Vector2(.05, .05), Vector2(.045, .045), Color("7b8794"), 7, 0, 7, 6)
 	b.boru(Vector3(.335, .3, 0), Vector3(.335, .56, 0), Vector2(.05, .05), Vector2(.03, .03), Color("ff8a2b"), 7, 0, 8, 6)
+	b.boru(Vector3(.335, .42, 0), Vector3(.335, .6, 0), Vector2(.05, .05), Vector2(.05, .05), Color("c4331f"), 7, 0, 9, 7)
+	b.boru(Vector3(.335, .37, 0), Vector3(.335, .42, 0), Vector2(.022, .022), Vector2(.05, .05), Color("11161d"), 7, 0, 9, 7)
 	var m := b.st.commit()
 	if not _mat.has("figur"):
 		var sh := Shader.new()
@@ -591,7 +812,7 @@ const BIRIM := {"police": [0, 0, "kep", ""], "shield": [1, 1, "kask", "kalkan"],
 	"crisis": [12, 1, "kask", "kalkan"], "rescue": [13, 4, "baret", ""], "gendarme": [14, 6, "kep", ""], "chief": [15, 0, "sef", ""], "fire": [31, 5, "itfaiye", "hortum"], "k9": [0, 4, "kep", ""]}
 
 static func ozel(eylem: int, faz: float, esya: String, bas: String, gomlek: int, pantolon: int, ten: int) -> Color:
-	return Color(eylem, faz, ESYA[esya] + BAS[bas] * 16, gomlek + pantolon * 32 + ten * 256)
+	return Color(eylem, fposmod(faz, TAU * 10), ESYA[esya] + BAS[bas] * 16, gomlek + pantolon * 32 + ten * 256)
 
 ## Tek figürlük düğüm: portre ve karakol avlusu için.
 static func figur_dugum(tip: String, eylem := DUR, no := 0) -> MultiMeshInstance3D:
@@ -601,13 +822,30 @@ static func figur_dugum(tip: String, eylem := DUR, no := 0) -> MultiMeshInstance
 	mm.use_colors = true
 	mm.mesh = figur(true)
 	mm.instance_count = 1
-	mm.set_instance_color(0, Color.WHITE)
+	mm.set_instance_color(0, Color(1, 1, 1, eylem + .97))
 	mm.set_instance_transform(0, Transform3D.IDENTITY)
 	var b: Array = BIRIM[tip]
 	mm.set_instance_custom_data(0, ozel(eylem, no * 1.7, b[3], b[2], b[0], b[1], no % 3))
 	var d := MultiMeshInstance3D.new()
 	d.multimesh = mm
 	return d
+
+const KOPEK := """shader_type spatial;
+// INSTANCE_CUSTOM: x adım fazı, y hız 0-1, z koku alma
+void vertex(){
+ float f = INSTANCE_CUSTOM.x, h = INSTANCE_CUSTOM.y;
+ vec3 p = VERTEX;
+ if (UV.x > .5 && UV.x < 4.5) {
+  float a = sin(f + (UV.x > 1.5 && UV.x < 3.5 ? 3.14 : 0.0)) * .85 * h;
+  float c = cos(a), s = sin(a);
+  p -= vec3(0.0, .38, UV2.y); p = vec3(p.x, c*p.y - s*p.z, s*p.y + c*p.z); p += vec3(0.0, .38, UV2.y);
+  p.y += max(0.0, cos(f + UV.x * 1.57)) * .05 * h;
+ } else if (UV.x > 5.5) p.x += (p.z - .3) * sin(TIME * 9.0) * .7;
+ else if (UV.x > 4.5) p.y += sin(f) * .03 * h - INSTANCE_CUSTOM.z * (.22 + .03 * sin(TIME * 12.0));
+ if (UV.x < .5 || UV.x > 4.5) p.y += abs(sin(f)) * .07 * h;
+ VERTEX = p;
+}
+void fragment(){ ALBEDO = pow(COLOR.rgb, vec3(1.75)); ROUGHNESS = .8; SPECULAR = .2; }"""
 
 static func kopek() -> ArrayMesh:
 	if not _bellek.has("k9"):
@@ -616,13 +854,24 @@ static func kopek() -> ArrayMesh:
 		var s := Color("2a1d14")
 		b.kutu(0, .36, 0, .24, .26, .7, g, .85)
 		b.kutu(0, .4, .02, .26, .2, .42, Color("1557c9"), .95)
+		b.uv = Vector2(5, 0)
 		b.kutu(0, .56, -.4, .2, .22, .24, g, .85)
 		b.kutu(0, .56, -.56, .12, .12, .18, s)
-		for x in [-1, 1]:
-			b.kutu(x * .07, .77, -.36, .06, .13, .05, s, .4)
-			for z in [-.26, .26]: b.kutu(x * .08, 0, z, .07, .38, .08, s)
+		for x in [-1, 1]: b.kutu(x * .07, .77, -.36, .06, .13, .05, s, .4)
+		var i := 1
+		for z in [-.26, .26]: for x in [-1, 1]:
+			b.uv = Vector2(i, 0)
+			b.uv2 = Vector2(x * .08, z)
+			b.kutu(x * .08, 0, z, .07, .4, .08, s)
+			i += 1
+		b.uv = Vector2(6, 0)
 		b.kutu(0, .5, .42, .06, .06, .3, s)
 		_bellek.k9 = b.bitir()
+		var sh := Shader.new()
+		sh.code = KOPEK
+		var m := ShaderMaterial.new()
+		m.shader = sh
+		_bellek.k9.surface_set_material(0, m)
 	return _bellek.k9
 
 static func agac(kar := false) -> ArrayMesh:

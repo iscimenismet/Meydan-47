@@ -12,14 +12,22 @@ betik/saha.gd        saha simülasyonu ve 3B dünya
 betik/modeller.gd    araç, insan, bina modelleri (koddan üretilir)
 betik/ana.gd         ekranlar ve girdi
 betik/harita.gd      şehir haritası
-betik/ust_cizim.gd   sahadaki etiket ve efektler
+betik/efekt.gd       3B efektler: gaz, sprey, su, alev, duman, zemin izi
+betik/ust_cizim.gd   sahadaki etiketler
 betik/arayuz.gd      renkler ve düğmeler
 betik/ses.gd         sesler (koddan üretilir)
 
 KISAYOLLAR
 Boşluk anons · P durdur · 1-9 ekip seç · Esc menü · Tekerlek veya iki parmak yakınlaştırma
 
-BU SÜRÜMDE
+SÜRÜM 2.1
+Cop: gard, geri kurma, vuruş ve dönüş. Hasar copun değdiği anda işlenir, hedef sarsılır. Cop emrinde görevli hedefe sokulur.
+Gaz: elden sprey huzmesi, fırlatıcıdan kavisle uçup seken kapsül, rüzgârla sürüklenen bulut. Etkilenenler yüzünü kapatıp öksürür.
+Araç: dönen ve kırılan tekerlek, süspansiyon, fren lambası, çakar, gece farı, konvoy takibi, dönen su topu, açılan itfaiye merdiveni.
+Kişi: pozlar arası yumuşak geçiş, yola bağlı adım, koşu. Vuruş zamanı saha.gd içindeki SALLAMA ve VURUS_ANI ile ayarlanır.
+Operasyonlarda ilk dalga, konvoy süresini karşılamak için 3 sn geç gelir.
+
+SÜRÜM 2.0
 Yeni araçlar: itfaiye arazözü, merdivenli itfaiye, ambulans, köpekli tim, komuta aracı, gözlem dronu, çekici.
 Yeni olay türü: yangın. Alev yayılır, mahsur kişilerin süresi vardır, polis çevreyi tutarsa yangın yavaşlar.
 Kişi hareketleri modeller.gd içindeki FIGUR gölgelendiricisindedir, birim görünüşleri BIRIM tablosundadır.

@@ -52,6 +52,32 @@ func ton(a: float, b: float, sn: float, ses := .35, gecikme := 0.0) -> void:
 		_bellek[ad] = _dalga(d)
 	_cal(_bellek[ad], ses)
 
+## Süzülmüş gürültü: cop, gaz, su, patlama. tiz 0 boğuk, 1 cızırtılı.
+var _son_g := {}
+func gurultu(ad: String, sn: float, tiz: float, ses := .3, gecikme := 0.0) -> void:
+	if not Oyun.k.ses or DisplayServer.get_name() == "headless": return
+	if gecikme > 0: await get_tree().create_timer(gecikme).timeout
+	var t := Time.get_ticks_msec()
+	if t - _son_g.get(ad, -999) < 70: return
+	_son_g[ad] = t
+	var anahtar := "g_" + ad
+	if not _bellek.has(anahtar):
+		var n := int(HZ * sn)
+		var d := PackedByteArray()
+		d.resize(n * 2)
+		var x := 0.0
+		var surekli := sn > .8
+		for i in n:
+			var u := float(i) / n
+			var h := randf_range(-1, 1)
+			x = lerpf(x, h, .06 + tiz * .5)
+			var y := lerpf(x * 2.2, h - x, clampf(tiz * 2 - 1, 0, 1))
+			var zarf := minf(1, i / 900.0) * minf(1, (1 - u) * 3) if surekli else pow(1 - u, 3) * minf(1, i / 25.0)
+			var tok := sin(TAU * lerpf(150, 60, u) * i / HZ) * (1 - tiz) * .9 if not surekli else 0.0
+			d.encode_s16(i * 2, int(clampf((y + tok) * zarf, -1, 1) * 20000))
+		_bellek[anahtar] = _dalga(d)
+	_cal(_bellek[anahtar], ses)
+
 func _cal(w: AudioStream, ses: float) -> void:
 	_sira = (_sira + 1) % _kanal.size()
 	_kanal[_sira].stream = w

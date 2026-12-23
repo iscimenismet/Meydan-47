@@ -10,6 +10,8 @@ const YARI := 6.2
 const CIZGI := 18.8
 const DAG_NOKTA := [[-12, -8], [10, -18], [-24, -29], [8, -42], [30, -38], [43, -59], [13, -76], [-12, -65], [-35, -84], [-51, -62], [-62, -34], [-28, 9]]
 const GAZ := {"pepper": [4.0, 2.6, 6.0, 3.8], "launcher": [13.0, 3.8, 9.0, 5.5], "capsule": [8.0, 4.8, 12.0, 5.0]}
+const SALLAMA := .86         # bir cop vuruşunun süresi
+const VURUS_ANI := .55       # copun değdiği anda kalan süre
 const KALKANLI := ["shield", "rapid", "crisis"]
 const HARFLER := "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
 const RENKLER := ["1889ff", "9a5cff", "00c398", "ff8a25", "d957b4", "2ac6e0", "8fc31f", "ff5d6c"]
@@ -63,7 +65,13 @@ var _isik: Node3D
 var sahne: Array = []       # gözaltı, sedye ve olay yerinden ayrılanlar (yalnız görüntü)
 var _yayil := 0.0
 var _bak := 0.0
-var _jet := 0.0
+var efekt: Efekt
+var _gece := false
+var _son_ciz := 0.0
+var _cdt := 0.0             # son çizimden bu yana geçen saha süresi
+var _tuten: Array = []      # kazalı araçlardan çıkan buhar noktaları
+var _hortum := {}
+var _sef := {}
 var _halka := {}
 var _zaman := 0.0
 var _merkez := Vector2.ZERO
@@ -106,7 +114,7 @@ func kur_op(i: int, filo: Array) -> void:
 		isler.append({"no": j + 1, "dalga": a[0], "tur": a[1], "yer": a[2], "p": Vector2(a[3], a[4]), "limit": a[5], "bas": -1.0, "ilerleme": 0.0, "tamam": false, "hizli": false, "arac": null, "ekip": null})
 	for n in q.waves: toplam += n
 	dalga = -1
-	ara = 30.0 if q.get("alert", false) else 14.0
+	ara = 33.0 if q.get("alert", false) else 17.0   # konvoyun meydana dönüş süresini karşılar
 	soyle("Ekiplerini mavi çizginin önüne yerleştir. İlk dalga yaklaşıyor.", 5)
 
 func _olay_kur() -> void:
@@ -191,49 +199,11 @@ func _alev_ekle(i: int, n: Dictionary) -> void:
 	else: s = _isaret(n.p + Vector2(((i * 3) % 5 - 2) * 1.75, -3.3))
 	s.alev = true
 	s.y = .3 if _alp or q.get("arac", false) else .7 + (i % 3) * 1.9
-	s.dugum = _alev(Vector3(s.p.x, s.y, s.p.y))
+	s.dugum = null
+	if q.get("arac", false) or _alp: efekt.leke(s.p, Vector2(3.4, 2.8), randf() * TAU, 9999, Color(.06, .06, .08, .5))
+	else: s.yer = s.p + Vector2(0, -2.0)   # alev cephededir, müdahale noktası önünde kalır
+	if not s.has("yer"): s.yer = s.p
 	isaretler.append(s)
-
-func _parca(adet: int, sure_: float, hiz_: float, boy_: float, renkler: Array) -> CPUParticles3D:
-	var c := CPUParticles3D.new()
-	c.amount = adet
-	c.lifetime = sure_
-	c.preprocess = sure_
-	c.direction = Vector3.UP
-	c.spread = 14
-	c.gravity = Vector3(.5, 1.2, 0)
-	c.initial_velocity_min = hiz_ * .6
-	c.initial_velocity_max = hiz_
-	c.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
-	c.emission_sphere_radius = .5
-	c.scale_amount_min = boy_ * .6
-	c.scale_amount_max = boy_
-	var g := Gradient.new()
-	g.colors = PackedColorArray(renkler)
-	g.offsets = PackedFloat32Array([0.0, .45, 1.0])
-	c.color_ramp = g
-	var m := SphereMesh.new()
-	m.radius = .5
-	m.height = 1.0
-	m.radial_segments = 7
-	m.rings = 4
-	var k := StandardMaterial3D.new()
-	k.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	k.vertex_color_use_as_albedo = true
-	k.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	m.material = k
-	c.mesh = m
-	return c
-
-func _alev(p: Vector3) -> Node3D:
-	var d := Node3D.new()
-	d.position = p
-	var duman := _parca(9, 2.6, 2.4, 1.7, [Color(.2, .2, .23, .0), Color(.22, .23, .27, .5), Color(.4, .42, .47, 0)])
-	duman.position.y = 1.0
-	d.add_child(duman)
-	d.add_child(_parca(16, .8, 2.6, .95, [Color(1, .93, .45, .95), Color(1, .5, .1, .9), Color(.85, .14, .05, 0)]))
-	add_child(d)
-	return d
 
 func _yangin(dt: float, polis: Array) -> void:
 	var itfaiye := polis.filter(func(x): return x[1].tip == "fire")
@@ -243,20 +213,18 @@ func _yangin(dt: float, polis: Array) -> void:
 		var b = null
 		for s in alev: if s.p.distance_to(p) < menzil and (b == null or s.p.distance_to(p) < b.p.distance_to(p)): b = s
 		return b
-	_jet -= dt
 	for x in itfaiye:
 		var s = en.call(x[0].p, 9.0)
 		x[0].alev = s
 		if s == null or x[0].hareket: continue
 		s.g += .034
-		if _jet <= 0: _efekt.append({"tur": "su", "p": x[0].p, "h": s.p, "y": 1.2, "hy": s.y + .4, "ince": true, "t": 0.0, "sn": .62})
 	for a in araclar:
 		if not a.indi or not a.tip in [1, 25, 26]: continue
 		var s = en.call(a.p, 19.0)
 		if s == null: continue
 		s.g += .09 if a.tip == 1 else .04
-		if _jet <= 0 and a.tip == 1: _efekt.append({"tur": "su", "p": a.p, "h": s.p, "hy": s.y, "t": 0.0, "sn": .62})
-	if _jet <= 0: _jet = .55
+		a.su_hedef = Vector3(s.yer.x, s.y + .3, s.yer.y)
+		a.su_sn = .3
 	# Menzilinde alev kalmayan itfaiye en yakın aleve ilerler; "Bekle" emri bunu durdurur.
 	for e in ekipler:
 		if e.tip != "fire" or e.mod == "bekle" or alev.is_empty(): continue
@@ -267,7 +235,6 @@ func _yangin(dt: float, polis: Array) -> void:
 	var kat := (1 + Oyun.amir_gucu(satir.amir, satir)) * beceri()
 	for s in alev:
 		s.il = clampf(s.il + dt * (s.g * kat if s.g > 0 else -.02), 0, 1)
-		if is_instance_valid(s.dugum): s.dugum.scale = Vector3.ONE * (1.15 - .75 * s.il)
 		if s.il >= 1: _bitir_isaret(s)
 	alev = alev.filter(func(s): return not s.tamam)
 	var n: Dictionary = noktalar[asama_no]
@@ -370,7 +337,14 @@ func _yone(f: Vector2) -> float: return atan2(-f.x, -f.y)
 func _kaza_kur() -> void:
 	var n: Dictionary = noktalar[asama_no]
 	for i in n.n: isaretler.append(_isaret(n.p + Vector2([-1.6, 2.2, -3.2, 3.4][i % 4], [1.4, 1.0, .4, 2.0][i % 4])))
-	for i in 2: _arac_dekor(93 + i, n.p + Vector2(-1.5 + i * 3.6, -1.9), .66 - i * 1.6)
+	for i in 2:
+		var c: Vector2 = n.p + Vector2(-1.5 + i * 3.6, -1.9)
+		var aci := .66 - i * 1.6
+		_arac_dekor(93 + i, c, aci)
+		var on := Vector2(-sin(aci), -cos(aci))
+		_tuten.append(c + on * 1.7)
+		for x in [-.7, .7]: efekt.leke(c - on * 4.2 + on.orthogonal() * x, Vector2(.26, 6.0), aci, 9999, Color(.08, .09, .11, .55), true)
+		efekt.leke(c + on * 1.2, Vector2(2.4, 2.0), 0, 9999, Color(.12, .13, .16, .5))
 	_merkez = n.p
 	if ambulans != null: _amb_git(n.p + Vector2(4.5, 3.5))
 
@@ -390,7 +364,7 @@ func _kat_kur() -> void:
 
 func _kisi(p: Vector2, can: float, nokta: int, silahli := false) -> Dictionary:
 	var a := {"p": p, "ev": p, "can": can, "top": can, "nokta": nokta, "silah": silahli, "it": 0.0, "bek": randf_range(1.5, 4.5), "no": randi() % 1000, "gel": false, "git": 0.0, "yon": 0.0,
-		"yol": [], "h": 1.0, "blok": 0.0, "gecikme": 0.0}
+		"yol": [], "h": 1.0, "blok": 0.0, "gecikme": 0.0, "et": "", "et_sn": 0.0, "itme": Vector2.ZERO}
 	kisiler.append(a)
 	return a
 
@@ -432,6 +406,10 @@ func _dunya(bolge: int, gece: bool) -> void:
 			if z < 7: _astar.connect_points(x * 100 + z + 50, x * 100 + z + 51)
 			if x < CADDE.size() - 1: _astar.connect_points(x * 100 + z + 50, (x + 1) * 100 + z + 50)
 	var kar := bolge == 2
+	_gece = gece
+	efekt = Efekt.new()
+	add_child(efekt)
+	efekt.kur(gece, kar)
 	var ortam := WorldEnvironment.new()
 	var e := Environment.new()
 	e.background_mode = Environment.BG_COLOR
@@ -490,7 +468,7 @@ func _dunya(bolge: int, gece: bool) -> void:
 	if _alp:
 		for i in 190:
 			var p := Vector2(rs.randf_range(-105, 105), rs.randf_range(-130, 50))
-			var yakin := p.length() < 11
+			var yakin := p.length() < 11 or (absf(p.x) < 11.5 and p.y > 0)
 			for a in DAG_NOKTA: if p.distance_to(Vector2(a[0], a[1])) < 5: yakin = true
 			if yakin: continue
 			if i % 4 == 0 and absf(p.x) > 16:
@@ -554,7 +532,7 @@ func _coklu(ad: String, m: Mesh, n: int) -> void:
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.use_colors = true
-	mm.use_custom_data = ad in ["halk", "polis"]
+	mm.use_custom_data = ad != "sedye"
 	mm.mesh = m
 	mm.instance_count = n
 	for i in n: mm.set_instance_color(i, Color.WHITE)
@@ -646,6 +624,49 @@ func _yuru(a: Dictionary, hiz: float, dt: float) -> void:
 
 # --- Araç ve ekip ------------------------------------------------------------
 
+## Köşeleri yumuşatılmış araç yolu.
+func _yumusat(bas: Vector2, y: Array, r := 5.5) -> Array:
+	var o := []
+	var a := bas
+	for i in y.size():
+		var b: Vector2 = y[i]
+		if i == y.size() - 1:
+			o.append(b)
+			break
+		var c: Vector2 = y[i + 1]
+		var k := minf(r, minf(a.distance_to(b), b.distance_to(c)) * .5)
+		if k < .3 or absf((b - a).angle_to(c - b)) < .08:
+			o.append(b)
+			a = b
+			continue
+		var s := b + (a - b).normalized() * k
+		var e := b + (c - b).normalized() * k
+		for j in 7: o.append(s.lerp(b, j / 6.0).lerp(b.lerp(e, j / 6.0), j / 6.0))
+		a = e
+	return o
+
+## Araç sürüşü: kademeli hızlanır, viraja ve durağa göre önceden yavaşlar.
+func _surus(a: Dictionary, vmax: float, dt: float) -> void:
+	if a.yol.is_empty():
+		a.hz = 0.0
+		a.hareket = false
+		return
+	var v := vmax
+	var kal: float = a.p.distance_to(a.yol[0])
+	var once: Vector2 = a.yol[0] - a.p
+	for i in a.yol.size():
+		var vk := .7
+		if i < a.yol.size() - 1:
+			var f: Vector2 = a.yol[i + 1] - a.yol[i]
+			var aci := absf(once.angle_to(f))
+			vk = vmax if aci < .04 else clampf(sqrt(9.0 * f.length() / aci), 4.0, vmax)
+			once = f
+		v = minf(v, sqrt(vk * vk + 15.0 * kal))
+		if i == a.yol.size() - 1 or kal > 30: break
+		kal += once.length()
+	a.hz = maxf(.7, move_toward(a.get("hz", 0.0), v, (9.0 if v > a.get("hz", 0.0) else 22.0) * dt))
+	_yuru(a, a.hz, dt)
+
 func _park(i: int) -> Vector2:
 	if _alp: return Vector2(-7 + (i % 5) * 3.6, 13 + i / 5 * 7)
 	if tur == "bina": return Vector2(-12 + (i % 5) * 6, 12 + i / 5 * 7)
@@ -654,19 +675,34 @@ func _park(i: int) -> Vector2:
 	i -= ilk.size()
 	return Vector2((-1 if i % 2 else 1) * (9.4 + (i / 2 % 4) * 3.6), 19 if i < 8 else -19)
 
+## Araçlar güney bulvarından iki şerit halinde gelir, meydana girip yerlerine döner.
+func _gelis_yolu(p: Vector2, i: int) -> Array:
+	if _alp: return [p + Vector2(0, 34 + (i % 5) * 5), [p]]
+	var x := 2.7 if p.x >= 0 else -2.7
+	var bas := Vector2(x, 46 + (i % 10) / 2 * 9.5)
+	if absf(p.x) < 5: return [bas, [Vector2(x, 24), Vector2(p.x, 17), p]]
+	if p.y < 0: return [bas, [Vector2(x, 21), Vector2(signf(p.x) * 23.5, 20), Vector2(signf(p.x) * 23.5, -13), Vector2(p.x, -13), p]]
+	var g := 20.5 if p.y < 15 else 23.4
+	return [bas, [Vector2(x, g + .6), Vector2(p.x, g), p]]
+
 func _arac_gonder(tip: int, i: int, hazir: bool) -> void:
 	var hava: bool = tip in Oyun.HAVA
 	var p := _park(i)
 	if op >= 0 and tip == 1: p = Vector2(-6.4 + (i % 3) * 6.4, 13.5)
-	var a := {"tip": tip, "p": p if hazir else p + Vector2(0, 34 + (i % 5) * 5), "yol": [] if hazir else [p], "yon": 0.0, "indi": false, "hava": hava, "su": false, "bek": 0.0, "gaz": 0.0, "hareket": false,
+	var gel := _gelis_yolu(p, i) if not hava else [p + Vector2(0, 34 + (i % 5) * 5), [p]]
+	var a := {"tip": tip, "p": p if hazir else gel[0], "yol": [] if hazir else _yumusat(gel[0], gel[1]), "hz": 0.0 if hazir else 15.0, "su_sn": 0.0, "su_hedef": Vector3.ZERO, "yon": 0.0, "indi": false, "hava": hava, "su": false, "bek": 0.0, "gaz": 0.0, "hareket": false,
 		"no": araclar.filter(func(o): return o.tip == tip).size() + 1, "yuk": (6.0 if tip == 30 else 9.0) if hava else 0.0, "dugum": null, "destek": hava and not tur in ["search", "bina"], "sira": i}
 	var n := _arac_dekor(tip, a.p, 0)
-	if hava and tip != 30:
-		var r := MeshInstance3D.new()
-		r.mesh = Modeller.pervane()
-		r.position.y = 2.6
-		r.name = "Pervane"
-		n.add_child(r)
+	if hava and tip != 30 and _gece:
+		var sp := SpotLight3D.new()
+		sp.name = "Projektor"
+		sp.spot_range = 34
+		sp.spot_angle = 17
+		sp.light_energy = 9
+		sp.light_color = Color("fff3d6")
+		sp.position = Vector3(0, .4, -1.8)
+		sp.rotation.x = -PI / 2 + .3
+		n.add_child(sp)
 	a.dugum = n
 	araclar.append(a)
 
@@ -679,7 +715,7 @@ func destek_cagir(tip: int) -> void:
 func _ekip_kur(tip: String, n: int, p: Vector2, arac = null) -> Dictionary:
 	var e := {"tip": tip, "u": [], "p": p, "nokta": -1, "mod": "", "izin": false, "gaz": 0.0, "no": ekipler.size(), "kapi": -1, "is": null, "kaynak": arac}
 	for i in n:
-		e.u.append({"p": arac.p + Vector2((i % 2) * 2.6 - 1.3, 1) if arac != null else p, "yol": [], "can": 100.0, "yere": false, "yon": 0.0, "hareket": false, "koru": 0.0, "salla": 0.0, "bek": 0.0, "no": i, "gorev": null, "tutsak": null, "is_": "", "mud": 0.0, "hed": null, "hd": 99.0, "alev": null, "at": 9.0})
+		e.u.append({"p": arac.p + Vector2((i % 2) * 2.6 - 1.3, 1) if arac != null else p, "yol": [], "can": 100.0, "yere": false, "yon": 0.0, "hareket": false, "koru": 0.0, "salla": 0.0, "bek": 0.0, "no": i, "gorev": null, "tutsak": null, "is_": "", "mud": 0.0, "hed": null, "hk": null, "hd": 99.0, "alev": null, "at": 9.0, "atis": "", "vh": null, "vs": 0})
 	ekipler.append(e)
 	_diz(e, p)
 	return e
@@ -803,13 +839,13 @@ func ambulans_cagir() -> void:
 	for e in ekipler:
 		for u in e.u: if u.yere: h = u.p + Vector2(2.5, 1)
 	if tur == "bina": h = Vector2(5, 7)
-	ambulans = {"p": Vector2(h.x, h.y + 36), "yol": [], "yon": 0.0, "hareket": false, "dugum": null, "bek": 0.0}
+	ambulans = {"tip": 90, "p": yola_cek(Vector2(h.x, h.y + 36)), "yol": [], "yon": 0.0, "hz": 14.0, "hareket": false, "dugum": null, "bek": 0.0}
 	ambulans.dugum = _arac_dekor(90, ambulans.p, 0)
 	_amb_git(h)
 	Ses.siren()
 	soyle("Ambulans yolda.")
 
-func _amb_git(p: Vector2) -> void: ambulans.yol = yol(ambulans.p, yola_cek(p)) if tur != "bina" else [Vector2(5, 7)]
+func _amb_git(p: Vector2) -> void: ambulans.yol = _yumusat(ambulans.p, yol(ambulans.p, yola_cek(p))) if tur != "bina" else [Vector2(5, 7)]
 
 func gaz_at(p: Vector2, kaynak, arac := false) -> bool:
 	var g: Array
@@ -818,12 +854,26 @@ func gaz_at(p: Vector2, kaynak, arac := false) -> bool:
 	var a := saglam(kaynak) if not arac else []
 	var c: Vector2 = kaynak.p if arac else (a[0].p if not a.is_empty() else kaynak.p)
 	if kaynak.gaz > 0 or c.distance_to(p) > g[0] + 3: return false
-	if not a.is_empty(): a[0].at = 0.0
+	var alt: String = "firlatici" if arac else ({"crisis": "firlatici", "gas": "firlatici", "rapid": "firlatici", "responder": "firlatici"}.get(kaynak.tip, "sprey"))
+	if not a.is_empty():
+		a[0].at = 0.0
+		a[0].atis = alt
+		a[0].yon = _yone(p - a[0].p)
 	kaynak.gaz = g[2] * (1 - .1 * Oyun.sv("depo"))
 	gaz_say += 1
 	if gerginlik >= 0: gerginlik = minf(100, gerginlik + 4)
-	_efekt.append({"tur": "gaz", "p": p, "r": g[1], "t": 0.0, "sn": 3.2, "guc": g[3]})
-	Ses.ton(460, 90, .38)
+	var f := {"tur": "gaz", "p": p, "r": g[1], "t": 0.0, "sn": 3.2, "guc": g[3], "alt": alt, "kim": a[0] if not a.is_empty() else null, "ucus": .22 if alt == "sprey" else clampf(c.distance_to(p) / 15.0, .4, 1.0), "gec": 0.0, "kap": []}
+	if alt == "firlatici":
+		var bas := efekt.v3(c, 2.7 if arac else 1.45)
+		var yon := efekt.v3((p - c).normalized())
+		for i in (3 if arac else 1):
+			var sap: Vector2 = Vector2.from_angle(i * TAU / 3 + .5) * g[1] * .42 if arac else Vector2.ZERO
+			f.kap.append({"a": bas + yon * .8, "b": p + sap, "sap": randf() * TAU, "g": i * .1})
+		efekt.namlu(bas + yon * (.9 if not arac else .6), yon)
+		Ses.gurultu("pop", .22, .5, .55)
+		Ses.gurultu("tis", 1.6, .92, .16, .5)
+	else: Ses.gurultu("tis", 1.0, .95, .22, .15)
+	_efekt.append(f)
 	return true
 
 func gaz_sec() -> void:
@@ -847,7 +897,7 @@ func arac_yuru(p: Vector2) -> void:
 	var a = araba_secili
 	if a == null: return
 	a.destek = false
-	a.yol = [p] if a.hava else yol(a.p, yola_cek(p))
+	a.yol = [p] if a.hava else _yumusat(a.p, yol(a.p, yola_cek(p)))
 
 func odaya(i: int) -> void:
 	var e = secili_ekip()
@@ -880,7 +930,7 @@ func ise_gonder(j: Dictionary) -> void:
 	if j.tamam or j.bas < 0: return
 	if HIZMET.has(j.tur) and j.arac == null:
 		var p: Vector2 = j.p
-		j.arac = {"p": p + Vector2(signf(p.x + .1) * 30, 0), "yol": [p + Vector2(3.4, 0)], "yon": 0.0, "hareket": false, "dugum": null}
+		j.arac = {"tip": HIZMET[j.tur], "hz": 12.0, "p": p + Vector2(signf(p.x + .1) * 30, 0), "yol": [p + Vector2(3.4, 0)], "yon": 0.0, "hareket": false, "dugum": null}
 		j.arac.dugum = _arac_dekor(HIZMET[j.tur], j.arac.p, 0)
 	if j.tur == "air":
 		var h := araclar.filter(func(a): return a.hava)
@@ -925,7 +975,10 @@ func adimla(dt: float) -> void:
 		var h: float = 5.2 if e.tip in ["yunus", "responder", "medic", "rapid", "warden", "rescue", "k9", "fire"] else (3.4 if e.tip in KALKANLI + ["special"] else 4.0)
 		for u in e.u:
 			u.koru = maxf(0, u.koru - dt)
-			u.salla = maxf(0, u.salla - dt)
+			if u.salla > 0:
+				var once: float = u.salla
+				u.salla = maxf(0, u.salla - dt)
+				if once > VURUS_ANI and u.salla <= VURUS_ANI: _cop_degdi(u)
 			if u.yere: continue
 			u.at += dt
 			if u.tutsak != null and u.mud <= 0: continue
@@ -946,11 +999,33 @@ func adimla(dt: float) -> void:
 			_tik = 0.0
 	if tur != "op" and asama == "sahada": _bitis(dt)
 
+## Cop hedefe değdiği anda hasar, sarsılma ve ses birlikte işlenir.
+func _cop_degdi(u: Dictionary) -> void:
+	var a = u.vh
+	efekt.cop_yayi(u.p + _hamle(u), u.yon, u.vs == 1)
+	Ses.gurultu("savur", .14, .8, .1)
+	if a == null or a.can <= 0 or a.git != 0 or a.p.distance_to(u.p) > 2.7: return
+	a.can -= 1.15
+	cop_say += 1
+	var y: Vector2 = (a.p - u.p).normalized()
+	a.et = "cop"
+	a.et_sn = .62
+	a.itme += y * .3
+	efekt.darbe(a.p + a.itme * .5 - y * .15, y)
+	Ses.gurultu("cop", .1, .45, .4)
+
+## Vuruş sırasında görevlinin hedefe attığı adım.
+func _hamle(u: Dictionary) -> Vector2:
+	if u.salla <= 0 or u.vh == null: return Vector2.ZERO
+	var f: Vector2 = u.vh.p - u.p
+	return f.normalized() * clampf(f.length() - 1.0, 0, .8) * sin(PI * clampf((SALLAMA - u.salla) / SALLAMA, 0, 1))
+
 ## Duran görevlileri en yakın hedefe çevirir.
 func _bakis() -> void:
 	for x in herkes():
 		var u: Dictionary = x[0]
 		u.hed = null
+		u.hk = null
 		u.hd = 99.0
 		for a in kisiler:
 			if a.git != 0 or a.gecikme > 0: continue
@@ -958,6 +1033,7 @@ func _bakis() -> void:
 			if d < u.hd:
 				u.hd = d
 				u.hed = a.p
+				u.hk = a
 		if tur in ["crash", "search", "fire"]:
 			for s in isaretler:
 				if s.tamam: continue
@@ -965,11 +1041,28 @@ func _bakis() -> void:
 				if d < u.hd:
 					u.hd = d
 					u.hed = s.p
-		if u.hed != null and not u.hareket and u.tutsak == null and u.hd < 16: u.yon = _yone(u.hed - u.p)
+		if u.hed != null and not u.hareket and u.tutsak == null and u.hd < 16 and u.salla <= 0 and u.at > 1.3: u.yon = _yone(u.hed - u.p)
+		# Cop emrinde görevli hedefe sokulur; grup merkezinden fazla uzaklaşmaz.
+		if tur == "fight" and u.hk != null and satir.yontem == "baton" and x[1].izin and x[1].nokta >= 0 and x[1].mod != "bekle" and u.yol.is_empty() and u.salla <= 0 and u.tutsak == null and not x[1].tip in ["medic", "liaison"]:
+			if u.hd > 1.7 and u.hd < 6 and u.hk.p.distance_to(x[1].p) < 7: u.yol = [u.hk.p + (u.p - u.hk.p).normalized().rotated((u.no % 4 - 1.5) * .7) * 1.35]
+
+## Konvoyda öndeki araca yaklaşınca onun hızına iner.
+func _takip(a: Dictionary) -> float:
+	var v := 19.0
+	if a.yol.is_empty(): return v
+	var y: Vector2 = (a.yol[0] - a.p).normalized()
+	for o in araclar:
+		if o.hava or o.indi or is_same(o, a): continue
+		var f: Vector2 = o.p - a.p
+		var on := f.dot(y)
+		if on <= .5 or on > 16 or absf(f.cross(y)) > 2.6: continue
+		v = minf(v, maxf(1.0, o.hz + (on - 9.5) * 2.2))
+	return v
 
 func _arac_adimi(a: Dictionary, dt: float) -> void:
 	a.gaz = maxf(0, a.gaz - dt)
-	_yuru(a, 15.0 if a.hava else clampf(a.p.distance_to(a.yol[0]) * 1.1, 2.5, 15) if not a.yol.is_empty() else 0.0, dt)
+	a.su_sn = maxf(0, a.su_sn - dt)
+	_surus(a, 15.0 if a.hava else _takip(a), dt)
 	if a.hava:
 		if a.destek and a.yol.is_empty() and not kisiler.is_empty() and randf() < dt:
 			var h: Dictionary = kisiler.pick_random()
@@ -1028,7 +1121,7 @@ func _vur(u: Dictionary, e: Dictionary, n: float) -> void:
 	Ses.ton(250, 90, .34)
 
 func _saglik(dt: float) -> void:
-	_yuru(ambulans, 15, dt)
+	_surus(ambulans, 17, dt)
 	ambulans.bek -= dt
 	if not ambulans.yol.is_empty(): return
 	var uzak = null
@@ -1054,6 +1147,8 @@ func _kalk(u: Dictionary, e: Dictionary) -> void:
 func _kisi_yuru(dt: float) -> void:
 	for a in kisiler:
 		a.it = maxf(0, a.it - dt)
+		a.et_sn = maxf(0, a.et_sn - dt)
+		if a.itme != Vector2.ZERO: a.itme = a.itme * exp(-1.3 * dt) if a.itme.length_squared() > .0004 else Vector2.ZERO
 		if a.git > 0:
 			a.git -= dt
 			a.p += Vector2(signf(a.p.x + .01) * 2.2, -2.8) * dt
@@ -1070,7 +1165,7 @@ func _kisi_yuru(dt: float) -> void:
 			var d := f.length()
 			if d > .01:
 				a.p += f / d * h * dt * (2.0 if absf(a.p.x) > 40 or a.p.y < -40 else 1.0)
-				a.yon = atan2(-f.x, -f.y)
+				a.yon = atan2(-f.x, -f.y) + (PI if h < 0 and a.et != "su" else 0.0)
 			if d < .5: a.yol.pop_front()
 		elif a.gel:
 			var f: Vector2 = a.ev - a.p
@@ -1088,8 +1183,8 @@ func _kisi_yuru(dt: float) -> void:
 			if a.can < a.top * .4: a.yon += s * 1.4
 
 func _ates(a: Vector2, b: Vector2, kirmizi: bool) -> void:
-	_efekt.append({"tur": "iz", "p": a, "h": b, "t": 0.0, "sn": .16, "k": kirmizi})
-	Ses.ton(165 if kirmizi else 240, 55, .16, .16)
+	efekt.mermi_izi(efekt.v3(a, 1.38), efekt.v3(b, 1.15), kirmizi)
+	Ses.gurultu("silah", .28, .35, .5)
 
 func _kurallar(dt: float) -> void:
 	var polis := herkes()
@@ -1120,13 +1215,17 @@ func _su(a: Dictionary, dt: float) -> void:
 	for h in kisiler:
 		if h.git > 0 or h.p.distance_to(a.p) > 13: continue
 		a.bek = 2.6
-		_efekt.append({"tur": "su", "p": a.p, "h": h.p, "t": 0.0, "sn": .7})
+		a.su_sn = 2.7
+		a.su_kim = h
 		for x in kisiler:
 			if x.p.distance_to(h.p) < 3:
 				x.can -= .7 if tur == "op" else 5.0
 				x.it = 1.0
+				x.et = "su"
+				x.et_sn = 1.5
+				x.itme = (x.itme + (x.p - a.p).normalized() * 1.5).limit_length(2.4)
 		if gerginlik >= 0: gerginlik = minf(100, gerginlik + 1.2)
-		Ses.ton(210, 68, .3, .2)
+		Ses.gurultu("su", 2.4, .7, .2)
 		return
 
 func _firlat(dt: float, polis: Array) -> void:
@@ -1149,12 +1248,19 @@ func _firlat(dt: float, polis: Array) -> void:
 
 func _efektler(dt: float) -> void:
 	for f in _efekt:
+		if f.tur == "gaz" and f.gec < f.ucus:
+			f.gec += dt      # kapsül havada, gaz henüz etkisiz
+			continue
 		f.t += dt
 		if f.tur == "gaz":
 			for a in kisiler:
 				if a.p.distance_to(f.p) < f.r and not a.silah:
 					a.can -= f.guc * dt / f.sn * (1.0 if tur != "op" else .4) * 2.2
 					a.it = maxf(a.it, .5)
+					if a.et != "cop" or a.et_sn <= 0:
+						a.et = "gaz"
+						a.et_sn = 2.2
+					a.itme = (a.itme + (a.p - f.p + Vector2(.01, 0)).normalized() * dt * 1.6).limit_length(1.5)
 		if f.tur == "ates" and f.t < f.sn:
 			for x in herkes(): if x[0].p.distance_to(f.p) < 1.4: _vur(x[0], x[1], 13)
 		if f.tur == "at" and f.t >= f.sn:
@@ -1162,7 +1268,19 @@ func _efektler(dt: float) -> void:
 				if x[0].p.distance_to(f.h) > 1.2: continue
 				_vur(x[0], x[1], {"tas": 48, "sopa": 54, "ates": 34}[f.ne])
 				if f.ne != "ates": break
-			if f.ne == "ates": _efekt.append({"tur": "ates", "p": f.h, "t": 0.0, "sn": 5.8})
+			efekt.sil(f)
+			if f.ne == "ates":
+				_efekt.append({"tur": "ates", "p": f.h, "t": 0.0, "sn": 5.8})
+				efekt.leke(f.h, Vector2(3.2, 3.0), randf() * TAU, 60, Color(.05, .05, .06, .75))
+				for i in 14: efekt.at("alev", efekt.v3(f.h, .2), efekt.rast(3.5) + Vector3(0, 3, 0), randf_range(.3, .6), .5, .15, Color.WHITE, 2, -5, 1)
+				Ses.gurultu("alev", .7, .75, .4)
+			else:
+				efekt.toz(efekt.v3(f.h, .1), Vector3.ZERO, 5, Color(.75, .74, .7, .4), .7)
+				Ses.gurultu("cop", .1, .45, .22)
+	for f in _efekt:
+		if f.t < f.sn: continue
+		efekt.sil(f)
+		for k in f.get("kap", []): efekt.sil(k)
 	_efekt = _efekt.filter(func(f): return f.t < f.sn)
 
 func _kavga(dt: float, polis: Array) -> void:
@@ -1186,9 +1304,10 @@ func _kavga(dt: float, polis: Array) -> void:
 			yakin_say[x[1].no * 100 + x[0].no] = true
 			if ilk == null or d < 3.2: ilk = x
 			if yontem == "baton" and d < 3.24 and x[0].salla <= 0:
-				x[0].salla = .86
-				a.can -= 1.15
-				cop_say += 1
+				x[0].salla = SALLAMA
+				x[0].vh = a
+				x[0].vs = 1 - x[0].vs
+				x[0].yon = _yone(a.p - x[0].p)
 		if n == 0:
 			a.can = minf(a.top, a.can + .3 * dt)
 			continue
@@ -1520,7 +1639,7 @@ func _operasyon(dt: float, polis: Array) -> void:
 	elif fmod(saat, 8) < dt: soyle("Meydan güvende. Kalan ihbarları tamamla.")
 
 func _is(j: Dictionary, dt: float, polis: Array) -> void:
-	if j.arac != null: _yuru(j.arac, 9.0, dt)
+	if j.arac != null: _surus(j.arac, 13.0, dt)
 	if j.tamam or j.bas < 0: return
 	var yakin := polis.filter(func(x): return x[0].p.distance_to(j.p) < 5.7).size() >= 2
 	var calis := false
@@ -1550,26 +1669,57 @@ func _op_son(ok: bool) -> void:
 
 # --- Çizim -------------------------------------------------------------------
 
-func _bebek(ad: String, n: int, p: Vector2, yon: float, y: float, veri_: Color) -> void:
-	_mm[ad].set_instance_transform(n, Transform3D(Basis(Vector3.UP, yon).scaled(Vector3.ONE * 1.12), Vector3(p.x, y, p.y)))
-	_mm[ad].set_instance_custom_data(n, veri_)
+## Figürü çizer. o: kişinin kendi kaydı; dönüş, adım fazı ve poz geçişi burada saklanır.
+func _kukla(ad: String, n: int, o: Dictionary, p: Vector2, yon: float, y: float, x: Array, esya_ek: Array, egik := 0.0) -> void:
+	var v = o.get("_v")
+	if v == null:
+		v = {"p": p, "yon": yon, "ad": randf() * 6.0, "h": 0.0, "e": x[0], "eo": x[0], "w": 1.0}
+		o._v = v
+	var ey: int = x[0]
+	var faz: float = x[1]
+	if _cdt > 0:
+		var yol_ := p.distance_to(v.p)
+		if yol_ > 3: yol_ = 0.0
+		v.p = p
+		v.h = lerpf(v.h, yol_ / _cdt, minf(1, _cdt * 12))
+		v.ad = fposmod(v.ad + yol_ * (2.5 if v.h > 3.1 else 3.1), TAU * 10)
+		v.yon = lerp_angle(v.yon, yon, 1 - exp(-11 * _cdt))
+	# Adım, gidilen yola bağlıdır; ayak kaymaz. Hızlanınca koşuya geçer.
+	if ey == Modeller.YURU or ey == Modeller.TASI or ey == Modeller.KELEPCE_YURU:
+		faz = v.ad
+		if ey == Modeller.YURU:
+			if v.h < .2: ey = Modeller.DUR
+			elif v.h > 3.1: ey = Modeller.KOSU
+	if ey != v.e:
+		v.eo = v.e if v.w > .4 else v.eo
+		v.e = ey
+		v.w = 0.0
+	v.w = minf(1, v.w + _cdt / (.5 if Modeller.YATIS in [ey, v.eo] else (.09 if ey in [Modeller.SARSIL, Modeller.ATES] else .2)))
+	var t := Basis(Vector3.UP, v.yon)
+	if egik != 0: t = t * Basis(Vector3.BACK, egik)
+	_mm[ad].set_instance_transform(n, Transform3D(t.scaled(Vector3.ONE * 1.12), Vector3(p.x, y, p.y)))
+	_mm[ad].set_instance_custom_data(n, Modeller.ozel(ey, faz, x[2], esya_ek[0], esya_ek[1], esya_ek[2], esya_ek[3]))
+	_mm[ad].set_instance_color(n, Color(1, 1, 1, v.eo + v.w * .97))
 
 ## Sivil görünüşü kişi numarasından türer, böylece her karede aynı kalır.
-func _sivil(no: int, ey: int, faz: float, esya := "", gomlek := -1) -> Color:
-	var g: int = gomlek if gomlek >= 0 else 16 + no % 14
-	return Modeller.ozel(ey, faz, esya, ["kisa", "uzun", "bere2", "kisa", "uzun"][no / 3 % 5], g, no / 5 % 8, no / 7 % 4)
+func _sivil(no: int, gomlek := -1) -> Array:
+	return [["kisa", "uzun", "bere2", "kisa", "uzun"][no / 3 % 5], gomlek if gomlek >= 0 else 16 + no % 14, no / 5 % 8, no / 7 % 4]
 
 func _kisi_eylem(a: Dictionary) -> Array:
 	var f: float = _zaman * 6 + a.no
 	var atis: float = _zaman - a.get("at", -9.0)
-	if atis < .7: return [Modeller.FIRLAT, atis / .7, "tas"]
-	if a.git > 0: return [Modeller.YURU, _zaman * 12 + a.no, ""]
-	if a.silah: return [Modeller.NISAN, f, "tufek"]
+	if a.git > 0: return [Modeller.YURU, 0.0, ""]
+	if a.silah: return [Modeller.NISAN, f * .4, "tufek"]
+	if a.et_sn > 0:
+		match a.et:
+			"cop": return [Modeller.SARSIL, 1 - a.et_sn / .62, ""]
+			"su": return [Modeller.SU, f, ""]
+			"gaz": return [Modeller.GOZ, _zaman * 3.2 + a.no, ""]
+	if atis < .7: return [Modeller.FIRLAT, atis / .7, "tas" if atis < .35 else ""]
 	if tur == "op":
 		if a.blok > 0: return [Modeller.KAVGA if a.no % 3 else Modeller.YUMRUK, f, "cop" if a.no % 5 == 0 else ""]
-		return [Modeller.YURU if a.it <= 0 else Modeller.COMEL, _zaman * 9 + a.no, "cop" if a.no % 5 == 0 else ""]
-	if a.gel: return [Modeller.YURU, _zaman * 10 + a.no, ""]
-	if a.it > .3 and gaz_say > 0: return [Modeller.COMEL, f, ""]
+		return [Modeller.YURU, 0.0, "cop" if a.no % 5 == 0 else ""]
+	if a.gel: return [Modeller.YURU, 0.0, ""]
 	if a.can < a.top * .4: return [Modeller.DUR, _zaman * 1.5 + a.no, ""]
 	return [Modeller.YUMRUK if a.no % 4 == 0 else Modeller.KAVGA, f, ""]
 
@@ -1578,12 +1728,15 @@ func _ekip_eylem(e: Dictionary, u: Dictionary) -> Array:
 	var b: Array = Modeller.BIRIM[e.tip]
 	var esya: String = b[3]
 	var yontem: String = satir.yontem if satir != null else "baton"
+	var kalkan: bool = e.tip in KALKANLI
 	if u.yere: return [Modeller.YATIS, 0.0, ""]
 	if u.tutsak != null:
 		if u.mud > 0 and u.yol.is_empty(): return [Modeller.TEDAVI, _zaman * 7, ""]
-		if u.mud <= 0: return [Modeller.TASI, _zaman * 8, ""]
-	if u.hareket: return [Modeller.YURU, _zaman * 10 + u.no * 2.1, esya]
-	if u.at < .8: return [Modeller.FIRLAT if e.tip not in ["gas", "responder"] else Modeller.NISAN, u.at / .8, esya]
+		if u.mud <= 0: return [Modeller.TASI, 0.0, ""]
+	if u.salla > 0: return [Modeller.COP, u.vs + clampf((SALLAMA - u.salla) / SALLAMA, 0, .99), "kalkan" if kalkan else "cop"]
+	if u.at < 1.35 and u.atis == "sprey": return [Modeller.SPREY, f * 1.6, "sprey"]
+	if u.at < .9 and u.atis == "firlatici": return [Modeller.ATES, u.at, "tufek"]
+	if u.hareket: return [Modeller.YURU, 0.0, "cop" if yontem == "baton" and tur == "fight" and esya == "" else esya]
 	match tur:
 		"fire":
 			if e.tip == "fire": return [Modeller.HORTUM, f, esya] if u.alev != null else [Modeller.DUR, f * .3, ""]
@@ -1592,13 +1745,16 @@ func _ekip_eylem(e: Dictionary, u: Dictionary) -> Array:
 			if e.tip == "traffic" and u.no > 0: return [Modeller.TRAFIK, f * .7, esya]
 			if u.hd < 7 and u.no < 2 and ambulans != null: return [Modeller.TEDAVI, f, ""]
 		"armed", "bina":
-			if u.hd < 15 and e.tip != "medic": return [Modeller.NISAN, f, esya if e.tip in KALKANLI else "tufek"]
+			if u.hd < 15 and e.tip != "medic": return [Modeller.NISAN, f, esya if kalkan else "tufek"]
 		"fight", "op":
 			if u.hd < 7.5:
 				if e.tip == "liaison": return [Modeller.ANONS, f, esya]
 				if e.tip in ["medic", "soldier", "special", "gas"]: return [Modeller.NISAN if e.tip != "medic" else Modeller.DUR, f, esya]
-				if yontem == "baton" and u.hd < 3.4: return [Modeller.COP, (.86 - u.salla) * 5.2 if tur == "fight" else f, esya if e.tip in KALKANLI else "cop"]
-				if e.tip in KALKANLI: return [Modeller.KALKAN, f, esya]
+				if tur == "op" and u.hd < 2.4 and (not kalkan or u.no % 2):
+					var z: float = _zaman / .95 + u.no * .37
+					return [Modeller.COP, fposmod(z, 2.0), "kalkan" if kalkan else "cop"]
+				if yontem == "baton" and tur == "fight" and u.hd < 4 and not kalkan: return [Modeller.COP, float(u.vs), "cop"]
+				if kalkan: return [Modeller.KALKAN, f, esya]
 				if yontem in ["wait", ""]: return [Modeller.DUR, f * .3, esya]
 				return [Modeller.SAKIN, f * .8, "cop" if yontem == "baton" else esya]
 	if e.tip == "medic":
@@ -1606,22 +1762,25 @@ func _ekip_eylem(e: Dictionary, u: Dictionary) -> Array:
 	return [Modeller.DUR, f * .3, esya]
 
 func ciz() -> void:
+	_cdt = clampf(_zaman - _son_ciz, 0, .2)
+	_son_ciz = _zaman
+	efekt.ilerle(_zaman)
 	var i := 0
 	var kirmizi := [16, 18, 17, 24]
 	var sari := [20, 31, 28, 27]
 	for a in kisiler:
 		if i >= 690: break
 		if a.gecikme > 0: continue
-		var x := _kisi_eylem(a)
 		var g: int = 26 if a.silah else ([16, 17, 18, 24, 25, 26, 21, 29][a.no % 8] if tur == "op" else (kirmizi if a.no % 2 == 0 else sari)[a.no / 2 % 4])
-		_bebek("halk", i, a.p, a.yon, 0, _sivil(a.no, x[0], x[1], x[2], g))
+		_kukla("halk", i, a, a.p + a.itme, a.yon, 0, _kisi_eylem(a), _sivil(a.no, g))
 		i += 1
 	var sd := 0
 	for s in isaretler:
 		if s.tamam or s.has("alev") or i >= 700: continue
-		var ey: int = Modeller.YURU if s.cikis else {"crash": Modeller.YATIS, "search": Modeller.YUMRUK, "fire": Modeller.YUMRUK}.get(tur, Modeller.COMEL)
+		var ey: int = Modeller.YURU if s.cikis else {"crash": Modeller.YATIS, "search": Modeller.YUMRUK, "fire": Modeller.GOZ if s.get("nefes", 99) < 20 else Modeller.YUMRUK}.get(tur, Modeller.COMEL)
 		if tur == "armed" and s.il > 0: ey = Modeller.YURU
-		_bebek("halk", i, s.p, PI, 0, _sivil(int(absf(s.p.x * 7 + s.p.y * 3)), ey, _zaman * 6, "", 19 + int(absf(s.p.x)) % 5))
+		_kukla("halk", i, s, s.p, (1.9 if s.p.x > 0 else -1.2) if tur == "crash" else PI, 0, [ey, _zaman * 5, ""], _sivil(int(absf(s.p.x * 7)) + 3 if not s.has("no") else s.no, 19 + int(s.get("no", 0)) % 5))
+		if not s.has("no"): s.no = int(absf(s.p.x * 7 + s.p.y * 3))
 		i += 1
 	for t in sahne:
 		if i >= 770: break
@@ -1629,12 +1788,11 @@ func ciz() -> void:
 		if sed and sd < 8:
 			_mm.sedye.set_instance_transform(sd, Transform3D(Basis(Vector3.UP, t.yon), Vector3(t.p.x, 0, t.p.y)))
 			sd += 1
-		var ey: int = t.ey
-		_bebek("halk", i, t.p - (Vector2(sin(t.yon), cos(t.yon)) * -.1 if sed else Vector2.ZERO), t.yon, .55 if sed else 0.0, _sivil(t.no, Modeller.KELEPCE_YURU if t.get("kelepce", false) else ey, _zaman * 9 + t.no, "", 26 if t.get("silah", false) else -1))
+		_kukla("halk", i, t, t.p, t.yon, .55 if sed else 0.0, [Modeller.KELEPCE_YURU if t.get("kelepce", false) else t.ey, _zaman * 4 + t.no, ""], _sivil(t.no, 26 if t.get("silah", false) else -1))
 		i += 1
 	_mm.sedye.visible_instance_count = sd
 	if vip != null and not vip.tamam:
-		_bebek("halk", i, vip.p, -PI / 2, 0, _sivil(1, Modeller.YURU, _zaman * 9, "", 25))
+		_kukla("halk", i, vip, vip.p, -PI / 2, 0, [Modeller.YURU, 0.0, ""], _sivil(1, 25))
 		i += 1
 	_mm.halk.visible_instance_count = i
 	i = 0
@@ -1642,21 +1800,213 @@ func ciz() -> void:
 	for e in ekipler:
 		var b: Array = Modeller.BIRIM[e.tip]
 		for u in e.u:
-			if i >= 198: break
-			var x := _ekip_eylem(e, u)
-			_bebek("polis", i, u.p, u.yon, 0, Modeller.ozel(x[0], x[1], x[2], b[2], b[0], b[1], (e.no + u.no) % 4))
+			if i >= 194: break
+			_kukla("polis", i, u, u.p + _hamle(u), u.yon, 0, _ekip_eylem(e, u), [b[2], b[0], b[1], (e.no + u.no) % 4])
 			i += 1
 			if e.tip == "k9" and not u.yere and k < 12:
-				var c: Vector2 = u.p + Vector2(cos(u.yon), -sin(u.yon)) * .8 - Vector2(sin(u.yon), cos(u.yon)) * .5
-				_mm.kopek.set_instance_transform(k, Transform3D(Basis(Vector3.UP, u.yon), Vector3(c.x, absf(sin(_zaman * 11)) * .1 if u.hareket else 0.0, c.y)))
+				var yn: float = u._v.yon
+				var c: Vector2 = u.p + Vector2(cos(yn), -sin(yn)) * .8 - Vector2(sin(yn), cos(yn)) * .5
+				_mm.kopek.set_instance_transform(k, Transform3D(Basis(Vector3.UP, yn), Vector3(c.x, 0, c.y)))
+				_mm.kopek.set_instance_custom_data(k, Color(fposmod(u._v.ad * 1.6, TAU * 5), clampf(u._v.h / 3.0, 0, 1), 1.0 if tur == "search" and u._v.h < 1 else 0.0, 0))
 				k += 1
 	_mm.kopek.visible_instance_count = k
-	_bebek("polis", i, sef, 0, 0, Modeller.ozel(Modeller.ANONS if anons > 8 else Modeller.DUR, _zaman * 2, "megafon" if anons > 8 else "", "sef", 15, 0, 0))
+	for a in araclar:
+		if a.tip != 7 or a.indi or i > 196: continue
+		# Yunuslar motosikletle gelir, durunca iner.
+		for j in 2:
+			var o: Dictionary = a.get_or_add("s%d" % j, {})
+			var yn: float = a.dugum.rotation.y
+			_kukla("polis", i, o, a.p + Vector2(sin(yn), cos(yn)) * (.02 + j * .42), yn, .2, [Modeller.SURUS, 0.0, ""], ["kask", 3, 4, j], a.g.egim.y if a.has("g") else 0.0)
+			o._v.yon = yn
+			i += 1
+	_kukla("polis", i, _sef, sef, 0, 0, [Modeller.ANONS if anons > 8 else Modeller.DUR, _zaman * 2, "megafon" if anons > 8 else ""], ["sef", 15, 0, 0])
 	_mm.polis.visible_instance_count = i + 1
-	for a in araclar + ([ambulans] if ambulans != null else []) + isler.filter(func(j): return j.arac != null).map(func(j): return j.arac):
-		var d: MeshInstance3D = a.dugum
-		d.position = Vector3(a.p.x, a.get("yuk", 0.0) + (sin(_zaman * 1.5) * .25 if a.get("hava", false) else 0.0), a.p.y)
-		if a.hareket: d.rotation.y = lerp_angle(d.rotation.y, a.yon, .15)
-		if d.has_node("Pervane"): d.get_node("Pervane").rotation.y = _zaman * 22
+	for a in araclar + ([ambulans] if ambulans != null else []) + isler.filter(func(j): return j.arac != null).map(func(j): return j.arac): _arac_ciz(a, _cdt)
+	if _cdt > 0: _efekt_ciz(_cdt)
+
+## Araç duruşu: yön arka aksın izinden, yatma ivmeden, tekerlek dönüşü gidilen yoldan hesaplanır.
+func _arac_ciz(a: Dictionary, dt: float) -> void:
+	var d: MeshInstance3D = a.dugum
+	var hava: bool = a.get("hava", false)
+	var L: float = Modeller.ARAC[a.tip][0] if Modeller.ARAC.has(a.tip) else (1.6 if a.tip == 7 else 4.0)
+	if not a.has("g"):
+		var ilk: Vector2 = (a.yol[0] - a.p).normalized() if not a.yol.is_empty() else Vector2(0, -1)
+		a.g = {"arka": a.p - ilk * L * .36, "son": a.p, "donme": 0.0, "hz": 0.0, "ivme": 0.0, "egim": Vector2.ZERO, "eh": Vector2.ZERO, "dir": 0.0, "yon": _yone(ilk), "kule": 0.0, "mrd": 0.0, "ivh": Vector2.ZERO, "hv": Vector2.ZERO}
+		d.rotation.y = a.g.yon
+		if not hava:
+			var h := Modeller.isik_havuzu(L)
+			h.set_instance_shader_parameter("tepe", 1.0)
+			h.set_instance_shader_parameter("far", .34 if _gece else 0.0)
+			h.set_instance_shader_parameter("guc", .55 if _gece else .16)
+			if a.tip in [3, 13, 31, 29]: for x in ["r1", "r2"]: h.set_instance_shader_parameter(x, Vector3(1, .5, .05))
+			d.add_child(h)
+		d.set_instance_shader_parameter("tepe", 1.0)
+	var g: Dictionary = a.g
+	var ic: Node3D = d.get_node("Govde")
+	if dt > 0:
+		var f: Vector2 = a.p - g.son
+		var yol_ := f.length()
+		if yol_ > 8:
+			g.arka += f
+			yol_ = 0.0
+		g.son = a.p
+		var hz := yol_ / dt
+		g.ivme = lerpf(g.ivme, clampf((hz - g.hz) / dt, -14, 14), minf(1, dt * 9))
+		g.hz = hz
+		var hedef_e := Vector2.ZERO
+		if hava:
+			var hv := f / dt if yol_ > 0 else Vector2.ZERO
+			g.ivh = g.ivh.lerp((hv - g.hv) / dt, minf(1, dt * 4))
+			g.hv = hv
+			if hz > .6: g.yon = lerp_angle(g.yon, _yone(f), 1 - exp(-2.6 * dt))
+			# Gövde gittiği yöne burun verir, frenlerken geriye yaslanır.
+			var ileri := Vector2(-sin(g.yon), -cos(g.yon))
+			var it: Vector2 = hv * .017 + g.ivh * .012
+			hedef_e = Vector2(-clampf(it.dot(ileri), -.4, .4), -clampf(it.dot(Vector2(-ileri.y, ileri.x)), -.4, .4))
+			g.egim = g.egim.lerp(hedef_e, 1 - exp(-3 * dt))
+		else:
+			if yol_ > .0005:
+				var iz: Vector2 = a.p - g.arka
+				g.arka = a.p - iz.normalized() * L * .36
+				var yeni := _yone(iz)
+				var don := wrapf(yeni - g.yon, -PI, PI)
+				g.yon = yeni
+				var yonelim := wrapf(_yone(f) - yeni, -PI, PI)
+				g.dir = lerpf(g.dir, clampf(yonelim * 1.4, -.62, .62), minf(1, dt * 10))
+				hedef_e.y = clampf(don / dt * hz * .011, -.42 if a.tip == 7 else -.075, .42 if a.tip == 7 else .075) * (1 if a.tip == 7 else -1)
+			hedef_e.x = clampf(g.ivme * .0055, -.06, .05)
+			# Yaylanma: frenden sonra gövde bir iki kez salınıp oturur.
+			g.eh += ((hedef_e - g.egim) * 95.0 - g.eh * 8.5) * minf(dt, .034)
+			g.egim += g.eh * minf(dt, .034)
+			g.donme = fposmod(g.donme + yol_, 1000.0)
+			if g.ivme < -4.5 and hz > 1.5:
+				var geri := Vector2(sin(g.yon), cos(g.yon)) * L * .34
+				for s in [-.8, .8]: efekt.toz(efekt.v3(a.p + geri + geri.orthogonal().normalized() * s, .1), efekt.v3(f / dt * .25), efekt.adet(14, dt), Color(.85, .87, .9, .3) if q.get("district", 0) == 2 else Color(.74, .74, .74, .24), 1.5)
+	d.position = Vector3(a.p.x, a.get("yuk", 0.0) + (sin(_zaman * 1.5 + a.get("sira", 0)) * .25 if hava else 0.0), a.p.y)
+	d.rotation.y = g.yon
+	if a.tip == 7 and a.get("indi", false): g.egim = g.egim.lerp(Vector2(0, .2), minf(1, dt * 4))
+	ic.rotation = Vector3(g.egim.x, 0, g.egim.y)
+	d.set_instance_shader_parameter("egim", g.egim)
+	if hava:
+		var kok: Node3D = ic.get_node("Ic")
+		for n in kok.get_children():
+			if n.name.begins_with("Pervane"): n.rotation.y = _zaman * (31.0 if a.tip != 30 else 47.0)
+			elif n.name == "Kuyruk": n.rotation = Vector3(_zaman * 43.0, 0, PI / 2)
+		if a.tip != 30 and dt > 0:
+			for i in efekt.adet(9, dt):
+				var y := Vector2.from_angle(randf() * TAU)
+				efekt.toz(efekt.v3(a.p + y * randf_range(1.5, 3.5), .1), efekt.v3(y * 5), 1, Color(.95, .97, 1, .22) if q.get("district", 0) == 2 else Color(.8, .77, .7, .13), 2.2)
+		return
+	d.set_instance_shader_parameter("donme", g.donme)
+	d.set_instance_shader_parameter("direksiyon", g.dir)
+	d.set_instance_shader_parameter("fren", 1.0 if g.ivme < -1.5 or g.hz < .05 and not a.get("indi", true) else 0.0)
+	if dt > 0: _su_topu(a, d, dt)
+
+## TOMA ve itfaiye su topu hedefe döner, namlu hizalanınca su çıkar. Merdiven yangında kalkar.
+func _su_topu(a: Dictionary, d: MeshInstance3D, dt: float) -> void:
+	var ic := d.get_node("Govde/Ic")
+	var n: Node3D = null
+	var uc := Vector3(0, .32, -1.55)
+	if ic.has_node("Kule"): n = ic.get_node("Kule")
+	elif ic.has_node("Merdiven"): n = ic.get_node("Merdiven")
+	else: return
+	var acik: bool = a.get("su_sn", 0.0) > 0 and a.yol.is_empty()
+	if a.tip == 1 and tur != "fire":
+		if not a.su: acik = false
+		if a.get("su_kim") != null and acik: a.su_hedef = a.su_hedef.lerp(efekt.v3(a.su_kim.p + a.su_kim.itme, .9), minf(1, dt * 5)) if a.su_hedef != Vector3.ZERO else efekt.v3(a.su_kim.p, .9)
+	var hd: Vector3 = a.get("su_hedef", Vector3.ZERO)
+	var f := Vector2(hd.x, hd.z) - Vector2(n.global_position.x, n.global_position.z)
+	var ist := wrapf(_yone(f) - d.rotation.y, -PI, PI) if acik else 0.0
+	a.g.kule = rotate_toward(a.g.kule, ist, dt * (2.4 if a.tip != 26 else .7))
+	if a.tip == 26:
+		a.g.mrd = move_toward(a.g.mrd, 1.0 if tur == "fire" and a.indi else 0.0, dt * .28)
+		var m := smoothstep(0.0, 1.0, a.g.mrd)
+		n.rotation = Vector3(m * .62, a.g.kule * m, 0)
+		n.get_node("Uzanti").position.z = -5.2 * smoothstep(.35, 1.0, a.g.mrd)
+		uc = Vector3(0, .7, -12.2)
+		if a.g.mrd < 1: acik = false
+	else: n.rotation = Vector3(clampf(f.length() * .012, 0, .22) if acik else 0.0, a.g.kule, 0)
+	if not acik or absf(wrapf(a.g.kule - ist, -PI, PI)) > .12: return
+	efekt.su_huzmesi(n.global_transform * uc, hd, dt, a.tip != 1)
+	if randf() < dt * .4: efekt.leke(Vector2(hd.x, hd.z) + Vector2(randf_range(-1, 1), randf_range(-1, 1)), Vector2.ONE * randf_range(2.5, 4.5), randf() * TAU, 22, Color(.1, .16, .26, .13 if _gece else .2))
+
+func _efekt_ciz(dt: float) -> void:
+	for f in _efekt:
+		match f.tur:
+			"gaz":
+				if f.alt == "sprey":
+					var u: Dictionary = f.kim
+					if f.gec >= f.ucus and f.t < 1.0 and not u.yere:
+						var ileri: Vector2 = Vector2(-sin(u._v.yon), -cos(u._v.yon)) if u.has("_v") else (f.p - u.p).normalized()
+						efekt.sprey(efekt.v3(u.p + ileri * .95 + Vector2(-ileri.y, ileri.x) * .22, 1.42), efekt.v3(f.p, 1.3), dt)
+					if f.t > .35: efekt.gaz_bulutu(f.p, f.r * .7, .35 + .65 * f.t / f.sn, dt * .55, Color(.95, .82, .62))
+				else:
+					for k in f.kap:
+						var o := clampf((f.gec - k.g) / (f.ucus - k.g), 0, 1)
+						var y := Vector3(k.a).lerp(efekt.v3(k.b, .1), o)
+						y.y += sin(o * PI) * 2.6
+						# Yere düşünce sekip yuvarlanır.
+						if o >= 1:
+							var z := minf(1, f.t * 1.6)
+							y = efekt.v3(k.b + Vector2.from_angle(k.sap) * .7 * (1 - (1 - z) * (1 - z)), .1 + absf(sin(z * PI * 2)) * .5 * (1 - z))
+						efekt.cisim(k, "kapsul", y, _zaman * 17 * (1 - minf(1, f.t * 1.6)) + 1.5)
+						if f.gec < f.ucus:
+							for i in efekt.adet(38, dt): efekt.at("duman", y, efekt.rast(.3), randf_range(.4, .8), .12, .6, Color(.92, .93, .9, .45), 0, 0, 0, .6)
+						else: efekt.gaz_bulutu(Vector2(y.x, y.z), f.r, f.t / f.sn, dt / f.kap.size() * (1.0 if f.kap.size() == 1 else 1.7))
+			"ates":
+				var o: float = 1 - smoothstep(.7, 1.0, f.t / f.sn)
+				for j in 3: efekt.alev(efekt.v3(f.p + Vector2.from_angle(j * 2.1) * .55, .15), .75 * o + .15, dt * .6, .6, j == 0)
+			"at":
+				var o: float = f.t / f.sn
+				var y := efekt.v3(f.p.lerp(f.h, o), lerpf(1.7, .5, o) + sin(o * PI) * 3.6)
+				efekt.cisim(f, "molotof" if f.ne == "ates" else f.ne, y, _zaman * 11)
+				if f.ne == "ates":
+					for i in efekt.adet(50, dt): efekt.at("alev", y + Vector3(0, .15, 0), efekt.rast(.4) + Vector3(0, .8, 0), .35, .45, .1, Color.WHITE, 2, 1, 0, .4)
+	for s in isaretler:
+		if not s.has("alev") or s.tamam: continue
+		var b: float = 1.2 - .8 * s.il
+		efekt.alev(Vector3(s.yer.x, s.y, s.yer.y), b, dt, .5)
+		if s.get("g", 0.0) > 0: efekt.buhar(Vector3(s.yer.x, s.y + .3, s.yer.y), 9 * s.il + 2, dt)
+	for p in _tuten: efekt.buhar(efekt.v3(p, .95), 5, dt, Color(.85, .87, .9, .25))
+	if tur == "fire":
+		for e in ekipler:
+			if e.tip != "fire": continue
+			for u in e.u:
+				if u.yere: continue
+				if u.alev != null and not u.hareket and u.has("_v"):
+					var il := Vector2(-sin(u._v.yon), -cos(u._v.yon))
+					var s: Dictionary = u.alev
+					if not s.tamam: efekt.su_huzmesi(efekt.v3(u.p + il * .9 + Vector2(-il.y, il.x) * .2, 1.15), Vector3(s.yer.x, s.y + .3, s.yer.y), dt * .7, true)
+			_hortum_ciz(e)
+
+## Araçtan ilk itfaiyeciye uzanan su hortumu.
+func _hortum_ciz(e: Dictionary) -> void:
+	var g := saglam(e)
+	if e.kaynak == null or g.is_empty(): return
+	if not _hortum.has(e.no):
+		var m := MeshInstance3D.new()
+		m.mesh = ImmediateMesh.new()
+		var mt := StandardMaterial3D.new()
+		mt.albedo_color = Color("c98a1b")
+		mt.cull_mode = BaseMaterial3D.CULL_DISABLED
+		m.material_override = mt
+		add_child(m)
+		_hortum[e.no] = m
+	var im: ImmediateMesh = _hortum[e.no].mesh
+	im.clear_surfaces()
+	im.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
+	var a: Vector2 = e.kaynak.p + Vector2(1.3, .5)
+	var b: Vector2 = g[0].p + Vector2(.25, .2)
+	var f := b - a
+	var yan := f.orthogonal().normalized()
+	for i in 25:
+		var o := i / 24.0
+		var p := a + f * o + yan * sin(o * TAU * 1.25) * 1.1 * sin(o * PI)
+		var y := .1 + .9 * pow(1 - o, 14) + .95 * pow(o, 16)
+		im.surface_set_normal(Vector3.UP)
+		im.surface_add_vertex(efekt.v3(p + yan * .09, y))
+		im.surface_set_normal(Vector3.UP)
+		im.surface_add_vertex(efekt.v3(p - yan * .09, y))
+	im.surface_end()
 
 func efektler() -> Array: return _efekt

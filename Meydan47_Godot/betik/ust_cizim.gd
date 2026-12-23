@@ -57,31 +57,15 @@ func _draw() -> void:
 		if s.oda < 0 and not s.has("alev"): _halka(s.p, 1.1 + .15 * sin(t * 4), Color("1fd6c4"))
 		if saha.tur == "fire":
 			if s.has("insan"): etiket(nok(s.p, 2.6), "%d sn" % ceili(s.nefes) if s.nefes > 0 else "!", Color("057b82") if s.nefes > 12 else Color("b42839"), 13)
-			elif s.il > .02: etiket(nok(s.p, s.y + 1.6), "%%%d" % int((1 - s.il) * 100), Color("c2410c"), 12)
+			elif s.il > .02: etiket(nok(s.yer, s.y + 2.1), "%%%d" % int((1 - s.il) * 100), Color("c2410c"), 12)
 		if saha.tur in ["search", "crash"]:
 			var p := nok(s.p, 2.7)
 			etiket(p, ("Sinyal" if saha.tur == "search" else "Yaralı") + (" %%%d" % int(s.il * 100) if s.il > 0 else ""), Color("057b82"), 14)
 	for f in saha.efektler():
 		var o: float = f.t / f.sn
 		match f.tur:
-			"gaz":
-				var b := boy(f.p)
-				for i in 12:
-					var q: Vector2 = f.p + Vector2.from_angle(i * 2.4 + f.t * .4) * f.r * (.2 + .7 * (i % 5) / 5.0)
-					draw_circle(nok(q, .6 + o), b * f.r * (.24 + .16 * o), Color(.92, 1, .86, .26 * (1 - o * o)))
-			"ates":
-				var b := boy(f.p)
-				for i in 5: draw_circle(nok(f.p + Vector2(sin(i * 2 + t * 5) * .5, 0), .3 + fmod(t * 1.7 + i * .2, 1) * 1.6), b * (.55 - fmod(t * 1.7 + i * .2, 1) * .4), Color(1, .75 - fmod(t * 1.7 + i * .2, 1) * .5, .15, .75))
-				_halka(f.p, 1.3, Color("ff5b2e"))
-			"at":
-				_halka(f.h, 1.1, Color("ff5040"))
-				var q: Vector2 = f.p.lerp(f.h, o)
-				draw_circle(nok(q, 1.2 + sin(o * PI) * 4), boy(q) * .22, Color("ff9a2e") if f.ne == "ates" else Color("5d6f80"))
-			"su":
-				for i in 14:
-					var q := fmod(o * 2 + i / 14.0, 1.0)
-					draw_circle(nok(f.p.lerp(f.h, q), lerpf(f.get("y", 2.6), f.get("hy", 0.0), q) + sin(q * PI) * (.9 if f.has("ince") else 2.2)), boy(f.h) * (.05 + q * .13 if f.has("ince") else .1 + q * .22), Color(.75, .94, 1, .75))
-			"iz": draw_line(nok(f.p, 1.1), nok(f.h, 1.1), Color("ff7e41") if f.k else Color("ffe678"), 2.5)
+			"ates": _halka(f.p, 1.3, Color("ff5b2e"), .0)
+			"at": _halka(f.h, 1.1, Color("ff5040"), .1 + .25 * o)
 	for a in saha.kisiler:
 		if a.silah: etiket(nok(a.p, 2.5), "Silahlı", Color("b42839"), 13)
 		if a.top > 5 and a.can < a.top:

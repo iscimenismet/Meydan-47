@@ -40,6 +40,8 @@ var _kistir := 0.0
 var _rehber_kutu = null
 var _pad_imza := ""
 var _u := {}
+var _esc := Callable()   # açık pencerede Esc tuşunun işi
+var _avlu: Array = []
 
 
 func _ready() -> void:
@@ -152,6 +154,7 @@ func _tablo(t, boy: Vector2) -> TextureRect:
 
 func _karakol_kur() -> void:
 	if karakol3b != null: karakol3b.queue_free()
+	_avlu.clear()
 	karakol3b = Node3D.new()
 	add_child(karakol3b)
 	var we := WorldEnvironment.new()
@@ -213,10 +216,16 @@ func _karakol_kur() -> void:
 		d.position = Vector3((-1 if i % 2 else 1) * (4.6 + (i / 2) * 2.7), 0, 7.4)
 		d.rotation.y = PI
 		karakol3b.add_child(d)
-	if Oyun.k.filo[5] + Oyun.k.filo[14] > 0: koy.call(Modeller.arac(5 if Oyun.k.filo[5] else 14), Vector3(-9, 14.5, 3), 2.2)
+	if Oyun.k.filo[5] + Oyun.k.filo[14] > 0: 
+		var hl := Modeller.arac_dugum(5 if Oyun.k.filo[5] else 14)
+		hl.position = Vector3(-9, 14.5, 3)
+		hl.rotation.y = 2.2
+		karakol3b.add_child(hl)
+		_avlu.append([hl, "", 0])
 	var kisi := [[-1.6, 5.6, "police", 0], [1.6, 5.4, "shield", 0], [0.0, 7.0, "chief", 0], [2.9, 6.6, "fire", 0], [-2.9, 6.8, "medic", 0], [-2.2, 9.6, "k9", 0]]
 	for i in kisi.size():
 		var m := Modeller.figur_dugum(kisi[i][2], kisi[i][3], i)
+		_avlu.append([m, kisi[i][2], i])
 		m.position = Vector3(kisi[i][0], 0, kisi[i][1])
 		m.rotation.y = PI
 		karakol3b.add_child(m)
@@ -1286,6 +1295,7 @@ func kapat_pencere() -> void: bosalt(pencere_kat)
 ## dugmeler: [yazı, iş, tür]. "ek" gövdeye eklenen serbest içeriktir.
 func pencere(ad: String, metin: String, dugmeler: Array, ek: Control = null) -> void:
 	bosalt(pencere_kat)
+	_esc = Callable()
 	var z := ColorRect.new()
 	z.color = Color(.05, .12, .22, .62)
 	z.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -1319,6 +1329,8 @@ func pencere(ad: String, metin: String, dugmeler: Array, ek: Control = null) -> 
 			d[1].call()
 			if once != null and is_instance_valid(once) and once.get_parent() == pencere_kat and not d[0] in ["Bu kodu yükle", "Kopyala", "Gönder", "Sevk et ve git"] and not d[0].begins_with("İl merkezinden"): kapat_pencere(), d[2])
 		x.custom_minimum_size.y = 46
+		# Yalnız vazgeçme düğmeleri Esc ile çalışır; karar isteyen pencereler kapanmaz.
+		if d[0] in ["Kapat", "Vazgeç", "Geri", "Sonra", "Devam et", "Anladım"]: _esc = x.pressed.emit
 		v.add_child(x)
 	var kay := ScrollContainer.new()
 	kay.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -1373,6 +1385,14 @@ func _process(dt: float) -> void:
 			kam.look_at_from_position(m + Vector3(sin(a) * u * cos(y), sin(y) * u, cos(a) * u * cos(y)), m)
 			kam.h_offset = 11.5 if not dikey else 0.0
 			kam.v_offset = 0.0 if not dikey else -11.0
+			for x in _avlu:
+				if x[1] == "":
+					x[0].position.y = 14.5 + sin(t * 1.3) * .3
+					x[0].get_node("Govde/Ic/Pervane").rotation.y = t * 31.0
+					x[0].get_node("Govde/Ic/Kuyruk").rotation.x = t * 43.0
+				else:
+					var b: Array = Modeller.BIRIM[x[1]]
+					x[0].multimesh.set_instance_custom_data(0, Modeller.ozel(Modeller.DUR, t * 1.7 + x[2] * 2.3, b[3], b[2], b[0], b[1], x[2] % 3))
 			_cuzdan_yenile()
 		"sehir":
 			if not acik: Oyun.vardiya_adimi(dt * masa_hizi, true)
@@ -1405,7 +1425,9 @@ func _yer(p: Vector2) -> Vector2:
 
 func _unhandled_input(e: InputEvent) -> void:
 	if e is InputEventKey and e.pressed and not e.echo:
-		if e.keycode == KEY_ESCAPE and pencere_acik() and not Oyun.v.is_empty(): return
+		if e.keycode == KEY_ESCAPE and pencere_acik():
+			if _esc.is_valid(): _esc.call()
+			return
 		if ekran == "saha" and saha != null and not pencere_acik():
 			match e.keycode:
 				KEY_SPACE: saha.anons_yap()
