@@ -10,11 +10,13 @@ signal karar_geldi(karar: Array)
 
 const KAYIT := "user://meydan47.dat"
 const YOL_SURESI := 7.0
-const SILAHLI := [2, 9, 12, 15, 16]
+const SILAHLI := [2, 9, 12, 15, 16, 34]
 const ITFAIYE := [25, 26]
+## Bu olaylar listedeki araçlardan en az biri olmadan çözülemez.
+const GEREK := {"armed": [9, 34, 15, 2, 12, 16], "fire": ITFAIYE, "bomb": [35]}
 const HAVA := [5, 14, 30]
 const GAZLI := [17, 19, 20, 23]
-const YONTEM := {"calm": "Ayır ve sakinleştir", "baton": "Cop", "gas": "Gaz", "gun": "Silah", "wait": "Bekle"}
+const YONTEM := {"calm": "Ayır ve sakinleştir", "baton": "Cop", "plastic": "Plastik mermi", "gas": "Gaz", "gun": "Silah", "wait": "Bekle"}
 const SON_OPLAR := [5, 7, 8, 9]
 const ODEME := [0, 115, 165, 225, 295, 375, 465, 560]
 const DENEYIM := [0, 20, 27, 36, 47, 60, 76, 95]
@@ -54,7 +56,13 @@ func yeni_kariyer() -> Dictionary:
 	for g in veri.garaj: filo.append(g[2])
 	return {"s": 1, "xp": 0, "para": 500, "guven": 60.0, "vardiya": 0, "filo": filo, "gel": {},
 		"kadro": {0: _amir(1), 1: _amir(1)}, "bolum": 0, "adim": {}, "mektup": false, "madalya": {}, "sayac": {},
-		"son": [], "zorluk": 1, "rehber": 0, "ceza": 0, "proje": {}, "op": {}, "terfi": 0, "son_gorev": [], "karar": [], "ses": true}
+		"son": [], "zorluk": 1, "rehber": 0, "ceza": 0, "proje": {}, "op": {}, "terfi": 0, "son_gorev": [], "karar": [], "ses": true, "donanim": {}, "yerlesim": 0, "kalite": 1 if telefon() else 2}
+
+func telefon() -> bool: return OS.has_feature("mobile") or OS.has_feature("web_android") or OS.has_feature("web_ios") or "--telefon" in OS.get_cmdline_user_args()
+
+## Aracın ekibine sahaya çıkarken verilen teçhizat.
+func donanim(tip: int) -> String:
+	return k.donanim.get(tip, "gazatar" if veri.ekip[tip] in ["gas", "responder"] else "kalkan")
 
 func _amir(sv: int) -> Dictionary: return {"sv": sv, "xp": 0.0, "yorgun": 0.0, "yarali": 0}
 
@@ -84,8 +92,9 @@ func kayit_kodu() -> String: return Marshalls.variant_to_base64({"k": k})
 func kod_yukle(kod: String) -> bool:
 	if kod.length() < 40: return false
 	var d = Marshalls.base64_to_variant(kod.strip_edges())
-	if not (d is Dictionary and d.has("k") and d.k is Dictionary and d.k.get("s") == 1 and d.k.get("filo") is Array and d.k.filo.size() in [25, veri.garaj.size()]): return false
+	if not (d is Dictionary and d.has("k") and d.k is Dictionary and d.k.get("s") == 1 and d.k.get("filo") is Array and d.k.filo.size() >= 25 and d.k.filo.size() <= veri.garaj.size()): return false
 	_filo_tamamla(d.k)
+	d.k.kalite = k.kalite
 	k = yeni_kariyer()
 	k.merge(d.k, true)
 	v = bos_vardiya()
@@ -324,6 +333,8 @@ func _gorev_kosulu(id: String, d: Dictionary) -> bool:
 		"arama": return d.ok and d.kind == "search"
 		"yangin": return d.ok and d.kind == "fire"
 		"silahli": return d.ok and d.kind == "armed" and d.method == "calm"
+		"onlem": return d.ok and d.kind == "guard" and d.kavga == 0
+		"paket": return d.ok and d.kind == "bomb"
 		"uzman": return d.ok and d.expert
 		"seri": return d.ok
 		"guven": return d.trust > 0
@@ -341,7 +352,8 @@ func olay(ev: String, d: Dictionary) -> void:
 		if d.local: sayac("local")
 		if d.local and d.stars == 3: sayac("stars3")
 		if _konusarak(d): sayac("calm")
-		if d.kind in ["search", "armed", "fire"]: sayac(d.kind)
+		if d.kind in ["search", "armed", "fire", "bomb"]: sayac(d.kind)
+		if d.kind == "guard" and d.kavga == 0: sayac("onlem")
 		sayac("saved", d.saved)
 	elif ev == "shift":
 		sayac("shifts")
@@ -403,6 +415,8 @@ func _gorev_sec() -> Array:
 		if t.get("rank", 1) > rutbe() or t.id in k.son_gorev: return false
 		if t.id == "kaza" and not turler.has("crash"): return false
 		if t.id == "yangin" and not turler.has("fire"): return false
+		if t.id == "onlem" and not turler.has("guard"): return false
+		if t.id == "paket" and not turler.has("bomb"): return false
 		if t.id == "arama" and not turler.has("search"): return false
 		if t.id == "silahli" and not turler.has("armed"): return false
 		return not (t.id == "sakin" and turler.get("fight", 0) < 2))
@@ -421,8 +435,8 @@ func ihbar(r: Dictionary) -> Dictionary: return veri.ihbar[r.id]
 func kosul(r: Dictionary) -> Dictionary: return veri.kosul[r.kosul]
 func buyuk(q: Dictionary) -> bool: return q.get("major", false)
 func kod_no(q: Dictionary) -> int:
-	if buyuk(q) or q.get("building", false) or q.kind == "armed": return 2
-	return 0 if q.kind == "fight" and q.count < 15 else 1
+	if buyuk(q) or q.get("building", false) or q.kind in ["armed", "bomb"]: return 2
+	return 0 if q.kind == "fight" and q.count < 15 or q.kind == "guard" and q.count < 30 else 1
 
 func kademe(q: Dictionary) -> int:
 	var t := 1
@@ -446,8 +460,7 @@ func izin_ister(r: Dictionary) -> bool: return gitti(r) and emir_ister(r) and r.
 func yeterli(r: Dictionary, ek: Array = []) -> bool:
 	var q := ihbar(r)
 	var b: Array = r.birim + ek
-	if q.kind == "armed" and not b.any(func(a): return a in SILAHLI): return false
-	if q.kind == "fire" and not b.any(func(a): return a in ITFAIYE): return false
+	if GEREK.has(q.kind) and not b.any(func(a): return a in GEREK[q.kind]): return false
 	if q.kind == "search" and r.buyudu == 0 and b.any(func(a): return a in HAVA): return true
 	return guc(b) >= ihtiyac(r)
 
@@ -468,18 +481,11 @@ func filo_kur(r: Dictionary, hepsi := false) -> Array:
 		for a in q.fleet:
 			if kalan[a] < q.fleet.count(a): tam = false
 		if tam: return q.fleet.duplicate()
-	var tercih: Array = {"fight": [22, 0, 7, 10, 11, 4, 6, 20, 23, 17, 19, 18], "fire": [25, 26, 24, 0, 27, 6, 22], "crash": [27, 8, 31, 21, 0, 6, 22, 7, 11],
-		"search": [24, 28, 5, 14, 6, 22, 7, 0], "armed": [9, 15, 2, 12, 16, 0, 6, 22]}[q.kind]
+	var tercih: Array = {"guard": [36, 22, 0, 32, 28, 6, 11, 33, 4, 7], "bomb": [35, 0, 32, 8, 22, 6], "fight": [22, 0, 32, 7, 10, 11, 4, 6, 20, 23, 17, 19, 18], "fire": [25, 26, 24, 0, 27, 6, 22], "crash": [27, 8, 31, 21, 0, 6, 22, 7, 11],
+		"search": [24, 28, 5, 14, 6, 22, 7, 0], "armed": [9, 34, 15, 2, 12, 16, 0, 6, 22]}[q.kind]
 	var sec := []
-	if q.kind == "armed" and not r.birim.any(func(a): return a in SILAHLI):
-		for a in [9, 15, 2, 12, 16]:
-			if kalan[a] > 0:
-				kalan[a] -= 1
-				sec.append(a)
-				break
-		if sec.is_empty(): return []
-	if q.kind == "fire" and not r.birim.any(func(a): return a in ITFAIYE):
-		for a in ITFAIYE:
+	if GEREK.has(q.kind) and not r.birim.any(func(a): return a in GEREK[q.kind]):
+		for a in GEREK[q.kind]:
 			if kalan[a] > 0:
 				kalan[a] -= 1
 				sec.append(a)
@@ -520,6 +526,10 @@ func vardiya_baslat() -> void:
 		for i in veri.ihbar.size():
 			if kademe(veri.ihbar[i]) <= ru and not filo_kur(yeni_satir(i), true).is_empty(): havuz.append(i)
 		var buyukler := 0
+		if n == 2:   # ikinci vardiya önlem görevini tanıtır
+			for i in havuz:
+				if veri.ihbar[i].name == "Hazırlık maçı çıkışı": idler.append(i)
+			for i in idler: havuz.erase(i)
 		while idler.size() < toplam and not havuz.is_empty():
 			var ag := []
 			var s := 0.0
@@ -591,7 +601,7 @@ func basari(r: Dictionary, yontem: String) -> float:
 	var kalabalik: bool = q.count >= 30
 	var p: float = .7 + .26 * (minf(1.7, float(guc(r.birim)) / maxi(1, ihtiyac(r))) - 1) + amir_gucu(r.amir, r) + etki("egitim")
 	p -= maxi(0, kademe(q) - rutbe() + 1) * .03 + (.08 if buyuk(q) else 0.0) + (.1 if q.get("building", false) else 0.0)
-	if q.kind == "fight": p += ({"calm": -.12, "baton": .03, "gas": .15, "gun": .18} if kalabalik else {"calm": .02, "baton": .08, "gas": .13, "gun": .18}).get(yontem, 0.0)
+	if q.kind == "fight": p += ({"calm": -.12, "baton": .03, "plastic": .1, "gas": .15, "gun": .18} if kalabalik else {"calm": .02, "baton": .08, "plastic": .11, "gas": .13, "gun": .18}).get(yontem, 0.0)
 	if q.kind == "armed": p += {"calm": -.03, "gun": .09}.get(yontem, 0.0)
 	return clampf(p, .15, .97)
 
@@ -600,7 +610,7 @@ func guven_bedeli(r: Dictionary, yontem: String) -> float:
 	var kucuk: bool = q.count < 15
 	if q.kind == "armed": return 1.5 if yontem == "calm" else 0.0
 	if q.kind != "fight": return 0.0
-	return {"calm": 1.5, "baton": -2.0 if kucuk else -1.0, "gas": -4.0 if kucuk else -1.5, "gun": -18.0}.get(yontem, 0.0)
+	return {"calm": 1.5, "baton": -2.0 if kucuk else -1.0, "plastic": -5.0 if kucuk else -2.5, "gas": -4.0 if kucuk else -1.5, "gun": -18.0}.get(yontem, 0.0)
 
 func odeme_carpani() -> float: return .7 + .6 * k.guven / 100.0
 func tahmini_odul(r: Dictionary) -> float:
@@ -642,7 +652,7 @@ func kapat(r: Dictionary, s: Dictionary) -> Dictionary:
 	var kurtulan := 0
 	if ok and q.kind != "fight": kurtulan = ceili(q.count / 2.0) if q.kind == "armed" else q.count
 	olay("solve", {"ok": ok, "local": yerel, "stars": yildiz, "kind": q.kind, "method": r.yontem, "district": q.district, "major": buyuk(q),
-		"injuries": s.get("injuries", 0), "expert": r.amir >= 0 and amir_uygun(r.amir, r) and veri.amir[r.amir][1] != "intikal", "saved": kurtulan})
+		"injuries": s.get("injuries", 0), "kavga": s.get("kavga", 0 if randf() < .5 else 1), "expert": r.amir >= 0 and amir_uygun(r.amir, r) and veri.amir[r.amir][1] != "intikal", "saved": kurtulan})
 	if not yerel: haber.emit("%s %s · Güven %s" % [q.name, "yanıtsız kaldı" if kacti else ("çözüldü · " + lira(g.para) if ok else "başarısız"), isaret(g.guven)])
 	if ok: Ses.para()
 	else: Ses.ton(230, 90, .35)

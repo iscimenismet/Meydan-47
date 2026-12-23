@@ -27,10 +27,14 @@ static func tema() -> Theme:
 	var b := FontVariation.new()
 	b.base_font = load("res://font/BarlowCondensed.ttf")
 	b.variation_opentype = {"wght": 700}
+	# Web ve bazı telefonlarda sistem yazı tipi yoktur; ₺ ve simgeler buradan gelir.
+	var sm: Font = load("res://font/Simge.ttf")
+	b.fallbacks = [sm]
 	baslik_font = b
 	var m := FontVariation.new()
 	m.base_font = load("res://font/Inter.ttf")
 	m.variation_opentype = {"wght": 600}
+	m.fallbacks = [sm]
 	metin_font = m
 	var t := Theme.new()
 	t.default_font = metin_font

@@ -144,6 +144,13 @@ static func simge(c: CanvasItem, p: Vector2, r: float, tur: String, renk_: Color
 		"fire":
 			c.draw_colored_polygon(PackedVector2Array([p + Vector2(r * .1, -r * 1.05), p + Vector2(r * .75, r * .1), p + Vector2(r * .5, r * .8), p + Vector2(-r * .5, r * .8), p + Vector2(-r * .8, r * .1), p + Vector2(-r * .35, -r * .3)]), renk_)
 			c.draw_circle(p + Vector2(0, r * .45), r * .26, Color("0a223c"))
+		"guard":
+			c.draw_colored_polygon(PackedVector2Array([p + Vector2(0, -r), p + Vector2(r * .85, -r * .65), p + Vector2(r * .75, r * .25), p + Vector2(0, r), p + Vector2(-r * .75, r * .25), p + Vector2(-r * .85, -r * .65)]), renk_)
+			c.draw_circle(p + Vector2(0, -r * .1), r * .28, Color("0a223c"))
+		"bomb":
+			c.draw_circle(p + Vector2(-r * .1, r * .2), r * .72, renk_)
+			c.draw_line(p + Vector2(r * .35, -r * .3), p + Vector2(r * .8, -r * .9), renk_, r * .24, true)
+			c.draw_circle(p + Vector2(r * .85, -r * .95), r * .2, Color.WHITE)
 		"search":
 			c.draw_arc(p - Vector2(r * .2, r * .2), r * .6, 0, TAU, 20, renk_, r * .25, true)
 			c.draw_line(p + Vector2(r * .25, r * .25), p + Vector2(r * .9, r * .9), renk_, r * .32, true)

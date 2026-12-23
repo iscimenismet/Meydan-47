@@ -1056,6 +1056,269 @@
    "count": 3,
    "goal": "Şüphelileri teslim al",
    "seconds": 70
+  },
+  {
+   "name": "Hazırlık maçı çıkışı",
+   "district": 0,
+   "kind": "guard",
+   "icon": "guard",
+   "brief": "Kent Spor ile Liman Gücü oynuyor. Maç bitmeden yerleş, iki tarafın karşılaşacağı noktaları tut.",
+   "fleet": [
+    0,
+    22
+   ],
+   "count": 24,
+   "goal": "Çıkışı kavgasız tamamla",
+   "seconds": 90,
+   "risk": 0.6,
+   "hazirlik": 40,
+   "mac": [
+    "Kent Spor",
+    "Liman Gücü"
+   ],
+   "cikislar": [
+    "Metro",
+    "Otobüs durağı"
+   ],
+   "tabela": "KENT STADI"
+  },
+  {
+   "name": "Derbi sonrası kavga ihtimali",
+   "district": 0,
+   "kind": "guard",
+   "icon": "guard",
+   "brief": "İstihbarat iki taraftar grubunun meydanda buluşacağını bildiriyor. Kapıda arama yap, bariyerle grupları ayır.",
+   "fleet": [
+    11,
+    0,
+    36
+   ],
+   "count": 48,
+   "goal": "Derbiyi olaysız kapat",
+   "seconds": 150,
+   "risk": 0.85,
+   "hazirlik": 50,
+   "mac": [
+    "Meydan Spor",
+    "Kemer İdman"
+   ],
+   "cikislar": [
+    "Metro",
+    "Tramvay"
+   ],
+   "tabela": "MEYDAN ARENA"
+  },
+  {
+   "name": "Taraftar konvoyu",
+   "district": 1,
+   "kind": "guard",
+   "icon": "guard",
+   "brief": "Şampiyonluk kutlaması limana iniyor. Rakip taraftarlar da aynı yolda. Kalabalık dağılana kadar noktaları koru.",
+   "fleet": [
+    22,
+    0,
+    7
+   ],
+   "count": 33,
+   "goal": "Konvoyu olaysız geçir",
+   "seconds": 120,
+   "risk": 0.65,
+   "hazirlik": 40,
+   "cikislar": [
+    "İskele",
+    "Otopark"
+   ],
+   "kapi": "Konvoy girişi",
+   "tabela": "LİMAN STADI"
+  },
+  {
+   "name": "Konser dağılışı",
+   "district": 0,
+   "kind": "guard",
+   "icon": "guard",
+   "brief": "Açık hava konseri bitmek üzere. Çıkışta itişme bekleniyor.",
+   "fleet": [
+    0,
+    22,
+    36
+   ],
+   "count": 36,
+   "goal": "Dağılışı güvenli tamamla",
+   "seconds": 120,
+   "risk": 0.5,
+   "hazirlik": 35,
+   "cikislar": [
+    "Metro",
+    "Taksi durağı"
+   ],
+   "kapi": "Konser kapısı",
+   "tabela": "AÇIK HAVA SAHNESİ"
+  },
+  {
+   "name": "Miting dağılışı",
+   "district": 1,
+   "kind": "guard",
+   "icon": "guard",
+   "brief": "Miting birazdan bitiyor. Karşıt bir grup alanın yakınında bekliyor. Çevik kuvvetle iki grubu ayır.",
+   "fleet": [
+    4,
+    0,
+    6
+   ],
+   "count": 54,
+   "goal": "Mitingi olaysız dağıt",
+   "seconds": 170,
+   "risk": 0.8,
+   "hazirlik": 50,
+   "cikislar": [
+    "İskele",
+    "Otobüsler"
+   ],
+   "kapi": "Miting alanı",
+   "tabela": "LİMAN MEYDANI"
+  },
+  {
+   "name": "Asker uğurlaması",
+   "district": 2,
+   "kind": "guard",
+   "icon": "guard",
+   "brief": "Terminalde asker uğurlaması var, iki köyün konvoyu aynı saatte geliyor. Jandarma önlem istiyor.",
+   "fleet": [
+    32,
+    6
+   ],
+   "count": 24,
+   "goal": "Uğurlamayı olaysız bitir",
+   "seconds": 100,
+   "risk": 0.55,
+   "hazirlik": 35,
+   "cikislar": [
+    "Köy yolu",
+    "Terminal"
+   ],
+   "kapi": "Terminal kapısı",
+   "tabela": "DORUK TERMİNALİ"
+  },
+  {
+   "name": "Köy takımlarının finali",
+   "district": 2,
+   "kind": "guard",
+   "icon": "guard",
+   "brief": "Yayla kupasının finali oynanıyor. Geçen yıl maçtan sonra otuz kişi birbirine girmişti.",
+   "fleet": [
+    33,
+    32
+   ],
+   "count": 42,
+   "goal": "Finali kavgasız bitir",
+   "seconds": 150,
+   "risk": 0.85,
+   "hazirlik": 45,
+   "mac": [
+    "Yayla Spor",
+    "Doruk Gençlik"
+   ],
+   "cikislar": [
+    "Köy yolu",
+    "Pazar yolu"
+   ],
+   "tabela": "DORUK SAHASI"
+  },
+  {
+   "name": "Gar önünde şüpheli paket",
+   "district": 0,
+   "kind": "bomb",
+   "icon": "bomb",
+   "brief": "Sahipsiz bir çanta bulundu. Bomba imha uzmanı çalışırken diğer ekipler çevreyi boş tutsun.",
+   "fleet": [
+    35,
+    0
+   ],
+   "count": 1,
+   "goal": "Paketi etkisizleştir",
+   "seconds": 70
+  },
+  {
+   "name": "Limanda şüpheli koliler",
+   "district": 1,
+   "kind": "bomb",
+   "icon": "bomb",
+   "brief": "Rıhtımda iki sahipsiz koli var. Uzman ekip gelene kadar kimse yaklaşmasın.",
+   "fleet": [
+    35,
+    0,
+    8
+   ],
+   "count": 2,
+   "goal": "Kolileri etkisizleştir",
+   "seconds": 95
+  },
+  {
+   "name": "Karakol yolunda düzenek",
+   "district": 2,
+   "kind": "bomb",
+   "icon": "bomb",
+   "brief": "Jandarma devriyesi yol kenarında kablolu bir düzenek gördü. Yolu kapat, bomba imhayı koru.",
+   "fleet": [
+    35,
+    32
+   ],
+   "count": 2,
+   "goal": "Düzeneği etkisizleştir",
+   "seconds": 95
+  },
+  {
+   "name": "Yaylada arazi kavgası",
+   "district": 2,
+   "kind": "fight",
+   "icon": "fight",
+   "brief": "İki aile otlak yüzünden birbirine girdi. Jandarma devriyesi en yakın ekip.",
+   "fleet": [
+    32
+   ],
+   "count": 8,
+   "goal": "Aileleri ayır",
+   "seconds": 60
+  },
+  {
+   "name": "Köy yolunda abluka",
+   "district": 2,
+   "kind": "fight",
+   "icon": "fight",
+   "brief": "İki köyün gençleri yolu kapattı. Asayiş komando gönder, tarafları ayır.",
+   "fleet": [
+    33,
+    32
+   ],
+   "count": 26,
+   "goal": "Yolu aç",
+   "seconds": 110
+  },
+  {
+   "name": "Kaçakçı sığınağı",
+   "district": 2,
+   "kind": "armed",
+   "icon": "armed",
+   "brief": "Sınır hattında silahlı kaçakçılar bir bağ evine sığındı. JÖH çevreyi sarsın.",
+   "fleet": [
+    34
+   ],
+   "count": 4,
+   "goal": "Sığınağı güvene al",
+   "seconds": 90
+  },
+  {
+   "name": "Kayıp çoban",
+   "district": 2,
+   "kind": "search",
+   "icon": "search",
+   "brief": "Sürüsüyle çıkan çoban dönmedi. Jandarma son görüldüğü yerleri tarasın.",
+   "fleet": [
+    32
+   ],
+   "count": 2,
+   "goal": "Çobanı bul",
+   "seconds": 70
   }
  ],
  "operasyon": [
@@ -2007,6 +2270,19 @@
    "t": "Bir yangını söndür",
    "ev": "solve",
    "n": 1
+  },
+  {
+   "id": "onlem",
+   "t": "Bir önlem görevini kavga çıkmadan bitir",
+   "ev": "solve",
+   "n": 1
+  },
+  {
+   "id": "paket",
+   "t": "Şüpheli paketi etkisizleştir",
+   "ev": "solve",
+   "n": 1,
+   "rank": 2
   }
  ],
  "madalya": [
@@ -2127,6 +2403,20 @@
    "10 yangını söndür",
    "fire",
    10,
+   800
+  ],
+  [
+   "Önceden bilen",
+   "8 önlem görevini kavgasız bitir",
+   "onlem",
+   8,
+   900
+  ],
+  [
+   "Sakin eller",
+   "6 şüpheli paketi etkisizleştir",
+   "bomb",
+   6,
    800
   ]
  ],
@@ -2689,6 +2979,20 @@
    5,
    1100,
    "fire"
+  ],
+  [
+   "Derya Şahin",
+   "onlem",
+   2,
+   420,
+   "civil"
+  ],
+  [
+   "Yusuf Çelik",
+   "harekat",
+   4,
+   780,
+   "gendarme"
   ]
  ],
  "sinif": {
@@ -2721,6 +3025,11 @@
    "name": "Yangın amiri",
    "kind": "fire",
    "tip": "Yangın ve kurtarma olaylarında etkili"
+  },
+  "onlem": {
+   "name": "Önlem amiri",
+   "kind": "guard",
+   "tip": "Maç, konser ve miting çıkışlarında etkili"
   }
  },
  "rutbe": [
@@ -2917,13 +3226,40 @@
    1,
    390,
    0
+  ],
+  [
+   1,
+   320,
+   1
+  ],
+  [
+   3,
+   1250,
+   0
+  ],
+  [
+   4,
+   1600,
+   0
+  ],
+  [
+   2,
+   700,
+   0
+  ],
+  [
+   1,
+   280,
+   0
   ]
  ],
  "sira": [
   0,
+  36,
   25,
   27,
   22,
+  32,
   7,
   8,
   6,
@@ -2934,16 +3270,19 @@
   3,
   28,
   21,
+  35,
   11,
   26,
   5,
   18,
   4,
   9,
+  33,
   29,
   1,
   20,
   2,
+  34,
   17,
   23,
   15,
@@ -2985,7 +3324,12 @@
   3,
   2,
   3,
-  3
+  3,
+  5,
+  4,
+  3,
+  2,
+  4
  ],
  "guc": [
   4,
@@ -3019,6 +3363,11 @@
   6,
   6,
   2,
+  3,
+  5,
+  9,
+  12,
+  4,
   3
  ],
  "arac": [
@@ -3053,7 +3402,12 @@
   "Köpekli tim",
   "Komuta aracı",
   "Gözlem dronu",
-  "Çekici"
+  "Çekici",
+  "Jandarma devriye",
+  "Jandarma zırhlısı",
+  "JÖH zırhlısı",
+  "Bomba imha",
+  "Sivil ekip"
  ],
  "rol": [
   "4 polis",
@@ -3087,7 +3441,12 @@
   "Arama · 2 köpekli",
   "Ekiplere %15 güç",
   "Havadan arama ve izleme",
-  "Kaza · 2 trafik"
+  "Kaza · 2 trafik",
+  "4 jandarma",
+  "8 asayiş komando",
+  "Silahlı olay · 6 JÖH",
+  "Şüpheli paket · 2 uzman",
+  "Önlem · 3 sivil polis"
  ],
  "kod": [
   [
@@ -3389,7 +3748,12 @@
   2,
   2,
   0,
-  2
+  2,
+  4,
+  8,
+  6,
+  2,
+  3
  ],
  "ekip": [
   "police",
@@ -3423,10 +3787,15 @@
   "k9",
   "police",
   "police",
-  "traffic"
+  "traffic",
+  "gendarme",
+  "jasayis",
+  "joh",
+  "eod",
+  "civil"
  ],
  "birim": {
-  "gendarme": "Kırsal ekip",
+  "gendarme": "Jandarma",
   "soldier": "Destek birliği",
   "police": "Polis",
   "shield": "Çevik kuvvet",
@@ -3442,7 +3811,11 @@
   "crisis": "Kriz müdahale",
   "rescue": "Arama kurtarma",
   "fire": "İtfaiye",
-  "k9": "Köpekli tim"
+  "k9": "Köpekli tim",
+  "jasayis": "Jandarma asayiş",
+  "joh": "JÖH",
+  "eod": "Bomba imha",
+  "civil": "Sivil ekip"
  },
  "hizmet": {
   "med": [

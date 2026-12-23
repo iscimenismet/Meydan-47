@@ -9,7 +9,9 @@ ana.tscn             tek sahne, gerisi koddan kurulur
 veri/oyun.json       ihbarlar, operasyonlar, hikâye, fiyatlar, rütbe eşikleri (dengeyi buradan ayarla)
 betik/oyun.gd        kurallar, vardiya, ekonomi, görevler, kayıt (Oyun autoload)
 betik/saha.gd        saha simülasyonu ve 3B dünya
-betik/modeller.gd    araç, insan, bina modelleri (koddan üretilir)
+betik/modeller.gd    ortak model kurucu, sivil, bina, kişi hareketleri
+betik/araclar.gd     araç gövdeleri
+betik/uniforma.gd    birim üniformaları, başlıklar, silahlar (BIRIM tablosu)
 betik/ana.gd         ekranlar ve girdi
 betik/harita.gd      şehir haritası
 betik/efekt.gd       3B efektler: gaz, sprey, su, alev, duman, zemin izi
@@ -18,7 +20,17 @@ betik/arayuz.gd      renkler ve düğmeler
 betik/ses.gd         sesler (koddan üretilir)
 
 KISAYOLLAR
-Boşluk anons · P durdur · 1-9 ekip seç · Esc menü · Tekerlek veya iki parmak yakınlaştırma
+Boşluk anons · P durdur · Y araç yerleşimi · R döndür · 1-9 ekip seç · Esc menü · Tekerlek veya iki parmak yakınlaştırma
+
+SÜRÜM 3.0
+Araçlar: bütün gövdeler yeniden çizildi. Zırhlılar V tabanlı ve kuleli, TOMA kepçeli, otobüs kafes camlı.
+Üniforma: 22 birimin kıyafeti, başlığı ve sırt yazısı ayrı. Kişiler gözlük, saç, sakal ve kol boyuyla ayrışır.
+Yeni birimler: jandarma devriye, jandarma asayiş, JÖH, bomba imha, sivil ekip.
+Teçhizat: çevik ve asayiş ekipleri kalkan, cop, plastik mermi, gaz fişeği, ses bombası. Ayarlar saha.gd DONANIM ve CEPHANE.
+Önlem görevi: 7 olay (kind "guard"). Riski saha.gd risk() hesaplar, birim etkileri CAYDIRMA tablosunda.
+Bomba imha: 3 olay (kind "bomb"). Ayrıca 4 jandarma olayı.
+Araç yerleşimi: otomatik düzen çakışmayı ve çıkış yolunu gözetir. Elle düzen için Yerleşim düğmesi, varsayılan için Menü.
+Telefon: büyük düğmeler, çentik payı, geri tuşu, üç görüntü ayarı.
 
 SÜRÜM 2.1
 Cop: gard, geri kurma, vuruş ve dönüş. Hasar copun değdiği anda işlenir, hedef sarsılır. Cop emrinde görevli hedefe sokulur.
@@ -30,9 +42,12 @@ Operasyonlarda ilk dalga, konvoy süresini karşılamak için 3 sn geç gelir.
 SÜRÜM 2.0
 Yeni araçlar: itfaiye arazözü, merdivenli itfaiye, ambulans, köpekli tim, komuta aracı, gözlem dronu, çekici.
 Yeni olay türü: yangın. Alev yayılır, mahsur kişilerin süresi vardır, polis çevreyi tutarsa yangın yavaşlar.
-Kişi hareketleri modeller.gd içindeki FIGUR gölgelendiricisindedir, birim görünüşleri BIRIM tablosundadır.
+Kişi hareketleri modeller.gd içindeki FIGUR gölgelendiricisindedir.
 Eski kayıtlar açılır, yeni araçlar filoya eklenir.
 
 ÇIKTI ALMA
-Project > Export. Android ve Windows için Godot'nun export şablonları gerekir.
-Kayıt dosyası: user://meydan47.dat. HTML sürümünün kaydı buraya aktarılmaz.
+Android ve Web hazır ayarları export_presets.cfg içinde. Project > Export.
+Android için Godot dışa aktarma şablonları, Android SDK ve imza anahtarı (meydan47.keystore) gerekir.
+Güncelleme yayımlarken aynı anahtarı kullan ve version/code değerini artır. Anahtar kaybolursa kurulu oyun güncellenemez.
+Google Play APK değil AAB ister: Use Gradle Build açılıp Export Format AAB seçilir.
+Kayıt dosyası: user://meydan47.dat. Kaydı cihazlar arasında Menü > Kaydı taşı ile aktar.

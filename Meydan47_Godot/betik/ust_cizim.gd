@@ -7,10 +7,15 @@ var kam: Camera3D
 var ekip_yer := []
 var nokta_yer := []
 var is_yer := []
+var yerlesim := false      # araç yerleşimi açıkken izler çizilir
+var tutulan = null
 
 func _ready() -> void: mouse_filter = Control.MOUSE_FILTER_IGNORE
 func _process(_d: float) -> void: if is_visible_in_tree(): queue_redraw()
-func nok(p: Vector2, y := 0.0) -> Vector2: return kam.unproject_position(Vector3(p.x, y, p.y))
+func nok(p: Vector2, y := 0.0) -> Vector2:
+	# Kameranın arkasında kalan nokta ekran dışına atılır.
+	if (Vector3(p.x, y, p.y) - kam.global_position).dot(-kam.global_basis.z) < .5: return Vector2(-9999, -9999)
+	return kam.unproject_position(Vector3(p.x, y, p.y))
 func boy(p: Vector2) -> float: return nok(p).distance_to(nok(p, 1.0))
 
 func etiket(p: Vector2, yazi: String, renk: Color, b := 15) -> Rect2:
@@ -31,7 +36,10 @@ func _kutu(c: Color) -> StyleBoxFlat:
 
 func _halka(p: Vector2, r: float, c: Color, dolu := .2) -> void:
 	var a := PackedVector2Array()
-	for i in 29: a.append(nok(p + Vector2.from_angle(i * TAU / 28) * r))
+	for i in 29:
+		a.append(nok(p + Vector2.from_angle(i * TAU / 28) * r))
+		if a[i].x < -9000: return
+	if a[0].distance_to(a[14]) < 3 or a[7].distance_to(a[21]) < 3: return
 	if dolu > 0: draw_colored_polygon(a.slice(0, 28), Color(c, dolu))
 	draw_polyline(a, c, 2, true)
 
@@ -58,9 +66,9 @@ func _draw() -> void:
 		if saha.tur == "fire":
 			if s.has("insan"): etiket(nok(s.p, 2.6), "%d sn" % ceili(s.nefes) if s.nefes > 0 else "!", Color("057b82") if s.nefes > 12 else Color("b42839"), 13)
 			elif s.il > .02: etiket(nok(s.yer, s.y + 2.1), "%%%d" % int((1 - s.il) * 100), Color("c2410c"), 12)
-		if saha.tur in ["search", "crash"]:
+		if saha.tur in ["search", "crash", "bomb"]:
 			var p := nok(s.p, 2.7)
-			etiket(p, ("Sinyal" if saha.tur == "search" else "Yaralı") + (" %%%d" % int(s.il * 100) if s.il > 0 else ""), Color("057b82"), 14)
+			etiket(p, {"search": "Sinyal", "crash": "Yaralı", "bomb": "Şüpheli paket"}[saha.tur] + (" %%%d" % int(s.il * 100) if s.il > 0 else ""), Color("057b82"), 14)
 	for f in saha.efektler():
 		var o: float = f.t / f.sn
 		match f.tur:
@@ -88,8 +96,19 @@ func _draw() -> void:
 		if saha.noktalar.size() == 1: break
 		var kalan: int = saha.kisiler.filter(func(a): return a.nokta == i).size()
 		var y: String = n.ad + (" ✓" if n.tamam else " · %d" % kalan)
+		var zemin := Color("048369") if n.tamam else Color("bf3543")
+		if saha.tur == "guard" and not n.tamam:
+			if n.get("kapi", false):
+				y = "%s · arama %%%d" % [n.ad, int(saha.arama * 100)]
+				zemin = Color("1769b5")
+			elif kalan == 0:
+				var o: float = saha.risk(i)
+				y = "%s · kavga riski %%%d" % [n.ad, roundi(o * 100)]
+				zemin = Color("0a7d5c") if o < .2 else (Color("b7791a") if o < .45 else Color("bf3543"))
+			else: y = "%s · KAVGA · %d" % [n.ad, kalan]
+			if kalan == 0 and not n.get("kapi", false): _halka(n.p, 8.5, Color(zemin.lightened(.3), .55), .07)
 		if not n.tamam and n.get("sonra", 0.0) > 0: y = "%s · %d sn" % [n.ad, maxi(0, ceili(n.sonra - saha.saat))]
-		nokta_yer.append([etiket(nok(n.p + Vector2(0, -4.4), 1.5), y, Color("048369") if n.tamam else Color("bf3543"), 17), i])
+		nokta_yer.append([etiket(nok(n.p + Vector2(0, -4.4), 1.5), y, zemin, 17), i])
 	for j in saha.isler:
 		if j.bas < 0 or j.tamam: continue
 		var c := Color(Oyun.veri.hizmet[j.tur][3])
@@ -100,6 +119,7 @@ func _draw() -> void:
 	for a in saha.araclar:
 		if a.tip == 1: etiket(nok(a.p, 3.6), "TOMA" + (" · su" if a.su else ""), Color("1769b5"), 13)
 		elif a.tip in [25, 26]: etiket(nok(a.p, 3.8), "İtfaiye", Color("b11a1a"), 13)
+	if yerlesim: _yerlesim_ciz()
 	if saha.ambulans != null: etiket(nok(saha.ambulans.p, 3.4), "112", Color("b11a34"), 14)
 	for x in saha.ekipler:
 		var u = saha.saglam(x)
@@ -107,3 +127,20 @@ func _draw() -> void:
 		var p := nok(u[0].p, 3.0)
 		for q in ekip_yer: if q[0].grow(2).has_point(p): p.y -= 24
 		ekip_yer.append([etiket(p, "%s · %d%s" % [saha.harf(x), u.size(), " ▪" if x.mod == "bekle" else ""], saha.renk(x).darkened(.15), 16), x.no])
+
+## Araç izleri: yeşil uygun, kırmızı çakışıyor. Ok burnu gösterir.
+func _yerlesim_ciz() -> void:
+	for a in saha.araclar:
+		if a.hava: continue
+		var ok: bool = saha.yer_uygun(a.tip, a.hp, a.ha, a, false)
+		var c := Color("ff5a52") if not ok else (Color("ffd257") if is_same(a, tutulan) else Color("55f0c3"))
+		var z := PackedVector2Array()
+		for p in saha.iz(a): z.append(nok(p))
+		if z[0].x < -9000 or z[1].x < -9000 or z[2].x < -9000 or z[3].x < -9000: continue
+		draw_colored_polygon(z, Color(c, .3))
+		z.append(z[0])
+		draw_polyline(z, c, 3, true)
+		var on := Vector2(-sin(a.ha), -cos(a.ha))
+		var L: float = saha._olcu(a.tip).y * .5
+		draw_polyline(PackedVector2Array([nok(a.hp + on * L + on.orthogonal() * .8), nok(a.hp + on * (L + 1.1)), nok(a.hp + on * L - on.orthogonal() * .8)]), c, 3, true)
+		etiket(nok(a.hp), Oyun.veri.arac[a.tip], Color("0d2747"), 14)
