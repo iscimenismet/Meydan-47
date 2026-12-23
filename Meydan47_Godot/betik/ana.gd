@@ -1,0 +1,1478 @@
+extends Control
+## Ana ekran: karakol, şehir haritası, saha ve pencereler arasında geçişi yönetir.
+
+const A := preload("res://betik/arayuz.gd")
+const SEKME := [["nobet", "Nöbet"], ["gorev", "Görevler"], ["filo", "Filo"], ["kadro", "Kadro"], ["gelistir", "Geliştir"], ["op", "Operasyon"]]
+const REHBER := ["Nöbet buradan başlar. Vardiyayı başlat, şehirden ihbarlar gelecek.",
+	"İlk ihbar düştü. Süre dolmadan Ekip gönder’e dokun.",
+	"Ekip varınca senden emir ister. Konuşmak yavaştır ama güven kazandırır.",
+	"Bir olaya kendin inebilirsin. Yönet ile sahaya geç, daha çok ödenek ve yıldız kazan.",
+	"Ekip seç ve gideceği yere dokun. Anons gerginliği hızla düşürür.",
+	"Vardiya görevleri sağ üstte. Ödüller vardiya sonunda ödenir."]
+
+var ekran := "karakol"
+var sekme := "nobet"
+var dikey := false
+var saha: Saha
+var karakol3b: Node3D
+var kam: Camera3D
+var hedef := Vector2.ZERO
+var uzaklik := 46.0
+var hiz := 1.0
+var masa_hizi := 1.0
+var durdu := false
+var resim := {}
+var portre := {}
+var ust: UstCizim
+var arka: Control       # ekran katmanı
+var pencere_kat: Control
+var _dolap: Control
+var _kart := {}
+var _imza := ""
+var _not := ""
+var _not_sn := 0.0
+var _son_op := -1
+var _kuyruk: Array = []
+var _bas = null
+var _surukle := false
+var _parmak := {}
+var _kistir := 0.0
+var _rehber_kutu = null
+var _pad_imza := ""
+var _u := {}
+
+
+func _ready() -> void:
+	theme = A.tema()
+	set_anchors_preset(Control.PRESET_FULL_RECT)
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	kam = Camera3D.new()
+	kam.fov = 38
+	kam.far = 420
+	add_child(kam)
+	ust = UstCizim.new()
+	ust.kam = kam
+	ust.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(ust)
+	arka = _tam()
+	pencere_kat = _tam()
+	Oyun.haber.connect(func(t):
+		_not = t
+		_not_sn = 5.0
+		if ekran == "saha" and saha != null and saha._mesaj_sn <= 0: saha.soyle(t))
+	Oyun.vardiya_bitti.connect(func(r): _kuyruk.append(func(): _rapor(r)))
+	Oyun.uzaklastirildi.connect(func(c, x): _kuyruk.append(func(): _uzaklastirma(c, x)))
+	Oyun.karar_geldi.connect(func(q): _kuyruk.append(func(): _karar(q)))
+	get_viewport().size_changed.connect(_boyut)
+	_boyut()
+	_karakol_kur()
+	goster("karakol")
+	_resimleri_cek()
+
+func _tam() -> Control:
+	var c := Control.new()
+	c.set_anchors_preset(Control.PRESET_FULL_RECT)
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(c)
+	return c
+
+func _boyut() -> void:
+	var s := DisplayServer.window_get_size()
+	var yeni := s.y > s.x
+	var olcu := Vector2i(520, 900) if yeni else Vector2i(1280, 720)
+	if get_window().content_scale_size != olcu: get_window().content_scale_size = olcu
+	if yeni != dikey:
+		dikey = yeni
+		if is_inside_tree() and karakol3b != null: goster(ekran)
+
+func bosalt(n: Node) -> void:
+	for c in n.get_children():
+		n.remove_child(c)
+		c.queue_free()
+
+## Araç ve amir küçük resimleri bir kez çizilip bellekte tutulur.
+func _resimleri_cek() -> void:
+	if DisplayServer.get_name() == "headless": return
+	var v := SubViewport.new()
+	v.size = Vector2i(240, 150)
+	v.own_world_3d = true
+	v.transparent_bg = true
+	v.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	v.msaa_3d = Viewport.MSAA_4X
+	var c := Camera3D.new()
+	c.projection = Camera3D.PROJECTION_ORTHOGONAL
+	v.add_child(c)
+	var g := DirectionalLight3D.new()
+	g.rotation_degrees = Vector3(-50, 25, 0)
+	g.light_energy = .7
+	v.add_child(g)
+	var we := WorldEnvironment.new()
+	we.environment = Environment.new()
+	we.environment.background_mode = Environment.BG_COLOR
+	we.environment.background_color = Color(0, 0, 0, 0)
+	we.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	we.environment.ambient_light_color = Color("dcebfa")
+	we.environment.ambient_light_energy = .5
+	v.add_child(we)
+	var kok := Node3D.new()
+	v.add_child(kok)
+	add_child(v)
+	c.look_at_from_position(Vector3(-7, 6, -9), Vector3(0, .9, 0))
+	for k in Oyun.veri.arac.size():
+		bosalt(kok)
+		var m := Modeller.arac_dugum(k)
+		kok.add_child(m)
+		c.size = 5.4 if k in [5, 14] else (2.6 if k in [7, 30] else m.mesh.get_aabb().size.z * .66)
+		await RenderingServer.frame_post_draw
+		await RenderingServer.frame_post_draw
+		resim[k] = ImageTexture.create_from_image(v.get_texture().get_image())
+	v.size = Vector2i(130, 130)
+	c.look_at_from_position(Vector3(-1.4, 2.0, -4), Vector3(0, 1.2, 0))
+	c.size = 1.35
+	for i in Oyun.veri.amir.size():
+		bosalt(kok)
+		kok.add_child(Modeller.figur_dugum(Oyun.veri.amir[i][4], 0, i))
+		await RenderingServer.frame_post_draw
+		await RenderingServer.frame_post_draw
+		portre[i] = ImageTexture.create_from_image(v.get_texture().get_image())
+	v.queue_free()
+	if ekran == "karakol": goster("karakol")
+
+func _tablo(t, boy: Vector2) -> TextureRect:
+	var r := TextureRect.new()
+	r.texture = t
+	r.custom_minimum_size = boy
+	r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	r.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return r
+
+
+# --- Karakol sahnesi ---------------------------------------------------------
+
+func _karakol_kur() -> void:
+	if karakol3b != null: karakol3b.queue_free()
+	karakol3b = Node3D.new()
+	add_child(karakol3b)
+	var we := WorldEnvironment.new()
+	var e := Environment.new()
+	e.background_mode = Environment.BG_COLOR
+	e.background_color = Color("6cc0f5")
+	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	e.ambient_light_color = Color("cfe2f5")
+	e.ambient_light_energy = .42
+	we.environment = e
+	karakol3b.add_child(we)
+	var g := DirectionalLight3D.new()
+	g.rotation_degrees = Vector3(-48, -32, 0)
+	g.light_energy = .62
+	g.light_color = Color("fff4df")
+	g.shadow_enabled = true
+	g.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
+	g.directional_shadow_max_distance = 110
+	karakol3b.add_child(g)
+	var b := Modeller.Kurucu.new()
+	b.kutu(0, -.2, 0, 400, .2, 300, Color("8fcf45"))
+	b.kutu(0, 0, 2.5, 30, .04, 22, Color("c9d7e1"))
+	b.kutu(0, 0, 19, 400, .05, 10, Color("99abc1"))
+	b.kutu(0, .05, 13.7, 400, .06, .5, Color("f4f6fa"))
+	for i in range(-20, 21): b.kutu(i * 5, .06, 19, 2.4, .02, .25, Color("fcf8df"))
+	for s in [-1, 1]:
+		for i in 5: b.kutu(s * (3.2 + i * 2.7), .04, 7.6, .12, .02, 6, Color.WHITE)
+	for i in range(-14, 15):
+		var h := 9 + absf(sin(i * 13.0)) * 13
+		b.kutu(i * 9, 0, -80 - (i % 3) * 5, 8, h, 5, Color("abdbf2") if i % 2 else Color("8cc6e6"))
+	var n := MeshInstance3D.new()
+	n.mesh = b.bitir()
+	karakol3b.add_child(n)
+	var koy := func(m: Mesh, p: Vector3, a := 0.0, o := 1.0):
+		var d := MeshInstance3D.new()
+		d.mesh = m
+		d.position = p
+		d.rotation.y = a
+		d.scale = Vector3.ONE * o
+		karakol3b.add_child(d)
+	koy.call(Modeller.karakol(Oyun.k.gel), Vector3.ZERO)
+	var tb := Label3D.new()
+	tb.text = "MEYDAN 47"
+	tb.font = A.baslik_font
+	tb.font_size = 160
+	tb.outline_size = 24
+	tb.outline_modulate = Color("103b82")
+	tb.pixel_size = .0112
+	tb.position = Vector3(0, 5.05, 2.45)
+	karakol3b.add_child(tb)
+	for i in 13:
+		koy.call(Modeller.agac(), Vector3(-36 + i * 6, 0, -14 - (i % 2) * 2), i, 1.5)
+		if i < 5: for s in [-1, 1]: koy.call(Modeller.agac(), Vector3(s * (17.5 + sin(i * 2.0)), 0, -8 + i * 4.4), i, 1.3)
+	var avlu: Array = Oyun.veri.sira.filter(func(i): return Oyun.k.filo[i] > 0 and not i in Oyun.HAVA and Oyun.mesgul(i) < Oyun.k.filo[i])
+	avlu = avlu.slice(-8)
+	avlu.reverse()
+	for i in avlu.size():
+		var d := Modeller.arac_dugum(avlu[i])
+		d.position = Vector3((-1 if i % 2 else 1) * (4.6 + (i / 2) * 2.7), 0, 7.4)
+		d.rotation.y = PI
+		karakol3b.add_child(d)
+	if Oyun.k.filo[5] + Oyun.k.filo[14] > 0: koy.call(Modeller.arac(5 if Oyun.k.filo[5] else 14), Vector3(-9, 14.5, 3), 2.2)
+	var kisi := [[-1.6, 5.6, "police", 0], [1.6, 5.4, "shield", 0], [0.0, 7.0, "chief", 0], [2.9, 6.6, "fire", 0], [-2.9, 6.8, "medic", 0], [-2.2, 9.6, "k9", 0]]
+	for i in kisi.size():
+		var m := Modeller.figur_dugum(kisi[i][2], kisi[i][3], i)
+		m.position = Vector3(kisi[i][0], 0, kisi[i][1])
+		m.rotation.y = PI
+		karakol3b.add_child(m)
+	koy.call(Modeller.kopek(), Vector3(-1.4, 0, 9.8), PI)
+
+
+# --- Ekran geçişi ------------------------------------------------------------
+
+func goster(ad: String) -> void:
+	ekran = ad
+	bosalt(arka)
+	_imza = ""
+	_pad_imza = ""
+	_u = {}
+	ust.visible = ad == "saha"
+	if karakol3b != null: karakol3b.visible = ad == "karakol"
+	if saha != null: saha.visible = ad == "saha"
+	for w in karakol3b.find_children("*", "WorldEnvironment", true, false) if karakol3b else []: w.environment.background_energy_multiplier = 1.0
+	match ad:
+		"karakol": _karakol_ekrani()
+		"sehir": _sehir_ekrani()
+		"saha": _saha_ekrani()
+	_rehber_ciz()
+
+func _cuzdan() -> HBoxContainer:
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 6)
+	var kap := func(c: Control, w: float):
+		var p := PanelContainer.new()
+		p.add_theme_stylebox_override("panel", A.kutu(Color("0d2747ee"), 11, Color("43709b"), 8))
+		p.custom_minimum_size.x = w
+		p.add_child(c)
+		h.add_child(p)
+		return p
+	var r := A.kutudaki([A.baslik(Oyun.rutbe_adi(), 15, A.SOLUK), A.cubuk(Oyun.rutbe_orani(), A.ALTIN)])
+	r.add_theme_constant_override("separation", 4)
+	r.alignment = BoxContainer.ALIGNMENT_CENTER
+	r.get_child(0).clip_text = true
+	A.esnek(kap.call(r, 110 if dikey else 170))
+	kap.call(A.baslik(Oyun.lira(Oyun.k.para), 23, A.ALTIN), 0)
+	var g: float = Oyun.k.guven
+	var c := A.KIRMIZI if g < 40 else (A.ALTIN if g < 70 else Color("55e6b0"))
+	var gk := A.kutudaki([A.baslik("Güven  %d" % roundi(g), 16, Color.WHITE if g >= 40 else A.KIRMIZI), A.cubuk(g / 100.0, c)])
+	gk.add_theme_constant_override("separation", 4)
+	kap.call(gk, 96)
+	return h
+
+func _cuzdan_yenile() -> void:
+	if not _u.has("cuzdan") or not is_instance_valid(_u.cuzdan): return
+	var im := "%d/%d/%d" % [Oyun.k.para, Oyun.k.xp, Oyun.k.guven]
+	if _u.get("cimza") == im: return
+	_u.cimza = im
+	bosalt(_u.cuzdan)
+	_u.cuzdan.add_child(A.esnek(_cuzdan()))
+
+func _kenar(ic: Control, sol: float, ust_: float, sag: float, alt: float) -> MarginContainer:
+	var m := MarginContainer.new()
+	m.set_anchors_preset(Control.PRESET_FULL_RECT)
+	var g := DisplayServer.get_display_safe_area() if OS.has_feature("mobile") else Rect2i()
+	var ek := 0.0 if g.size == Vector2i.ZERO else g.position.y * size.y / maxf(1, DisplayServer.window_get_size().y)
+	for x in [["margin_left", sol], ["margin_top", ust_ + ek], ["margin_right", sag], ["margin_bottom", alt]]: m.add_theme_constant_override(x[0], int(x[1]))
+	m.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	m.add_child(ic)
+	return m
+
+func _karakol_ekrani() -> void:
+	var bar := HBoxContainer.new()
+	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var ad := A.kutudaki([A.baslik("MEYDAN 47", 15, A.ALTIN), A.baslik("Karakol", 30)])
+	ad.add_theme_constant_override("separation", -6)
+	bar.add_child(A.esnek(ad))
+	var cz := HBoxContainer.new()
+	_u.cuzdan = cz
+	if not dikey: bar.add_child(cz)
+	bar.add_child(A.dugme("Menü", _menu))
+	var dis := A.kutudaki([bar])
+	if dikey: dis.add_child(cz)
+	dis.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	dis.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	for l in ad.get_children():
+		l.add_theme_color_override("font_outline_color", A.LACI)
+		l.add_theme_constant_override("outline_size", 8)
+	arka.add_child(_kenar(dis, 18, 14, 18, 14))
+	_cuzdan_yenile()
+	var p := PanelContainer.new()
+	p.add_theme_stylebox_override("panel", A.kutu(Color("12325a"), 20, Color("4a7aa5"), 0))
+	p.set_anchors_preset(Control.PRESET_FULL_RECT)
+	if dikey:
+		p.anchor_top = .42
+		p.offset_left = 10; p.offset_right = -10; p.offset_bottom = -10
+	else:
+		p.anchor_left = .52
+		p.offset_top = 86; p.offset_right = -22; p.offset_bottom = -20
+	arka.add_child(p)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 0)
+	p.add_child(v)
+	var ser := PanelContainer.new()
+	ser.add_theme_stylebox_override("panel", A.kutu(Color("0a2140"), 18, Color.TRANSPARENT, 6))
+	var sk := HBoxContainer.new()
+	sk.add_theme_constant_override("separation", 3)
+	ser.add_child(sk)
+	v.add_child(ser)
+	for s in SEKME:
+		var b := A.dugme(s[1], func():
+			sekme = s[0]
+			Ses.tik()
+			goster("karakol"))
+		b.add_theme_font_size_override("font_size", 16 if dikey else 19)
+		var isim := s[0] as String
+		A.boya(b, Color("2a5f96") if isim == sekme else Color("0a2140"), Color.WHITE if isim == sekme else Color("a9c8e2"))
+		if (isim == "gelistir" and Oyun.veri.gelistirme.any(func(g): return Oyun.gelisir_mi(g.id))) or (isim == "op" and Oyun.adimlar_tamam() and not Oyun.k.op.has(Oyun.bolum().op)) or (isim == "gorev" and Oyun.adimlar_tamam() and Oyun.k.op.has(Oyun.bolum().op)):
+			b.add_theme_color_override("font_color", A.ALTIN)
+		for st in ["normal", "hover", "pressed"]:
+			var x := b.get_theme_stylebox(st) as StyleBoxFlat
+			x.set_border_width_all(0)
+			x.content_margin_left = 6; x.content_margin_right = 6
+		sk.add_child(A.esnek(b))
+	var kay := ScrollContainer.new()
+	kay.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	kay.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	v.add_child(kay)
+	_dolap = VBoxContainer.new()
+	_dolap.add_theme_constant_override("separation", 10)
+	var mk := MarginContainer.new()
+	for x in ["left", "right", "top", "bottom"]: mk.add_theme_constant_override("margin_" + x, 14)
+	mk.add_child(_dolap)
+	kay.add_child(A.esnek(mk))
+	match sekme:
+		"nobet": _s_nobet()
+		"gorev": _s_gorev()
+		"filo": _s_filo()
+		"kadro": _s_kadro()
+		"gelistir": _s_gelistir()
+		"op": _s_op()
+
+func _ek(c: Control) -> Control:
+	_dolap.add_child(c)
+	return c
+
+func _s_nobet() -> void:
+	if Oyun.v.acik:
+		var n: int = Oyun.v.satir.filter(func(r): return r.kapali == 0).size()
+		_ek(A.baslik("%d. vardiya sürüyor" % Oyun.v.no, 17, Color("8fdcf0")))
+		_ek(A.baslik("%d ihbar açık" % n, 36))
+		_ek(A.etiket("Karakoldayken vardiya durur. Ödeneğini harcayıp geri dönebilirsin.", 15, A.SOLUK, true))
+		var b := A.dugme("Vardiyaya dön", func(): goster("sehir"), "ana")
+		b.custom_minimum_size.y = 58
+		b.add_theme_font_size_override("font_size", 25)
+		_ek(b)
+		_ek(A.baslik("Vardiya görevleri"))
+		for x in _gorev_satirlari(): _ek(x)
+	else:
+		_ek(A.baslik("İlk nöbetin" if Oyun.k.vardiya == 0 else "%d vardiya tamamlandı" % Oyun.k.vardiya, 17, Color("8fdcf0")))
+		_ek(A.baslik("%d. vardiya" % (Oyun.k.vardiya + 1), 38))
+		var t := 0
+		for i in Oyun.k.filo: t += i
+		_ek(A.etiket("%d araç ve %d amir hazır. İhbarlara zamanında ekip çıkar, gerekirse sahaya kendin in." % [t, Oyun.k.kadro.size()], 15, A.SOLUK, true))
+		var b := A.dugme("Vardiyayı başlat", _vardiya_basla, "ana")
+		b.custom_minimum_size.y = 58
+		b.add_theme_font_size_override("font_size", 25)
+		_ek(b)
+	var q := Oyun.bolum()
+	if not q.is_empty():
+		var n := 0
+		for i in q.steps.size(): if Oyun.adim(i) >= q.steps[i].n: n += 1
+		_ek(A.ikili("%d. bölüm · %s" % [Oyun.k.bolum + 1, q.title], "Operasyon hazır" if n == q.steps.size() and not Oyun.k.op.has(q.op) else ("Bölüm ödülünü al" if n == q.steps.size() else "%d / %d görev tamam" % [n, q.steps.size()]), func():
+			sekme = "gorev"
+			goster("karakol")))
+	if Oyun.k.guven < 35: _ek(A.etiket("Halk güveni düşük. Sıfıra inerse görevden uzaklaştırılırsın. İhbar kaçırma, kavgaları konuşarak çöz.", 15, Color("ffd9d3"), true))
+	elif Oyun.k.para >= 300 and Oyun.k.vardiya > 0: _ek(A.etiket("Kasanda %s var. Filo veya Geliştir sekmesinde değerlendir." % Oyun.lira(Oyun.k.para), 15, A.SOLUK, true))
+
+func _vardiya_basla() -> void:
+	if Oyun.k.vardiya == 0 and not Oyun.k.mektup:
+		var q := Oyun.bolum()
+		Oyun.k.mektup = true
+		return pencere("1. bölüm · " + q.title, "[b]%s[/b]\n%s" % [q.from, q.intro], [["Göreve başla", _vardiya_basla, "ana"]])
+	Oyun.vardiya_baslat()
+	if Oyun.k.rehber == 0: Oyun.k.rehber = 1
+	Ses.siren()
+	goster("sehir")
+
+func _gorev_satirlari() -> Array:
+	var a := []
+	for m in Oyun.v.gorev:
+		var t := Oyun.gorev(m.id)
+		a.append(A.satir(t.t, "✓" if m.tamam else ("%d / %d" % [m.n, t.n] if t.n > 1 else Oyun.lira(Oyun.gorev_odulu()[0])), A.TURKUAZ if m.tamam else A.ALTIN))
+	return a
+
+func _s_gorev() -> void:
+	var q := Oyun.bolum()
+	if q.is_empty():
+		_ek(A.baslik("Hikâye tamamlandı", 30))
+		_ek(A.etiket("Kırlangıçlar dağıldı. Seferberlik operasyonları seni bekliyor.", 15, A.SOLUK, true))
+	else:
+		_ek(A.baslik("%d / %d. bölüm · %s" % [Oyun.k.bolum + 1, Oyun.veri.hikaye.size(), q.from], 16, Color("8fdcf0")))
+		_ek(A.baslik(q.title, 34))
+		_ek(A.etiket(q.intro, 15, Color("dbe9f7"), true))
+		for i in q.steps.size():
+			var t: bool = Oyun.adim(i) >= q.steps[i].n
+			_ek(A.satir(q.steps[i].t, "✓" if t else "%d / %d" % [Oyun.adim(i), q.steps[i].n], A.TURKUAZ if t else A.ALTIN))
+		var hazir := Oyun.adimlar_tamam()
+		var bitti: bool = Oyun.k.op.has(q.op)
+		_ek(A.satir("Bölüm operasyonu · " + Oyun.veri.operasyon[q.op].title, "✓" if bitti else ("Hazır" if hazir else "Kilitli"), A.TURKUAZ if bitti or hazir else Color("8fabc4"), Color.WHITE if hazir else Color("8fabc4")))
+		if hazir:
+			_ek(A.dugme("Bölümü kapat · " + Oyun.lira(q.money) if bitti else "Operasyona git", func():
+				if not bitti:
+					_op_plan(q.op)
+					return
+				Oyun.bolum_kapat()
+				Ses.zafer()
+				pencere(q.title + " · tamamlandı", "[b]%s[/b]\n%s\n\n%s ödenek · %d deneyim" % [q.from, q.outro, Oyun.lira(q.money), q.xp], [["Devam et", func(): _sonra(), "ana"]]), "ana"))
+	_ek(A.baslik("Madalyalar · %d / %d" % [Oyun.k.madalya.size(), Oyun.veri.madalya.size()]))
+	var g := GridContainer.new()
+	g.columns = 2
+	_ek(A.esnek(g))
+	for i in Oyun.veri.madalya.size():
+		var m: Array = Oyun.veri.madalya[i]
+		var var_: bool = Oyun.k.madalya.has(i)
+		var n: int = mini(m[3], Oyun.k.sayac.get(m[2], 0))
+		var p := PanelContainer.new()
+		if var_: p.add_theme_stylebox_override("panel", A.kutu(Color("5f4a18"), 13, Color("d8ab3d")))
+		var v := A.kutudaki([A.baslik(m[0], 19), A.etiket(m[1], 13, A.SOLUK, true)])
+		if var_: v.add_child(A.baslik("Kazanıldı", 15, A.ALTIN))
+		else:
+			v.add_child(A.cubuk(float(n) / m[3]))
+			v.add_child(A.etiket("%d / %d · %s" % [n, m[3], Oyun.lira(m[4])], 13, A.SOLUK))
+		v.add_theme_constant_override("separation", 3)
+		p.add_child(v)
+		g.add_child(A.esnek(p))
+
+func _sonra() -> void:
+	_karakol_kur()
+	goster("karakol")
+	if Oyun.k.terfi > 0: return _terfi()
+	if not Oyun.k.mektup and not Oyun.bolum().is_empty() and Oyun.k.vardiya > 0:
+		var q := Oyun.bolum()
+		Oyun.k.mektup = true
+		Oyun.kaydet()
+		pencere("%d. bölüm · %s" % [Oyun.k.bolum + 1, q.title], "[b]%s[/b]\n%s" % [q.from, q.intro], [["Anladım", func(): goster("karakol"), "ana"]])
+
+func _terfi() -> void:
+	var n: int = Oyun.k.terfi
+	Oyun.k.terfi = 0
+	Oyun.kaydet()
+	Ses.zafer()
+	var a: Array = Oyun.veri.sira.filter(func(i): return Oyun.veri.garaj[i][0] == n).map(func(i): return Oyun.veri.arac[i])
+	var l: Array = Oyun.veri.amir.filter(func(x): return x[2] == n).map(func(x): return x[0])
+	var t := "[center][color=#ffd257][font_size=34]%s[/font_size][/color]\nRütben yükseldi.[/center]\n" % "★".repeat(n)
+	if not a.is_empty(): t += "\n[b]Yeni araçlar:[/b] " + ", ".join(a)
+	if not l.is_empty(): t += "\n[b]Kadro adayları:[/b] " + ", ".join(l)
+	pencere(Oyun.veri.rutbe[n - 1][0], t + "\nYeni ihbar türleri vardiyalara eklenecek.", [["Devam et", _sonra, "ana"]])
+
+func _s_filo() -> void:
+	_ek(A.etiket("Her türden en fazla %d araç. Garajı büyüterek sınırı artır." % (2 + Oyun.sv("garaj")), 15, A.SOLUK, true))
+	var g := GridContainer.new()
+	g.columns = 2 if dikey else 3
+	_ek(A.esnek(g))
+	for i in Oyun.veri.sira:
+		var kilit: bool = Oyun.rutbe() < Oyun.veri.garaj[i][0]
+		var p := PanelContainer.new()
+		p.add_theme_stylebox_override("panel", A.kutu(Color("0b2645") if kilit else A.KART, 13, Color("2f5a83"), 9))
+		var v := VBoxContainer.new()
+		v.add_theme_constant_override("separation", 1)
+		p.add_child(v)
+		var r := _tablo(resim.get(i), Vector2(0, 72))
+		if kilit: r.modulate = Color(.55, .6, .7, .8)
+		v.add_child(r)
+		var h := A.kutudaki([A.esnek(A.baslik(Oyun.veri.arac[i], 18)), A.baslik("" if kilit else "×%d" % Oyun.k.filo[i], 18, A.ALTIN)], false)
+		v.add_child(h)
+		h.get_child(0).clip_text = true
+		v.add_child(A.etiket(Oyun.veri.rol[i], 12, A.SOLUK, true))
+		var al := HBoxContainer.new()
+		v.add_child(al)
+		if kilit: al.add_child(_pasif("%d. rütbe" % Oyun.veri.garaj[i][0]))
+		else:
+			if Oyun.k.filo[i] > Oyun.veri.garaj[i][2]:
+				al.add_child(A.dugme("Sat", func(): pencere(Oyun.veri.arac[i] + " satılsın mı?", "Kasaya %s girer." % Oyun.lira(Oyun.arac_fiyati(i) * .6), [["Vazgeç", kapat_pencere, "ana"], ["Sat", func():
+					if not Oyun.arac_sat(i): _haber("Bu araç şu an görevde.")
+					_karakol_kur()
+					goster("karakol"), ""]])))
+			if Oyun.k.filo[i] >= Oyun.filo_siniri(i): al.add_child(_pasif("Dolu"))
+			elif Oyun.k.para < Oyun.arac_fiyati(i): al.add_child(_pasif(Oyun.lira(Oyun.arac_fiyati(i))))
+			else: al.add_child(A.esnek(A.dugme(Oyun.lira(Oyun.arac_fiyati(i)), func():
+				if Oyun.arac_al(i): Ses.para()
+				_karakol_kur()
+				goster_koru(), "iyi")))
+		g.add_child(A.esnek(p))
+
+## Satın almadan sonra kaydırma konumunu koruyarak yeniler.
+func goster_koru() -> void:
+	var s: ScrollContainer = _dolap.get_parent().get_parent()
+	var y := s.scroll_vertical
+	goster("karakol")
+	await get_tree().process_frame
+	if is_instance_valid(_dolap) and _dolap.is_inside_tree(): (_dolap.get_parent().get_parent() as ScrollContainer).scroll_vertical = y
+
+func _pasif(t: String) -> Control:
+	var b := A.dugme(t, func(): pass)
+	b.disabled = true
+	return A.esnek(b)
+
+func _s_kadro() -> void:
+	_ek(A.etiket("Her olaya bir amir bakar. Uzmanlığı uyan amir başarı şansını ve sahadaki etkini artırır. Yorgun amirin etkisi azalır.", 15, A.SOLUK, true))
+	var sira := range(Oyun.veri.amir.size())
+	sira.sort_custom(func(a, b): return int(not Oyun.k.kadro.has(a)) * 100 + a < int(not Oyun.k.kadro.has(b)) * 100 + b)
+	for i in sira:
+		var m: Array = Oyun.veri.amir[i]
+		var c: Dictionary = Oyun.veri.sinif[m[1]]
+		var var_: bool = Oyun.k.kadro.has(i)
+		var p := PanelContainer.new()
+		var v := VBoxContainer.new()
+		v.add_theme_constant_override("separation", 2)
+		var ad := m[0] as String
+		if var_: ad += "  ·  %d. seviye" % Oyun.k.kadro[i].sv
+		v.add_child(A.baslik(ad, 20))
+		v.add_child(A.etiket(c.name + " · " + c.tip, 13, A.SOLUK, true))
+		var h := A.kutudaki([_tablo(portre.get(i), Vector2(58, 58)), A.esnek(v)], false)
+		p.add_child(h)
+		if var_:
+			var q: Dictionary = Oyun.k.kadro[i]
+			var b := A.kutudaki([A.etiket("Deneyim", 12, A.SOLUK), A.esnek(A.cubuk(1.0 if q.sv >= 5 else q.xp / Oyun.amir_xp(q.sv))), A.etiket("Yorgunluk", 12, A.SOLUK), A.esnek(A.cubuk(q.yorgun / 100.0, Color("ff9d4d")))], false)
+			for x in [1, 3]: b.get_child(x).size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			v.add_child(b)
+			if q.yarali > 0: v.add_child(A.etiket("%d vardiya istirahatte" % q.yarali, 13, A.KIRMIZI))
+			if q.sv < 5:
+				var f := Oyun.egitim_fiyati(i)
+				h.add_child(A.dugme("Eğit\n" + Oyun.lira(f), func():
+					Oyun.amir_egit(i)
+					Ses.para()
+					goster_koru(), "iyi") if Oyun.k.para >= f else _kisik("Eğit\n" + Oyun.lira(f)))
+		else:
+			if Oyun.rutbe() < m[2]: h.add_child(_kisik("%d. rütbe" % m[2]))
+			elif Oyun.k.para < m[3]: h.add_child(_kisik("İşe al\n" + Oyun.lira(m[3])))
+			else: h.add_child(A.dugme("İşe al\n" + Oyun.lira(m[3]), func():
+				Oyun.amir_al(i)
+				Ses.para()
+				goster_koru(), "iyi"))
+		h.get_child(-1).custom_minimum_size.x = 88
+		_ek(p)
+
+func _kisik(t: String) -> Button:
+	var b := A.dugme(t, func(): pass)
+	b.disabled = true
+	return b
+
+func _s_gelistir() -> void:
+	for g in Oyun.veri.gelistirme:
+		var n := Oyun.sv(g.id)
+		var dolu: bool = n >= g.cost.size()
+		var t: String
+		if not g.levels.is_empty(): t = g.levels[maxi(0, n - 1)] + (" Sonraki: " + g.levels[n] if n > 0 and not dolu else "")
+		else: t = "%s %s%%%d%s." % [g.text, "şu an " if n > 0 else "seviye başına ", g.per * maxi(1, n), g.unit.substr(1)]
+		var pip := HBoxContainer.new()
+		for i in g.cost.size():
+			var c := ColorRect.new()
+			c.custom_minimum_size = Vector2(26, 5)
+			c.color = A.ALTIN if i < n else Color(1, 1, 1, .15)
+			pip.add_child(c)
+		var kilit: bool = not dolu and Oyun.rutbe() < g.rank[n]
+		_gel_kart(g.name, t, pip, "Tamam" if dolu else ("%d. rütbe" % g.rank[n] if kilit else Oyun.lira(g.cost[n])), Oyun.gelisir_mi(g.id), func(): Oyun.gelistir(g.id))
+	_ek(A.baslik("Kent projeleri"))
+	_ek(A.etiket("Kalıcı büyük yatırımlar. Tamamlananlar şehir haritasında görünür.", 15, A.SOLUK, true))
+	for q in Oyun.veri.proje:
+		var y := Oyun.yapildi(q.id)
+		_gel_kart(q.name, q.text, null, "Tamam" if y else ("%d. rütbe" % q.rank if Oyun.rutbe() < q.rank else Oyun.lira(q.cost)), not y and Oyun.rutbe() >= q.rank and Oyun.k.para >= q.cost, func(): Oyun.proje_yap(q))
+
+func _gel_kart(ad: String, t: String, pip, dugme: String, acik: bool, is_: Callable) -> void:
+	var p := PanelContainer.new()
+	var v := A.kutudaki([A.baslik(ad, 21), A.etiket(t, 14, A.SOLUK, true)])
+	v.add_theme_constant_override("separation", 3)
+	if pip != null: v.add_child(pip)
+	var b := A.dugme(dugme, func():
+		is_.call()
+		Ses.zafer()
+		_karakol_kur()
+		goster_koru(), "iyi") if acik else _kisik(dugme)
+	b.custom_minimum_size.x = 100
+	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	p.add_child(A.kutudaki([A.esnek(v), b], false))
+	_ek(p)
+
+func _s_op() -> void:
+	_ek(A.etiket("Operasyona çıkmadan önce vardiyayı bitir." if Oyun.v.acik else "Büyük kalabalık operasyonları. Önerilen filoyu il merkezi ödünç verir, kendi araçların da gelebilir.", 15, A.SOLUK, true))
+	for i in Oyun.op_sirasi():
+		var m: Dictionary = Oyun.veri.operasyon[i]
+		var acik := Oyun.op_acik(i)
+		var top := 0
+		for w in m.waves: top += w
+		var bol := -1
+		for b in Oyun.veri.hikaye.size(): if Oyun.veri.hikaye[b].op == i: bol = b
+		var alt: String = "%d kişi · %d dalga · %d ihbar · %s" % [top, m.waves.size(), m.jobs.size(), "★".repeat(Oyun.k.op[i]) + "☆".repeat(3 - Oyun.k.op[i]) if Oyun.k.op.has(i) else Oyun.lira(Oyun.op_odul(i)[0])] if acik else ("%d. bölümün görevleriyle açılır" % (bol + 1) if bol >= 0 else "Hikâye bitince açılır")
+		var b := A.ikili(m.title, alt, func(): _op_plan(i))
+		b.disabled = not acik or Oyun.v.acik
+		if b.disabled: b.modulate.a = .6
+		_ek(b)
+
+func _op_plan(i: int) -> void:
+	var m: Dictionary = Oyun.veri.operasyon[i]
+	Oyun.odunc = m.fleet.duplicate()
+	var plan := {}
+	for a in m.fleet: plan[a] = mini(Oyun.kapasite(a), plan.get(a, 0) + 1)
+	var kutu := _filo_secici(plan, func(a): return Oyun.kapasite(a))
+	pencere(m.title, m.desc, [["Sevk et ve git", func():
+		var f := []
+		for a in plan: for j in plan[a]: f.append(a)
+		if f.is_empty(): return
+		_saha_ac(null, i, f), "ana"], ["Vazgeç", func():
+		Oyun.odunc = []
+		kapat_pencere(), ""]], kutu)
+
+func _filo_secici(plan: Dictionary, sinir: Callable, degisti := Callable()) -> Control:
+	var s := ScrollContainer.new()
+	s.custom_minimum_size.y = 250
+	s.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	var g := GridContainer.new()
+	g.columns = 1 if dikey else 2
+	s.add_child(A.esnek(g))
+	var liste: Array = plan.keys() + Oyun.veri.sira.filter(func(a): return not plan.has(a))
+	for a in liste:
+		if sinir.call(a) <= 0: continue
+		var say := A.baslik("", 20, A.ALTIN)
+		say.custom_minimum_size.x = 48
+		say.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		var yaz := func(): say.text = "%d / %d" % [plan.get(a, 0), sinir.call(a)]
+		var et := func(n: int):
+			plan[a] = clampi(plan.get(a, 0) + n, 0, sinir.call(a))
+			yaz.call()
+			Ses.tik()
+			if degisti.is_valid(): degisti.call()
+		yaz.call()
+		var ad := A.kutudaki([A.baslik(Oyun.veri.arac[a], 17), A.etiket(Oyun.veri.rol[a], 11, A.SOLUK)])
+		ad.add_theme_constant_override("separation", -2)
+		for x in ad.get_children(): x.clip_text = true
+		var p := PanelContainer.new()
+		p.add_theme_stylebox_override("panel", A.kutu(A.KART, 11, Color("2f5a83"), 6))
+		p.add_child(A.kutudaki([_tablo(resim.get(a), Vector2(54, 38)), A.esnek(ad), A.dugme("−", func(): et.call(-1)), say, A.dugme("+", func(): et.call(1))], false))
+		g.add_child(A.esnek(p))
+	return s
+
+
+# --- Şehir haritası ----------------------------------------------------------
+
+func _sehir_ekrani() -> void:
+	var z := ColorRect.new()
+	z.color = Color("0a2038")
+	z.set_anchors_preset(Control.PRESET_FULL_RECT)
+	arka.add_child(z)
+	var bar := HBoxContainer.new()
+	var ad := A.kutudaki([A.baslik("%d. vardiya" % Oyun.v.no, 15, Color("76e5ec")), A.baslik("Şehir haritası", 28)])
+	ad.add_theme_constant_override("separation", -6)
+	bar.add_child(A.esnek(ad))
+	var cz := HBoxContainer.new()
+	_u.cuzdan = cz
+	if not dikey: bar.add_child(cz)
+	_u.hiz = A.dugme("%d×" % masa_hizi, func():
+		masa_hizi = 2.0 if masa_hizi == 1 else (4.0 if masa_hizi == 2 else 1.0)
+		_u.hiz.text = "%d×" % masa_hizi)
+	bar.add_child(_u.hiz)
+	if saha != null: bar.add_child(A.dugme("Sahaya dön", func(): goster("saha"), "iyi"))
+	else: bar.add_child(A.dugme("Karakol", func():
+		_karakol_kur()
+		goster("karakol")))
+	var h := SehirHaritasi.new()
+	h.custom_minimum_size = Vector2(200, 290 if dikey else 200)
+	h.secildi.connect(_ihbar_penceresi)
+	h.size_flags_vertical = Control.SIZE_EXPAND_FILL if not dikey else Control.SIZE_FILL
+	var yan := VBoxContainer.new()
+	yan.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_u.sayi = A.baslik("", 22)
+	_u.gorev = A.dugme("Görevler", func(): pencere("Vardiya görevleri", "Ödüller vardiya sonunda ödenir.", [["Kapat", kapat_pencere, "ana"]], A.kutudaki(_gorev_satirlari())))
+	yan.add_child(A.kutudaki([A.esnek(_u.sayi), _u.gorev], false))
+	var kay := ScrollContainer.new()
+	kay.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	kay.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_u.liste = VBoxContainer.new()
+	kay.add_child(A.esnek(_u.liste))
+	yan.add_child(kay)
+	_u.not = A.baslik("", 17, Color("d6ebf9"))
+	_u.not.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_u.not.custom_minimum_size.y = 30
+	yan.add_child(_u.not)
+	var govde: BoxContainer = VBoxContainer.new() if dikey else HBoxContainer.new()
+	govde.add_theme_constant_override("separation", 14)
+	govde.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	govde.add_child(A.esnek(h))
+	if not dikey: yan.custom_minimum_size.x = 420
+	govde.add_child(yan)
+	var v := A.kutudaki([bar])
+	if dikey: v.add_child(cz)
+	v.add_child(govde)
+	arka.add_child(_kenar(v, 16, 12, 16, 12))
+	_sehir_yenile()
+
+func _durum(r: Dictionary) -> String:
+	if is_same(r, Oyun.saha_ihbari): return "Komuta sende"
+	if not Oyun.gitti(r): return "%d sn" % ceili(r.bekle)
+	if r.gecen < Oyun.YOL_SURESI: return "Yolda"
+	var k := ceili(Oyun.sabir(r) - r.dur)
+	if not Oyun.yeterli(r): return "Takviye · %d sn" % k
+	if Oyun.izin_ister(r): return "İzin istiyor · %d sn" % k
+	if r.yontem == "wait": return "Bekliyor · %d sn" % k
+	return "%d sn" % ceili((Oyun.sure(r) - r.gecen) / Oyun.hiz(r))
+
+func _filo_yazi(a: Array) -> String:
+	var g := []
+	var y := PackedStringArray()
+	for i in a:
+		if i in g: continue
+		g.append(i)
+		y.append(("%d× " % a.count(i) if a.count(i) > 1 else "") + Oyun.veri.arac[i])
+	return " + ".join(y)
+
+func _sehir_yenile() -> void:
+	var a := Oyun.satirlar()
+	var im := ""
+	for r in a: im += "%d:%d:%s:%s:%s:%d:%d:%s|" % [r.id, r.birim.size(), r.yontem, Oyun.izin_ister(r), r.gecen >= 7, r.amir, r.buyudu, "" if Oyun.gitti(r) else str(Oyun.filo_kur(r))]
+	if im != _imza or _kart.is_empty() and not a.is_empty():
+		_imza = im
+		_kart = {}
+		bosalt(_u.liste)
+		for r in a: _u.liste.add_child(_ihbar_karti(r))
+		if a.is_empty(): _u.liste.add_child(A.etiket("Şehir sakin. Sıradaki çağrı bekleniyor.", 16, A.SOLUK, true))
+	for r in a:
+		if not _kart.has(r.id): continue
+		var c: Dictionary = _kart[r.id]
+		c.durum.text = _durum(r)
+		var gider: bool = Oyun.gitti(r)
+		var bek: bool = gider and r.gecen >= 7 and (not Oyun.yeterli(r) or Oyun.emirsiz(r))
+		c.cubuk.value = r.bekle / r.bekle_top if not gider else (1 - r.dur / Oyun.sabir(r) if bek else r.gecen / Oyun.sure(r))
+		c.durum.modulate = A.KIRMIZI if (not gider and r.bekle < 20) or (bek and Oyun.sabir(r) - r.dur < 15) else Color.WHITE
+	var gelecek: Array = Oyun.v.satir.filter(func(r): return r.gelis > 0)
+	var en := 999.0
+	for r in gelecek: en = minf(en, r.gelis)
+	_u.sayi.text = "%d açık · %d bekleniyor" % [a.size(), gelecek.size()]
+	_u.gorev.text = "Görevler %d/%d" % [Oyun.v.gorev.filter(func(m): return m.tamam).size(), Oyun.v.gorev.size()]
+	_u.not.text = _not if _not_sn > 0 else ("Yeni çağrıya yaklaşık %d sn" % ceili(en) if not gelecek.is_empty() else "Bu vardiyanın son ihbarları.")
+
+func _ihbar_karti(r: Dictionary) -> Control:
+	var q := Oyun.ihbar(r)
+	var gider := Oyun.gitti(r)
+	var burada := is_same(r, Oyun.saha_ihbari)
+	var zayif: bool = gider and r.gecen >= 7 and not Oyun.yeterli(r) and not burada
+	var sorar: bool = not burada and (Oyun.izin_ister(r) or r.yontem == "wait")
+	var c := Color("66ebff") if burada else (A.ALTIN if zayif or sorar else (Color("55f0c3") if gider else Color(Oyun.veri.kod[Oyun.kod_no(q)][1])))
+	var filo := [] if gider else Oyun.filo_kur(r)
+	var p := PanelContainer.new()
+	var s := A.kutu(Color("153757"), 14, Color("325979"), 10)
+	s.border_color = c.darkened(.25)
+	s.border_width_left = 5
+	p.add_theme_stylebox_override("panel", s)
+	p.gui_input.connect(func(e): if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT: _ihbar_penceresi(r))
+	var ek: String = " · Büyüdü" if r.buyudu else (" · " + Oyun.kosul(r).name if Oyun.kosul(r).has("name") else "")
+	var ad := A.kutudaki([A.baslik(Oyun.veri.bolge[q.district] + ek, 15, A.SOLUK), A.baslik(q.name, 22)])
+	ad.add_theme_constant_override("separation", -4)
+	for x in ad.get_children(): x.clip_text = true
+	var d := A.baslik("", 18, c)
+	var ustu := A.kutudaki([A.esnek(ad), d], false)
+	var f := A.baslik(_filo_yazi(r.birim) + (" · " + Oyun.veri.amir[r.amir][0] if r.amir >= 0 else "") if gider else (_filo_yazi(filo) if not filo.is_empty() else "Uygun ekip yok"), 16, Color("cef0ff"))
+	f.clip_text = true
+	f.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	var alt := A.kutudaki([A.esnek(f)], false)
+	if zayif or sorar: alt.add_child(A.dugme("Git", func(): _saha_ac(r)))
+	var b: Button
+	if burada: b = A.dugme("Sahaya dön", func(): goster("saha"), "iyi")
+	elif zayif: b = A.dugme("Takviye", func(): _takviye(r), "ana")
+	elif sorar: b = A.dugme("Emir ver", func(): _emir_penceresi(r), "ana")
+	elif gider: b = A.dugme("Yönet", func(): _saha_ac(r), "iyi")
+	elif filo.is_empty(): b = A.dugme("Çözüm bul", func(): _ihbar_penceresi(r))
+	else: b = A.dugme("Ekip gönder", func():
+		Oyun.ekip_gonder(r, Oyun.filo_kur(r))
+		if Oyun.k.rehber == 1: Oyun.k.rehber = 2
+		_rehber_ciz(), "iyi")
+	b.custom_minimum_size.y = 38
+	alt.add_child(b)
+	var cb := A.cubuk(1, c, 4)
+	var v := A.kutudaki([ustu, alt, cb])
+	v.add_theme_constant_override("separation", 6)
+	for x in [ustu, ad, d, f]: x.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	p.add_child(v)
+	_kart[r.id] = {"durum": d, "cubuk": cb}
+	return A.esnek(p)
+
+func _takviye(r: Dictionary) -> void:
+	var f := Oyun.filo_kur(r)
+	if f.is_empty(): return _ihbar_penceresi(r)
+	Oyun.ekip_gonder(r, f)
+	_haber(_filo_yazi(f) + " takviyeye gidiyor.")
+
+func _haber(t: String) -> void:
+	_not = t
+	_not_sn = 4.0
+
+func _ihbar_penceresi(r: Dictionary) -> void:
+	if r.kapali != 0: return
+	var q := Oyun.ihbar(r)
+	var kd: Array = Oyun.veri.kod[Oyun.kod_no(q)]
+	var gider := Oyun.gitti(r)
+	var filo := [] if gider else Oyun.filo_kur(r)
+	var t := "[color=%s]%s[/color] · %s\n%s" % [kd[1], kd[0], Oyun.veri.bolge[q.district], q.brief]
+	var m := Oyun.kosul(r)
+	if m.has("name"): t += "\n[color=#ffd257]%s:[/color] %s" % [m.name, m.tip]
+	t += "\nÖdenek yaklaşık %s. Sahada yönetirsen yüzde 60’a kadar fazla." % Oyun.lira(Oyun.tahmini_odul(r))
+	if not gider and filo.is_empty(): t += "\n[color=#ffb3ad]%s[/color]" % ("Silahlı olay için özel tim veya zırhlı birlik gerekir." if q.kind == "armed" and not Oyun.SILAHLI.any(func(a): return Oyun.k.filo[a] > 0) else "Yangın için itfaiye aracı gerekir." if q.kind == "fire" and Oyun.ITFAIYE.all(func(a): return Oyun.bos(a) == 0) else "Uygun araçların görevde. Dönmelerini bekle veya il merkezinden destek al.")
+	var sec := [Oyun.en_iyi_amir(r) if not gider else r.amir]
+	var d := []
+	if is_same(r, Oyun.saha_ihbari): d.append(["Sahaya dön", func(): goster("saha"), "ana"])
+	elif gider:
+		if Oyun.emir_ister(r) and r.gecen >= 7: d.append(["Emir ver", func(): _emir_penceresi(r), "ana"])
+		d.append(["Olay yerine git", func(): _saha_ac(r), "yesil"])
+		d.append(["Takviye seç", func(): _sevk_penceresi(r, sec[0]), ""])
+	else:
+		if not filo.is_empty():
+			d.append(["Ekip gönder", func():
+				Oyun.ekip_gonder(r, filo, sec[0])
+				kapat_pencere(), "ana"])
+			d.append(["Ben de gideceğim", func():
+				Oyun.ekip_gonder(r, filo, sec[0])
+				_saha_ac(r), "yesil"])
+		else: d.append(["İl merkezinden destek · " + Oyun.lira(Oyun.destek_fiyati(r)), func():
+			if Oyun.destek_al(r, sec[0]): kapat_pencere()
+			else: Ses.hata(), "ana"])
+		d.append(["Araç seç", func(): _sevk_penceresi(r, sec[0]), ""])
+	d.append(["Kapat", kapat_pencere, ""])
+	var g := GridContainer.new()
+	g.columns = 3
+	if not gider:
+		var ciz := [Callable()]
+		ciz[0] = func():
+			bosalt(g)
+			for i in Oyun.k.kadro:
+				var hz := Oyun.amir_hazir(i)
+				var b := A.dugme(Oyun.veri.amir[i][0].get_slice(" ", 0) + ("" if hz else " · dolu") + (" ✓" if Oyun.amir_uygun(i, r) and hz else ""), func():
+					sec[0] = i
+					ciz[0].call(), "secili" if sec[0] == i else "")
+				b.disabled = not hz
+				b.add_theme_font_size_override("font_size", 16)
+				g.add_child(A.esnek(b))
+		ciz[0].call()
+	pencere(q.name, t, d, null if gider else A.kutudaki([A.baslik("Sorumlu amir", 16, A.SOLUK), g]))
+
+func _sevk_penceresi(r: Dictionary, amir: int) -> void:
+	var plan := {}
+	for a in Oyun.filo_kur(r): plan[a] = plan.get(a, 0) + 1
+	var l := A.baslik("", 17, A.TURKUAZ)
+	var liste := func() -> Array:
+		var f := []
+		for a in plan: for j in plan[a]: f.append(a)
+		return f
+	var yaz := func():
+		var f: Array = liste.call()
+		l.text = "Araç eklemek için + düğmesine dokun." if f.is_empty() else ("%d araç · %s" % [f.size(), "Sevke hazır" if Oyun.yeterli(r, f) else "Takviye gerekebilir"])
+	yaz.call()
+	pencere(Oyun.ihbar(r).name + " · Sevk", "", [["Gönder", func():
+		var f: Array = liste.call()
+		if f.is_empty(): return
+		Oyun.ekip_gonder(r, f, amir)
+		kapat_pencere(), "ana"], ["Geri", func(): _ihbar_penceresi(r), ""]], A.kutudaki([_filo_secici(plan, func(a): return Oyun.bos(a), yaz), l]))
+
+func _emir_penceresi(r: Dictionary) -> void:
+	var q := Oyun.ihbar(r)
+	var kavga: bool = q.kind == "fight"
+	var yerel := is_same(r, Oyun.saha_ihbari)
+	var y := [["calm", "Ayır ve sakinleştir" if kavga else "Teslim çağrısı"]]
+	if kavga: y.append_array([["baton", "Cop"], ["gas", "Gaz"]])
+	if q.kind == "armed": y.append(["gun", "Silahlı müdahale"])
+	y.append(["wait", "Bekle"])
+	var k := VBoxContainer.new()
+	for x in y:
+		var m: String = x[0]
+		var b: float = Oyun.guven_bedeli(r, m) * Oyun.kosul(r).get("trust", 1.0)
+		var alt := "Başarı %%%d · %s" % [roundi(Oyun.basari(r, m) * 100), "Güven " + Oyun.isaret(b) if b != 0 else "Güven değişmez"]
+		if m == "wait": alt = "Ekip müdahale etmez"
+		elif yerel: alt = {"calm": "Yavaş ama gerginliği düşürür" if kavga else "Yavaş, teslim olmalarını bekler", "baton": "Hızlı, gerginliği artırır", "gas": "Çok hızlı, güven kaybettirir", "gun": "Ekip karşılık verir"}[m]
+		k.add_child(A.ikili(x[1], alt, func(): _emir_ver(r, m), "secili" if r.yontem == m else ""))
+	var d := []
+	if not yerel: d.append(["Olay yerine git", func(): _saha_ac(r), "yesil"])
+	d.append(["Sonra", kapat_pencere, ""])
+	pencere(q.name, "“Şefim, nasıl müdahale edelim?”\n%s · %s" % [Oyun.veri.bolge[q.district], "Mevcut emir: " + Oyun.YONTEM[r.yontem] if r.yontem != "" else "Emir bekleniyor"], d, k)
+
+func _emir_ver(r: Dictionary, m: String) -> void:
+	if saha != null and is_same(r, Oyun.saha_ihbari): saha.emir(m)
+	else: Oyun.emir_ver(r, m)
+	if Oyun.k.rehber == 2: Oyun.k.rehber = 3
+	Ses.telsiz()
+	_haber(Oyun.ihbar(r).name + " · " + Oyun.YONTEM[m])
+	kapat_pencere()
+	_rehber_ciz()
+
+
+# --- Saha --------------------------------------------------------------------
+
+func _saha_ac(r, op := -1, filo := []) -> void:
+	kapat_pencere()
+	if saha != null and r != null and is_same(r, Oyun.saha_ihbari): return goster("saha")
+	_saha_kapat()
+	saha = Saha.new()
+	add_child(saha)
+	move_child(saha, 0)
+	Oyun.saha_ihbari = r
+	saha.bitti.connect(func(s): _kuyruk.append(func(): _saha_sonu(s)))
+	saha.emir_gerek.connect(func(): _kuyruk.append(func(): if saha != null and Oyun.saha_ihbari != null: _emir_penceresi(Oyun.saha_ihbari)))
+	if r != null:
+		saha.kur_ihbar(r)
+		if saha.tur == "bina": saha.bina_kur()
+		_son_op = -1
+	else:
+		saha.kur_op(op, filo)
+		_son_op = op
+	ust.saha = saha
+	hedef = Vector2(0, 3) if saha.tur != "bina" else Vector2(0, -2)
+	uzaklik = 62.0 if saha.tur == "op" else (50.0 if dikey else 44.0)
+	hiz = 1.0
+	durdu = false
+	if Oyun.k.rehber == 3: Oyun.k.rehber = 4
+	goster("saha")
+
+func _saha_kapat() -> void:
+	if saha == null: return
+	if saha.asama != "son": saha.birak()
+	saha.queue_free()
+	saha = null
+	ust.saha = null
+	Oyun.saha_ihbari = null
+
+func _saha_ekrani() -> void:
+	var ustu := HBoxContainer.new()
+	ustu.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var sol := VBoxContainer.new()
+	sol.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_u.ad = A.baslik(saha.q.title if saha.op >= 0 else saha.q.name, 26)
+	_u.durum = A.baslik("", 18, A.ALTIN)
+	for l in [_u.ad, _u.durum]:
+		l.add_theme_color_override("font_outline_color", A.LACI)
+		l.add_theme_constant_override("outline_size", 8)
+		l.clip_text = true
+		if dikey: l.add_theme_font_size_override("font_size", 20 if l == _u.ad else 15)
+		sol.add_child(l)
+	sol.add_theme_constant_override("separation", -2)
+	ustu.add_child(A.esnek(sol))
+	var cb := VBoxContainer.new()
+	cb.custom_minimum_size.x = 128 if dikey else 260
+	cb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for x in ["sure", "isi"]:
+		var p := A.cubuk(1, Color("24acff") if x == "sure" else Color("ff9d3d"), 24)
+		p.add_theme_stylebox_override("background", A.kutu(Color("0d2747dd"), 8, Color("43709b"), 0))
+		p.add_theme_stylebox_override("fill", A.kutu(Color("1f8df0") if x == "sure" else Color("f0772b"), 8, Color.TRANSPARENT, 0))
+		var y := A.baslik("", 16)
+		y.set_anchors_preset(Control.PRESET_FULL_RECT)
+		y.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		y.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		p.add_child(y)
+		cb.add_child(p)
+		_u[x] = p
+		_u[x + "y"] = y
+	_u.isi.visible = saha.gerginlik >= 0
+	ustu.add_child(cb)
+	var sag := HBoxContainer.new()
+	sag.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if Oyun.v.acik and saha.op < 0:
+		_u.sehir = A.dugme("Şehir", func(): goster("sehir"))
+		sag.add_child(_u.sehir)
+	sag.add_child(A.dugme("Menü", _saha_menu))
+	ustu.add_child(sag)
+	ustu.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	arka.add_child(_kenar(ustu, 16, 12, 16, 0))
+	var yan := VBoxContainer.new()
+	yan.set_anchors_preset(Control.PRESET_CENTER_RIGHT)
+	yan.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	yan.grow_vertical = Control.GROW_DIRECTION_BOTH
+	yan.offset_right = -14
+	yan.offset_left = -14
+	_u.dur = A.dugme("Ⅱ", func(): durdu = not durdu)
+	_u.sahahiz = A.dugme("1×", func(): hiz = 2.0 if hiz == 1 else (.5 if hiz == 2 else 1.0))
+	for b in [_u.dur, _u.sahahiz, A.dugme("+", func(): uzaklik = maxf(18, uzaklik * .8)), A.dugme("−", func(): uzaklik = minf(190, uzaklik * 1.25)), A.dugme("◎", _odakla)]:
+		b.custom_minimum_size = Vector2(46, 44)
+		b.focus_mode = Control.FOCUS_NONE
+		yan.add_child(b)
+	arka.add_child(yan)
+	var pn := PanelContainer.new()
+	pn.add_theme_stylebox_override("panel", A.kutu(Color("0e2a48f4"), 16, Color("5f9ac4"), 9))
+	pn.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	pn.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	pn.offset_bottom = -10
+	pn.offset_top = -10
+	pn.offset_left = 8 if dikey else 290
+	pn.offset_right = -8 if dikey else -290
+	_u.mesaj = A.baslik("", 17)
+	_u.mesaj.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_u.mesaj.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	var k := ScrollContainer.new()
+	k.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	k.custom_minimum_size.y = 56
+	_u.kartlar = HBoxContainer.new()
+	k.add_child(_u.kartlar)
+	_u.isler = HBoxContainer.new()
+	pn.add_child(A.kutudaki([_u.mesaj, k, _u.isler]))
+	arka.add_child(pn)
+	_pad_yenile()
+
+func _odakla() -> void:
+	var e = saha.secili_ekip()
+	hedef = saha.araba_secili.p if saha.araba_secili != null else (e.p if e != null else Vector2.ZERO)
+
+func _saha_menu() -> void:
+	var d := [["Devam et", kapat_pencere, "ana"], ["Nasıl oynanır?", _yardim, ""]]
+	if saha.op < 0:
+		d.append(["Komutayı merkeze devret", func():
+			_saha_kapat()
+			goster("sehir"), ""])
+	else: d.append(["Operasyonu bırak", func():
+		_saha_kapat()
+		Oyun.odunc = []
+		sekme = "op"
+		goster("karakol"), "tehlike"])
+	pencere(saha.q.title if saha.op >= 0 else saha.q.name, saha.q.get("desc", saha.q.get("brief", "")), d)
+
+func _telsiz_penceresi() -> void:
+	var sinir := func(a): return Oyun.bos(a) if saha.op < 0 else maxi(0, Oyun.kapasite(a) - saha._oneri.count(a) - 0)
+	var g := GridContainer.new()
+	g.columns = 2 if dikey else 3
+	for a in Oyun.veri.sira:
+		if sinir.call(a) <= 0: continue
+		var b := A.ikili(Oyun.veri.arac[a], "%d hazır · %s" % [sinir.call(a), Oyun.veri.rol[a]], func():
+			saha.destek_cagir(a)
+			Ses.siren()
+			kapat_pencere())
+		b.custom_minimum_size.x = 150
+		g.add_child(A.esnek(b))
+	pencere("Merkez dinlemede", "Boştaki araçlardan destek seç." if g.get_child_count() else "Boşta araç kalmadı.", [["Kapat", kapat_pencere, "ana"]], g)
+
+func _pad_yenile() -> void:
+	var s := saha
+	var im := "%d/%s/%d/%s/%s/%s/%s/" % [s.secili, s.araba_secili.no if s.araba_secili else "-", ceili(s.anons), s.asama, s.ambulans != null, s.yarali, Oyun.saha_ihbari.yontem if Oyun.saha_ihbari else ""]
+	for e in s.ekipler: im += "%d%d%d%s%d," % [s.saglam(e).size(), e.nokta, ceili(e.gaz), e.mod, e.kapi]
+	for a in s.araclar: if a.tip == 1 or a.hava: im += "%s%s%s;" % [a.tip, a.su, a.destek]
+	for j in s.isler: im += "%s%s%s" % [j.bas >= 0, j.tamam, j.arac == null and j.ekip == null]
+	if im == _pad_imza: return
+	_pad_imza = im
+	bosalt(_u.kartlar)
+	bosalt(_u.isler)
+	for e in s.ekipler:
+		var alt: String = s.ekip_adi(e)
+		if e.nokta >= 0 and s.noktalar.size() > 1: alt = s.noktalar[e.nokta].ad
+		if e.kapi >= 0: alt = s.noktalar[e.kapi].ad + " kapısı"
+		var b := A.ikili("%s · %d" % [s.harf(e), s.saglam(e).size()], alt, func():
+			s.secili = e.no
+			s.araba_secili = null
+			Ses.tik(), "secili" if s.secili == e.no and s.araba_secili == null else "")
+		b.custom_minimum_size = Vector2(112, 52)
+		b.focus_mode = Control.FOCUS_NONE
+		_u.kartlar.add_child(b)
+	for a in s.araclar:
+		if a.tip != 1 and not a.hava: continue
+		var b := A.ikili(("Dron %d" if a.tip == 30 else ("Heli %d" if a.hava else "TOMA %d")) % (s.araclar.filter(func(o): return o.tip == a.tip or (a.hava and o.hava)).find(a) + 1), ("İzliyor" if a.destek else "Havada") if a.hava else ("Su açık" if a.su else "Su kapalı"), func():
+			s.araba_secili = a
+			Ses.tik(), "secili" if is_same(s.araba_secili, a) else "")
+		b.custom_minimum_size = Vector2(104, 52)
+		b.focus_mode = Control.FOCUS_NONE
+		_u.kartlar.add_child(b)
+	for j in s.isler:
+		if j.bas < 0 or j.tamam: continue
+		var b := A.ikili(j.yer, Oyun.veri.hizmet[j.tur][0], func(): _is_penceresi(j), "tehlike" if j.arac == null and j.ekip == null else "yesil")
+		b.custom_minimum_size = Vector2(118, 52)
+		b.focus_mode = Control.FOCUS_NONE
+		_u.kartlar.add_child(b)
+	var ek := func(t: String, f: Callable, tur := ""):
+		var b := A.dugme(t, f, tur)
+		if tur == "": A.boya(b, Color("1d4066"))
+		b.focus_mode = Control.FOCUS_NONE
+		b.clip_text = false
+		b.add_theme_font_size_override("font_size", 16 if dikey else 18)
+		for st in ["normal", "hover", "pressed"]:
+			var x := b.get_theme_stylebox(st).duplicate() as StyleBoxFlat
+			x.content_margin_left = 6; x.content_margin_right = 6
+			b.add_theme_stylebox_override(st, x)
+		_u.isler.add_child(A.esnek(b))
+	if s.araba_secili != null:
+		if s.araba_secili.hava: ek.call("Beklet" if s.araba_secili.destek else "Kalabalığı izle", s.hava_modu, "yesil")
+		else: ek.call("Suyu kapat" if s.araba_secili.su else "Su sık", s.su_ac, "yesil")
+		ek.call("Ekiplere dön", func(): s.araba_secili = null)
+	else:
+		if s.tur == "bina": ek.call("İçeri gir", s.iceri_gir, "yesil")
+		else: ek.call("İlerle" if s.op >= 0 else "Müdahale", s.mudahale, "yesil")
+		if s.tur == "fight" and s.noktalar.size() > 1: ek.call("Dağıt", s.dagit)
+		ek.call("Bekle", s.bekle)
+		var e = s.secili_ekip()
+		if s.tur in ["fight", "op"]: ek.call("%d sn" % ceili(e.gaz) if e != null and e.gaz > 0 else "Gaz", s.gaz_sec)
+	if Oyun.saha_ihbari != null and Oyun.emir_ister(Oyun.saha_ihbari): ek.call("Emir", func(): _emir_penceresi(Oyun.saha_ihbari))
+	ek.call("Telsiz", _telsiz_penceresi)
+	if s.ambulans == null and (s.tur == "crash" or s.yarali > 0): ek.call("Ambulans", s.ambulans_cagir, "tehlike")
+	if s.tur in ["fight", "op"]: ek.call("%d sn" % ceili(s.anons) if s.anons > 0 else "Anons", s.anons_yap, "ana")
+
+func _saha_yenile() -> void:
+	var s := saha
+	if s.op >= 0:
+		_u.sure.value = s.kontrol / 100.0
+		_u.surey.text = "Kontrol %%%d" % s.kontrol
+		_u.durum.text = "Dalga %d / %d · %s" % [maxi(1, s.dalga + 1), s.q.waves.size(), "%d sn sonra" % ceili(s.ara) if s.ara > 0 else "%d kişi" % s.kisiler.size()]
+	else:
+		_u.sure.value = 1 - s.saat / s.limit
+		_u.surey.text = "Hedef %d sn" % s.hedef if s.asama == "yol" else ("Hedefe %d sn" % ceili(s.hedef - s.saat) if s.saat < s.hedef else "Kalan %d sn" % ceili(s.limit - s.saat))
+		if s.tur in ["search", "crash", "fire"]: _u.durum.text = "%s · %d / %d" % [s.q.goal, s.isaretler.filter(func(x): return x.tamam).size(), s.isaretler.size()]
+		elif s.tur == "bina": _u.durum.text = "%d. kat · %d rehine kurtuldu" % [s.asama_no + 1, s.isaretler.filter(func(x): return x.tamam).size()]
+		else: _u.durum.text = "%s · %d kişi kaldı" % [s.q.goal, s.kisiler.size()]
+		_u.isi.value = s.gerginlik / 100.0
+		_u.isiy.text = "Gerginlik %d" % s.gerginlik
+		_u.isi.modulate = Color(1, .6, .6) if s.gerginlik > 70 and fmod(s.saat, .8) < .4 else Color.WHITE
+	_u.dur.text = "▶" if durdu else "Ⅱ"
+	_u.sahahiz.text = "½×" if hiz == .5 else "%d×" % hiz
+	_u.mesaj.text = "Zaman durdu. Emir verip ▶ ile devam et." if durdu else (s.mesaj if s._mesaj_sn > 0 else _ipucu())
+	if _u.has("sehir"):
+		var n: int = Oyun.satirlar().filter(func(r): return r.birim.is_empty() or Oyun.izin_ister(r)).size()
+		_u.sehir.text = "Şehir · %d" % n if n else "Şehir"
+	_pad_yenile()
+
+func _ipucu() -> String:
+	var s := saha
+	if s.araba_secili != null: return "Gideceği yere dokun."
+	if s.ekipler.is_empty(): return "Ekip yolda."
+	match s.tur:
+		"fight": return "Bir bölge adına dokunarak ekip gönder." if s.noktalar.size() > 1 else "Ekibi yönlendirmek için yola dokun. Anonsla destekle."
+		"crash": return "Yaralılar için ambulans çağır." if s.ambulans == null else "Yaralıların yanında en az iki görevli kalsın."
+		"search": return "Ekipler en yakın sinyali tarıyor. Yeni nokta için haritaya dokun."
+		"fire": return "İtfaiyeyi aleve yaklaştır. Polis çevreyi tutarsa yangın yavaş yayılır."
+		"armed": return "Şüpheliler teslim olunca siviller çıkacak."
+		"bina": return "Ekip seç, odaya dokun, sonra İçeri gir."
+	return "Mavi çizgiyi koru. İhbar etiketine dokunup yardım gönder."
+
+func _saha_sonu(s: Dictionary) -> void:
+	if saha == null: return
+	if saha.op >= 0: return _op_sonu(s)
+	var r: Dictionary = Oyun.saha_ihbari
+	var geri := func():
+		_saha_kapat()
+		if Oyun.v.acik: goster("sehir")
+		if Oyun.k.terfi > 0: _terfi_sehir()
+	if not s.ok:
+		Ses.ton(260, 95, .4)
+		if r.buyudu > 0:
+			s.trust = -minf(40, s.dead * 6)
+			var g := Oyun.kapat(r, s)
+			if not Oyun.v.acik: return
+			return pencere("Olay kontrolden çıktı", "İkinci denemede de sonuç alınamadı. Bölgeyi il merkezi devraldı.\n\nGüven " + Oyun.isaret(g.guven), [["Şehir haritası", geri, "ana"]])
+		r.buyudu = 1
+		r.dur = 0.0
+		r.gecen = Oyun.YOL_SURESI
+		Oyun.kazan(0, 0, -2.5)
+		return pencere("Süre doldu", "Olay büyüdü. Bir kez daha deneyebilir veya takviye gönderip merkeze bırakabilirsin.\n\nGüven −2,5", [["Tekrar dene", func():
+			var x: Dictionary = r
+			saha.queue_free()
+			saha = null
+			_saha_ac(x), "ana"], ["Merkeze bırak", func():
+			saha.queue_free()
+			saha = null
+			Oyun.saha_ihbari = null
+			goster("sehir"), ""]])
+	if s.dead > 0 and saha.tur == "fight": r.ceza = 300 + s.dead * 60
+	var pay := saha.pay()
+	var hdf := saha.hedef
+	var g := Oyun.kapat(r, s)
+	if not Oyun.v.acik: return
+	if Oyun.k.rehber == 4: Oyun.k.rehber = 5
+	var t := _yildizlar(s.stars) + _madde(true, "Olay kapandı") + _madde(s.temiz, "Kimse yaralanmadı" if s.injuries == 0 and s.dead == 0 else "%d yaralı%s%s" % [s.injuries, " · sınır %d" % pay if pay else "", " · %d ölü" % s.dead if s.dead else ""]) + _madde(s.hizli, "Hedef %d sn · %d sn sürdü" % [hdf, s.sure])
+	if r.ceza > 0: t += "\nSoruşturma cezası " + Oyun.lira(r.ceza)
+	if s.gas > 0: t += "\n%d gaz kullanımı" % s.gas
+	t += "\n[color=#ffd257]%s · %d deneyim · Güven %s[/color]" % [Oyun.lira(g.para), g.xp, Oyun.isaret(g.guven)]
+	Ses.zafer()
+	pencere("Olay çözüldü", t, [["Şehir haritası", geri, "ana"]])
+
+func _terfi_sehir() -> void: pass # Terfi haberi vardiya raporundan sonra gösterilir.
+
+func _yildizlar(n: int) -> String: return "[center][color=#ffd257][font_size=42]%s[/font_size][/color][/center]\n" % ("★".repeat(n) + "☆".repeat(3 - n))
+func _madde(ok: bool, t: String) -> String: return "[color=%s]%s[/color] %s\n" % ["#ffd257" if ok else "#8fabc4", "★" if ok else "☆", t]
+
+func _op_sonu(s: Dictionary) -> void:
+	var g := Oyun.op_bitir(s.op, s.ok, s.stars, s.dead)
+	var ev := func():
+		_saha_kapat()
+		Oyun.odunc = []
+		sekme = "gorev" if s.ok and Oyun.bolum().get("op", -1) == s.op else "op"
+		_sonra()
+	if not s.ok:
+		Ses.ton(270, 75, .6)
+		return pencere("Kontrol kaybedildi", "Kalabalık mavi çizgiyi geçti. Bulvarlara ayrı ekip gönder, meydan çıkışına ikinci sıra kur, anonsu ihmal etme.", [["Tekrar planla", func():
+			_saha_kapat()
+			sekme = "op"
+			goster("karakol")
+			_op_plan(s.op), "ana"], ["Karakola dön", ev, ""]])
+	Ses.zafer()
+	pencere("Operasyon tamamlandı", _yildizlar(s.stars) + _madde(true, "Operasyon tamamlandı") + _madde(s.gecis == 0, "Mavi çizgiyi kimse geçmedi" if s.gecis == 0 else "%d kişi çizgiyi geçti" % s.gecis) + _madde(s.zamaninda == s.is, "Zamanında yardım %d / %d" % [s.zamaninda, s.is]) + "\n[color=#ffd257]%s · %d deneyim · Güven %s[/color]" % [Oyun.lira(g.para), g.xp, Oyun.isaret(g.guven)], [["Karakola dön", ev, "ana"]])
+
+
+# --- Rapor ve pencereler -----------------------------------------------------
+
+func _rapor(r: Dictionary) -> void:
+	_saha_kapat()
+	_karakol_kur()
+	sekme = "nobet"
+	goster("karakol")
+	Ses.zafer()
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 2)
+	v.add_child(A.satir("Çözülen olay", "%d / %d" % [r.cozulen, r.toplam]))
+	if r.kacan: v.add_child(A.satir("Yanıtsız kalan", str(r.kacan), A.KIRMIZI))
+	if r.basarisiz: v.add_child(A.satir("Başarısız", str(r.basarisiz), A.KIRMIZI))
+	v.add_child(A.satir("Olay ödenekleri", Oyun.lira(r.olaylar)))
+	v.add_child(A.satir("Vardiya ödeneği", Oyun.lira(r.taban)))
+	if r.prim: v.add_child(A.satir("Kusursuz vardiya", Oyun.lira(r.prim)))
+	for m in r.gorev: v.add_child(A.satir(Oyun.gorev(m.id).t, Oyun.lira(r.gorev_para) if m.tamam else "—", A.TURKUAZ if m.tamam else Color("8fabc4"), Color.WHITE if m.tamam else Color("8fabc4")))
+	v.add_child(A.satir("Maaşlar ve filo bakımı", Oyun.lira(-r.maas - r.bakim)))
+	v.add_child(A.satir("Halk güveni", "%d → %d" % [roundi(r.g0), roundi(r.g1)], A.TURKUAZ if r.g1 >= r.g0 else A.KIRMIZI))
+	pencere("%d. vardiya raporu  ·  %s" % [r.no, r.harf], "", [["Karakola dön", func():
+		Oyun.k.rehber = 9
+		_sonra(), "ana"]], v)
+
+func _uzaklastirma(c: int, x: int) -> void:
+	_saha_kapat()
+	_karakol_kur()
+	goster("karakol")
+	Ses.ton(240, 60, .9)
+	pencere("Görevden uzaklaştırıldın", "Halk güveni sıfırlandı ve vardiya yarıda kesildi. Müfettişler dosyanı kapattı, ikinci bir şans verdiler.\n\n−%s · −%d deneyim · Güven 38" % [Oyun.lira(c), x], [["Karakola dön", func(): goster("karakol"), "ana"]])
+
+func _karar(q: Array) -> void:
+	var k := VBoxContainer.new()
+	for s in q[2]:
+		k.add_child(A.ikili(s[0], Oyun.karar_ozeti(s[1]), func():
+			if s[1].get("money", 0) < 0 and Oyun.k.para < -s[1].money:
+				Ses.hata()
+				return
+			_haber(Oyun.karar_uygula(s))
+			kapat_pencere()))
+	pencere(q[0], q[1], [], k)
+
+func _yardim() -> void:
+	pencere("Nasıl oynanır?", "[b]Vardiya.[/b] İhbarlar süreyle gelir. Süre dolmadan ekip çıkarmazsan güven düşer.\n\n[b]Yöntem.[/b] Kavga ve silahlı olaylarda ekip senden emir bekler. Konuşmak yavaştır ama güven kazandırır. Gaz ve cop hızlıdır, güven götürür.\n\n[b]Saha.[/b] Ekip seç, gideceği yere dokun. Gerginlik yükseldikçe kalabalık zor yatışır ve büyür. Anons düşürür. Üç yıldız için yaralı verme, hedef süreyi aşma.\n\n[b]Gelişme.[/b] Ödenekle araç al, amir yetiştir, karakolu büyüt.\n\n[b]Kısayollar.[/b] Boşluk anons, P durdur, Esc kapat. Tekerlek veya iki parmak yakınlaştırır.", [["Anladım", kapat_pencere, "ana"]])
+
+func _menu() -> void:
+	pencere("Meydan 47", "", [["Nasıl oynanır?", _yardim, ""], ["Zorluk · " + Oyun.veri.zorluk[Oyun.k.zorluk][0], func():
+		Oyun.k.zorluk = (Oyun.k.zorluk + 1) % 3
+		Oyun.kaydet()
+		_menu(), ""], ["Ses · " + ("Açık" if Oyun.k.ses else "Kapalı"), func():
+		Oyun.k.ses = not Oyun.k.ses
+		Oyun.kaydet()
+		_menu(), ""], ["Kaydı taşı", _kayit_penceresi, ""], ["Kariyeri sıfırla", func(): pencere("Kariyer silinsin mi?", "Rütbe, filo, kadro, görevler ve operasyon yıldızları silinir. Geri alınamaz.", [["Vazgeç", _menu, "ana"], ["Sil ve baştan başla", func():
+		Oyun.sifirla()
+		_karakol_kur()
+		sekme = "nobet"
+		goster("karakol"), "tehlike"]]), ""], ["Kapat", kapat_pencere, "ana"]])
+
+func _kayit_penceresi() -> void:
+	var t := TextEdit.new()
+	t.custom_minimum_size.y = 120
+	t.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY
+	t.text = Oyun.kayit_kodu()
+	var l := A.etiket("", 14, Color("ffd9d3"), true)
+	pencere("Kaydı taşı", "Kodu kopyala, başka cihazda aynı kutuya yapıştır.", [["Kopyala", func(): DisplayServer.clipboard_set(t.text), "ana"], ["Bu kodu yükle", func():
+		if Oyun.kod_yukle(t.text):
+			_karakol_kur()
+			goster("karakol")
+		else: l.text = "Kod okunamadı. Tamamını yapıştırdığından emin ol.", ""], ["Geri", _menu, ""]], A.kutudaki([t, l]))
+
+func pencere_acik() -> bool: return pencere_kat.get_child_count() > 0
+
+func kapat_pencere() -> void: bosalt(pencere_kat)
+
+## dugmeler: [yazı, iş, tür]. "ek" gövdeye eklenen serbest içeriktir.
+func pencere(ad: String, metin: String, dugmeler: Array, ek: Control = null) -> void:
+	bosalt(pencere_kat)
+	var z := ColorRect.new()
+	z.color = Color(.05, .12, .22, .62)
+	z.set_anchors_preset(Control.PRESET_FULL_RECT)
+	pencere_kat.add_child(z)
+	var o := CenterContainer.new()
+	o.set_anchors_preset(Control.PRESET_FULL_RECT)
+	pencere_kat.add_child(o)
+	var p := PanelContainer.new()
+	p.add_theme_stylebox_override("panel", A.kutu(Color("1a4270"), 20, Color("5b8ab6"), 20))
+	var gen := minf(700 if ek is ScrollContainer or (ek != null and ek.get_child_count() > 0 and ek.get_child(0) is ScrollContainer) else 460, size.x - 24)
+	p.custom_minimum_size.x = gen
+	o.add_child(p)
+	var v := VBoxContainer.new()
+	var b := A.baslik(ad, 31)
+	b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	b.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(b)
+	if metin != "":
+		var t := RichTextLabel.new()
+		t.bbcode_enabled = true
+		t.fit_content = true
+		t.text = metin
+		t.scroll_active = false
+		t.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		t.add_theme_constant_override("line_separation", 4)
+		v.add_child(t)
+	if ek != null: v.add_child(ek)
+	for d in dugmeler:
+		var x := A.dugme(d[0], func():
+			var once := pencere_kat.get_child(0) if pencere_acik() else null
+			d[1].call()
+			if once != null and is_instance_valid(once) and once.get_parent() == pencere_kat and not d[0] in ["Bu kodu yükle", "Kopyala", "Gönder", "Sevk et ve git"] and not d[0].begins_with("İl merkezinden"): kapat_pencere(), d[2])
+		x.custom_minimum_size.y = 46
+		v.add_child(x)
+	var kay := ScrollContainer.new()
+	kay.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	kay.add_child(A.esnek(v))
+	p.add_child(kay)
+	var olc := func(): if is_instance_valid(kay) and is_instance_valid(v): kay.custom_minimum_size.y = minf(v.get_combined_minimum_size().y, size.y - 80)
+	v.minimum_size_changed.connect(olc)
+	olc.call_deferred()
+
+
+# --- Öğretici ----------------------------------------------------------------
+
+func _rehber_ciz() -> void:
+	if _rehber_kutu != null and is_instance_valid(_rehber_kutu): _rehber_kutu.queue_free()
+	_rehber_kutu = null
+	var n: int = Oyun.k.rehber
+	if n >= REHBER.size() or (Oyun.k.vardiya > 1 and n == 0): return
+	var uygun: bool = ekran == ("karakol" if n == 0 else ("saha" if n == 4 else "sehir"))
+	if not uygun: return
+	_rehber_kutu = PanelContainer.new()
+	_rehber_kutu.add_theme_stylebox_override("panel", A.kutu(Color.WHITE, 13, Color.TRANSPARENT, 12))
+	var b := A.dugme("Geç", func():
+		Oyun.k.rehber = 99
+		_rehber_ciz())
+	_rehber_kutu.add_child(A.kutudaki([A.etiket(REHBER[n], 16, Color("102340"), true), b], false))
+	_rehber_kutu.set_anchors_preset(Control.PRESET_CENTER_BOTTOM if ekran != "saha" else Control.PRESET_CENTER_TOP)
+	_rehber_kutu.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_rehber_kutu.grow_vertical = Control.GROW_DIRECTION_BEGIN if ekran != "saha" else Control.GROW_DIRECTION_END
+	_rehber_kutu.custom_minimum_size.x = minf(430, size.x - 30)
+	arka.add_child(_rehber_kutu)
+	_rehber_kutu.offset_top = -30 if ekran != "saha" else 96
+	_rehber_kutu.offset_bottom = -30 if ekran != "saha" else 96
+	if ekran == "sehir" and not dikey:
+		_rehber_kutu.offset_left = -430
+		_rehber_kutu.offset_right = -430
+
+
+# --- Döngü ve girdi ----------------------------------------------------------
+
+func _process(dt: float) -> void:
+	dt = minf(dt, .1)
+	_not_sn -= dt
+	if not _kuyruk.is_empty() and not pencere_acik(): _kuyruk.pop_front().call()
+	var acik := pencere_acik()
+	match ekran:
+		"karakol":
+			var t := Time.get_ticks_msec() / 1000.0
+			var a := -.3 + sin(t * .16) * .12
+			var u := 52.0 if not dikey else 66.0
+			var y := .3
+			var m := Vector3(0, 3.2, 0)
+			kam.look_at_from_position(m + Vector3(sin(a) * u * cos(y), sin(y) * u, cos(a) * u * cos(y)), m)
+			kam.h_offset = 11.5 if not dikey else 0.0
+			kam.v_offset = 0.0 if not dikey else -11.0
+			_cuzdan_yenile()
+		"sehir":
+			if not acik: Oyun.vardiya_adimi(dt * masa_hizi, true)
+			if ekran == "sehir" and Oyun.v.acik:
+				_cuzdan_yenile()
+				_sehir_yenile()
+		"saha":
+			if saha == null: return
+			if not acik and not durdu:
+				var k := dt * hiz
+				while k > 0 and saha.asama != "son":
+					saha.adimla(minf(k, .034))
+					k -= .034
+				if saha.op < 0: Oyun.vardiya_adimi(dt * hiz * .4, false)
+			if saha == null: return
+			saha.ciz()
+			kam.h_offset = 0
+			kam.v_offset = 0
+			var h := Vector3(hedef.x, 0, hedef.y + (4 if dikey else 2))
+			kam.look_at_from_position(h + Vector3(0, .8, .6) * uzaklik, h)
+			_saha_yenile()
+	Ses.kalabalik(clampf(saha.kisiler.size() / 120.0 + maxf(0, saha.gerginlik) / 300.0, .05, 1) if ekran == "saha" and saha != null and not acik and not durdu and saha.tur in ["fight", "op"] and not saha.kisiler.is_empty() else 0.0)
+
+func _yer(p: Vector2) -> Vector2:
+	var o := kam.project_ray_origin(p)
+	var y := kam.project_ray_normal(p)
+	if y.y > -.01: return hedef
+	var v := o + y * (-o.y / y.y)
+	return Vector2(v.x, v.z)
+
+func _unhandled_input(e: InputEvent) -> void:
+	if e is InputEventKey and e.pressed and not e.echo:
+		if e.keycode == KEY_ESCAPE and pencere_acik() and not Oyun.v.is_empty(): return
+		if ekran == "saha" and saha != null and not pencere_acik():
+			match e.keycode:
+				KEY_SPACE: saha.anons_yap()
+				KEY_P: durdu = not durdu
+				KEY_ESCAPE: _saha_menu()
+				_:
+					var n: int = e.keycode - KEY_1
+					if n >= 0 and n < 9 and n < saha.ekipler.size():
+						saha.secili = n
+						saha.araba_secili = null
+		return
+	if ekran != "saha" or saha == null or pencere_acik(): return
+	if e is InputEventScreenTouch:
+		if e.pressed: _parmak[e.index] = e.position
+		else: _parmak.erase(e.index)
+		if _parmak.size() == 2: _kistir = _parmak.values()[0].distance_to(_parmak.values()[1])
+	elif e is InputEventScreenDrag:
+		_parmak[e.index] = e.position
+		if _parmak.size() == 2:
+			var d: float = _parmak.values()[0].distance_to(_parmak.values()[1])
+			if d > 5 and _kistir > 5: uzaklik = clampf(uzaklik * _kistir / d, 18, 190)
+			_kistir = d
+			_surukle = true
+	elif e is InputEventMagnifyGesture: uzaklik = clampf(uzaklik / e.factor, 18, 190)
+	elif e is InputEventMouseButton:
+		if e.button_index == MOUSE_BUTTON_WHEEL_UP: uzaklik = maxf(18, uzaklik * .92)
+		elif e.button_index == MOUSE_BUTTON_WHEEL_DOWN: uzaklik = minf(190, uzaklik * 1.08)
+		elif e.button_index == MOUSE_BUTTON_LEFT:
+			if e.pressed:
+				_bas = e.position
+				_surukle = false
+			elif _bas != null:
+				if not _surukle: _dokun(e.position)
+				_bas = null
+	elif e is InputEventMouseMotion and _bas != null and _parmak.size() < 2:
+		if e.position.distance_to(_bas) > 9: _surukle = true
+		if _surukle: hedef = (hedef + _yer(e.position - e.relative) - _yer(e.position)).clamp(Vector2(-115, -150), Vector2(115, 70))
+
+func _dokun(p: Vector2) -> void:
+	for x in ust.is_yer: if x[0].has_point(p): return _is_penceresi(x[1])
+	for x in ust.ekip_yer:
+		if x[0].grow(5).has_point(p):
+			saha.secili = x[1]
+			saha.araba_secili = null
+			return Ses.tik()
+	for x in ust.nokta_yer:
+		if x[0].grow(4).has_point(p):
+			var e = saha.secili_ekip()
+			if saha.tur == "bina": return saha.odaya(x[1])
+			if e != null: saha.bolgeye(e, x[1])
+			return Ses.tik()
+	var y := _yer(p)
+	for a in saha.araclar:
+		if (a.tip == 1 or a.hava) and ust.nok(a.p, 1.4 + a.yuk).distance_to(p) < 30:
+			saha.araba_secili = a
+			return Ses.tik()
+	if saha.araba_secili != null: saha.arac_yuru(y)
+	elif saha.tur == "bina" and saha.oda_no(y) >= 0: saha.odaya(saha.oda_no(y))
+	else:
+		var e = saha.secili_ekip()
+		if e == null: return
+		saha.ekip_yuru(e, y)
+	Ses.tik()
+
+func _is_penceresi(j: Dictionary) -> void:
+	var t: Array = Oyun.veri.hizmet[j.tur]
+	pencere(j.yer + " · " + t[0], {"med": "Ambulans ulaşınca ilk yardım başlar.", "fire": "İtfaiye ulaşınca söndürme başlar.", "bus": "Seçili ekip otobüse eşlik eder, en az iki kişi gerekir.", "post": "Seçili ekip geçişi korur, en az iki kişi gerekir.", "air": "Helikopter alanın üzerinde arama yapar."}[j.tur] + "\nKalan süre %d sn. Tamamlanınca kontrol 10 artar." % maxi(0, ceili(j.limit - (saha.saat - j.bas))), [[t[1], func(): saha.ise_gonder(j), "ana"], ["Konuma bak", func(): hedef = j.p, ""], ["Kapat", kapat_pencere, ""]])
+
+func _notification(w: int) -> void:
+	if w in [NOTIFICATION_WM_CLOSE_REQUEST, NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_WM_GO_BACK_REQUEST]: Oyun.kaydet()

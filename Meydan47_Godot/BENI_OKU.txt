@@ -1,0 +1,30 @@
+MEYDAN 47 · GODOT 4.7.2 PROJESİ
+
+AÇMA
+1. Zip'i çıkar. 2. Godot 4.7.2'de Import de, project.godot dosyasını seç. 3. F5 ile çalıştır.
+Eklenti gerekmez. Çizim yöntemi Compatibility, mobil ve web çıktısına uygundur.
+
+DOSYALAR
+ana.tscn             tek sahne, gerisi koddan kurulur
+veri/oyun.json       ihbarlar, operasyonlar, hikâye, fiyatlar, rütbe eşikleri (dengeyi buradan ayarla)
+betik/oyun.gd        kurallar, vardiya, ekonomi, görevler, kayıt (Oyun autoload)
+betik/saha.gd        saha simülasyonu ve 3B dünya
+betik/modeller.gd    araç, insan, bina modelleri (koddan üretilir)
+betik/ana.gd         ekranlar ve girdi
+betik/harita.gd      şehir haritası
+betik/ust_cizim.gd   sahadaki etiket ve efektler
+betik/arayuz.gd      renkler ve düğmeler
+betik/ses.gd         sesler (koddan üretilir)
+
+KISAYOLLAR
+Boşluk anons · P durdur · 1-9 ekip seç · Esc menü · Tekerlek veya iki parmak yakınlaştırma
+
+BU SÜRÜMDE
+Yeni araçlar: itfaiye arazözü, merdivenli itfaiye, ambulans, köpekli tim, komuta aracı, gözlem dronu, çekici.
+Yeni olay türü: yangın. Alev yayılır, mahsur kişilerin süresi vardır, polis çevreyi tutarsa yangın yavaşlar.
+Kişi hareketleri modeller.gd içindeki FIGUR gölgelendiricisindedir, birim görünüşleri BIRIM tablosundadır.
+Eski kayıtlar açılır, yeni araçlar filoya eklenir.
+
+ÇIKTI ALMA
+Project > Export. Android ve Windows için Godot'nun export şablonları gerekir.
+Kayıt dosyası: user://meydan47.dat. HTML sürümünün kaydı buraya aktarılmaz.

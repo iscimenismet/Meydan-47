@@ -1,0 +1,84 @@
+extends Node
+## Bütün sesler çalışma anında üretilir, ses dosyası gerekmez.
+
+const HZ := 22050
+var _kanal: Array[AudioStreamPlayer] = []
+var _bellek := {}
+var _ugultu: AudioStreamPlayer
+var _sira := 0
+
+func _ready() -> void:
+	for i in 8:
+		var p := AudioStreamPlayer.new()
+		add_child(p)
+		_kanal.append(p)
+	_ugultu = AudioStreamPlayer.new()
+	_ugultu.volume_db = -80
+	add_child(_ugultu)
+	var n := HZ * 2
+	var d := PackedByteArray()
+	d.resize(n * 2)
+	var x := 0.0
+	for i in n:
+		x = x * .93 + randf_range(-1, 1) * .07
+		var kenar := minf(1.0, minf(i, n - i) / 800.0)
+		d.encode_s16(i * 2, int(clampf(x * (2.2 + sin(i * TAU / n * 3)) * kenar, -1, 1) * 22000))
+	_ugultu.stream = _dalga(d, true)
+
+func _dalga(d: PackedByteArray, dongu := false) -> AudioStreamWAV:
+	var w := AudioStreamWAV.new()
+	w.format = AudioStreamWAV.FORMAT_16_BITS
+	w.mix_rate = HZ
+	w.data = d
+	if dongu:
+		w.loop_mode = AudioStreamWAV.LOOP_FORWARD
+		w.loop_end = d.size() / 2
+	return w
+
+func ton(a: float, b: float, sn: float, ses := .35, gecikme := 0.0) -> void:
+	if not Oyun.k.ses or DisplayServer.get_name() == "headless": return
+	if gecikme > 0: await get_tree().create_timer(gecikme).timeout
+	var ad := "%d_%d_%d" % [a, b, sn * 1000]
+	if not _bellek.has(ad):
+		var n := int(HZ * sn)
+		var d := PackedByteArray()
+		d.resize(n * 2)
+		var faz := 0.0
+		for i in n:
+			var t := float(i) / n
+			faz += lerpf(a, b, t) / HZ
+			var uc := 4 * absf(fposmod(faz, 1.0) - .5) - 1
+			d.encode_s16(i * 2, int(uc * (1 - t) * minf(1, i / 60.0) * 14000))
+		_bellek[ad] = _dalga(d)
+	_cal(_bellek[ad], ses)
+
+func _cal(w: AudioStream, ses: float) -> void:
+	_sira = (_sira + 1) % _kanal.size()
+	_kanal[_sira].stream = w
+	_kanal[_sira].volume_db = linear_to_db(ses)
+	_kanal[_sira].play()
+
+func tik() -> void: ton(500, 620, .07, .2)
+func hata() -> void: ton(210, 150, .16)
+func telsiz() -> void:
+	ton(880, 905, .12)
+	ton(1120, 1040, .15, .35, .11)
+func para() -> void:
+	ton(880, 1180, .09)
+	ton(1320, 1560, .13, .3, .07)
+func zafer() -> void:
+	var g := 0.0
+	for f in [523, 659, 784, 1046]:
+		ton(f, f * 1.01, .28, .35, g)
+		g += .11
+func siren() -> void:
+	for i in 3:
+		ton(620, 980, .22, .2, i * .44)
+		ton(980, 620, .22, .2, i * .44 + .22)
+
+## 0 sessiz, 1 en yoğun kalabalık.
+func kalabalik(oran: float) -> void:
+	var hedef := -80.0 if oran <= 0 or not Oyun.k.ses else linear_to_db(.05 + oran * .3)
+	if hedef > -79 and not _ugultu.playing: _ugultu.play()
+	_ugultu.volume_db = move_toward(_ugultu.volume_db, hedef, 3)
+	if _ugultu.volume_db <= -79 and _ugultu.playing: _ugultu.stop()

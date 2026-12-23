@@ -1,0 +1,125 @@
+class_name UstCizim
+extends Control
+## Sahadaki etiketler ve efektler. 3B konumları ekrana izdüşürür.
+
+var saha: Saha
+var kam: Camera3D
+var ekip_yer := []
+var nokta_yer := []
+var is_yer := []
+
+func _ready() -> void: mouse_filter = Control.MOUSE_FILTER_IGNORE
+func _process(_d: float) -> void: if is_visible_in_tree(): queue_redraw()
+func nok(p: Vector2, y := 0.0) -> Vector2: return kam.unproject_position(Vector3(p.x, y, p.y))
+func boy(p: Vector2) -> float: return nok(p).distance_to(nok(p, 1.0))
+
+func etiket(p: Vector2, yazi: String, renk: Color, b := 15) -> Rect2:
+	var g := Arayuz.baslik_font.get_string_size(yazi, HORIZONTAL_ALIGNMENT_LEFT, -1, b)
+	var r := Rect2(p - Vector2(g.x / 2 + 8, g.y / 2 + 1), Vector2(g.x + 16, g.y + 2))
+	draw_style_box(_kutu(renk), r)
+	draw_string(Arayuz.baslik_font, Vector2(r.position.x + 8, p.y + b * .34), yazi, HORIZONTAL_ALIGNMENT_LEFT, -1, b)
+	return r
+
+var _kutular := {}
+func _kutu(c: Color) -> StyleBoxFlat:
+	if not _kutular.has(c):
+		var s := Arayuz.kutu(c, 7, Color.TRANSPARENT, 0)
+		s.border_color = Color("0b2140")
+		s.set_border_width_all(2)
+		_kutular[c] = s
+	return _kutular[c]
+
+func _halka(p: Vector2, r: float, c: Color, dolu := .2) -> void:
+	var a := PackedVector2Array()
+	for i in 29: a.append(nok(p + Vector2.from_angle(i * TAU / 28) * r))
+	if dolu > 0: draw_colored_polygon(a.slice(0, 28), Color(c, dolu))
+	draw_polyline(a, c, 2, true)
+
+func _draw() -> void:
+	ekip_yer.clear()
+	nokta_yer.clear()
+	is_yer.clear()
+	if saha == null or kam == null: return
+	var t := Time.get_ticks_msec() / 1000.0
+	var e = saha.secili_ekip()
+	if e != null and saha.araba_secili == null:
+		for u in e.u:
+			if not u.yere: _halka(u.p, .6, saha.renk(e), .3)
+		var u = saha.saglam(e)
+		if not u.is_empty() and not u[0].yol.is_empty():
+			var y := PackedVector2Array([nok(u[0].p)])
+			for p in u[0].yol: y.append(nok(p))
+			for i in y.size() - 1: draw_dashed_line(y[i], y[i + 1], Color(1, 1, 1, .8), 2.5, 8)
+			_halka(u[0].yol[-1], .8, Color.WHITE)
+	if saha.araba_secili != null: _halka(saha.araba_secili.p, 3.2, Color("55f0ff"))
+	for s in saha.isaretler:
+		if s.tamam: continue
+		if s.oda < 0 and not s.has("alev"): _halka(s.p, 1.1 + .15 * sin(t * 4), Color("1fd6c4"))
+		if saha.tur == "fire":
+			if s.has("insan"): etiket(nok(s.p, 2.6), "%d sn" % ceili(s.nefes) if s.nefes > 0 else "!", Color("057b82") if s.nefes > 12 else Color("b42839"), 13)
+			elif s.il > .02: etiket(nok(s.p, s.y + 1.6), "%%%d" % int((1 - s.il) * 100), Color("c2410c"), 12)
+		if saha.tur in ["search", "crash"]:
+			var p := nok(s.p, 2.7)
+			etiket(p, ("Sinyal" if saha.tur == "search" else "Yaralı") + (" %%%d" % int(s.il * 100) if s.il > 0 else ""), Color("057b82"), 14)
+	for f in saha.efektler():
+		var o: float = f.t / f.sn
+		match f.tur:
+			"gaz":
+				var b := boy(f.p)
+				for i in 12:
+					var q: Vector2 = f.p + Vector2.from_angle(i * 2.4 + f.t * .4) * f.r * (.2 + .7 * (i % 5) / 5.0)
+					draw_circle(nok(q, .6 + o), b * f.r * (.24 + .16 * o), Color(.92, 1, .86, .26 * (1 - o * o)))
+			"ates":
+				var b := boy(f.p)
+				for i in 5: draw_circle(nok(f.p + Vector2(sin(i * 2 + t * 5) * .5, 0), .3 + fmod(t * 1.7 + i * .2, 1) * 1.6), b * (.55 - fmod(t * 1.7 + i * .2, 1) * .4), Color(1, .75 - fmod(t * 1.7 + i * .2, 1) * .5, .15, .75))
+				_halka(f.p, 1.3, Color("ff5b2e"))
+			"at":
+				_halka(f.h, 1.1, Color("ff5040"))
+				var q: Vector2 = f.p.lerp(f.h, o)
+				draw_circle(nok(q, 1.2 + sin(o * PI) * 4), boy(q) * .22, Color("ff9a2e") if f.ne == "ates" else Color("5d6f80"))
+			"su":
+				for i in 14:
+					var q := fmod(o * 2 + i / 14.0, 1.0)
+					draw_circle(nok(f.p.lerp(f.h, q), lerpf(f.get("y", 2.6), f.get("hy", 0.0), q) + sin(q * PI) * (.9 if f.has("ince") else 2.2)), boy(f.h) * (.05 + q * .13 if f.has("ince") else .1 + q * .22), Color(.75, .94, 1, .75))
+			"iz": draw_line(nok(f.p, 1.1), nok(f.h, 1.1), Color("ff7e41") if f.k else Color("ffe678"), 2.5)
+	for a in saha.kisiler:
+		if a.silah: etiket(nok(a.p, 2.5), "Silahlı", Color("b42839"), 13)
+		if a.top > 5 and a.can < a.top:
+			var p := nok(a.p, 2.05)
+			var g := boy(a.p) * .9
+			if g > 9:
+				draw_rect(Rect2(p - Vector2(g / 2, 0), Vector2(g, 3)), Color("641836"))
+				draw_rect(Rect2(p - Vector2(g / 2, 0), Vector2(g * a.can / a.top, 3)), Color("ffc02d"))
+	for x in saha.ekipler:
+		for u in x.u:
+			if u.yere: etiket(nok(u.p, 1.4), "+", Color("d71b3b"), 15)
+			elif u.can < 100:
+				var p := nok(u.p, 2.1)
+				var g := boy(u.p) * .9
+				draw_rect(Rect2(p - Vector2(g / 2, 0), Vector2(g, 3)), Color("92223e"))
+				draw_rect(Rect2(p - Vector2(g / 2, 0), Vector2(g * u.can / 100, 3)), Color("64e8a7"))
+	for i in saha.noktalar.size():
+		var n: Dictionary = saha.noktalar[i]
+		if saha.tur in ["armed", "crash", "fire"] and i != saha.asama_no: continue
+		if saha.noktalar.size() == 1: break
+		var kalan: int = saha.kisiler.filter(func(a): return a.nokta == i).size()
+		var y: String = n.ad + (" ✓" if n.tamam else " · %d" % kalan)
+		if not n.tamam and n.get("sonra", 0.0) > 0: y = "%s · %d sn" % [n.ad, maxi(0, ceili(n.sonra - saha.saat))]
+		nokta_yer.append([etiket(nok(n.p + Vector2(0, -4.4), 1.5), y, Color("048369") if n.tamam else Color("bf3543"), 17), i])
+	for j in saha.isler:
+		if j.bas < 0 or j.tamam: continue
+		var c := Color(Oyun.veri.hizmet[j.tur][3])
+		_halka(j.p, 3, c)
+		is_yer.append([etiket(nok(j.p, 3), "%d · %s %%%d" % [j.no, j.yer, int(j.ilerleme * 100)], c, 16), j])
+	if saha.vip != null and not saha.vip.tamam: etiket(nok(saha.vip.p, 2.7), "Konuk", Color("6a3fd0"), 15)
+	etiket(nok(saha.sef, 2.5), "Şef", Color("a86a00"), 14)
+	for a in saha.araclar:
+		if a.tip == 1: etiket(nok(a.p, 3.6), "TOMA" + (" · su" if a.su else ""), Color("1769b5"), 13)
+		elif a.tip in [25, 26]: etiket(nok(a.p, 3.8), "İtfaiye", Color("b11a1a"), 13)
+	if saha.ambulans != null: etiket(nok(saha.ambulans.p, 3.4), "112", Color("b11a34"), 14)
+	for x in saha.ekipler:
+		var u = saha.saglam(x)
+		if u.is_empty(): continue
+		var p := nok(u[0].p, 3.0)
+		for q in ekip_yer: if q[0].grow(2).has_point(p): p.y -= 24
+		ekip_yer.append([etiket(p, "%s · %d%s" % [saha.harf(x), u.size(), " ▪" if x.mod == "bekle" else ""], saha.renk(x).darkened(.15), 16), x.no])

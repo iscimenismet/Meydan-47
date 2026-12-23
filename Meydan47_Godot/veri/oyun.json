@@ -1,0 +1,3484 @@
+{
+ "ihbar": [
+  {
+   "name": "Çarşıda kavga",
+   "district": 0,
+   "kind": "fight",
+   "icon": "fight",
+   "brief": "İki grup pazar girişinde kavga ediyor. Devriye gönder, tarafları ayır ve çevreyi sakinleştir.",
+   "fleet": [
+    0
+   ],
+   "count": 5,
+   "goal": "Kavgayı ayır",
+   "seconds": 36
+  },
+  {
+   "name": "Zincirleme kaza",
+   "district": 1,
+   "kind": "crash",
+   "icon": "med",
+   "brief": "Rıhtım kavşağında iki araç çarpıştı. Yolu güvene al ve yaralılara ambulans gönder.",
+   "fleet": [
+    8
+   ],
+   "count": 2,
+   "goal": "Kazaya müdahale et",
+   "seconds": 45
+  },
+  {
+   "name": "Kayıp dağcılar",
+   "district": 2,
+   "kind": "search",
+   "icon": "air",
+   "brief": "Üç dağcıdan haber alınamıyor. Helikopterle veya yaya ekiple son sinyal noktalarını tara.",
+   "fleet": [
+    5
+   ],
+   "count": 3,
+   "goal": "Dağcıları bul",
+   "seconds": 56
+  },
+  {
+   "name": "Kuyumcu soygunu",
+   "district": 0,
+   "kind": "armed",
+   "icon": "alert",
+   "brief": "İki silahlı şüpheli ve bir sivil var. Özel timı sevk et, şüphelileri teslim al ve sivili güvene çıkar.",
+   "fleet": [
+    9
+   ],
+   "count": 2,
+   "goal": "Sivili kurtar",
+   "seconds": 54
+  },
+  {
+   "name": "Depo baskını",
+   "district": 1,
+   "kind": "armed",
+   "icon": "alert",
+   "brief": "Depoda dört silahlı şüpheli tespit edildi. Özel tim ve zırhlı ekip çağır. İki çalışan içeride kaldı.",
+   "fleet": [
+    9,
+    2
+   ],
+   "count": 4,
+   "goal": "Depoyu güvene al",
+   "seconds": 69,
+   "night": true
+  },
+  {
+   "name": "Geçitte mahsur",
+   "district": 2,
+   "kind": "crash",
+   "icon": "med",
+   "brief": "Dağ yolunda bir servis aracı kaydı. Olay yerini koru ve üç yaralı için sağlık ekibi iste.",
+   "fleet": [
+    6,
+    8
+   ],
+   "count": 3,
+   "goal": "Yaralılara yardım et",
+   "seconds": 56
+  },
+  {
+   "name": "Taraftar kavgası",
+   "district": 1,
+   "kind": "fight",
+   "icon": "fight",
+   "brief": "Maç çıkışında kavga büyüdü. İki grup çevreye zarar vermeden kavgayı durdur.",
+   "fleet": [
+    0,
+    11
+   ],
+   "count": 14,
+   "goal": "Grupları ayır",
+   "seconds": 64,
+   "night": true
+  },
+  {
+   "name": "Karanlık iskele",
+   "district": 1,
+   "kind": "search",
+   "icon": "air",
+   "brief": "Elektrikler kesildi. Kıyı boyunca kayıp dört liman çalışanını bul. Havadan tarama isteyebilirsin.",
+   "fleet": [
+    5,
+    7
+   ],
+   "count": 4,
+   "goal": "Çalışanları bul",
+   "seconds": 60,
+   "night": true
+  },
+  {
+   "name": "Gece devriyesi",
+   "district": 0,
+   "kind": "fight",
+   "icon": "fight",
+   "brief": "Gece pazarında tartışma çıktı. Müzakere ekibi ve devriyeyle bölgeyi sakinleştir.",
+   "fleet": [
+    0,
+    10
+   ],
+   "count": 9,
+   "goal": "Kavgayı ayır",
+   "seconds": 44,
+   "night": true
+  },
+  {
+   "name": "Çığ alarmı",
+   "district": 2,
+   "kind": "search",
+   "icon": "air",
+   "brief": "Çığdan sonra 12 kişi yamaçlarda mahsur kaldı. Sinyalleri izle, helikopterle kurtar ve ana kampa dön.",
+   "fleet": [
+    14
+   ],
+   "count": 12,
+   "goal": "Dağ kurtarma",
+   "seconds": 155,
+   "major": true
+  },
+  {
+   "name": "Liman ablukası",
+   "district": 1,
+   "kind": "armed",
+   "icon": "alert",
+   "brief": "Üç ayrı depoda toplam 18 silahlı şüpheli ve 9 çalışan var. Ekipleri yönet ve sivilleri kurtar.",
+   "fleet": [
+    15,
+    9,
+    14
+   ],
+   "count": 18,
+   "goal": "Depolar",
+   "seconds": 195,
+   "major": true,
+   "parts": [
+    6,
+    6,
+    6
+   ],
+   "stages": [
+    "Konteyner sahası",
+    "Doğu deposu",
+    "Batı deposu"
+   ],
+   "night": true
+  },
+  {
+   "name": "Derbi gecesi",
+   "district": 0,
+   "kind": "fight",
+   "icon": "fight",
+   "brief": "Dört noktada 96 kişi kavgaya karıştı. Tarafları ayır ve anonsla ortamı yatıştır.",
+   "fleet": [
+    4,
+    11,
+    10
+   ],
+   "count": 96,
+   "goal": "Kavgaları ayır",
+   "seconds": 174,
+   "major": true,
+   "parts": [
+    18,
+    24,
+    24,
+    30
+   ],
+   "stages": [
+    "Çarşı",
+    "Doğu caddesi",
+    "Batı caddesi",
+    "Kuzey kavşağı"
+   ],
+   "night": true,
+   "scenario": "derby"
+  },
+  {
+   "name": "Liman kazaları",
+   "district": 1,
+   "kind": "crash",
+   "icon": "med",
+   "brief": "Üç kavşakta zincirleme kazalar var. 12 yaralıya ambulans ulaştır ve güvenliği sağla.",
+   "fleet": [
+    8,
+    6,
+    0
+   ],
+   "count": 12,
+   "goal": "Kurtarma",
+   "seconds": 131,
+   "major": true,
+   "parts": [
+    4,
+    4,
+    4
+   ],
+   "stages": [
+    "Gümrük",
+    "İskele",
+    "Balık pazarı"
+   ]
+  },
+  {
+   "name": "Dört bölge alarmı",
+   "district": 0,
+   "kind": "armed",
+   "icon": "alert",
+   "brief": "Dört farklı noktada 24 silahlı şüpheli ve 12 sivil var. Özel tim ve zırhlı birlikleri birlikte yönet.",
+   "fleet": [
+    15,
+    9,
+    16,
+    14
+   ],
+   "count": 24,
+   "goal": "Bölge güvenliği",
+   "seconds": 236,
+   "major": true,
+   "parts": [
+    6,
+    6,
+    6,
+    6
+   ],
+   "stages": [
+    "Pazar",
+    "Doğu mahallesi",
+    "Batı mahallesi",
+    "Kuzey meydanı"
+   ]
+  },
+  {
+   "name": "Tribün çatışması",
+   "district": 1,
+   "kind": "fight",
+   "icon": "fight",
+   "brief": "Dört bölgede 160 taraftar karşı karşıya. Tarafları ayır, anons yap ve yangınlar için TOMA getir.",
+   "fleet": [
+    4,
+    4,
+    11,
+    10,
+    1,
+    1,
+    5
+   ],
+   "count": 160,
+   "goal": "Tribünleri ayır",
+   "seconds": 215,
+   "major": true,
+   "priority": 2,
+   "parts": [
+    32,
+    36,
+    44,
+    48
+   ],
+   "stages": [
+    "Bilet gişesi",
+    "Doğu kapısı",
+    "Batı kapısı",
+    "Gar önü"
+   ],
+   "scenario": "derby"
+  },
+  {
+   "name": "Otel kuşatması",
+   "district": 0,
+   "brief": "Üç katta 24 rehine ve 24 silahlı şüpheli var. Timlerini ayrı odalara gönder ve rehineleri girişe çıkar.",
+   "floors": [
+    [
+     "Mutfak",
+     "Ofis",
+     "Lobi",
+     "Salon"
+    ],
+    [
+     "201",
+     "202",
+     "203",
+     "204"
+    ],
+    [
+     "Teras",
+     "Süit",
+     "301",
+     "302"
+    ]
+   ],
+   "guards": 2,
+   "perRoom": 2,
+   "priority": 4,
+   "building": true,
+   "kind": "armed",
+   "icon": "alert",
+   "fleet": [
+    15,
+    9,
+    5,
+    14
+   ],
+   "count": 24,
+   "seconds": 660,
+   "major": true,
+   "goal": "Rehine kurtarma"
+  },
+  {
+   "name": "Terminal baskını",
+   "district": 1,
+   "night": true,
+   "brief": "Dört katta 48 rehine ve 48 silahlı şüpheli var. Hava desteği çağır ve her odaya ayrı emir ver.",
+   "floors": [
+    [
+     "Gişe",
+     "Kafe",
+     "Bagaj",
+     "Danışma"
+    ],
+    [
+     "Ofis A",
+     "Ofis B",
+     "Kontrol",
+     "Sağlık"
+    ],
+    [
+     "Doğu",
+     "Batı",
+     "Kuzey",
+     "Güney"
+    ],
+    [
+     "Kule",
+     "Teras",
+     "Arşiv",
+     "Radyolar"
+    ]
+   ],
+   "guards": 3,
+   "perRoom": 3,
+   "priority": 3,
+   "building": true,
+   "kind": "armed",
+   "icon": "alert",
+   "fleet": [
+    15,
+    9,
+    5,
+    14
+   ],
+   "count": 48,
+   "seconds": 880,
+   "major": true,
+   "goal": "Rehine kurtarma"
+  },
+  {
+   "name": "Stadyum güvenliği",
+   "district": 0,
+   "scenario": "stadium",
+   "badge": "Maç günü",
+   "brief": "Kuzey tribünü ve iki girişe ekip yerleştir. Maç başlarken gerilim çıkabilir. Barikatlar kapıdaki yoğunluğu azaltır.",
+   "fleet": [
+    4,
+    11,
+    3,
+    3,
+    0
+   ],
+   "goal": "Tribün güvenliği",
+   "count": 38,
+   "seconds": 145,
+   "priority": 9,
+   "kind": "fight",
+   "icon": "alert",
+   "major": true
+  },
+  {
+   "name": "Çarşıda yağma",
+   "district": 0,
+   "scenario": "district",
+   "badge": "3 nokta",
+   "brief": "Pazarda yağma ve iki ayrı sokakta kavga var. Her bölgeye ayrı ekip gönder. İlk ihbar bitmeden diğerlerine müdahale edebilirsin.",
+   "fleet": [
+    11,
+    7,
+    0,
+    17
+   ],
+   "goal": "Üç bölge",
+   "count": 28,
+   "seconds": 160,
+   "priority": 8,
+   "kind": "fight",
+   "icon": "fight",
+   "major": true
+  },
+  {
+   "name": "Yakın koruma",
+   "district": 1,
+   "scenario": "escort",
+   "badge": "Koruma",
+   "brief": "Konuk limandan kültür merkezine yürüyecek. Bir ekibe eşlik emri ver. Güzergâhtaki iki kalabalığı ayrı ekiplerle sakinleştir.",
+   "fleet": [
+    18,
+    7,
+    0
+   ],
+   "goal": "Konuğu koru",
+   "count": 14,
+   "seconds": 180,
+   "priority": 7,
+   "kind": "fight",
+   "icon": "air",
+   "major": true
+  },
+  {
+   "name": "Kent geneli isyan",
+   "district": 1,
+   "scenario": "riot",
+   "badge": "5 bölge",
+   "brief": "Beş mahallede aynı anda olay var. İskele ve çarşıda yağma başladı. Ekipleri mahallelere dağıt, yaralılara yardım ulaştır.",
+   "fleet": [
+    4,
+    4,
+    4,
+    11,
+    11,
+    1,
+    1,
+    17,
+    3
+   ],
+   "goal": "Kent güvenliği",
+   "count": 144,
+   "seconds": 315,
+   "priority": 6,
+   "kind": "fight",
+   "icon": "fight",
+   "major": true
+  },
+  {
+   "name": "Sahil devriyesi",
+   "district": 1,
+   "scenario": "duo",
+   "badge": "2 kavga",
+   "brief": "Sahil yolu ve balık pazarındaki iki kavgayı ayır. Motorlu ekipler hızlı intikal edebilir.",
+   "fleet": [
+    7,
+    0
+   ],
+   "goal": "İki kavga",
+   "count": 12,
+   "seconds": 78,
+   "priority": 10,
+   "kind": "fight",
+   "icon": "fight",
+   "major": true
+  },
+  {
+   "name": "Gece yağması",
+   "district": 0,
+   "scenario": "district",
+   "night": true,
+   "badge": "3 nokta",
+   "brief": "Gece pazarında yağma ve iki kavgaya aynı anda müdahale et.",
+   "fleet": [
+    11,
+    0,
+    0
+   ],
+   "goal": "Gece nöbeti",
+   "count": 28,
+   "seconds": 162,
+   "priority": 10,
+   "kind": "fight",
+   "icon": "fight",
+   "major": true
+  },
+  {
+   "name": "Gar önünde kavga",
+   "district": 0,
+   "kind": "fight",
+   "icon": "fight",
+   "brief": "İki grup gar önünde kavga ediyor. Devriye gönder.",
+   "fleet": [
+    0
+   ],
+   "count": 5,
+   "goal": "Kavgayı ayır",
+   "seconds": 36,
+   "priority": 11
+  },
+  {
+   "name": "Sahil kavşağı",
+   "district": 1,
+   "kind": "crash",
+   "icon": "med",
+   "brief": "Sahil yolunda çarpışma var. İki yaralı için sağlık ekibi gönder.",
+   "fleet": [
+    8
+   ],
+   "count": 2,
+   "goal": "Kazaya müdahale et",
+   "seconds": 45,
+   "priority": 11
+  },
+  {
+   "name": "Konser çıkışı",
+   "district": 0,
+   "kind": "fight",
+   "icon": "fight",
+   "brief": "Konser çıkışında iki grup kavga ediyor.",
+   "fleet": [
+    0,
+    11
+   ],
+   "count": 14,
+   "goal": "Grupları ayır",
+   "seconds": 64,
+   "night": true,
+   "priority": 11
+  },
+  {
+   "name": "Gümrük baskını",
+   "district": 1,
+   "kind": "armed",
+   "icon": "alert",
+   "brief": "Gümrükte dört silahlı şüpheli var. İki çalışanı güvenli bölgeye çıkar.",
+   "fleet": [
+    9,
+    2
+   ],
+   "count": 4,
+   "goal": "Depoyu güvene al",
+   "seconds": 69,
+   "night": true,
+   "priority": 11
+  },
+  {
+   "name": "Geçit araması",
+   "district": 2,
+   "kind": "search",
+   "icon": "air",
+   "brief": "Dağ geçidinde üç kişiye ulaşılamıyor. Son konumları tara.",
+   "fleet": [
+    24
+   ],
+   "count": 3,
+   "goal": "Dağcıları bul",
+   "seconds": 56,
+   "priority": 11
+  },
+  {
+   "name": "Kıyı yolunda kavga",
+   "district": 1,
+   "kind": "fight",
+   "icon": "fight",
+   "brief": "Kıyı yolunda tartışma büyüdü. Müzakere ekibi gönder.",
+   "fleet": [
+    0,
+    10
+   ],
+   "count": 9,
+   "goal": "Kavgayı ayır",
+   "seconds": 44,
+   "night": true,
+   "priority": 11
+  },
+  {
+   "name": "Meydan Kuşatması",
+   "district": 0,
+   "scenario": "storm",
+   "badge": "3 dalga",
+   "brief": "Dört noktada 192 kişi. Kalabalık her dalgada farklı bir sokaktan geliyor. İki TOMA ve iki helikopter hazır. Ekipleri Bölge ata ile dağıt.",
+   "fleet": [
+    4,
+    4,
+    11,
+    11,
+    1,
+    1,
+    5,
+    14,
+    3
+   ],
+   "goal": "Meydanı koru",
+   "count": 192,
+   "seconds": 165,
+   "priority": 18,
+   "kind": "fight",
+   "icon": "fight",
+   "major": true
+  },
+  {
+   "name": "Liman Gecesi",
+   "district": 1,
+   "scenario": "harbor",
+   "night": true,
+   "badge": "4 dalga",
+   "brief": "Liman, iskele ve antrepoda 168 kişi var. Dört dalgayı durdur. Yağmayı erken önleyerek yükleri koru.",
+   "fleet": [
+    4,
+    11,
+    6,
+    1,
+    1,
+    5,
+    17,
+    3
+   ],
+   "goal": "Yükleri koru",
+   "count": 168,
+   "seconds": 162,
+   "priority": 17,
+   "kind": "fight",
+   "icon": "fight",
+   "major": true
+  },
+  {
+   "name": "Şehir Alarmı",
+   "district": 0,
+   "scenario": "capital",
+   "badge": "6 bölge",
+   "brief": "Altı bölgede dört dalga, toplam 432 kişi. Dağıt ile araçlardaki ekiplere bölge ata. Gaz timi, iki TOMA ve saha sağlık hazır.",
+   "fleet": [
+    4,
+    4,
+    11,
+    19,
+    20,
+    6,
+    21,
+    1,
+    1,
+    5,
+    3
+   ],
+   "goal": "Altı bölgeyi koru",
+   "count": 432,
+   "seconds": 215,
+   "priority": 26,
+   "kind": "fight",
+   "icon": "fight",
+   "major": true
+  },
+  {
+   "name": "Körfez Hattı",
+   "district": 1,
+   "scenario": "coast",
+   "night": true,
+   "badge": "8 bölge",
+   "brief": "Sekiz noktadan beş dalga geliyor. 640 kişiyi dağıt, üç yağma noktasını koru. Her dalgada ekibini farklı bir bölgeye gönderebilirsin.",
+   "fleet": [
+    4,
+    4,
+    4,
+    11,
+    11,
+    19,
+    20,
+    17,
+    21,
+    1,
+    1,
+    1,
+    5,
+    14,
+    3
+   ],
+   "goal": "Körfezi koru",
+   "count": 640,
+   "seconds": 270,
+   "priority": 25,
+   "kind": "fight",
+   "icon": "fight",
+   "major": true
+  },
+  {
+   "name": "Pazar yerinde kavga",
+   "district": 0,
+   "kind": "fight",
+   "icon": "fight",
+   "brief": "Pazar tezgâhlarının yanında kavga çıktı. Bekçiler olay yerinde müdahale iznini bekleyecek.",
+   "fleet": [
+    22
+   ],
+   "count": 7,
+   "seconds": 68,
+   "goal": "Kavgayı ayır"
+  },
+  {
+   "name": "Rıhtımda gerginlik",
+   "district": 1,
+   "kind": "fight",
+   "night": true,
+   "icon": "fight",
+   "brief": "İskele girişinde iki grup karşı karşıya. Bulut ve çevik destek timi göreve hazır.",
+   "fleet": [
+    23,
+    11
+   ],
+   "count": 22,
+   "seconds": 108,
+   "goal": "İskeleyi koru"
+  },
+  {
+   "name": "Sis altında arama",
+   "district": 2,
+   "kind": "search",
+   "icon": "air",
+   "brief": "Dört yürüyüşçü dağ yolunda kayboldu. Zirve ekibi ve bir helikopter hazır.",
+   "fleet": [
+    24,
+    5
+   ],
+   "count": 4,
+   "seconds": 100,
+   "goal": "Kayıpları bul"
+  },
+  {
+   "name": "Kayıp çocuklar",
+   "district": 0,
+   "kind": "search",
+   "icon": "air",
+   "brief": "Pazarda iki çocuk ailesinden ayrıldı. Son görüldükleri noktaları tek tek kontrol et.",
+   "fleet": [
+    22
+   ],
+   "count": 2,
+   "seconds": 60,
+   "goal": "Çocukları bul"
+  },
+  {
+   "name": "Kahvehanede kavga",
+   "district": 0,
+   "kind": "fight",
+   "icon": "fight",
+   "brief": "Maç yayını sırasında iki masa birbirine girdi. Büyümeden araya gir.",
+   "fleet": [
+    0
+   ],
+   "count": 6,
+   "seconds": 52,
+   "goal": "Kavgayı ayır"
+  },
+  {
+   "name": "Metro çıkışında kaza",
+   "district": 0,
+   "kind": "crash",
+   "icon": "med",
+   "brief": "İki araç metro çıkışında çarpıştı. Dört yaralı var, yolu güvene al.",
+   "fleet": [
+    0,
+    8
+   ],
+   "count": 4,
+   "seconds": 70,
+   "goal": "Yaralılara yardım et"
+  },
+  {
+   "name": "Dönmeyen tekne",
+   "district": 1,
+   "kind": "search",
+   "icon": "air",
+   "brief": "Üç balıkçı akşam dönmedi. Kıyı boyunca bıraktıkları işaretleri izle.",
+   "fleet": [
+    6
+   ],
+   "count": 3,
+   "seconds": 74,
+   "goal": "Balıkçıları bul"
+  },
+  {
+   "name": "Servis kazası",
+   "district": 1,
+   "kind": "crash",
+   "icon": "med",
+   "brief": "Vardiya servisi rıhtım yolunda kaydı. Üç işçi yaralı.",
+   "fleet": [
+    8,
+    0
+   ],
+   "count": 3,
+   "seconds": 66,
+   "goal": "Kazaya müdahale et"
+  },
+  {
+   "name": "Teleferik arızası",
+   "district": 2,
+   "kind": "crash",
+   "icon": "med",
+   "brief": "Kabin ani frenle durdu, iki yolcu yaralandı. Alanı koru ve sağlık ekibi çağır.",
+   "fleet": [
+    6
+   ],
+   "count": 2,
+   "seconds": 60,
+   "goal": "Yolculara yardım et"
+  },
+  {
+   "name": "Köy meydanında gerginlik",
+   "district": 2,
+   "kind": "fight",
+   "icon": "fight",
+   "brief": "Otlak anlaşmazlığı büyüdü, sekiz kişi karşı karşıya. Kırsal ekip ile araya gir.",
+   "fleet": [
+    6
+   ],
+   "count": 8,
+   "seconds": 70,
+   "goal": "Tarafları ayır"
+  },
+  {
+   "name": "Kayak merkezinde kavga",
+   "district": 2,
+   "kind": "fight",
+   "icon": "fight",
+   "brief": "Kiralama kuyruğunda on kişilik kavga çıktı.",
+   "fleet": [
+    7,
+    0
+   ],
+   "count": 10,
+   "seconds": 78,
+   "goal": "Kavgayı ayır"
+  },
+  {
+   "name": "Banka şubesi",
+   "district": 0,
+   "kind": "armed",
+   "icon": "alert",
+   "brief": "Dört silahlı şüpheli şubeden çıkamadı. Teslim çağrısı yap, iki çalışanı güvene çıkar.",
+   "fleet": [
+    9
+   ],
+   "count": 4,
+   "seconds": 84,
+   "goal": "Şubeyi güvene al"
+  },
+  {
+   "name": "Dağ evi",
+   "district": 2,
+   "kind": "armed",
+   "night": true,
+   "icon": "alert",
+   "brief": "Aranan dört kişi dağ evinde görüldü. İki rehineleri olabilir.",
+   "fleet": [
+    9,
+    6
+   ],
+   "count": 4,
+   "seconds": 96,
+   "goal": "Rehineleri kurtar"
+  },
+  {
+   "name": "Konvoy soygunu",
+   "district": 1,
+   "kind": "armed",
+   "icon": "alert",
+   "brief": "Kırlangıçlar yük konvoyunu durdurdu. Altı silahlı, üç sürücü ortada kaldı.",
+   "fleet": [
+    15,
+    9
+   ],
+   "count": 6,
+   "seconds": 120,
+   "goal": "Sürücüleri kurtar"
+  },
+  {
+   "name": "Gece yürüyüşçüleri",
+   "district": 2,
+   "kind": "search",
+   "night": true,
+   "icon": "air",
+   "brief": "Beş kişilik grup sis çökünce dağıldı. Fenerlerinin son sinyallerini tara.",
+   "fleet": [
+    24,
+    6
+   ],
+   "count": 5,
+   "seconds": 110,
+   "goal": "Yürüyüşçüleri bul"
+  },
+  {
+   "name": "Çarşıda dükkân yangını",
+   "district": 0,
+   "kind": "fire",
+   "icon": "fire",
+   "brief": "Bir dükkânın deposundan duman çıkıyor. İtfaiyeyi gönder, çevreyi polisle boşaltırsan alev daha yavaş yayılır.",
+   "fleet": [
+    25
+   ],
+   "count": 3,
+   "goal": "Yangını söndür",
+   "seconds": 50
+  },
+  {
+   "name": "Rıhtımda araç yangını",
+   "district": 1,
+   "kind": "fire",
+   "icon": "fire",
+   "brief": "Park hâlindeki iki araç yanıyor. Alev depoya sıçramadan söndür.",
+   "fleet": [
+    25
+   ],
+   "count": 2,
+   "goal": "Yangını söndür",
+   "seconds": 40,
+   "arac": true
+  },
+  {
+   "name": "Apartmanda mahsur kalanlar",
+   "district": 0,
+   "kind": "fire",
+   "icon": "fire",
+   "brief": "Üçüncü katta yangın var, iki kişi pencerede bekliyor. Önce alevi kes, sonra içeridekileri çıkar.",
+   "fleet": [
+    25,
+    27
+   ],
+   "count": 4,
+   "goal": "Yangını söndür",
+   "seconds": 70,
+   "insan": 2
+  },
+  {
+   "name": "Orman yangını",
+   "district": 2,
+   "kind": "fire",
+   "icon": "fire",
+   "brief": "Rüzgâr alevi yamaca taşıyor. İtfaiyeyi ve arama kurtarma ekibini birlikte gönder.",
+   "fleet": [
+    25,
+    24
+   ],
+   "count": 6,
+   "goal": "Yangını söndür",
+   "seconds": 80
+  },
+  {
+   "name": "Antrepo yangını",
+   "district": 1,
+   "kind": "fire",
+   "icon": "fire",
+   "brief": "Kimyasal depoda büyük yangın. Merdivenli aracı ve çevre güvenliğini unutma.",
+   "fleet": [
+    25,
+    26,
+    0
+   ],
+   "count": 7,
+   "goal": "Yangını söndür",
+   "seconds": 90,
+   "insan": 2
+  },
+  {
+   "name": "Otelde yangın",
+   "district": 0,
+   "kind": "fire",
+   "icon": "fire",
+   "brief": "Otelin iki cephesinde alev var, dört konuk mahsur.",
+   "fleet": [
+    25,
+    26,
+    27
+   ],
+   "count": 8,
+   "goal": "Yangını söndür",
+   "seconds": 100,
+   "insan": 4
+  },
+  {
+   "name": "İki noktada kundaklama",
+   "district": 0,
+   "kind": "fire",
+   "icon": "fire",
+   "brief": "Aynı anda iki yangın. Önce çarşıdaki, sonra gardaki alevi söndür.",
+   "fleet": [
+    25,
+    25,
+    0
+   ],
+   "count": 8,
+   "goal": "Yangını söndür",
+   "seconds": 100,
+   "parts": [
+    4,
+    4
+   ],
+   "stages": [
+    "Çarşı",
+    "Gar"
+   ]
+  },
+  {
+   "name": "Tünelde zincirleme kaza",
+   "district": 2,
+   "kind": "crash",
+   "icon": "med",
+   "brief": "Tünel çıkışında altı araç birbirine girdi. Çekici yolu açarsa ambulans daha hızlı çalışır.",
+   "fleet": [
+    27,
+    31,
+    8
+   ],
+   "count": 6,
+   "goal": "Kazaya müdahale et",
+   "seconds": 85
+  },
+  {
+   "name": "Heyelan sonrası arama",
+   "district": 2,
+   "kind": "search",
+   "icon": "air",
+   "brief": "Toprak kayması bir evi vurdu. Köpekli tim kayıpları daha hızlı bulur.",
+   "fleet": [
+    28,
+    24
+   ],
+   "count": 5,
+   "goal": "Kayıpları bul",
+   "seconds": 80
+  },
+  {
+   "name": "Limanda kaçak takibi",
+   "district": 1,
+   "kind": "armed",
+   "icon": "armed",
+   "brief": "Üç silahlı şüpheli konteynerlerin arasına kaçtı. Köpekli tim ve özel tim gönder.",
+   "fleet": [
+    28,
+    9
+   ],
+   "count": 3,
+   "goal": "Şüphelileri teslim al",
+   "seconds": 70
+  }
+ ],
+ "operasyon": [
+  {
+   "title": "Derbi çıkışı",
+   "zone": "Stadyum hattı",
+   "level": 0,
+   "desc": "Tribünler boşalıyor. Meydan çıkışını tut, istasyona ambulans gönder ve taraftarların tahliyesine eşlik et.",
+   "waves": [
+    32,
+    40,
+    48
+   ],
+   "directions": [
+    "01",
+    "2021",
+    "01201"
+   ],
+   "fleet": [
+    4,
+    0
+   ],
+   "jobs": [
+    [
+     1,
+     "med",
+     "Gar önü",
+     31.75,
+     -18,
+     35
+    ],
+    [
+     2,
+     "bus",
+     "Batı durağı",
+     -31.75,
+     0,
+     45
+    ]
+   ]
+  },
+  {
+   "title": "İskelede yangın",
+   "zone": "Sahil bölgesi",
+   "level": 1,
+   "desc": "İskele deposunda yangın çıktı. İtfaiyeyi yönlendir, sağlık ekibini çağır ve yolcuları limandan çıkar.",
+   "waves": [
+    46,
+    54,
+    60
+   ],
+   "directions": [
+    "12",
+    "04",
+    "01234"
+   ],
+   "fleet": [
+    4,
+    4,
+    3,
+    10
+   ],
+   "jobs": [
+    [
+     1,
+     "fire",
+     "İskele",
+     -64.5,
+     -18,
+     35
+    ],
+    [
+     1,
+     "med",
+     "Vapur yolu",
+     31.75,
+     18,
+     36
+    ],
+    [
+     2,
+     "bus",
+     "Balık pazarı",
+     31.75,
+     -18,
+     45
+    ]
+   ]
+  },
+  {
+   "title": "Kayıp sinyal",
+   "zone": "Çınar ilçesi",
+   "level": 2,
+   "desc": "Festivalde bağlantı kesildi. Helikopterle kayıp grubu bul, jandarmayla köprüyü güvene al. Meydana dört dalga geliyor.",
+   "waves": [
+    48,
+    56,
+    64,
+    72
+   ],
+   "directions": [
+    "23",
+    "015",
+    "146",
+    "01256"
+   ],
+   "fleet": [
+    4,
+    4,
+    6,
+    5,
+    7,
+    1
+   ],
+   "jobs": [
+    [
+     1,
+     "air",
+     "Kuzey korusu",
+     0,
+     -108,
+     38
+    ],
+    [
+     2,
+     "post",
+     "Taş köprü",
+     -31.75,
+     -18,
+     44
+    ],
+    [
+     3,
+     "med",
+     "Pazar girişi",
+     64.5,
+     18,
+     30
+    ]
+   ]
+  },
+  {
+   "title": "Gece ekspresi",
+   "zone": "Gar bölgesi",
+   "level": 0,
+   "desc": "Geç kalan trenler aynı anda peronda. İki farklı noktaya otobüs gönder. Garın kuzeyinde yangın ihbarı var.",
+   "waves": [
+    75,
+    85,
+    95,
+    105
+   ],
+   "directions": [
+    "201",
+    "3550",
+    "1644",
+    "0123456"
+   ],
+   "fleet": [
+    4,
+    4,
+    4,
+    6,
+    1,
+    3,
+    7
+   ],
+   "night": true,
+   "jobs": [
+    [
+     1,
+     "bus",
+     "Son durak",
+     -31.75,
+     18,
+     42
+    ],
+    [
+     2,
+     "fire",
+     "Gar deposu",
+     0,
+     -72,
+     32
+    ],
+    [
+     2,
+     "bus",
+     "Alt geçit",
+     31.75,
+     -18,
+     45
+    ],
+    [
+     4,
+     "post",
+     "Gar önü",
+     0,
+     -36,
+     30
+    ]
+   ]
+  },
+  {
+   "title": "Fırtına hattı",
+   "zone": "Liman bölgesi",
+   "level": 3,
+   "desc": "Yağmur altında beş dalgaya hazırlan. İki depodaki yangınları söndür ve sahilden gelen yardım sinyalini bul.",
+   "waves": [
+    80,
+    90,
+    95,
+    105,
+    110
+   ],
+   "directions": [
+    "340",
+    "1126",
+    "0553",
+    "4216",
+    "0123456"
+   ],
+   "fleet": [
+    4,
+    4,
+    4,
+    1,
+    3,
+    5,
+    7,
+    10
+   ],
+   "rain": true,
+   "jobs": [
+    [
+     1,
+     "fire",
+     "Batı antreposu",
+     -97.25,
+     -36,
+     36
+    ],
+    [
+     1,
+     "fire",
+     "Doğu antreposu",
+     97.25,
+     18,
+     48
+    ],
+    [
+     2,
+     "air",
+     "Mendirek",
+     -130,
+     -108,
+     42
+    ],
+    [
+     3,
+     "med",
+     "İskele",
+     64.5,
+     36,
+     27
+    ],
+    [
+     4,
+     "bus",
+     "Sahil durağı",
+     31.75,
+     18,
+     35
+    ]
+   ]
+  },
+  {
+   "title": "Kent alarmı",
+   "zone": "Tüm ilçeler",
+   "level": 4,
+   "desc": "Yedi giriş, altı dalga ve altı ayrı yardım çağrısı. Ekiplerini böl, takviye iste ve son dalgaya kadar hattı koru.",
+   "waves": [
+    75,
+    85,
+    95,
+    105,
+    115,
+    130
+   ],
+   "directions": [
+    "012",
+    "0134",
+    "0255",
+    "1266",
+    "345601",
+    "0123456"
+   ],
+   "fleet": [
+    4,
+    4,
+    4,
+    4,
+    1,
+    3,
+    2,
+    10,
+    7,
+    5
+   ],
+   "rain": true,
+   "night": true,
+   "jobs": [
+    [
+     1,
+     "med",
+     "Fuar alanı",
+     130,
+     -54,
+     29
+    ],
+    [
+     1,
+     "post",
+     "Köprü",
+     -31.75,
+     0,
+     35
+    ],
+    [
+     2,
+     "air",
+     "Kuzey tepesi",
+     -162.75,
+     -144,
+     48
+    ],
+    [
+     3,
+     "fire",
+     "Çarşı",
+     64.5,
+     -54,
+     30
+    ],
+    [
+     4,
+     "bus",
+     "Belediye",
+     31.75,
+     -18,
+     33
+    ],
+    [
+     5,
+     "bus",
+     "Stadyum",
+     -64.5,
+     0,
+     40
+    ]
+   ]
+  },
+  {
+   "title": "Rıhtım kuşatması",
+   "zone": "Kuzey Limanı",
+   "level": 3,
+   "district": 1,
+   "desc": "Yedi dalga limana ilerliyor. İki yan çıkışı tut, itfaiyeyi depolara yönlendir ve liman personelini tahliye et.",
+   "waves": [
+    90,
+    110,
+    120,
+    125,
+    135,
+    145,
+    155
+   ],
+   "directions": [
+    "021",
+    "035",
+    "146",
+    "0143",
+    "56021",
+    "23546",
+    "0123456"
+   ],
+   "fleet": [
+    4,
+    4,
+    4,
+    4,
+    12,
+    13,
+    9,
+    1,
+    5,
+    7
+   ],
+   "night": true,
+   "jobs": [
+    [
+     1,
+     "fire",
+     "Antrepo",
+     -64.5,
+     -18,
+     40
+    ],
+    [
+     2,
+     "bus",
+     "İskele",
+     31.75,
+     18,
+     46
+    ],
+    [
+     3,
+     "air",
+     "Kuzey feneri",
+     97.25,
+     -54,
+     36
+    ],
+    [
+     4,
+     "med",
+     "Gar sahası",
+     -31.75,
+     0,
+     31
+    ],
+    [
+     6,
+     "post",
+     "Vinç yolu",
+     31.75,
+     -36,
+     44
+    ]
+   ]
+  },
+  {
+   "title": "Doruk seferberliği",
+   "zone": "Doruk Geçidi",
+   "level": 4,
+   "district": 2,
+   "desc": "Karda iki bulvarı koru. Dağ köylerini tahliye et, geçitte helikopterle arama yap. Askerî konvoy emrinde.",
+   "waves": [
+    85,
+    95,
+    105,
+    115,
+    125,
+    130,
+    135,
+    140
+   ],
+   "directions": [
+    "102",
+    "340",
+    "015",
+    "1246",
+    "36014",
+    "21456",
+    "5016234",
+    "0123456"
+   ],
+   "fleet": [
+    4,
+    4,
+    4,
+    4,
+    1,
+    5,
+    9,
+    12,
+    12,
+    13,
+    13,
+    10,
+    7
+   ],
+   "jobs": [
+    [
+     1,
+     "med",
+     "Kayak evi",
+     31.75,
+     0,
+     38
+    ],
+    [
+     2,
+     "air",
+     "Kuzey zirvesi",
+     0,
+     -162,
+     38
+    ],
+    [
+     3,
+     "bus",
+     "Dağ köyü",
+     -31.75,
+     18,
+     48
+    ],
+    [
+     4,
+     "post",
+     "Batı yolu",
+     -64.5,
+     -18,
+     47
+    ],
+    [
+     5,
+     "med",
+     "Otogar",
+     31.75,
+     18,
+     34
+    ],
+    [
+     7,
+     "bus",
+     "Geçit",
+     64.5,
+     0,
+     45
+    ]
+   ]
+  },
+  {
+   "title": "Stadyum alarmı",
+   "zone": "Stadyum çevresi",
+   "level": 0,
+   "waves": [
+    85,
+    95,
+    105,
+    115,
+    125,
+    135,
+    145,
+    160,
+    175
+   ],
+   "night": false,
+   "alert": true,
+   "district": 0,
+   "desc": "Ön ihbar • İlk gruplar 90 saniye içinde ulaşacak. Normal polislerle tahliye anonsu yap, çevik kuvveti yerleştir ve bulvarlara ekip ayır.",
+   "directions": [
+    "012",
+    "01234",
+    "01256",
+    "02341",
+    "10564",
+    "0123456",
+    "65123",
+    "0123456",
+    "0123456",
+    "0123456"
+   ],
+   "fleet": [
+    0,
+    0,
+    4,
+    4,
+    4,
+    4,
+    4,
+    4,
+    3,
+    3,
+    1,
+    1,
+    1,
+    5,
+    14,
+    15,
+    16,
+    10
+   ],
+   "jobs": [
+    [
+     2,
+     "med",
+     "Stadyum",
+     31.75,
+     18,
+     55
+    ],
+    [
+     4,
+     "air",
+     "Kuzey tepesi",
+     0,
+     -72,
+     60
+    ],
+    [
+     6,
+     "bus",
+     "Batı garı",
+     -31.75,
+     -18,
+     55
+    ],
+    [
+     8,
+     "fire",
+     "Depolar",
+     64.5,
+     -36,
+     55
+    ]
+   ]
+  },
+  {
+   "title": "Liman seferberliği",
+   "zone": "Kuzey Limanı",
+   "level": 3,
+   "waves": [
+    100,
+    110,
+    115,
+    125,
+    130,
+    140,
+    150,
+    160,
+    170,
+    180
+   ],
+   "night": true,
+   "alert": true,
+   "district": 1,
+   "desc": "Ön ihbar • İlk gruplar 90 saniye içinde ulaşacak. Normal polislerle tahliye anonsu yap, çevik kuvveti yerleştir ve bulvarlara ekip ayır.",
+   "directions": [
+    "012",
+    "01234",
+    "01256",
+    "02341",
+    "10564",
+    "0123456",
+    "65123",
+    "0123456",
+    "0123456",
+    "0123456"
+   ],
+   "fleet": [
+    0,
+    0,
+    4,
+    4,
+    4,
+    4,
+    4,
+    4,
+    3,
+    3,
+    1,
+    1,
+    1,
+    5,
+    14,
+    15,
+    16,
+    10
+   ],
+   "jobs": [
+    [
+     2,
+     "med",
+     "Stadyum",
+     31.75,
+     18,
+     55
+    ],
+    [
+     4,
+     "air",
+     "Kuzey tepesi",
+     0,
+     -72,
+     60
+    ],
+    [
+     6,
+     "bus",
+     "Batı garı",
+     -31.75,
+     -18,
+     55
+    ],
+    [
+     8,
+     "fire",
+     "Depolar",
+     64.5,
+     -36,
+     55
+    ]
+   ]
+  }
+ ],
+ "hikaye": [
+  {
+   "title": "Yeni Şef",
+   "from": "İl Müdürü Selma Aydın",
+   "intro": "Meydan 47’yi teslim aldın. Son üç şef altı ay dayanamadı, çünkü her kavgaya aynı sertlikle gittiler. Bu kentte önce konuşulur. Bana bunu yapabildiğini göster.",
+   "steps": [
+    {
+     "t": "Bir vardiyayı tamamla",
+     "ev": "shift",
+     "n": 1
+    },
+    {
+     "t": "Bir olayı sahada kendin yönet",
+     "ev": "solve",
+     "n": 1
+    },
+    {
+     "t": "2 kavgayı güç kullanmadan yatıştır",
+     "ev": "solve",
+     "n": 2
+    }
+   ],
+   "op": 0,
+   "outro": "Derbi çıkışı olaysız geçti. Yalnız garip bir şey var: Herkes stadyuma bakarken limandan bir konteyner kayboldu.",
+   "money": 400,
+   "xp": 70
+  },
+  {
+   "title": "Rıhtım Dosyası",
+   "from": "Telsiz operatörü Nil",
+   "intro": "Şefim, kayıtları karşılaştırdım. Limanda ne zaman yük eksilse aynı saatte kentin öbür ucunda kavga çıkıyor. Birisi bizi oyalıyor olabilir.",
+   "steps": [
+    {
+     "t": "Kuzey Limanı’nda 3 olay çöz",
+     "ev": "solve",
+     "n": 3
+    },
+    {
+     "t": "Hiç ihbar kaçırmadan bir vardiya bitir",
+     "ev": "shift",
+     "n": 1
+    },
+    {
+     "t": "Filona 2 araç ekle",
+     "ev": "buy",
+     "n": 2
+    }
+   ],
+   "op": 1,
+   "outro": "İskeledeki yangın kundaklama çıktı. Külün altında bir kuş damgası bulduk. Liman işçileri onlara Kırlangıçlar diyor.",
+   "money": 650,
+   "xp": 120
+  },
+  {
+   "title": "Kayıp Sinyal",
+   "from": "Gazeteci Cem Uçar",
+   "intro": "Kırlangıçları araştıran muhabirimiz Doruk Geçidi’nde kayboldu. Son mesajı bir festival alanından geldi. Haberi yazmadan önce sana geldim, çünkü zaman kazanmak istiyorum.",
+   "steps": [
+    {
+     "t": "3 arama görevini tamamla",
+     "ev": "solve",
+     "n": 3
+    },
+    {
+     "t": "Bir amiri 2. seviyeye çıkar",
+     "ev": "lead",
+     "n": 1
+    },
+    {
+     "t": "Halk güvenini 65’e ulaştır",
+     "ev": "trust",
+     "n": 1
+    }
+   ],
+   "op": 2,
+   "outro": "Muhabir sağ salim döndü. Defterinde bir isim, bir saat ve bir tren numarası var.",
+   "money": 900,
+   "xp": 180
+  },
+  {
+   "title": "Gece Hattı",
+   "from": "Telsiz operatörü Nil",
+   "intro": "Tren numarası gece ekspresine ait. Kırlangıçlar malı demiryoluyla çıkarıyor. Silahlı adamları var, harekât timi olmadan yaklaşmayalım.",
+   "steps": [
+    {
+     "t": "3 silahlı olayı çöz",
+     "ev": "solve",
+     "n": 3
+    },
+    {
+     "t": "Sahada 2 kez üç yıldız al",
+     "ev": "solve",
+     "n": 2
+    },
+    {
+     "t": "Karakolda 4 geliştirme yap",
+     "ev": "upgrade",
+     "n": 4,
+     "stat": "upgrades"
+    }
+   ],
+   "op": 3,
+   "outro": "Vagonda kaçak yük ve bir ödeme listesi vardı. Listedeki en büyük pay, liman işletmesinin sahibine gidiyor.",
+   "money": 1300,
+   "xp": 260
+  },
+  {
+   "title": "Fırtına",
+   "from": "İl Müdürü Selma Aydın",
+   "intro": "Liman sahibi Rauf Karsel dokunulmaz olduğunu sanıyor. Fırtına gecesi son yükü çıkaracak ve kenti ayağa kaldıracak. Hazır ol.",
+   "steps": [
+    {
+     "t": "Bir büyük olayı çöz",
+     "ev": "solve",
+     "n": 1
+    },
+    {
+     "t": "Art arda 3 vardiyada kimsenin burnu kanamasın",
+     "ev": "shift",
+     "n": 3,
+     "streak": true
+    },
+    {
+     "t": "5 araç türünden en az ikişer tane bulundur",
+     "ev": "fleet",
+     "n": 1
+    }
+   ],
+   "op": 4,
+   "outro": "Depolar kurtuldu, yük kentte kaldı. Karsel rıhtımda kuşatıldı.",
+   "money": 1900,
+   "xp": 380
+  },
+  {
+   "title": "Rıhtım Kuşatması",
+   "from": "Gazeteci Cem Uçar",
+   "intro": "Belgeleri yayımladık, kent uyandı. Karsel’in adamları limanı kapattı ve yedi yoldan birden geliyorlar. Bu gece tarihe geçecek.",
+   "steps": [
+    {
+     "t": "Rıhtıma çıkmadan önce 2 vardiya bitir",
+     "ev": "shift",
+     "n": 2
+    },
+    {
+     "t": "Halk güvenini 75’e ulaştır",
+     "ev": "trust",
+     "n": 1
+    }
+   ],
+   "op": 6,
+   "outro": "Rauf Karsel gözaltında, Kırlangıçlar dağıldı. Meydan 47’nin adı artık başka bir şekilde anılıyor. Seferberlik operasyonları açıldı.",
+   "money": 3000,
+   "xp": 600
+  }
+ ],
+ "gorev": [
+  {
+   "id": "hizli",
+   "t": "3 ihbara ilk 25 saniyede ekip gönder",
+   "ev": "send",
+   "n": 3
+  },
+  {
+   "id": "saha",
+   "t": "Bir olayı sahada kendin yönet",
+   "ev": "solve",
+   "n": 1
+  },
+  {
+   "id": "yildiz",
+   "t": "Sahada üç yıldız al",
+   "ev": "solve",
+   "n": 1,
+   "rank": 2
+  },
+  {
+   "id": "sakin",
+   "t": "2 kavgayı yalnız konuşarak çöz",
+   "ev": "solve",
+   "n": 2
+  },
+  {
+   "id": "kacirma",
+   "t": "Vardiyayı ihbar kaçırmadan bitir",
+   "ev": "shift",
+   "n": 1
+  },
+  {
+   "id": "gazsiz",
+   "t": "Vardiya boyunca gaz ve silah kullanma",
+   "ev": "shift",
+   "n": 1,
+   "rank": 2
+  },
+  {
+   "id": "saglam",
+   "t": "Sahada yaralı vermeden 2 olay çöz",
+   "ev": "solve",
+   "n": 2
+  },
+  {
+   "id": "kaza",
+   "t": "Bir kazaya müdahale et",
+   "ev": "solve",
+   "n": 1
+  },
+  {
+   "id": "arama",
+   "t": "Bir aramayı başarıyla bitir",
+   "ev": "solve",
+   "n": 1
+  },
+  {
+   "id": "silahli",
+   "t": "Silahlı bir olayı teslim çağrısıyla çöz",
+   "ev": "solve",
+   "n": 1,
+   "rank": 3
+  },
+  {
+   "id": "uzman",
+   "t": "2 olaya uzmanlığı uyan amir gönder",
+   "ev": "solve",
+   "n": 2
+  },
+  {
+   "id": "seri",
+   "t": "Art arda 4 olayı başarıyla kapat",
+   "ev": "solve",
+   "n": 4,
+   "streak": true
+  },
+  {
+   "id": "guven",
+   "t": "Vardiya sonunda güven artmış olsun",
+   "ev": "shift",
+   "n": 1
+  },
+  {
+   "id": "yangin",
+   "t": "Bir yangını söndür",
+   "ev": "solve",
+   "n": 1
+  }
+ ],
+ "madalya": [
+  [
+   "Çaylak bitti",
+   "İlk vardiyanı tamamla",
+   "shifts",
+   1,
+   100
+  ],
+  [
+   "Nöbetçi",
+   "15 vardiya tamamla",
+   "shifts",
+   15,
+   900
+  ],
+  [
+   "Meydanın yüzü",
+   "20 olayı sahada yönet",
+   "local",
+   20,
+   700
+  ],
+  [
+   "Kusursuz",
+   "15 kez üç yıldız al",
+   "stars3",
+   15,
+   900
+  ],
+  [
+   "Söz ustası",
+   "25 kavgayı konuşarak çöz",
+   "calm",
+   25,
+   800
+  ],
+  [
+   "Can kurtaran",
+   "40 kişiyi güvene al",
+   "saved",
+   40,
+   800
+  ],
+  [
+   "İz sürücü",
+   "12 aramayı tamamla",
+   "search",
+   12,
+   600
+  ],
+  [
+   "Soğukkanlı",
+   "12 silahlı olayı çöz",
+   "armed",
+   12,
+   900
+  ],
+  [
+   "Tam kadro",
+   "6 amir işe al",
+   "hired",
+   6,
+   600
+  ],
+  [
+   "Lojistik",
+   "12 araç satın al",
+   "bought",
+   12,
+   900
+  ],
+  [
+   "Örnek karakol",
+   "14 geliştirme yap",
+   "upgrades",
+   14,
+   1200
+  ],
+  [
+   "Telsizin sesi",
+   "120 olay kapat",
+   "solved",
+   120,
+   1500
+  ],
+  [
+   "Hiç kaçmadı",
+   "8 vardiyayı ihbar kaçırmadan bitir",
+   "clean",
+   8,
+   1000
+  ],
+  [
+   "Operasyon şefi",
+   "Tüm operasyonları tamamla",
+   "ops",
+   10,
+   2500
+  ],
+  [
+   "Halkın şefi",
+   "Güveni 90’a çıkar",
+   "trust90",
+   1,
+   1000
+  ],
+  [
+   "Birinci sınıf",
+   "En yüksek rütbeye ulaş",
+   "toprank",
+   1,
+   2000
+  ],
+  [
+   "Köz bırakmaz",
+   "10 yangını söndür",
+   "fire",
+   10,
+   800
+  ]
+ ],
+ "karar": [
+  [
+   "Basın kapıda",
+   "Muhabirler son olayları soruyor. Telsiz de susmuyor.",
+   [
+    [
+     "Açık konuş",
+     {
+      "trust": 3
+     },
+     "Şeffaflık takdir topladı."
+    ],
+    [
+     "Kısa bülten yayımla",
+     {
+      "trust": 1
+     },
+     "Sorular yarına kaldı."
+    ],
+    [
+     "Görüşmeyi reddet",
+     {
+      "trust": -3,
+      "xp": 6
+     },
+     "Manşet pek hoş değil."
+    ]
+   ]
+  ],
+  [
+   "Esnaf odası",
+   "Pazarcılar gece devriyesi için katkı sunmak istiyor. Tarafsızlık tartışılabilir.",
+   [
+    [
+     "Katkıyı kabul et",
+     {
+      "money": 260,
+      "trust": -3
+     },
+     "Kasa rahatladı, dedikodu başladı."
+    ],
+    [
+     "Ücretsiz devriye koy",
+     {
+      "money": -120,
+      "trust": 4
+     },
+     "Esnaf bunu unutmayacak."
+    ],
+    [
+     "Geri çevir",
+     {},
+     "Kurallar belli."
+    ]
+   ]
+  ],
+  [
+   "Yorgun ekip",
+   "Gece ekibi üst üste üçüncü nöbetinde. Dinlenmek istiyorlar.",
+   [
+    [
+     "Mesai ücreti öde",
+     {
+      "money": -180,
+      "rest": 40
+     },
+     "Amirler toparlandı."
+    ],
+    [
+     "Bir saat dinlensinler",
+     {
+      "delay": 9,
+      "rest": 25
+     },
+     "Yeni ihbarlara biraz geç çıkıyorsunuz."
+    ],
+    [
+     "Devam",
+     {
+      "trust": -1
+     },
+     "Homurdanarak devam ettiler."
+    ]
+   ]
+  ],
+  [
+   "Bozuk telsiz",
+   "Limandaki aktarıcı arızalı. Bakım ekibi iki teklif verdi.",
+   [
+    [
+     "Hemen onar",
+     {
+      "money": -220,
+      "wait": 14
+     },
+     "Hatlar açıldı, ihbarlara ek süre geldi."
+    ],
+    [
+     "Yama yap",
+     {
+      "money": -60,
+      "wait": 5
+     },
+     "Şimdilik idare eder."
+    ],
+    [
+     "Beklesin",
+     {
+      "wait": -8
+     },
+     "Çağrılar geç düşüyor."
+    ]
+   ]
+  ],
+  [
+   "Okul ziyareti",
+   "Bir ilkokul karakolu gezmek istiyor. Çocuklar kapıda.",
+   [
+    [
+     "Kapıları aç",
+     {
+      "trust": 4,
+      "delay": 6
+     },
+     "Bir öğrenci şapkanı denedi."
+    ],
+    [
+     "Başka güne ertele",
+     {},
+     "Öğretmen anlayış gösterdi."
+    ]
+   ]
+  ],
+  [
+   "İsimsiz ihbar",
+   "Hattaki ses Kırlangıçların yerini bildiğini söylüyor, karşılığında para istiyor.",
+   [
+    [
+     "Parayı öde",
+     {
+      "money": -250,
+      "xp": 45
+     },
+     "Bilgi doğru çıktı."
+    ],
+    [
+     "Numarayı takip et",
+     {
+      "xp": 15
+     },
+     "Kontörlü hat. Yine de bir iz var."
+    ],
+    [
+     "Kapat",
+     {},
+     "Belki de şakaydı."
+    ]
+   ]
+  ],
+  [
+   "Bütçe denetimi",
+   "İl merkezi yakıt giderlerini soruyor.",
+   [
+    [
+     "Raporu eksiksiz ver",
+     {
+      "money": -100,
+      "trust": 2
+     },
+     "Denetçi memnun ayrıldı."
+    ],
+    [
+     "Ek ödenek iste",
+     {
+      "chance": 0.5,
+      "win": {
+       "money": 320
+      },
+      "lose": {
+       "trust": -2,
+       "money": -80
+      }
+     },
+     ""
+    ]
+   ]
+  ],
+  [
+   "Sosyal medyada bir video",
+   "Ekibinden biri kavgayı ayırırken görüntülenmiş. Yarısı alkışlıyor, yarısı kızgın.",
+   [
+    [
+     "Görüntünün tamamını yayımla",
+     {
+      "chance": 0.65,
+      "win": {
+       "trust": 5
+      },
+      "lose": {
+       "trust": -3
+      }
+     },
+     ""
+    ],
+    [
+     "Sessiz kal",
+     {
+      "trust": -1
+     },
+     "Konu yavaş yavaş soğudu."
+    ]
+   ]
+  ],
+  [
+   "Eski araç",
+   "Garajdaki bir araç bakım istiyor.",
+   [
+    [
+     "Tam bakım",
+     {
+      "money": -200,
+      "road": 1
+     },
+     "Bu vardiya ekipler daha hızlı ulaşacak."
+    ],
+    [
+     "Yola devam",
+     {
+      "chance": 0.6,
+      "win": {},
+      "lose": {
+       "money": -280
+      }
+     },
+     ""
+    ]
+   ]
+  ],
+  [
+   "Gönüllüler",
+   "Mahalle gönüllüleri arama görevlerine katılmak istiyor.",
+   [
+    [
+     "Kısa eğitim ver",
+     {
+      "money": -90,
+      "trust": 2,
+      "xp": 12
+     },
+     "Kent biraz daha hazır."
+    ],
+    [
+     "Teşekkür edip gönder",
+     {
+      "trust": -1
+     },
+     "Kırıldılar ama anladılar."
+    ]
+   ]
+  ]
+ ],
+ "gelistirme": [
+  {
+   "id": "telsiz",
+   "name": "Telsiz Merkezi",
+   "cost": [
+    350,
+    800,
+    1500,
+    2600
+   ],
+   "rank": [
+    1,
+    2,
+    4,
+    6
+   ],
+   "text": "İhbarlar için yanıt süresi",
+   "per": 15,
+   "unit": "% uzun",
+   "levels": []
+  },
+  {
+   "id": "garaj",
+   "name": "Garaj",
+   "cost": [
+    400,
+    900,
+    1700,
+    2900
+   ],
+   "rank": [
+    1,
+    2,
+    4,
+    6
+   ],
+   "text": "İntikal hızı",
+   "per": 18,
+   "unit": "% fazla, her türden bir araç daha",
+   "levels": []
+  },
+  {
+   "id": "egitim",
+   "name": "Eğitim Salonu",
+   "cost": [
+    380,
+    850,
+    1600,
+    2700
+   ],
+   "rank": [
+    1,
+    3,
+    4,
+    6
+   ],
+   "text": "Kalabalık yatıştırma ve uzaktan başarı",
+   "per": 6,
+   "unit": "% fazla",
+   "levels": []
+  },
+  {
+   "id": "revir",
+   "name": "Revir",
+   "cost": [
+    300,
+    700,
+    1400
+   ],
+   "rank": [
+    1,
+    3,
+    5
+   ],
+   "text": "Sahada tedavi ve amirlerin dinlenmesi",
+   "per": 25,
+   "unit": "% hızlı",
+   "levels": []
+  },
+  {
+   "id": "depo",
+   "name": "Teçhizat Deposu",
+   "cost": [
+    450,
+    1000,
+    1900,
+    3000
+   ],
+   "rank": [
+    2,
+    3,
+    5,
+    6
+   ],
+   "text": "Personelin aldığı hasar",
+   "per": 9,
+   "unit": "% az, ekipman hazırlığı daha kısa",
+   "levels": []
+  },
+  {
+   "id": "halkla",
+   "name": "Halkla İlişkiler",
+   "cost": [
+    350,
+    850,
+    1600
+   ],
+   "rank": [
+    2,
+    3,
+    5
+   ],
+   "text": "Güven kazancı",
+   "per": 20,
+   "unit": "% fazla, kayıplar daha az",
+   "levels": []
+  },
+  {
+   "id": "mali",
+   "name": "Mali İşler",
+   "cost": [
+    500,
+    1100,
+    2000,
+    3200
+   ],
+   "rank": [
+    2,
+    3,
+    4,
+    6
+   ],
+   "text": "Olay ödenekleri",
+   "per": 10,
+   "unit": "% fazla",
+   "levels": []
+  },
+  {
+   "id": "kriz",
+   "name": "Kriz Masası",
+   "cost": [
+    900,
+    2200
+   ],
+   "rank": [
+    3,
+    5
+   ],
+   "text": "Vekil amir",
+   "per": 0,
+   "unit": "",
+   "levels": [
+    "İzin bekleyen ekiplere sakinleştirme emrini kendisi verir.",
+    "Süresi azalan Sarı ve Turuncu kodlara da kendisi ekip çıkarır."
+   ]
+  }
+ ],
+ "proje": [
+  {
+   "id": "kamera",
+   "name": "Kent kameraları",
+   "cost": 4000,
+   "rank": 4,
+   "at": [
+    275,
+    340
+   ],
+   "text": "İhbarların yanıt süresi %10 uzar."
+  },
+  {
+   "id": "genclik",
+   "name": "Gençlik merkezi",
+   "cost": 7000,
+   "rank": 5,
+   "at": [
+    115,
+    470
+   ],
+   "text": "Vardiya sonunda güven aşınmaz."
+  },
+  {
+   "id": "hastane",
+   "name": "Bölge hastanesi",
+   "cost": 11000,
+   "rank": 6,
+   "at": [
+    450,
+    470
+   ],
+   "text": "Yaralanan amirler bir vardiya erken döner, saha tedavisi hızlanır."
+  },
+  {
+   "id": "liman",
+   "name": "Rıhtım karakolu",
+   "cost": 16000,
+   "rank": 7,
+   "at": [
+    660,
+    355
+   ],
+   "text": "Kuzey Limanı’na intikal %50 hızlanır."
+  },
+  {
+   "id": "park",
+   "name": "Meydan Parkı",
+   "cost": 26000,
+   "rank": 8,
+   "at": [
+    330,
+    440
+   ],
+   "text": "Kavgalar daha düşük gerginlikle başlar."
+  }
+ ],
+ "amir": [
+  [
+   "Deniz Aras",
+   "uzlasma",
+   1,
+   0,
+   "police"
+  ],
+  [
+   "Elif Kaya",
+   "saglik",
+   1,
+   0,
+   "medic"
+  ],
+  [
+   "Tuna Koç",
+   "arama",
+   1,
+   320,
+   "rescue"
+  ],
+  [
+   "Baran Yıldız",
+   "intikal",
+   2,
+   480,
+   "yunus"
+  ],
+  [
+   "Ayça Demir",
+   "harekat",
+   3,
+   650,
+   "special"
+  ],
+  [
+   "Nehir Aksoy",
+   "uzlasma",
+   3,
+   700,
+   "liaison"
+  ],
+  [
+   "Selin Er",
+   "saglik",
+   4,
+   800,
+   "medic"
+  ],
+  [
+   "Murat Tunç",
+   "arama",
+   4,
+   820,
+   "rescue"
+  ],
+  [
+   "Zeynep Acar",
+   "harekat",
+   5,
+   1050,
+   "special"
+  ],
+  [
+   "Kerem Soylu",
+   "uzlasma",
+   6,
+   1200,
+   "rapid"
+  ],
+  [
+   "Hakan Demirel",
+   "yangin",
+   2,
+   450,
+   "fire"
+  ],
+  [
+   "Sevgi Uçar",
+   "yangin",
+   5,
+   1100,
+   "fire"
+  ]
+ ],
+ "sinif": {
+  "uzlasma": {
+   "name": "Uzlaştırıcı",
+   "kind": "fight",
+   "tip": "Kavga ve kalabalık olaylarında etkili"
+  },
+  "saglik": {
+   "name": "Sağlık koordinatörü",
+   "kind": "crash",
+   "tip": "Kaza ve yaralı olaylarında etkili"
+  },
+  "arama": {
+   "name": "Arama uzmanı",
+   "kind": "search",
+   "tip": "Kayıp ve arama görevlerinde etkili"
+  },
+  "harekat": {
+   "name": "Harekât amiri",
+   "kind": "armed",
+   "tip": "Silahlı olaylarda etkili"
+  },
+  "intikal": {
+   "name": "İntikal amiri",
+   "kind": "*",
+   "tip": "Her olayda ekipler daha hızlı ulaşır"
+  },
+  "yangin": {
+   "name": "Yangın amiri",
+   "kind": "fire",
+   "tip": "Yangın ve kurtarma olaylarında etkili"
+  }
+ },
+ "rutbe": [
+  [
+   "Komiser Yardımcısı",
+   0
+  ],
+  [
+   "Komiser",
+   170
+  ],
+  [
+   "Başkomiser",
+   520
+  ],
+  [
+   "Emniyet Amiri",
+   1150
+  ],
+  [
+   "4. Sınıf Emniyet Müdürü",
+   2200
+  ],
+  [
+   "3. Sınıf Emniyet Müdürü",
+   3800
+  ],
+  [
+   "2. Sınıf Emniyet Müdürü",
+   6000
+  ],
+  [
+   "1. Sınıf Emniyet Müdürü",
+   9000
+  ]
+ ],
+ "garaj": [
+  [
+   1,
+   260,
+   2
+  ],
+  [
+   3,
+   1150,
+   0
+  ],
+  [
+   4,
+   1050,
+   0
+  ],
+  [
+   2,
+   300,
+   0
+  ],
+  [
+   3,
+   880,
+   0
+  ],
+  [
+   2,
+   1300,
+   0
+  ],
+  [
+   1,
+   380,
+   1
+  ],
+  [
+   1,
+   240,
+   1
+  ],
+  [
+   1,
+   300,
+   1
+  ],
+  [
+   3,
+   950,
+   0
+  ],
+  [
+   1,
+   340,
+   0
+  ],
+  [
+   2,
+   600,
+   0
+  ],
+  [
+   6,
+   1900,
+   0
+  ],
+  [
+   6,
+   1500,
+   0
+  ],
+  [
+   6,
+   2800,
+   0
+  ],
+  [
+   5,
+   1700,
+   0
+  ],
+  [
+   7,
+   3400,
+   0
+  ],
+  [
+   4,
+   1300,
+   0
+  ],
+  [
+   3,
+   760,
+   0
+  ],
+  [
+   5,
+   1800,
+   0
+  ],
+  [
+   4,
+   1000,
+   0
+  ],
+  [
+   2,
+   480,
+   0
+  ],
+  [
+   1,
+   280,
+   1
+  ],
+  [
+   5,
+   1450,
+   0
+  ],
+  [
+   1,
+   420,
+   1
+  ],
+  [
+   1,
+   520,
+   1
+  ],
+  [
+   3,
+   1250,
+   0
+  ],
+  [
+   1,
+   460,
+   1
+  ],
+  [
+   2,
+   620,
+   0
+  ],
+  [
+   4,
+   1900,
+   0
+  ],
+  [
+   2,
+   540,
+   0
+  ],
+  [
+   1,
+   390,
+   0
+  ]
+ ],
+ "sira": [
+  0,
+  25,
+  27,
+  22,
+  7,
+  8,
+  6,
+  24,
+  31,
+  10,
+  30,
+  3,
+  28,
+  21,
+  11,
+  26,
+  5,
+  18,
+  4,
+  9,
+  29,
+  1,
+  20,
+  2,
+  17,
+  23,
+  15,
+  19,
+  13,
+  12,
+  14,
+  16
+ ],
+ "sinir": [
+  6,
+  5,
+  5,
+  6,
+  8,
+  3,
+  4,
+  4,
+  3,
+  4,
+  3,
+  4,
+  4,
+  3,
+  3,
+  4,
+  4,
+  4,
+  4,
+  4,
+  4,
+  3,
+  5,
+  4,
+  4,
+  4,
+  3,
+  4,
+  3,
+  2,
+  3,
+  3
+ ],
+ "guc": [
+  4,
+  0,
+  7,
+  0,
+  11,
+  5,
+  6,
+  3,
+  4,
+  10,
+  3,
+  8,
+  10,
+  14,
+  9,
+  12,
+  15,
+  3,
+  7,
+  7,
+  7,
+  4,
+  5,
+  9,
+  6,
+  7,
+  8,
+  5,
+  6,
+  6,
+  2,
+  3
+ ],
+ "arac": [
+  "Polis aracı",
+  "TOMA",
+  "Zırhlı araç",
+  "Barikat aracı",
+  "Polis otobüsü",
+  "Helikopter",
+  "Ekip minibüsü",
+  "Yunuslar",
+  "Trafik SUV",
+  "Özel tim 4×4",
+  "Müzakere aracı",
+  "Çevik midibüs",
+  "Destek zırhlısı",
+  "Destek kamyonu",
+  "Kurtarma helikopteri",
+  "Özel tim zırhlısı",
+  "8×8 zırhlı",
+  "Poyraz",
+  "Kalkan",
+  "Bora",
+  "Sis",
+  "Yaşam",
+  "Kartal",
+  "Bulut",
+  "Zirve",
+  "İtfaiye arazözü",
+  "Merdivenli itfaiye",
+  "Ambulans",
+  "Köpekli tim",
+  "Komuta aracı",
+  "Gözlem dronu",
+  "Çekici"
+ ],
+ "rol": [
+  "4 polis",
+  "Su · yangın",
+  "4 polis",
+  "Yol kapatır",
+  "12 kalkanlı",
+  "Arama · 4 Özel tim",
+  "6 polis",
+  "2 motorlu polis",
+  "3 trafik polisi",
+  "Silahlı olay · 6 Özel tim",
+  "2 müzakereci",
+  "8 çevik",
+  "Silahlı olay · 8 destek personeli",
+  "14 destek personeli",
+  "Arama · 8 destek personeli",
+  "Silahlı olay · 8 Özel tim",
+  "Silahlı olay · 12 destek personeli",
+  "Gaz · 2 çevik",
+  "4 koruma",
+  "Gaz · 4 uzman",
+  "Gaz · 6 destek",
+  "4 sağlıkçı",
+  "4 bekçi",
+  "Gaz · 6 kriz timi",
+  "Arama · 5 kurtarmacı",
+  "Yangın · 4 itfaiyeci",
+  "Mahsur · 3 itfaiyeci",
+  "Yaralı · 2 sağlıkçı",
+  "Arama · 2 köpekli",
+  "Ekiplere %15 güç",
+  "Havadan arama ve izleme",
+  "Kaza · 2 trafik"
+ ],
+ "kod": [
+  [
+   "Sarı kod",
+   "#ffd257",
+   88
+  ],
+  [
+   "Turuncu kod",
+   "#ff9d4d",
+   74
+  ],
+  [
+   "Kırmızı kod",
+   "#ff6b62",
+   66
+  ]
+ ],
+ "kosul": [
+  {},
+  {
+   "name": "Basın olay yerinde",
+   "tip": "Güven etkisi iki katı",
+   "trust": 2
+  },
+  {
+   "name": "Yoğun trafik",
+   "tip": "İntikal yavaş, ödenek %20 fazla",
+   "road": 0.6,
+   "pay": 1.2
+  },
+  {
+   "name": "Yayılıyor",
+   "tip": "Yanıt süresi kısa, ödenek %30 fazla",
+   "wait": 0.7,
+   "pay": 1.3
+  },
+  {
+   "name": "Kırlangıç izi",
+   "tip": "Deneyim iki katı",
+   "xp": 2
+  }
+ ],
+ "bolge": [
+  "Kemer Çarşısı",
+  "Kuzey Limanı",
+  "Doruk Geçidi"
+ ],
+ "yol": [
+  [
+   [
+    [
+     390,
+     396
+    ],
+    [
+     275,
+     396
+    ],
+    [
+     275,
+     297
+    ],
+    [
+     154,
+     297
+    ]
+   ],
+   [
+    [
+     390,
+     396
+    ],
+    [
+     64,
+     396
+    ]
+   ],
+   [
+    [
+     390,
+     396
+    ],
+    [
+     390,
+     470
+    ],
+    [
+     154,
+     470
+    ]
+   ],
+   [
+    [
+     390,
+     396
+    ],
+    [
+     390,
+     206
+    ],
+    [
+     115,
+     206
+    ]
+   ]
+  ],
+  [
+   [
+    [
+     390,
+     396
+    ],
+    [
+     490,
+     396
+    ],
+    [
+     490,
+     312
+    ],
+    [
+     610,
+     312
+    ],
+    [
+     610,
+     240
+    ]
+   ],
+   [
+    [
+     390,
+     396
+    ],
+    [
+     490,
+     396
+    ],
+    [
+     490,
+     312
+    ],
+    [
+     706,
+     312
+    ]
+   ],
+   [
+    [
+     390,
+     396
+    ],
+    [
+     490,
+     396
+    ],
+    [
+     562,
+     470
+    ],
+    [
+     690,
+     470
+    ]
+   ],
+   [
+    [
+     390,
+     396
+    ],
+    [
+     490,
+     396
+    ],
+    [
+     490,
+     312
+    ],
+    [
+     610,
+     312
+    ],
+    [
+     610,
+     169
+    ],
+    [
+     668,
+     111
+    ]
+   ]
+  ],
+  [
+   [
+    [
+     390,
+     396
+    ],
+    [
+     390,
+     208
+    ],
+    [
+     351,
+     169
+    ],
+    [
+     351,
+     92
+    ]
+   ],
+   [
+    [
+     390,
+     396
+    ],
+    [
+     390,
+     206
+    ],
+    [
+     515,
+     206
+    ]
+   ],
+   [
+    [
+     390,
+     396
+    ],
+    [
+     390,
+     206
+    ],
+    [
+     240,
+     206
+    ]
+   ],
+   [
+    [
+     390,
+     396
+    ],
+    [
+     390,
+     262
+    ]
+   ]
+  ]
+ ],
+ "zorluk": [
+  [
+   "Rahat",
+   1.35,
+   0.85
+  ],
+  [
+   "Dengeli",
+   1,
+   1
+  ],
+  [
+   "Zorlu",
+   0.78,
+   1.25
+  ]
+ ],
+ "koltuk": [
+  4,
+  0,
+  4,
+  0,
+  12,
+  4,
+  6,
+  2,
+  3,
+  6,
+  2,
+  8,
+  8,
+  14,
+  8,
+  8,
+  12,
+  2,
+  4,
+  4,
+  6,
+  4,
+  4,
+  6,
+  5,
+  4,
+  3,
+  2,
+  2,
+  2,
+  0,
+  2
+ ],
+ "ekip": [
+  "police",
+  "police",
+  "police",
+  "police",
+  "shield",
+  "special",
+  "police",
+  "yunus",
+  "traffic",
+  "special",
+  "liaison",
+  "rapid",
+  "soldier",
+  "soldier",
+  "soldier",
+  "special",
+  "soldier",
+  "rapid",
+  "police",
+  "gas",
+  "responder",
+  "medic",
+  "warden",
+  "crisis",
+  "rescue",
+  "fire",
+  "fire",
+  "medic",
+  "k9",
+  "police",
+  "police",
+  "traffic"
+ ],
+ "birim": {
+  "gendarme": "Kırsal ekip",
+  "soldier": "Destek birliği",
+  "police": "Polis",
+  "shield": "Çevik kuvvet",
+  "yunus": "Yunuslar",
+  "traffic": "Trafik polisi",
+  "special": "Özel tim",
+  "liaison": "Müzakere polisi",
+  "rapid": "Çevik destek",
+  "gas": "Gaz timi",
+  "responder": "Hızlı müdahale",
+  "medic": "Saha sağlık",
+  "warden": "Çarşı bekçisi",
+  "crisis": "Kriz müdahale",
+  "rescue": "Arama kurtarma",
+  "fire": "İtfaiye",
+  "k9": "Köpekli tim"
+ },
+ "hizmet": {
+  "med": [
+   "İlk yardım",
+   "Ambulans gönder",
+   8,
+   "#e6425b",
+   "M6 10h4V6h4v4h4v4h-4v4h-4v-4H6z"
+  ],
+  "fire": [
+   "Yangın",
+   "İtfaiye gönder",
+   11,
+   "#f37526",
+   "M12 2q3 9-4 10l-1-4q-9 12 5 14Q24 21 18 8l-2 4z"
+  ],
+  "bus": [
+   "Tahliye",
+   "Ekip gönder",
+   10,
+   "#098e94",
+   "M4 5q8-4 16 0v13H4zm0 7h16M7 19v2m10-2v2M8 15h.2m7.8 0h.2"
+  ],
+  "post": [
+   "Geçiş güvenliği",
+   "Ekip gönder",
+   12,
+   "#356ee0",
+   "M12 2l8 4v6q0 6-8 10-8-4-8-10V6zm-4 10 3 3 5-6"
+  ],
+  "air": [
+   "Havadan arama",
+   "Helikopter gönder",
+   8,
+   "#8241c8",
+   "M2 5h15m-6 0v4m10 0-3 5H3q0-5 5-5h5l5 5M7 14v4m6-4v4M3 18h13"
+  ]
+ }
+}
