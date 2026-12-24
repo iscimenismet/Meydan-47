@@ -78,6 +78,7 @@ func _draw() -> void:
 	for a in saha.kisiler:
 		if saha.gizli(a.nokta): continue
 		if a.silah: etiket(nok(a.p, 2.5), "Elebaşı" if a.get("lider", false) else "Silahlı", Color("7a1230") if a.get("lider", false) else Color("b42839"), 13)
+		if a.has("elebasi"): etiket(nok(a.p, 2.7), "Elebaşı", Color("7a1230"), 13)
 		if a.top > 5 and a.can < a.top:
 			var p := nok(a.p, 2.05)
 			var g := boy(a.p) * .9
@@ -98,7 +99,22 @@ func _draw() -> void:
 				var g := boy(u.p) * .9
 				draw_rect(Rect2(p - Vector2(g / 2, 0), Vector2(g, 3)), Color("92223e"))
 				draw_rect(Rect2(p - Vector2(g / 2, 0), Vector2(g * u.can / 100, 3)), Color("64e8a7"))
+	if saha.kusatma != null:
+		for i in 4:
+			var et: Array = saha.kusatma.etiket(i)
+			var kp: Vector2 = Kusatma.NOKTA[i][1]
+			if saha.kusatma.dis: _halka(kp, 4.6, et[1].lightened(.25), .1)
+			nokta_yer.append([etiket(nok(kp, 5.6 if i == 1 else 2.0), et[0], et[1], 15 if saha.kusatma.dis else 12), 100 + i])
+		for a in saha.kusatma.kacak: etiket(nok(a.p, 2.5), "Kaçıyor", Color("b42839"), 14)
+	for a in saha.gelisme.etiketler():
+		var gp := nok(a[0], 3.0)
+		var gr := etiket(gp, a[1], a[2], 15)
+		if a[3] > 0:
+			draw_rect(Rect2(gr.position + Vector2(2, gr.size.y + 2), Vector2(gr.size.x - 4, 5)), Color("0b2140"))
+			draw_rect(Rect2(gr.position + Vector2(2, gr.size.y + 2), Vector2((gr.size.x - 4) * clampf(a[3], 0, 1), 5)), Color("49d17a"))
+		if a[1] != "Basın": _halka(a[0], 5.6, a[2].lightened(.2), .08)
 	for i in saha.noktalar.size():
+		if saha.kusatma != null and saha.kusatma.dis: break
 		var n: Dictionary = saha.noktalar[i]
 		if saha.tur in ["armed", "crash", "fire"] and i != saha.asama_no: continue
 		if saha.sokak != null:
@@ -154,6 +170,7 @@ func _draw() -> void:
 		elif a.tip == 37: etiket(nok(a.p, 4.1), "Kasırga" + (" · biber" if a.su_sn > 0 else ""), Color("b4530a"), 13)
 		elif a.tip == 39: etiket(nok(a.p, 4.1), "Yankı" + (" · yayında" if a.su else ""), Color("5a34b0"), 13)
 		elif a.tip in [25, 26]: etiket(nok(a.p, 3.8), "İtfaiye", Color("b11a1a"), 13)
+		if a.get("yolcu", 0) > 0: etiket(nok(a.p, 4.6), "%d gözaltı" % a.yolcu, Color("33506b"), 12)
 	if yerlesim: _yerlesim_ciz()
 	if saha.ambulans != null: etiket(nok(saha.ambulans.p, 3.4), "112", Color("b11a34"), 14)
 	for x in saha.ekipler:

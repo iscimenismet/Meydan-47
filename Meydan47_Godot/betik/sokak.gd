@@ -14,6 +14,7 @@ var o: Dictionary               # ihbardaki "sokak" bilgisi
 var barikatlar := []
 var aralar := []
 var hat := 16.0
+var geri := 30.0             # seçilmeyen araçların bekleme çizgisi, barikat açıldıkça ilerler
 var ilerle := false
 var yuruyor := false
 var son := 0.0
@@ -34,14 +35,34 @@ func sinir() -> float:
 	var b = aktif()
 	return b.p.y + 1.5 if b != null else son
 func tomalar() -> Array: return s.araclar.filter(func(a): return a.tip == 1)
-func _oncu():
-	var t := tomalar()
-	if not t.is_empty(): return t[0]
+## Hatta giden araçlar: TOMA kendiliğinden girer, diğerleri kullanıcı seçerse. TOMA yoksa bir zırhlı öne geçer.
+func hatta(a: Dictionary) -> bool:
+	if a.hava: return false
+	if a.has("hat"): return a.hat
+	return a.tip == 1 or is_same(a, _yedek())
+
+func _yedek():
+	if not tomalar().is_empty(): return null
 	for k in KOC: for a in s.araclar: if a.tip == k: return a
 	return null
-func _biberci():
-	for a in s.araclar: if a.tip == 37 and not is_same(a, _oncu()): return a
-	return null
+
+## En öndeki en çok iki araç: önce TOMA, sonra seçilen zırhlılar.
+func on_sira() -> Array:
+	var l := tomalar().filter(hatta)
+	for k in KOC: for a in s.araclar: if a.tip == k and hatta(a): l.append(a)
+	return l.slice(0, 2)
+
+func _oncu():
+	var l := on_sira()
+	return null if l.is_empty() else l[0]
+
+func hat_degis(a: Dictionary) -> void:
+	var h := hatta(a)
+	if a.get("koc", -1.0) >= 0: return
+	a.hat = not h
+	a.yol = []
+	s.soyle("%s %s" % [Oyun.veri.arac[a.tip], "hatta geçiyor." if a.hat else "geride bekleyecek."])
+	Ses.telsiz()
 
 func kur() -> void:
 	s.limit = 80.0 + 60.0 * o.barikat.size()
@@ -100,21 +121,19 @@ func yol(a: Vector2, b: Vector2) -> Array:
 	if absf(b.x) > EN + .3: y.append(Vector2(signf(b.x) * 4.6, b.y))
 	return y + [b]
 
-## Araç yeri: öncü araç hattın başında, diğerleri arkada iki sıra.
+## Araç yeri: ön sıra barikata girer, seçilen diğerleri hemen arkada, seçilmeyenler geride bekler.
 func ofset(a: Dictionary) -> Vector2:
-	var t := tomalar()
-	var i := -1
-	for j in t.size(): if is_same(t[j], a): i = j
-	if i >= 0 and i < 2: return Vector2(0 if t.size() == 1 else (-1.6 if i == 0 else 1.6), 0)
-	if t.is_empty() and is_same(_oncu(), a): return Vector2.ZERO
-	# Biber gazı aracı öncünün hemen arkasında durur, üstünden püskürtür.
-	var bb = _biberci()
-	if is_same(a, bb): return Vector2(0, 11.5)
+	var l := on_sira()
+	for j in l.size(): if is_same(l[j], a): return Vector2(0 if l.size() == 1 else (-1.6 if j == 0 else 1.6), 0)
+	var on := hatta(a)
 	var k := 0
 	for x in s.araclar:
 		if is_same(x, a): break
-		if not x.hava and not is_same(x, bb) and not is_same(x, _oncu()) and not (x.tip == 1 and t.find(x) < 2): k += 1
-	return Vector2(-2.9 if k % 2 == 0 else 2.9, 12.0 + (k / 2) * 10.0)
+		if x.hava or hatta(x) != on or l.any(func(y): return is_same(x, y)): continue
+		k += 1
+	var x := -2.9 if k % 2 == 0 else 2.9
+	if on: return Vector2(x, 12.0 + (k / 2) * 10.0)
+	return Vector2(x, maxf(geri - hat, 14.0 + 10.0 * ceili(s.araclar.filter(func(y): return hatta(y) and not l.any(func(z): return is_same(y, z))).size() / 2.0)) + (k / 2) * 10.0)
 
 func _araclar() -> void:
 	for a in s.araclar:
@@ -126,6 +145,8 @@ func _araclar() -> void:
 		a.ha = 0.0
 		if not a.indi:
 			if not a.yol.is_empty(): a.yol[-1] = h
+		elif a.yol.is_empty() and h.y - a.p.y > 1.2: a.yol = [Vector2(h.x, a.p.y + 2.5), h]      # geri vites
+		elif not a.yol.is_empty() and a.yol[-1].y > a.p.y + .4: a.yol[-1] = h
 		elif a.p.y - h.y > .35 or absf(a.p.x - h.x) > .5: a.yol = [Vector2(h.x, minf(h.y, a.p.y - .3))]
 	if s.ambulans != null:
 		s.ambulans.bek = 5.0
@@ -135,7 +156,7 @@ func _araclar() -> void:
 		if absf(s.ambulans.p.y - az) > 3.5 and s.ambulans.yol.is_empty(): s.ambulans.yol = [Vector2(5.4, az)]
 
 func _dizil() -> void:
-	var t := mini(2, tomalar().size())
+	var t := on_sira().size()
 	var oncu: bool = _oncu() != null
 	_sut = 3 if t == 2 else 4
 	var x: float = 4.75 if t == 2 else (3.9 if oncu else 2.3)
@@ -153,7 +174,7 @@ func _dizil() -> void:
 		var e: Dictionary = l[i]
 		var h := Vector2(-x if i % 2 == 0 else x, hat - 2.4 + (i / 2) * 4.0)
 		if l.size() == 1 and not oncu: h.x = 0
-		if e.p.distance_to(h) > .55 or e.get("yeni", true) or s.saglam(e).any(func(u): return u.yol.is_empty() and u.tutsak == null and u.gorev == null and u.p.distance_to(h) > 7):
+		if e.p.distance_to(h) > .55 or e.get("yeni", true) or s.saglam(e).any(func(u): return u.yol.is_empty() and u.tutsak == null and u.get("kap") == null and u.gorev == null and u.p.distance_to(h) > 7):
 			e.yeni = false
 			s._diz(e, h)
 
@@ -288,14 +309,16 @@ func adim(dt: float, polis: Array) -> void:
 	var b = aktif()
 	var oncu = _oncu()
 	var hazir: bool = not s.ekipler.is_empty() and (oncu == null or oncu.indi)
-	for a in tomalar():
+	for a in s.araclar:
+		if a.hava: continue
 		a.depo = a.get("depo", 100.0)
 		a.saglam = minf(100, a.get("saglam", 100.0) + dt * .8)
 		if a.get("ariza", 0.0) > 0:
 			a.ariza -= dt
 			if a.ariza <= 0:
 				a.saglam = 60.0
-				s.soyle("TOMA yeniden çalışıyor.")
+				s.soyle("%s yeniden çalışıyor." % Oyun.veri.arac[a.tip])
+		if a.tip != 1: continue
 		if a.su and a.su_sn > 0: a.depo = maxf(0, a.depo - dt * DOLULUK)
 		else: a.depo = minf(100, a.depo + dt * (4.0 if s.araclar.any(func(x): return x.tip == 25 and x.indi) else .9))
 	# Hat, önündeki barikata ya da kalabalığa kadar yürür.
@@ -305,7 +328,11 @@ func adim(dt: float, polis: Array) -> void:
 		var yakin: bool = s.kisiler.any(func(a): return siper(a) == 1.0 and absf(a.p.x) < 6 and a.p.y < on + 2 and on - a.p.y < 4.2)
 		var geride := false
 		for e in s.ekipler:
-			if e.get("hatta", true) and not s.saglam(e).is_empty() and s.saglam(e)[0].p.distance_to(s.saglam(e)[0].yol[-1] if not s.saglam(e)[0].yol.is_empty() else s.saglam(e)[0].p) > 7: geride = true
+			if not e.get("hatta", true): continue
+			for u in s.saglam(e):
+				if u.tutsak != null or u.get("kap") != null: continue
+				if not u.yol.is_empty() and u.p.distance_to(u.yol[-1]) > 7: geride = true
+				break
 		var v := 0.0 if geride or oncu != null and oncu.get("ariza", 0.0) > 0 else (.45 if yakin else 1.7)
 		if hat > dur + .02 and v > 0:
 			hat = maxf(dur, hat - v * dt)
@@ -418,6 +445,7 @@ func _kir(b: Dictionary) -> void:
 	b.ates = 0.0
 	b.bol = [0.0, 0.0, 0.0]
 	for e in s.ekipler: e.sok = false
+	geri = minf(geri, b.p.y + 16)
 	for i in 6: s.efekt.toz(s.efekt.v3(b.p + Vector2(-5 + i * 2, 0), .6), Vector3(0, 1.4, -.8), 7, Color(.6, .57, .52, .4), 2.0)
 	Ses.gurultu("silah", .5, .25, .5)
 	s.noktalar[b.no].bekliyor = false
@@ -486,20 +514,20 @@ func su(a: Dictionary, dt: float) -> bool:
 	if b.ates <= 0: s.soyle("Barikat söndü. İterek aç.")
 	return true
 
-## Atılan cismin hedefi bazen TOMA olur.
+## Atılan cismin hedefi bazen ön sıradaki araç olur.
 func toma_hedefi():
 	if randf() > .4: return null
-	for t in tomalar(): if t.indi and t.get("ariza", 0.0) <= 0: return t
+	for a in on_sira(): if a.indi and a.get("ariza", 0.0) <= 0: return a
 	return null
 
 func isabet(p: Vector2, ne: String) -> void:
-	for t in tomalar():
-		if t.p.distance_to(p) > 3.0: continue
-		t.saglam = t.get("saglam", 100.0) - (17.0 if ne == "ates" else 2.5)
-		if t.saglam <= 0 and t.get("ariza", 0.0) <= 0:
-			t.ariza = 12.0
-			t.su = false
-			s.soyle("TOMA hasar aldı, ekip onarıyor. Kalkanları öne al.", 4)
+	for a in s.araclar:
+		if a.hava or not a.indi or a.p.distance_to(p) > 3.0: continue
+		a.saglam = a.get("saglam", 100.0) - (17.0 if ne == "ates" else 2.5) * (1.0 if a.tip == 1 else .7)
+		if a.saglam <= 0 and a.get("ariza", 0.0) <= 0:
+			a.ariza = 12.0
+			a.su = false
+			s.soyle("%s hasar aldı, ekip onarıyor. Kalkanları öne al." % Oyun.veri.arac[a.tip], 4)
 
 
 # --- Görüntü -----------------------------------------------------------------
@@ -511,7 +539,7 @@ func ciz(dt: float) -> void:
 		if b.ates > 0:
 			for x in [-3.6, -.4, 2.9]: if b.bol[Barikat.bolum(x)] > 0: s.efekt.alev(s.efekt.v3(b.p + Vector2(x, 0), .7), .35 + .85 * b.ates, dt * .7, .7, x < 0)
 		elif b.no in o.get("yanan", []): s.efekt.buhar(s.efekt.v3(b.p, .8), 4, dt)
-	for t in tomalar():
+	for t in s.araclar:
 		if t.get("ariza", 0.0) > 0: s.efekt.buhar(s.efekt.v3(t.p + Vector2(0, -2.6), 1.6), 9, dt, Color(.3, .3, .32, .45))
 
 ## Üst çizim için: [yazı, renk] ya da boş.
@@ -594,6 +622,7 @@ func binalar(ekle: Callable, gece: bool) -> void:
 			else:
 				var no: int = i * 3 + (4 if yan > 0 else 0) + (2 if tema == "carsi" else 0)
 				ekle.call(Sehir.bina(no, gece, false, true), Vector2(yan * 15.3, m), aci, bir)
+				s.halk.bina(no, Vector2(yan * 15.3, m), aci, true)
 				for q in [-1, 1]:
 					var l := Modeller._yazi(Sehir.TABELA[(i * 2 + q + 1 + (7 if yan > 0 else 0)) % Sehir.TABELA.size()], Color("fff6e0"), .0052)
 					l.position = Vector3(yan * 11.12, 2.22, m + q * 2.45)

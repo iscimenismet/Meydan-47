@@ -328,7 +328,7 @@
    "goal": "Rehine kurtarma"
   },
   {
-   "name": "Terminal baskını",
+   "name": "Terminal baskını", "ic": "terminal",
    "district": 1,
    "night": true,
    "brief": "Dört katta 48 rehine ve 48 silahlı şüpheli var. Hava desteği çağır ve her odaya ayrı emir ver.",

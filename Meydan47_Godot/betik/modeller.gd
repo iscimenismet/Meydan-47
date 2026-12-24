@@ -88,14 +88,20 @@ void fragment(){
  vec3 k = pow(ham * .97 + .03, vec3(1.7));
  vec3 n = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz), v = normalize((INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz);
  vec3 y = reflect(-v, n);
- vec3 cev = mix(yer, gok, smoothstep(-.12, .35, y.y)) * (1.0 + .5 * smoothstep(.55, .95, y.y));
+ // Sahte çevre yansıması: gök, ufuktaki parlak bant ve çevredeki yapıların silueti.
+ float ac = y.z / (abs(y.x) + abs(y.z) + .001) * 1.6 + step(0.0, y.x) * 3.2;
+ float ev = .05 + .13 * fract(sin(floor(ac * 4.5) * 12.7) * 43.7);
+ vec3 cev = mix(yer, gok * mix(1.15, .72, smoothstep(.05, .75, y.y)), smoothstep(-.07, .03, y.y));
+ cev = mix(cev, yer * 1.5, (1.0 - smoothstep(ev, ev + .03, y.y)) * smoothstep(-.02, .03, y.y) * .7);
+ cev += gok * .5 * exp(-abs(y.y - .24) * 12.0) + gok * .35 * smoothstep(.72, .97, y.y);
  float fr = pow(1.0 - clamp(dot(n, v), 0.0, 1.0), 4.0);
  float a = max(k.r, max(k.g, k.b));
  float lastik = TEKER && UV.x > .5 ? .25 : 1.0;
  k *= mix(.72, 1.0, smoothstep(.15, 1.05, yuk));
-  ALBEDO = k * .86;
- ROUGHNESS = mix(.42, .08, cam); SPECULAR = mix(.35, .8, cam);
- EMISSION = cev * mix((.035 + .3 * fr) * smoothstep(.0, .12, a + .03) * lastik, .16 + .6 * fr, cam);
+  ALBEDO = k * mix(.76, .86, smoothstep(.9, .3, a));
+ float mat = COLOR.a < .95 ? .45 : 1.0;   // askeri boya mattır
+ ROUGHNESS = mix(mix(.62, .3, mat), .06, cam); SPECULAR = mix(.42 * mat + .1, .85, cam);
+ EMISSION = cev * mix((.05 + .36 * fr) * smoothstep(.0, .12, a + .03) * lastik * mat, .2 + .62 * fr, cam);
 }"""
 static func gokyuzu(gece: bool, kar := false) -> void:
 	for t in [3, 4]:
@@ -229,11 +235,30 @@ class Kurucu:
 				var u := [Vector3(s * ga, a.y, a.x), Vector3(s * gb, b.y, b.x), Vector3(s * g.call(.3), .3, b.x), Vector3(s * g.call(.3), .3, a.x)]
 				if s < 0: u.reverse()
 				yuz(u[0], u[1], u[2], u[3], renk)
+	## Birbirine yakın açılı komşu yüzlerin normalini ortalar: kaporta kavisli, köşeler keskin görünür.
+	func _yumusat(v: PackedVector3Array, n: PackedVector3Array) -> PackedVector3Array:
+		var grup := {}
+		for i in v.size():
+			var a := Vector3i(v[i] * 400.0)
+			if grup.has(a): grup[a].append(i)
+			else: grup[a] = [i]
+		var y := n.duplicate()
+		for l in grup.values():
+			if l.size() < 2 or l.size() > 60: continue
+			for i in l:
+				var t := Vector3.ZERO
+				for j in l: if n[i].dot(n[j]) > .8: t += n[j]
+				y[i] = t.normalized()
+		return y
 	func bitir(kay := 0) -> ArrayMesh:
 		var m := ArrayMesh.new()
 		for i in 3:
 			if not dolu[i]: continue
-			katman[i].commit(m)
+			if kay > 0 and i < 2:
+				var d: Array = katman[i].commit_to_arrays()
+				d[Mesh.ARRAY_NORMAL] = _yumusat(d[Mesh.ARRAY_VERTEX], d[Mesh.ARRAY_NORMAL])
+				m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, d)
+			else: katman[i].commit(m)
 			m.surface_set_material(m.get_surface_count() - 1, Modeller.malzeme(i + kay))
 		return m
 
@@ -252,7 +277,7 @@ const ARAC := {
 	27: [5.8, 2.15, 2.6, "ffffff", "e8324a", "f6e23a", "minibus", "AMBULANS"], 28: [5.0, 2.05, 2.15, "f4f8fc", "1557c9", "ffb02e", "minibus", "KÖPEKLİ TİM"], 29: [8.6, 2.45, 3.0, "17324f", "53e6cc", "17324f", "komuta", "KOMUTA"],
 	31: [6.8, 2.3, 2.3, "ffb02e", "1b2736", "ffb02e", "cekici", "ÇEKİCİ"], 90: [5.8, 2.15, 2.6, "ffffff", "e8324a", "f6e23a", "minibus", "AMBULANS"], 91: [7.8, 2.45, 2.95, "d8232c", "f6e23a", "d8232c", "itfaiye", "İTFAİYE"],
 	92: [8.4, 2.4, 2.8, "10a08f", "ffffff", "10a08f", "otobus", "TAHLİYE"], 32: [4.8, 2.0, 1.9, "f4f8fc", "1d3f7a", "d8342f", "suv", "JANDARMA"], 33: [6.2, 2.4, 2.95, "5d6b45", "8fb4e6", "", "zirh", "JANDARMA"],
-	34: [6.0, 2.5, 2.7, "7d7350", "", "", "zirh", "JÖH"], 35: [5.9, 2.15, 2.6, "223049", "ffb02e", "1b2736", "minibus", "BOMBA İMHA"], 36: [4.5, 1.84, 1.44, "59626d", "", "", "sedan", ""], 93: [4.4, 1.82, 1.42, "d94a3f", "", "", "sedan", ""], 94: [4.3, 1.82, 1.5, "eab02c", "", "", "suv", ""], 95: [4.4, 1.82, 1.42, "4f7fae", "", "", "sedan", ""], 96: [4.8, 1.95, 2.1, "8fa3b5", "", "", "minibus", ""]}
+	34: [7.2, 2.58, 2.95, "5f604c", "", "", "zirh", "JÖH"], 35: [5.9, 2.15, 2.6, "223049", "ffb02e", "1b2736", "minibus", "BOMBA İMHA"], 36: [4.5, 1.84, 1.44, "59626d", "", "", "sedan", ""], 93: [4.4, 1.82, 1.42, "d94a3f", "", "", "sedan", ""], 94: [4.3, 1.82, 1.5, "eab02c", "", "", "suv", ""], 95: [4.4, 1.82, 1.42, "4f7fae", "", "", "sedan", ""], 96: [4.8, 1.95, 2.1, "8fa3b5", "", "", "minibus", ""]}
 ## Kuşak: polis araçlarında satranç deseni.
 static func _kusak(b: Kurucu, L: float, W: float, y: float, h: float, a: Color, c: Color, z0 := 0.0) -> void:
 	var n := maxi(4, roundi(L / .52))
@@ -404,12 +429,20 @@ static func kule(k: int) -> ArrayMesh:
 		b.kutu(0, -.12, 0, .74 * o, .16, .74 * o, Color("1b2736"), .9)
 		b.kutu(0, .02, .05, .5 * o, .42, .62 * o, Color("28476b") if k == 1 else Color("a31a22"), .8)
 		for s in [-1, 1]: b.kutu(s * .28 * o, .08, 0, .08, .4, .3, Color("8fa3b5"))
-		b.kutu(0, .24, -.75, .17, .17, 1.1, Color("8fa3b5"))
-		b.kutu(0, .2, -1.4, .25, .25, .3, Color("1b2736"))
 		if k == 1:
-			b.kutu(.27, .4, -.2, .16, .16, .2, Color("0c1420"))
+			# iki su topu yan yana, ortada kamera
+			for s in [-1, 1]:
+				Araclar.silindir(b, s * .22, .32, -1.28, -.2, .085, Color("8fa3b5"), 10)
+				Araclar.silindir(b, s * .22, .32, -1.56, -1.26, .13, Color("1b2736"), 10)
+				Araclar.silindir(b, s * .22, .32, -.62, -.5, .12, Color("51606f"), 10)
+			b.kutu(0, .26, -.7, .5, .1, .16, Color("51606f"))
+		else:
+			b.kutu(0, .24, -.75, .17, .17, 1.1, Color("8fa3b5"))
+			b.kutu(0, .2, -1.4, .25, .25, .3, Color("1b2736"))
+		if k == 1:
+			b.kutu(0, .46, -.2, .2, .18, .26, Color("0c1420"))
 			b.k = 1
-			b.kutu(.27, .42, -.31, .11, .11, .03, Color("3f8ebc"))
+			b.kutu(0, .49, -.34, .13, .11, .03, Color("3f8ebc"))
 			b.k = 0
 		_bellek[ad] = b.bitir()
 	return _bellek[ad]
@@ -520,6 +553,8 @@ void fragment(){ vec2 p = UV * 2.0 - 1.0; float r = length(p); float a = atan(p.
 # Tek ağ, kemik yerine köşe kimlikleri: UV.x = parça, UV.y = boya türü, UV2.x = takılı eşya grubu.
 # Hareketi gölgelendirici hesaplar; bu yüzden yüzlerce kişi tek çizimle canlanır.
 enum { DUR, YURU, KALKAN, COP, NISAN, TESLIM, SAKIN, TEDAVI, FIRLAT, KAVGA, YATIS, KELEPCE, HORTUM, ANONS, YUMRUK, COMEL, TRAFIK, TASI, KELEPCE_YURU, SARSIL, GOZ, SU, SPREY, SURUS, KOSU, ATES, DIZ_NISAN, BOMBA, KUSAN, DIZ_ATES, NISAN_YURU, SOK }
+const CEK := NISAN          # telefonla çeker: boş elle nişan duruşu
+const KORKULUK := SAKIN     # korkuluğa yaslanır
 const ESYA := {"": 0, "cop": 1, "tufek": 2, "kalkan": 3, "megafon": 4, "hortum": 5, "canta": 6, "tas": 7, "isaret": 8, "sprey": 9, "plastik": 10, "gazatar": 11, "tabanca": 12, "pankart": 13, "sopa": 14, "mesale": 15}
 const BAS := {"kep": 1, "kask": 2, "bere": 3, "itfaiye": 4, "kisa": 5, "uzun": 6, "bere2": 7, "baret": 8, "sef": 9,
 	"bandana": 10, "karmaske": 11, "kapuson": 12, "gozluk": 13, "baretli": 14, "bandana2": 15}
@@ -1030,7 +1065,28 @@ static func agac(kar := false) -> ArrayMesh:
 		var b := Kurucu.new()
 		b.kutu(0, 0, 0, .3, 1.1, .3, Color("8c5a40"))
 		if kar:
-			for i in 3: b.koni(0, .7 + i * .85, 0, 1.25 - i * .28, 1.5, Color("2b7a6d"), 7, Color("f4fbff"))
+			# Katları sarkan dallı çam: her katın uçları aşağı iner, üstünde kar birikir.
+			var rs := RandomNumberGenerator.new()
+			rs.seed = 7
+			for i in 6:
+				var y := .75 + i * .52
+				var r := 1.32 - i * .2
+				var n := 14
+				var uc := []
+				for j in n:
+					var a := TAU * (j + i * .37) / n
+					var k := r * (rs.randf_range(.95, 1.08) if j % 2 else rs.randf_range(.62, .74))
+					uc.append(Vector3(cos(a) * k, y - (.16 if j % 2 else .02) - r * .12, sin(a) * k))
+				var te := Vector3(0, y + .78, 0)
+				for j in n:
+					var p: Vector3 = uc[j]
+					var q: Vector3 = uc[(j + 1) % n]
+					var o1 := p.lerp(te, .42) + Vector3(0, .05, 0)
+					var o2 := q.lerp(te, .42) + Vector3(0, .05, 0)
+					var c := Color("35574a").lightened(rs.randf_range(-.08, .07))
+					b.yuz(p, q, o2, o1, c if (j * 5 + i) % 3 else Color("e4edf4"))
+					b.yuz(o1, o2, te, te, Color("dfe9f1") if (j + i) % 2 else c.lightened(.05))
+					b.yuz(q, p, Vector3(0, y + .1, 0), Vector3(0, y + .1, 0), Color("22372f"))
 		else:
 			return Doga.agac()
 		_bellek[ad] = b.bitir()

@@ -575,7 +575,10 @@ func vardiya_baslat() -> void:
 				# oyunun ağırlığı toplumsal olaylarda: kavga, önlem ve sokak açma daha sık gelir
 				if q.kind in ["fight", "guard"]: w *= 2.2 if q.has("sokak") or q.count >= 12 or q.kind == "guard" else 1.3
 				elif q.get("building", false) or q.has("rehine"): w *= .5
-				if i in k.son: w *= .12
+				var es: int = k.son.find(i)
+				if es >= 0: w *= .03 if es < 14 else .2
+				# Aynı tür olay art arda gelmez.
+				if not idler.is_empty() and veri.ihbar[idler[-1]].kind == q.kind and veri.ihbar[idler[-1]].has("sokak") == q.has("sokak"): w *= .3
 				if buyuk(q): w *= .05 if buyukler > 0 or n % 2 == 1 else 1.5
 				for o in idler:
 					if veri.ihbar[o].kind == q.kind and veri.ihbar[o].district == q.district:
@@ -607,7 +610,7 @@ func vardiya_baslat() -> void:
 		if j == 0: an = 18.0 if ilk else 7.0
 		else: an += ((22.0 if ilk else 15.0) + randf() * 13 + (9.0 if buyuk(q) else 0.0)) * maxf(.6, 1 - n * .02)
 	k.vardiya = n
-	k.son = (idler + k.son).slice(0, 16)
+	k.son = (idler + k.son).slice(0, 40)
 	for q in k.kadro.values():
 		q.yorgun = maxf(0, q.yorgun - 55 - 25 * sv("revir"))
 		q.yarali = maxi(0, q.yarali - (2 if yapildi("hastane") else 1))
@@ -677,6 +680,9 @@ func kapat(r: Dictionary, s: Dictionary) -> Dictionary:
 		xp = DENEYIM[t] * (1.6 if buyuk(q) else 1.0) * m.get("xp", 1.0) * ([0, 1.1, 1.3, 1.5][yildiz] if yerel else 1.0)
 		guven = ([0, .5, 1.5, 2.5][yildiz] if yerel else 1.0) + s.get("trust", guven_bedeli(r, r.yontem))
 	else: guven = -([3.0, 4.5, 6.5] if kacti else [3.5, 5.0, 7.0])[kod_no(q)] + s.get("trust", 0.0)
+	if s.get("ek", false):
+		para *= 1.15
+		xp *= 1.15
 	para -= r.ceza
 	var g := kazan(para, xp, guven * m.get("trust", 1.0))
 	v.log.gaz += s.get("gas", 1 if not yerel and r.yontem == "gas" else 0)

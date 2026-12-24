@@ -335,6 +335,116 @@ static func meydan(b, bolge: int, park: bool) -> void:
 		b.kutu(s * 25.6, 0, 0, .35, .14, 46, Color("c9cdd0"))
 		for i in 2: b.kutu(s * 15.8, 0, -23.7 + i * 47.4, 19.4, .14, .35, Color("c9cdd0"))
 
+## Baskın binasının dışı. [ön kat, arka kat, duvar, söve, çatı]. Arka blok alçaktır, arkadaki ekip görünür.
+const DIS := {"otel": [4, 1, "d2bd92", "f0e6d0", "7a4a3c"], "terminal": [2, 1, "aeb9c0", "e6ecef", "56646e"], "ev": [1, 1, "9c6a44", "e2d6c0", "7a3f30"], "banka": [2, 1, "c2baa8", "efe9dc", "5e6870"],
+	"depo": [2, 1, "7d8f9b", "c9d2d8", "4d5a64"], "klinik": [3, 1, "dfe6e6", "ffffff", "6e8790"], "kule": [6, 1, "7b92a4", "cfdbe4", "44545f"], "konak": [2, 1, "b06f52", "f2e4cc", "6b3a2c"]}
+static func dis_yukseklik(ic: String) -> float: return 2.7 + DIS.get(ic, DIS.otel)[0] * 1.85
+
+static func _blok(b, z0: float, z1: float, kat: int, a: Array, gece: bool, on: bool, no: int) -> void:
+	var W := 22.8
+	var d := Color(a[2])
+	var sove := Color(a[3])
+	var h := 2.7 + kat * 1.85
+	var m := (z0 + z1) / 2
+	var D := z1 - z0
+	b.kutu(0, 0, m, W, h, D, d)
+	b.kutu(0, 0, m, W + .14, .5, D + .14, d.darkened(.35))
+	for i in kat + 1: b.kutu(0, 2.55 + i * 1.85, m, W + .2, .14, D + .2, sove)
+	b.kutu(0, h, m, W + .3, .55, D + .3, d.darkened(.1))
+	yer(b, 0, m, W - .3, D - .3, h + .57, Color(a[4]).lightened(.15))
+	for s in [-1, 1]: for i in kat + 1: b.kutu(s * W / 2, .5 + i * 1.85, z1, .34, 1.9, .34, sove)
+	for i in range(0, kat + 1):
+		var y := .75 + i * 1.85 + (.1 if i else 0.0)
+		for j in int(D / 2.1): _pen_yan(b, 0 + W / 2, y, z0 + 1.2 + j * 2.1, 1.1, 1.15, 1, gece and (i * 5 + j + no) % 4 < 2, sove)
+		for j in int(D / 2.1): _pen_yan(b, -W / 2, y, z0 + 1.2 + j * 2.1, 1.1, 1.15, -1, gece and (i * 3 + j + no) % 4 < 2, sove)
+		if on:
+			for j in 10:
+				var x := -10.1 + j * 2.245
+				if i == 0 and absf(x) < 3.6: continue
+				_pen(b, x, y, z1, 1.25, 1.2, 1, gece and (i * 7 + j * 3) % 5 < 2, sove)
+		if not on or i > 1:
+			for j in 10:
+				var x := -10.1 + j * 2.245
+				if i == 0 and absf(x) < 1.9: continue
+				_pen(b, x, y, z0, 1.1, 1.1, -1, gece and (i * 5 + j * 3) % 5 < 2, sove)
+
+static func dis_cephe(b, ic: String, gece: bool, kar: bool) -> void:
+	var a: Array = DIS.get(ic, DIS.otel)
+	var sove := Color(a[3])
+	var kat: int = a[0]
+	var H := dis_yukseklik(ic)
+	var on := 2.3
+	# bahçe ve otopark
+	b.kutu(0, 0, -7, 33, .06, 29, Doga.renk("6f7f47", Doga.CIM) if not kar else Color("d5dfe6"))
+	b.kutu(0, .01, -7.2, 27.5, .08, 23.6, Doga.renk("a39c90", Doga.TAS))
+	b.kutu(0, .01, 8.2, 7.4, .08, 8.6, Doga.renk("a7a093", Doga.TAS))
+	for s in [-1, 1]:
+		for i in 4: b.kutu(s * 22.6, .02, -14.6 + i * 4.4, 6.2, .02, .14, Color("d8d7cd"))
+		for i in 6: b.kutu(s * (4.9 + i * 1.9), .08, 4.6, 1.5, .62, .7, Color("4f6b35") if not kar else Color("e6eef3"), .86)
+	_blok(b, -16.4, -8.5, a[1], a, gece, false, 3)
+	_blok(b, -8.6, on, kat, a, gece, true, 1)
+	# arka çıkış ve yan yangın kapıları
+	for k in [[0, -16.45, 0], [-11.45, -7, 1], [11.45, -7, 1]]:
+		b.kutu(k[0], .06, k[1], 1.5 if k[2] == 0 else .16, 2.1, .16 if k[2] == 0 else 1.5, Color("8d3a34"))
+		b.k = 2
+		b.kutu(k[0], 2.3, k[1], .8 if k[2] == 0 else .2, .24, .2 if k[2] == 0 else .8, Color("49d17a"))
+		b.k = 0
+	# giriş: basamak, cam kapı, saçak
+	b.kutu(0, .06, on + 1.2, 6.6, .12, 2.5, sove.darkened(.15))
+	b.kutu(0, .18, on + .9, 6.0, .1, 1.8, sove)
+	b.kutu(0, .28, on + .02, 6.2, 2.2, .16, sove)
+	b.k = 2 if gece else 1
+	for i in 4: b.kutu(-2.16 + i * 1.44, .32, on + .1, 1.3, 1.95, .08, ISIK if gece else CAM2)
+	b.k = 0
+	for i in 5: b.kutu(-2.88 + i * 1.44, .3, on + .15, .09, 2.0, .08, Color("2c3640"))
+	b.kutu(0, 2.5, on + 1.4, 7.0, .3, 2.8, Color(a[4]))
+	b.kutu(0, 2.45, on + 2.78, 7.1, .5, .1, Color(a[4]).darkened(.25))
+	for s in [-1, 1]:
+		b.koni(s * 3.0, .1, on + 2.4, .18, 2.4, sove, 8)
+		b.kutu(s * 3.0, .1, on + 2.4, .24, 2.4, .24, sove)
+	match ic:
+		"otel":
+			b.kutu(0, .3, on + 1.6, 1.9, .02, 3.6, Color("9a2c2f"))
+			for i in range(1, kat + 1):
+				for j in 10:
+					if (j + i) % 2: continue
+					var x := -10.1 + j * 2.245
+					var y := .4 + i * 1.85
+					b.kutu(x, y, on + .5, 1.9, .1, 1.0, sove)
+					b.k = 1
+					b.kutu(x, y + .1, on + .97, 1.9, .52, .05, Color("8fb4c4"))
+					b.k = 0
+					b.kutu(x, y + .62, on + .97, 1.96, .06, .09, Color("4c5862"))
+			for i in 5: b.kutu(-4.4 + i * 2.2, 2.8, on + 2.7, .05, 1.8, .05, Color("cfd6da"))
+			for i in 5: b.kutu(-4.4 + i * 2.2 + .42, 3.9, on + 2.7, .8, .55, .03, [Color("d8342f"), Color("2f7fe0"), Color("e0a92f"), Color("2f9c68"), Color("d8342f")][i])
+			if not kar:
+				b.kutu(-19.6, .02, -14.0, 1.0, .02, 1.0, sove)
+		"klinik":
+			for w in [[1.7, .5], [.5, 1.7]]: b.kutu(-8.4, H - 1.4 - w[1] / 2, on + .1, w[0], w[1], .1, Color("d8342f"))
+		"banka": for i in 6: b.kutu(-10.6 + i * 1.6 + (11.6 if i > 2 else 0.0), .5, on + .3, .5, H - .9, .5, sove)
+		"depo": for s in [-1, 1]: for i in 7: b.kutu(s * 7.6, .4 + i * .32, on + .1, 4.6, .24, .1, Color("5d7080") if i % 2 else Color("6c8090"))
+		"kule":
+			for i in 7: b.kutu(-10.2 + i * 3.4, 2.7, on + .16, .3, H - 2.7, .3, sove)
+			b.kutu(0, H + .5, -3, 6, 1.4, 5, Color(a[2]).darkened(.15))
+			b.kutu(0, H + 1.9, -3, .12, 3.4, .12, Color("c8332e"))
+		"terminal": for i in 3: b.kutu(0, 2.85, on + 3.2 + i * .02, 20, .16, 2.4, Color("dfe6ea"))
+	if ic in ["ev", "konak"]:
+		var r := Color(a[4]) if not kar else Color("dde7ee")
+		for z in [[-8.9, on + .7]]:
+			var A := Vector3(-12.2, H + .1, z[1])
+			var B := Vector3(12.2, H + .1, z[1])
+			var C := Vector3(12.2, H + .1, z[0])
+			var E := Vector3(-12.2, H + .1, z[0])
+			var M := Vector3(-8.5, H + 2.3, (z[0] + z[1]) / 2)
+			var N := Vector3(8.5, H + 2.3, (z[0] + z[1]) / 2)
+			b.yuz(M, N, B, A, r)
+			b.yuz(N, M, E, C, r.darkened(.12))
+			b.yuz(N, C, B, B, r.darkened(.06))
+			b.yuz(M, A, E, E, r.darkened(.06))
+	else:
+		for i in 4: b.kutu(-8.0 + i * 5.2, H + .55, -4.5, 1.7, .8, 1.3, Color("9aa6ae"))
+		for i in 3: b.kutu(-7.5 + i * 7, 5.1, -12.5, 1.6, .7, 1.4, Color("9aa6ae"))
+
 ## Kat planı: dört oda, koridor, dış duvarlar, oda adına göre eşya.
 static func kat_plani(b, ic: String, odalar: Array, delik := [false, false, false, false]) -> void:
 	var dis: Color = {"ev": Color("8a5a38"), "banka": Color("b9b2a2"), "depo": Color("7d8c96"), "otel": Color("c4a878"), "klinik": Color("d3dcdc"), "kule": Color("6f8496"), "konak": Color("a8674a")}.get(ic, Color("c4a878"))

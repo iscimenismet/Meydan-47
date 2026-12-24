@@ -28,6 +28,15 @@ betik/ses.gd         sesler (koddan üretilir)
 KISAYOLLAR
 Boşluk anons · P durdur · Y araç yerleşimi · R döndür · 1-9 ekip seç · Esc menü · Tekerlek veya iki parmak yakınlaştırma
 
+SÜRÜM 3.9
+Gözaltı emri (gozalti.gd): çevik kuvvet ve polis kalabalığa girer, kişiyi alır, kelepçeler, otobüse ya da araca bindirir. Düğme ekip seçiliyken çıkar; Emir penceresinde bütün ekiplere verilir.
+Bina görevlerinin dış evresi (otel.gd): önce dört yan tutulur, misafirler çıkar, sonra içeri girilir. Tutulmayan yandan şüpheli kaçabilir. Dış cepheler sehir.gd DIS tablosunda.
+Sokak görevinde hatta giren araçları oyuncu seçer (sokak.gd hatta, "Araçlar" düğmesi). Seçilmeyenler geride bekler.
+Sokak halkı (halk.gd): yürüyenler, balkona çıkıp izleyenler, telefonla çekenler. Kadraj dışındakiler çizilmez.
+Gelişmeler ve ek hedefler (gelisme.gd): her görevde rastgele bir ek hedef, uzun görevlerde araya giren olaylar. Kalabalığın huyu da değişir: oturanlar, yer değiştirenler, elebaşı.
+Günün saati rastgele seçilir (saha.gd _dunya). Aynı ihbar en az 14 görev boyunca çok seyrek gelir.
+Araçlar: yuvarlatılmış kaporta kenarları, ufuk yansıması, TOMA'da ikiz su topu. JÖH aracı Kirpi II biçiminde yeniden çizildi (zirh.gd kirpi).
+
 SÜRÜM 3.8
 Doğal çevre: betik/doga.gd. Zemin türü (asfalt, çim, boya, taş) köşe renginin saydamlığında taşınır, tek gölgelendirici hepsini çizer. Doku dosyası yoktur, gürültü ilk açılışta üretilir.
 Ağaç ve çalıların uzak sürümü vardır; "Hızlı" kalitede her yerde o kullanılır. Trafik kuyruğu: saha.gd _trafik (yalnız tek noktalı olaylar).

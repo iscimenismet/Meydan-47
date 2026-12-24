@@ -120,7 +120,11 @@ func _planla(kisa: bool) -> void:
 	var genis := {"sn": 2.4 if kisa else 3.3, "k0": m + Vector3(4, 21, 30) * u, "k1": m + Vector3(1.5, 12.5, 20) * u, "b0": m + Vector3(0, 1, 0), "b1": m + Vector3(0, 1, 0), "fov": 40.0}
 	planlar = [genis]
 	if not kisa:
-		if s.tur == "bina" or s.tur == "search": planlar.append({"sn": 3.0, "k0": m + Vector3(-9, 9, 13) * u, "k1": m + Vector3(7, 8, 13) * u, "b0": m, "b1": m, "fov": 38.0})
+		if s.kusatma != null:
+			# Dışarıdan: önce cephe boyunca, sonra arka çıkışın üstünden.
+			planlar[0] = {"sn": 3.4, "k0": Vector3(16, 13, 34) * u, "k1": Vector3(7, 7, 24) * u, "b0": Vector3(0, 4, -4), "b1": Vector3(0, 4, -4), "fov": 44.0}
+			planlar.append({"sn": 3.0, "k0": Vector3(-26, 11, -31) * u, "k1": Vector3(-14, 9, -33) * u, "b0": Vector3(0, 2, -11), "b1": Vector3(0, 2, -11), "fov": 42.0})
+		elif s.tur == "bina" or s.tur == "search": planlar.append({"sn": 3.0, "k0": m + Vector3(-9, 9, 13) * u, "k1": m + Vector3(7, 8, 13) * u, "b0": m, "b1": m, "fov": 38.0})
 		elif s.op >= 0: planlar.append({"sn": 3.0, "k0": Vector3(-7, 1.9, -3), "k1": Vector3(5, 2.1, -4), "b0": Vector3(-2, 1.2, 5), "b1": Vector3(2, 1.2, 5), "fov": 40.0 * (1.25 if dikey else 1.0)})
 		else:
 			var y := 7.4 if s.sokak != null else 9.5

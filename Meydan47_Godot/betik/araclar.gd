@@ -9,8 +9,10 @@ const CAM := Color("234a66")
 const ACIK := Color("dfe7ee")
 
 ## Yarım kesitleri (x >= 0, alttan üste) z boyunca örer. Yan ve üst yüzeyleri döndürür.
-static func orgu(b, ks: Array, renk: Color, tavan := Color.TRANSPARENT) -> Dictionary:
+## yuv: köşe yuvarlaklığı. Döndürülen yüzeyler keskin kesittendir; kapı ve cam yamaları onlara oturur.
+static func orgu(b, ks: Array, renk: Color, tavan := Color.TRANSPARENT, yuv := .035) -> Dictionary:
 	var c := {"yan": [], "ust": []}
+	var ks2 := ks.map(func(k): return [k[0], _yuvarla(k[1], yuv)])
 	var t := tavan if tavan.a > 0 else renk.lightened(.05)
 	for i in ks.size() - 1:
 		var a: Array = ks[i]
@@ -19,16 +21,33 @@ static func orgu(b, ks: Array, renk: Color, tavan := Color.TRANSPARENT) -> Dicti
 		for j in a[1].size() - 1:
 			var q := [_n(a, j), _n(d, j), _n(d, j + 1), _n(a, j + 1)]
 			ya.append(q)
-			for s in [1, -1]: _dort(b, q, renk.darkened(.1) if j == 0 else renk, s)
 		c.yan.append(ya)
+		for j in ks2[i][1].size() - 1:
+			var q := [_n(ks2[i], j), _n(ks2[i + 1], j), _n(ks2[i + 1], j + 1), _n(ks2[i], j + 1)]
+			for s in [1, -1]: _dort(b, q, renk.darkened(.1) if j == 0 else renk, s)
 		var m: int = a[1].size() - 1
 		var u := [_a(_n(a, m)), _a(_n(d, m)), _n(d, m), _n(a, m)]
 		c.ust.append(u)
-		_dort(b, u, t, 1, Vector3.UP)
+		var m2: int = ks2[i][1].size() - 1
+		_dort(b, [_a(_n(ks2[i], m2)), _a(_n(ks2[i + 1], m2)), _n(ks2[i + 1], m2), _n(ks2[i], m2)], t, 1, Vector3.UP)
 		_dort(b, [_a(_n(a, 0)), _a(_n(d, 0)), _n(d, 0), _n(a, 0)], KOYU, 1, Vector3.DOWN)
-	for uc in [[ks[0], Vector3.FORWARD], [ks[-1], Vector3.BACK]]:
+	for uc in [[ks2[0], Vector3.FORWARD], [ks2[-1], Vector3.BACK]]:
 		for j in uc[0][1].size() - 1: _dort(b, [_a(_n(uc[0], j)), _n(uc[0], j), _n(uc[0], j + 1), _a(_n(uc[0], j + 1))], renk.darkened(.04), 1, uc[1])
 	return c
+
+## Kesitin ara köşelerini ve tavan kenarını üç noktalı kavise çevirir. Nokta sayısı her kesitte aynı kalır.
+static func _yuvarla(l: Array, r: float) -> Array:
+	var y := [l[0]]
+	for j in range(1, l.size()):
+		var p := Vector2(l[j][0], l[j][1])
+		var a := Vector2(l[j - 1][0], l[j - 1][1]) - p
+		var d := (Vector2(l[j + 1][0], l[j + 1][1]) - p) if j + 1 < l.size() else Vector2(-p.x, 0)
+		var k := minf(r * (1.6 if j == l.size() - 1 else 1.0), minf(a.length(), d.length()) * .4)
+		var u := p + a.normalized() * k
+		var v := p + d.normalized() * k
+		var o := (u + v) * .25 + p * .5
+		for z in [u, o, v]: y.append([z.x, z.y])
+	return y
 
 static func _n(k: Array, j: int) -> Vector3: return Vector3(k[1][j][0], k[1][j][1], k[0])
 static func _a(p: Vector3) -> Vector3: return Vector3(-p.x, p.y, p.z)
@@ -837,7 +856,7 @@ static func yap(b, k: int) -> void:
 		"zirh":
 			match k:
 				33: return Zirh.kale(b, k, L, W, H, g)
-				34: return Zirh.akinci(b, k, L, W, H, g)
+				34: return Zirh.kirpi(b, k, L, W, H, g)
 				17: return Zirh.kasali(b, L, W, H, g, ks)
 				19: return Zirh.platform(b, L, W, H, g, ks)
 				23: return kama(b, L, W, H, g, [-.34 * L, .07 * L, .33 * L], .56, false, false)
