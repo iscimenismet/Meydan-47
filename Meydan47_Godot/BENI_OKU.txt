@@ -25,6 +25,14 @@ betik/ses.gd         sesler (koddan üretilir)
 KISAYOLLAR
 Boşluk anons · P durdur · Y araç yerleşimi · R döndür · 1-9 ekip seç · Esc menü · Tekerlek veya iki parmak yakınlaştırma
 
+SÜRÜM 3.3
+Odak: toplumsal olaylar. Vardiyada kavga, önlem ve sokak açma daha sık gelir (oyun.gd vardiya_baslat). JÖH seferi Operasyon sekmesinde "Yan görevler" altında.
+İsyancılar: maske, bandana, kapüşon, baret, gözlük, sırt çantası; pankart, sopa, meşale. Görünüş saha.gd _isyanci içinde, kişi gözaltında da aynı kalır.
+Silah tutuşu: silah iki elle tutulur. Duruşlar modeller.gd FIGUR gölgelendiricisindeki silah() içinde: bekleme, yürüyüş, koşu, nişan, ateş, askıda.
+Üniforma: rütbe, armalar, isimlik, yaka kamerası, kelepçe, gaz bombası, saydam vizör ve saydam kalkan. Hepsi uniforma.gd içinde.
+Araçlar: gökyüzünü yansıtan boya ve cam, kollu jant, zırhlıda arazi lastiği, far, stop, plaka, tavan numarası.
+Üçgen sayısı arttı: araçta yaklaşık iki kat, kişide 1,4-1,9 kat. Eski telefonda Görüntü ayarını düşük seç.
+
 SÜRÜM 3.2
 JÖH operasyonları: Operasyon sekmesinde 7 görevlik sefer. Görevler sırayla açılır, yıldızlar kayıtta "joh" alanında tutulur.
 Şüphe: timler binadayken artar, dolarsa baskın sürprizi kaybolur. Hız ve süreler joh.gd içinde.

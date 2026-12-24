@@ -265,7 +265,7 @@ func _kir(b: Dictionary) -> void:
 			kacan += 1
 			s.cozulen += 1
 			s.kisiler.erase(a)
-			if s.sahne.size() < 60: s.sahne.append({"p": a.p, "yon": 0.0, "no": a.no, "ey": Modeller.YURU, "yol": [a.p + Vector2(randf_range(-1, 1), -26)], "hiz": 4.6, "sn": 6.0})
+			if s.sahne.size() < 60: s.sahne.append({"p": a.p, "yon": 0.0, "no": a.no, "ey": Modeller.YURU, "yol": [a.p + Vector2(randf_range(-1, 1), -26)], "hiz": 4.6, "sn": 6.0, "gor": s._gor(a)})
 		elif sonraki:
 			a.nokta = b.no + 1
 			a.ev = _yer(b.no + 1, j)

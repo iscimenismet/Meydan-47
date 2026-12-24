@@ -317,7 +317,7 @@ func _ayril(a: Dictionary) -> void:
 	for y in herkes():
 		if y[0].tutsak != null or y[0].gorev != null or y[1].tip in ["medic", "fire", "rescue"] or y[0].p.distance_to(a.p) > (12.0 if a.silah else 5.5): continue
 		if x == null or y[0].p.distance_to(a.p) < x.p.distance_to(a.p): x = y[0]
-	var t := {"p": a.p, "yon": a.yon, "no": a.no, "ey": Modeller.KELEPCE, "yol": [], "hiz": 2.0, "sn": 90.0, "silah": a.silah, "tut": false}
+	var t := {"p": a.p, "yon": a.yon, "no": a.no, "ey": Modeller.KELEPCE, "yol": [], "hiz": 2.0, "sn": 90.0, "silah": a.silah, "tut": false, "gor": _gor(a)}
 	if x != null and (a.silah or satir.yontem != "calm" or a.no % 3 == 0):
 		_yanina(x, t, "gozalti")
 	else:
@@ -461,6 +461,7 @@ func _dunya(bolge: int, gece: bool) -> void:
 			if x < CADDE.size() - 1: _astar.connect_points(x * 100 + z + 50, (x + 1) * 100 + z + 50)
 	var kar := bolge == 2
 	_gece = gece
+	Modeller.gokyuzu(gece, kar)
 	efekt = Efekt.new()
 	add_child(efekt)
 	efekt.kur(gece, kar)
@@ -587,7 +588,6 @@ func _dunya(bolge: int, gece: bool) -> void:
 		var n := MultiMeshInstance3D.new()
 		n.multimesh = mm
 		add_child(n)
-	_coklu("halk", Modeller.figur(), 780)
 	_coklu("kopek", Modeller.kopek(), 12)
 	var sb := Modeller.Kurucu.new()
 	sb.kutu(0, .5, 0, .66, .08, 2.1, Color("ffb02e"))
@@ -2393,8 +2393,37 @@ func _kukla(ad: String, n: int, o: Dictionary, p: Vector2, yon: float, y: float,
 	var t := Basis(Vector3.UP, v.yon)
 	if egik != 0: t = t * Basis(Vector3.BACK, egik)
 	_mm[ad].set_instance_transform(n, Transform3D(t.scaled(Vector3.ONE * 1.12), Vector3(p.x, y, p.y)))
-	_mm[ad].set_instance_custom_data(n, Modeller.ozel_birim(ey, faz, x[2], esya_ek[0]) if esya_ek.size() == 1 else Modeller.ozel(ey, faz, x[2], esya_ek[0], esya_ek[1], esya_ek[2], esya_ek[3]))
+	_mm[ad].set_instance_custom_data(n, Modeller.ozel_birim(ey, faz, x[2], esya_ek[0]) if esya_ek.size() == 1 else Modeller.ozel(ey, faz, x[2], esya_ek[0], esya_ek[1], esya_ek[2], esya_ek[3], esya_ek[4] if esya_ek.size() > 4 else 0))
 	_mm[ad].set_instance_color(n, Color(1, 1, 1, v.eo + v.w * .97))
+
+var _halk_say := {}
+
+## Sivil figürü, başlığına göre ayrılmış hafif ağa yazılır.
+func _halk(o: Dictionary, p: Vector2, yon: float, y: float, x: Array, gor: Array) -> void:
+	var ad: String = "h:" + gor[0] + (":s" if x[2] in ["tufek", "tabanca", "cop"] else "")
+	if not _mm.has(ad): _coklu(ad, Modeller.figur(ad), 400)
+	var n: int = _halk_say.get(ad, 0)
+	if n >= 400: return
+	_halk_say[ad] = n + 1
+	_kukla(ad, n, o, p, yon, y, x, gor)
+
+## Toplumsal olay mı: isyancılar yüzünü örter, elinde pankart, sopa ya da meşale taşır.
+func _isyan() -> bool: return tur == "op" or sokak != null or tur == "fight" and q.get("count", 0) >= 12
+
+const ORTU := ["karmaske", "bandana", "kapuson", "kisa", "gozluk", "bandana2", "kapuson", "baretli", "karmaske", "uzun", "bandana", "kapuson", "gozluk", "bere2", "bandana2", "karmaske"]
+func _isyanci(no: int, gomlek: int) -> Array:
+	var k: String = ORTU[no % 16]
+	return [k, gomlek, [4, 7, 1, 4, 2, 0, 7, 3][no / 5 % 8], no / 7 % 4, (1 if k == "kapuson" or no / 3 % 5 == 0 else 0) | (2 if no / 11 % 4 == 0 else 0)]
+## Kişinin görünüşü. Dağılsa da gözaltına alınsa da aynı kıyafetle kalır.
+func _gor(a: Dictionary) -> Array:
+	if a.has("gor"): return a.gor
+	var kirmizi := [16, 18, 17, 24]
+	var sari := [20, 31, 28, 27]
+	var g: int = [16, 19][a.takim] if a.has("takim") else 26 if a.silah else ([16, 17, 18, 24, 25, 26, 21, 29][a.no % 8] if tur == "op" else (kirmizi if a.no % 2 == 0 else sari)[a.no / 2 % 4])
+	a.gor = _isyanci(a.no, g if a.has("takim") else [25, 16, 30, 29, 18, 22, 23, 26][a.no / 2 % 8]) if _isyan() else (["karmaske", 26, 7, a.no % 4, 0] if a.silah else _sivil(a.no, g))
+	return a.gor
+
+func _isyan_esya(no: int) -> String: return ["sopa", "", "pankart", "", "", "mesale" if _gece or no % 3 == 0 else "", "sopa", "", ""][no / 2 % 9]
 
 ## Sivil görünüşü kişi numarasından türer, böylece her karede aynı kalır.
 func _sivil(no: int, gomlek := -1) -> Array:
@@ -2404,7 +2433,7 @@ func _kisi_eylem(a: Dictionary) -> Array:
 	var f: float = _zaman * 6 + a.no
 	var atis: float = _zaman - a.get("at", -9.0)
 	if a.git > 0: return [Modeller.YURU, 0.0, ""]
-	if a.silah: return [Modeller.NISAN, f * .4, "tufek"]
+	if a.silah: return [Modeller.NISAN, f * .4, "tufek" if a.no % 3 == 0 or a.get("lider", false) else "tabanca"]
 	if a.et_sn > 0:
 		match a.et:
 			"cop": return [Modeller.SARSIL, 1 - a.et_sn / .62, ""]
@@ -2413,12 +2442,13 @@ func _kisi_eylem(a: Dictionary) -> Array:
 			"ses": return [Modeller.COMEL, _zaman * 3, ""]
 	if atis < .7: return [Modeller.FIRLAT, atis / .7, "tas" if atis < .35 else ""]
 	if tur == "op":
-		if a.blok > 0: return [Modeller.KAVGA if a.no % 3 else Modeller.YUMRUK, f, "cop" if a.no % 5 == 0 else ""]
-		return [Modeller.YURU, 0.0, "cop" if a.no % 5 == 0 else ""]
+		if a.blok > 0: return [Modeller.KAVGA if a.no % 3 else Modeller.YUMRUK, f, _isyan_esya(a.no)]
+		return [Modeller.YURU, 0.0, _isyan_esya(a.no)]
 	if a.gel: return [Modeller.YURU, 0.0, ""]
 	if a.can < a.top * .4: return [Modeller.DUR, _zaman * 1.5 + a.no, ""]
-	return [Modeller.YUMRUK if a.no % 4 == 0 else Modeller.KAVGA, f, ""]
+	return [Modeller.YUMRUK if a.no % 4 == 0 else Modeller.KAVGA, f, _isyan_esya(a.no) if _isyan() else ""]
 
+const UZUN_SILAH := ["special", "soldier", "joh", "gendarme", "jasayis", "shield", "rapid", "responder"]
 func _ekip_eylem(e: Dictionary, u: Dictionary) -> Array:
 	var f: float = _zaman * 5 + u.no * 1.9
 	var esya: String = Uniforma.BIRIM[e.tip][3] if e.don == "" else DONANIM[e.don][3]
@@ -2445,7 +2475,7 @@ func _ekip_eylem(e: Dictionary, u: Dictionary) -> Array:
 			if e.tip == "traffic" and u.no > 0: return [Modeller.TRAFIK, f * .7, esya]
 			if u.hd < 7 and u.no < 2 and ambulans != null: return [Modeller.TEDAVI, f, ""]
 		"armed", "bina":
-			if u.hd < 15 and e.tip != "medic": return [Modeller.NISAN, f, esya if kalkan else "tufek"]
+			if u.hd < 15 and e.tip != "medic": return [Modeller.NISAN, f, esya if kalkan else ("tufek" if e.tip in UZUN_SILAH else "tabanca")]
 		"bomb":
 			if e.tip == "eod" and u.hd < 3.4: return [Modeller.TEDAVI, f * .5, ""]
 			if e.tip != "eod" and u.no % 2 == 0: return [Modeller.TRAFIK, f * .4, esya]
@@ -2483,21 +2513,19 @@ func ciz() -> void:
 	_cdt = clampf(_zaman - _son_ciz, 0, .2)
 	_son_ciz = _zaman
 	efekt.ilerle(_zaman)
+	_halk_say.clear()
 	var i := 0
-	var kirmizi := [16, 18, 17, 24]
-	var sari := [20, 31, 28, 27]
 	for a in kisiler:
 		if i >= 690: break
 		if a.gecikme > 0 or gizli(a.nokta): continue
-		var g: int = [16, 19][a.takim] if a.has("takim") else 26 if a.silah else ([16, 17, 18, 24, 25, 26, 21, 29][a.no % 8] if tur == "op" else (kirmizi if a.no % 2 == 0 else sari)[a.no / 2 % 4])
-		_kukla("halk", i, a, a.p + a.itme, a.yon, 0, _kisi_eylem(a), _sivil(a.no, g))
+		_halk(a, a.p + a.itme, a.yon, 0, _kisi_eylem(a), _gor(a))
 		i += 1
 	var sd := 0
 	for s in isaretler:
 		if s.tamam or s.has("alev") or i >= 700 or gizli(s.oda): continue
 		var ey: int = Modeller.YURU if s.cikis else {"crash": Modeller.YATIS, "search": Modeller.YUMRUK, "fire": Modeller.GOZ if s.get("nefes", 99) < 20 else Modeller.YUMRUK}.get(tur, Modeller.COMEL)
 		if tur == "armed" and s.il > 0: ey = Modeller.YURU
-		_kukla("halk", i, s, s.p, (1.9 if s.p.x > 0 else -1.2) if tur == "crash" else PI, 0, [ey, _zaman * 5, ""], _sivil(int(absf(s.p.x * 7)) + 3 if not s.has("no") else s.no, 19 + int(s.get("no", 0)) % 5))
+		_halk(s, s.p, (1.9 if s.p.x > 0 else -1.2) if tur == "crash" else PI, 0, [ey, _zaman * 5, ""], _sivil(int(absf(s.p.x * 7)) + 3 if not s.has("no") else s.no, 19 + int(s.get("no", 0)) % 5))
 		if not s.has("no"): s.no = int(absf(s.p.x * 7 + s.p.y * 3))
 		i += 1
 	for t in sahne:
@@ -2506,17 +2534,17 @@ func ciz() -> void:
 		if sed and sd < 8:
 			_mm.sedye.set_instance_transform(sd, Transform3D(Basis(Vector3.UP, t.yon), Vector3(t.p.x, 0, t.p.y)))
 			sd += 1
-		_kukla("halk", i, t, t.p, t.yon, .55 if sed else 0.0, [Modeller.KELEPCE_YURU if t.get("kelepce", false) else t.ey, _zaman * 4 + t.no, ""], _sivil(t.no, 26 if t.get("silah", false) else -1))
+		_halk(t, t.p, t.yon, .55 if sed else 0.0, [Modeller.KELEPCE_YURU if t.get("kelepce", false) else t.ey, _zaman * 4 + t.no, ""], t.gor if t.has("gor") else _sivil(t.no, 26 if t.get("silah", false) else -1))
 		i += 1
 	_mm.sedye.visible_instance_count = sd
 	for t in taraftar:
 		if i >= 775: break
-		_kukla("halk", i, t, t.p, t.yon, 0, [Modeller.YUMRUK if t.no % 11 == 0 and fposmod(_zaman + t.no, 5) < 2 else Modeller.YURU, _zaman * 5 + t.no, ""], _sivil(t.no, [16, 19][t.takim]))
+		_halk(t, t.p, t.yon, 0, [Modeller.YUMRUK if t.no % 11 == 0 and fposmod(_zaman + t.no, 5) < 2 else Modeller.YURU, _zaman * 5 + t.no, ""], _sivil(t.no, [16, 19][t.takim]))
 		i += 1
 	if vip != null and not vip.tamam:
-		_kukla("halk", i, vip, vip.p, -PI / 2, 0, [Modeller.YURU, 0.0, ""], _sivil(1, 25))
+		_halk(vip, vip.p, -PI / 2, 0, [Modeller.YURU, 0.0, ""], _sivil(1, 25))
 		i += 1
-	_mm.halk.visible_instance_count = i
+	for ad in _mm: if ad.begins_with("h:"): _mm[ad].visible_instance_count = _halk_say.get(ad, 0)
 	var say := {}
 	var k := 0
 	for e in ekipler:

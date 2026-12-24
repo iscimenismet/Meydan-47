@@ -659,18 +659,6 @@ func _gel_kart(ad: String, t: String, pip, dugme: String, acik: bool, is_: Calla
 	_ek(p)
 
 func _s_op() -> void:
-	_ek(A.baslik("JÖH operasyonları", 22))
-	_ek(A.etiket("Rehine kurtarma seferi. Keşfet, giriş yönünü seç, aynı anda gir. Araçları il merkezi verir.", 15, A.SOLUK, true))
-	for i in Oyun.joh_sirasi():
-		var m: Dictionary = Oyun.veri.ihbar[i]
-		var ac := Oyun.joh_acik(i)
-		var rh := 0
-		for x in m.rehine: for y in x: rh += y
-		var yl: int = Oyun.k.joh.get(i, 0)
-		var b := A.ikili(m.name, "%d kat · %d rehine · %s" % [m.floors.size(), rh, "★".repeat(yl) + "☆".repeat(3 - yl) if yl else Oyun.lira(Oyun.joh_odul(i)[0])] if ac else "Önceki operasyonla açılır", func(): _joh_plan(i))
-		b.disabled = not ac or Oyun.v.acik
-		if b.disabled: b.modulate.a = .6
-		_ek(b)
 	_ek(A.baslik("Meydan operasyonları", 22))
 	_ek(A.etiket("Operasyona çıkmadan önce vardiyayı bitir." if Oyun.v.acik else "Büyük kalabalık operasyonları. Önerilen filoyu il merkezi ödünç verir, kendi araçların da gelebilir.", 15, A.SOLUK, true))
 	for i in Oyun.op_sirasi():
@@ -683,6 +671,18 @@ func _s_op() -> void:
 		var alt: String = "%d kişi · %d dalga · %d ihbar · %s" % [top, m.waves.size(), m.jobs.size(), "★".repeat(Oyun.k.op[i]) + "☆".repeat(3 - Oyun.k.op[i]) if Oyun.k.op.has(i) else Oyun.lira(Oyun.op_odul(i)[0])] if acik else ("%d. bölümün görevleriyle açılır" % (bol + 1) if bol >= 0 else "Hikâye bitince açılır")
 		var b := A.ikili(m.title, alt, func(): _op_plan(i))
 		b.disabled = not acik or Oyun.v.acik
+		if b.disabled: b.modulate.a = .6
+		_ek(b)
+	_ek(A.baslik("Yan görevler · JÖH", 22))
+	_ek(A.etiket("Ana göreve ara ver: rehine kurtarma seferi. Keşfet, giriş yönünü seç, aynı anda gir. Araçları il merkezi verir.", 15, A.SOLUK, true))
+	for i in Oyun.joh_sirasi():
+		var m: Dictionary = Oyun.veri.ihbar[i]
+		var ac := Oyun.joh_acik(i)
+		var rh := 0
+		for x in m.rehine: for y in x: rh += y
+		var yl: int = Oyun.k.joh.get(i, 0)
+		var b := A.ikili(m.name, "%d kat · %d rehine · %s" % [m.floors.size(), rh, "★".repeat(yl) + "☆".repeat(3 - yl) if yl else Oyun.lira(Oyun.joh_odul(i)[0])] if ac else "Önceki operasyonla açılır", func(): _joh_plan(i))
+		b.disabled = not ac or Oyun.v.acik
 		if b.disabled: b.modulate.a = .6
 		_ek(b)
 

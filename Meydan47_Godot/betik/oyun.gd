@@ -547,6 +547,9 @@ func vardiya_baslat() -> void:
 			for i in havuz:
 				var q: Dictionary = veri.ihbar[i]
 				var w := 1.0 + .55 * kademe(q)
+				# oyunun ağırlığı toplumsal olaylarda: kavga, önlem ve sokak açma daha sık gelir
+				if q.kind in ["fight", "guard"]: w *= 2.2 if q.has("sokak") or q.count >= 12 or q.kind == "guard" else 1.3
+				elif q.get("building", false) or q.has("rehine"): w *= .5
 				if i in k.son: w *= .12
 				if buyuk(q): w *= .05 if buyukler > 0 or n % 2 == 1 else 1.5
 				for o in idler:
