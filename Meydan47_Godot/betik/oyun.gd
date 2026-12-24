@@ -8,7 +8,7 @@ signal vardiya_bitti(rapor: Dictionary)
 signal uzaklastirildi(ceza: int, xp: int)
 signal karar_geldi(karar: Array)
 
-const KAYIT := "user://meydan47.dat"
+var _kayit := "user://meydan47.dat"
 const YOL_SURESI := 7.0
 const SILAHLI := [2, 9, 12, 15, 16, 34]
 const ITFAIYE := [25, 26]
@@ -29,10 +29,13 @@ var v: Dictionary          # vardiya
 var saha_ihbari = null     # oyuncunun şu an sahada yönettiği ihbar
 var odunc: Array = []      # operasyonda il merkezinin verdiği araçlar
 var kayit_acik := true
+## Her şeyin açık olduğu kişisel sürüm: "acik" özelliğiyle dışa aktarılır ya da --acik ile çalıştırılır.
+var acik := OS.has_feature("acik") or "--acik" in OS.get_cmdline_user_args()
 var _kayit_bekle := 0.0
 
 
 func _ready() -> void:
+	if acik: _kayit = "user://meydan47_acik.dat"
 	veri = _tamsayi(JSON.parse_string(FileAccess.get_file_as_string("res://veri/oyun.json")))
 	k = yeni_kariyer()
 	v = bos_vardiya()
@@ -56,9 +59,24 @@ func _tamsayi(x):
 func yeni_kariyer() -> Dictionary:
 	var filo := []
 	for g in veri.garaj: filo.append(g[2])
-	return {"s": 1, "xp": 0, "para": 500, "guven": 60.0, "vardiya": 0, "filo": filo, "gel": {},
+	var y := {"s": 1, "xp": 0, "para": 500, "guven": 60.0, "vardiya": 0, "filo": filo, "gel": {},
 		"kadro": {0: _amir(1), 1: _amir(1)}, "bolum": 0, "adim": {}, "mektup": false, "madalya": {}, "sayac": {},
 		"son": [], "zorluk": 1, "rehber": 0, "ceza": 0, "proje": {}, "op": {}, "terfi": 0, "son_gorev": [], "karar": [], "ses": true, "donanim": {}, "joh": {}, "joh_paket": "dengeli", "yerlesim": 0, "sinema": 1, "sinema_gor": {}, "kalite": 1 if telefon() else 2}
+	if acik: _hepsini_ac(y)
+	return y
+
+## Rütbe, para, araçlar, amirler, geliştirmeler ve kent projeleri sonuna kadar açılır.
+func _hepsini_ac(y: Dictionary) -> void:
+	y.xp = maxi(y.xp, veri.rutbe[-1][1])
+	y.para = maxi(y.para, 999999)
+	y.guven = maxf(y.guven, 60.0)
+	y.vardiya = maxi(y.vardiya, 3)
+	y.rehber = 99
+	y.mektup = true
+	for i in veri.garaj.size(): y.filo[i] = veri.sinir[i]
+	for i in veri.amir.size(): y.kadro[i] = _amir(5)
+	for g in veri.gelistirme: y.gel[g.id] = g.cost.size()
+	for q in veri.proje: y.proje[q.id] = true
 
 func telefon() -> bool: return OS.has_feature("mobile") or OS.has_feature("web_android") or OS.has_feature("web_ios") or "--telefon" in OS.get_cmdline_user_args()
 
@@ -72,18 +90,19 @@ func bos_vardiya() -> Dictionary: return {"no": 0, "acik": false, "satir": [], "
 
 func kaydet() -> void:
 	if not kayit_acik: return
-	var f := FileAccess.open(KAYIT, FileAccess.WRITE)
+	var f := FileAccess.open(_kayit, FileAccess.WRITE)
 	if f: f.store_var({"k": k, "v": v})
 
 func _yukle() -> void:
-	if not kayit_acik or not FileAccess.file_exists(KAYIT): return
-	var f := FileAccess.open(KAYIT, FileAccess.READ)
+	if not kayit_acik or not FileAccess.file_exists(_kayit): return
+	var f := FileAccess.open(_kayit, FileAccess.READ)
 	if f == null: return
 	var d = f.get_var()
 	if d is Dictionary and d.has("k") and d.k.get("s") == 1:
 		_filo_tamamla(d.k)
 		k.merge(d.k, true)
 		v = d.v
+		if acik: _hepsini_ac(k)
 
 ## Eski kayıtlarda bulunmayan araç türlerini başlangıç sayısıyla ekler.
 func _filo_tamamla(e: Dictionary) -> void:
@@ -158,6 +177,9 @@ func kazan(para: float = 0, xp: float = 0, guven: float = 0) -> Dictionary:
 	k.para = maxi(0, roundi(k.para + para))
 	k.xp = maxi(0, roundi(k.xp + xp))
 	k.guven = clampf(snappedf(k.guven + guven, .1), 0, 100)
+	if acik:
+		k.para = maxi(k.para, 999999)
+		k.guven = maxf(k.guven, 25.0)
 	if v.acik:
 		v.log.para += roundi(para)
 		v.log.xp += roundi(xp)
@@ -208,6 +230,7 @@ func proje_yap(q: Dictionary) -> bool:
 	return true
 
 func bakim() -> int:
+	if acik: return 0
 	var s := 0.0
 	for i in veri.garaj.size(): s += k.filo[i] * veri.garaj[i][1]
 	return roundi(s * .028)
@@ -293,7 +316,7 @@ func op_sirasi() -> Array:
 	return a + SON_OPLAR
 
 func op_acik(i: int) -> bool:
-	if k.op.has(i): return true
+	if acik or k.op.has(i): return true
 	for b in veri.hikaye.size():
 		if veri.hikaye[b].op == i: return b < k.bolum or (b == k.bolum and adimlar_tamam())
 	return k.bolum >= veri.hikaye.size()
@@ -878,7 +901,7 @@ func joh_sirasi() -> Array: return range(veri.ihbar.size()).filter(func(i): retu
 func joh_acik(i: int) -> bool:
 	var l := joh_sirasi()
 	var n := l.find(i)
-	return n == 0 or k.joh.has(i) or k.joh.has(l[n - 1])
+	return acik or n == 0 or k.joh.has(i) or k.joh.has(l[n - 1])
 func joh_odul(i: int) -> Array:
 	var n := joh_sirasi().find(i)
 	return [320 + n * 110, 40 + n * 16]

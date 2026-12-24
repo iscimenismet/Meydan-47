@@ -571,9 +571,9 @@ float cep(int ey, float f, int esya){ return esya == 11 && (ey == 25 || ey == 29
 void poz(int ey, float f, int esya, out vec4 k, out vec4 d, out vec4 b, out vec4 g, out vec4 y){
  float sn = sin(f);
  k = vec4(.06, .06, -.12, .12); d = vec4(.25, .25, 0.0, 0.0); b = vec4(0.0); g = vec4(0.0); y = vec4(0.0);
- if (ey == 0) { k.x = .05 + sn*.04; k.y = .05 - sn*.04; g.y = sin(f*.4)*.4; b.z = .02 + sn*.015; b.w = -.01 + sn*.008; }
- if (ey == 1 || ey == 17 || ey == 18) { d.z = sn*.62; d.w = -sn*.62; b.x = max(0.0, -cos(f))*.8 + .08; b.y = max(0.0, cos(f))*.8 + .08; k.x = -sn*.5; k.y = sn*.5; d.x = .45; d.y = .45; b.z = .06; b.w = -.02 - abs(sn)*.045; g.x = sn*.1; g.y = -sn*.08; }
- if (ey == 24) { d.z = .18 + sn*.95; d.w = .18 - sn*.95; b.x = .3 + max(0.0, -cos(f))*1.35; b.y = .3 + max(0.0, cos(f))*1.35; k.x = -sn*.95; k.y = sn*.95; d.x = 1.5; d.y = 1.5; b.z = .24; b.w = -.05 + abs(cos(f))*.09; g.x = sn*.2; g.y = -sn*.18; }
+ if (ey == 0) { k.x = .05 + sn*.04; k.y = .05 - sn*.04; g.y = sin(f*.4)*.4; b.z = .02 + sn*.015; b.w = -.01 + sn*.008; float ag = sin(f*.4); y.w = ag*.03; b.x = .03 + max(0.0, ag)*.2; b.y = .03 + max(0.0, -ag)*.2; d.z = b.x*.5; d.w = b.y*.5; }
+ if (ey == 1 || ey == 17 || ey == 18) { d.z = sn*.62; d.w = -sn*.62; b.x = max(0.0, -cos(f))*.8 + .08; b.y = max(0.0, cos(f))*.8 + .08; k.x = -sn*.5; k.y = sn*.5; d.x = .4 + max(0.0, -sn)*.4; d.y = .4 + max(0.0, sn)*.4; y.w = -cos(f)*.024; b.z = .06; b.w = -.02 - abs(sn)*.045; g.x = sn*.1; g.y = -sn*.08; }
+ if (ey == 24) { d.z = .18 + sn*.95; d.w = .18 - sn*.95; b.x = .3 + max(0.0, -cos(f))*1.35; b.y = .3 + max(0.0, cos(f))*1.35; k.x = -sn*.95; k.y = sn*.95; d.x = 1.4 - sn*.25; d.y = 1.4 + sn*.25; y.w = -cos(f)*.014; b.z = .24; b.w = -.05 + abs(cos(f))*.09; g.x = sn*.2; g.y = -sn*.18; }
  if (ey == 17) { k.x = .9; k.y = .9; d.x = .9; d.y = .9; b.z = .16; }
  if (ey == 18) { k.x = -.55; k.y = -.55; d.x = .9; d.y = .9; k.z = .35; k.w = -.35; b.z = .32; y.z = .35; }
  if (ey == 2) { float it = pow(max(0.0, sin(f*.6)), 6.0); k.x = 1.05 + it*.4; d.x = .5 - it*.4; k.z = .25; k.y = .85; d.y = 1.75; d.z = .35 + it*.25; d.w = -.4; b.x = .35; b.y = .3; b.z = .16 + it*.16; b.w = -.07; }
@@ -646,6 +646,11 @@ void poz(int ey, float f, int esya, out vec4 k, out vec4 d, out vec4 b, out vec4
  // Pankart ve meşale baş üstünde, sopa omuz hizasında sallanır.
  if ((esya == 13 || esya == 15) && (ey == 0 || ey == 1 || ey == 9 || ey == 14 || ey == 24)) { k.y = 2.25 + sin(f*.7)*.14; d.y = .55; k.w = -.12; }
  if (esya == 14 && (ey == 0 || ey == 1 || ey == 9 || ey == 14 || ey == 24)) { k.y = 1.5 + sn*.35; d.y = 1.2 - sn*.25; k.w = .1; }
+ // Ayakta duran pozlarda kalça yüksekliği bacak açılarından bulunur: basan ayak yere oturur, ne havada kalır ne gömülür.
+ if (!(ey == 7 || ey == 10 || ey == 11 || ey == 15 || ey == 23 || ey == 26 || ey == 29)) {
+  float bc = max(.31*cos(d.z) + .25*cos(d.z - b.x), .31*cos(d.w) + .25*cos(d.w - b.y)) - .56;
+  b.w = bc * (ey == 1 || ey == 17 || ey == 18 || ey == 30 ? .8 : 1.0) + (ey == 24 ? sn*sn*.07 : (ey == 14 ? abs(sin(f*.8))*.05 : 0.0));
+ }
 }
 void vertex(){
  int ey = int(INSTANCE_CUSTOM.x + .5);
@@ -693,6 +698,13 @@ void vertex(){
   else kol(oR, dR, vec3(.335, .57, 0.0), h, vec3(.75, -1.0, .2), parca == 7, pi, ni);
   p = mix(p, pi, el); n = mix(n, ni, el);
  }
+ // Ayak bileği: basan ayak yere paralel kalır, geride kalan ayak parmak ucuna kalkar.
+ if (parca == 8 || parca == 9) {
+  float ba = parca == 8 ? b.x - d.z : b.y - d.w, ay = 1.0 - smoothstep(.1, .2, VERTEX.y);
+  ba = clamp(ba * .82, -.62, .5) * ay * (1.0 - g.z);
+  vec3 bo = vec3(0.0, .1, 0.0);
+  p = dx(p, bo, ba); n = dx(n, O, ba);
+ }
  if (parca == 8) { p = dx(p, zL, -b.x); n = dx(n, O, -b.x); }
  if (parca == 9) { p = dx(p, zR, -b.y); n = dx(n, O, -b.y); }
  if (parca == 1 || parca == 8) { p = dx(p, kL, d.z); n = dx(n, O, d.z); }
@@ -700,6 +712,8 @@ void vertex(){
  if (parca == 5) { p = dy(dx(p, vec3(0.0, 1.27, 0.0), -y.z), O, g.y); n = dy(dx(n, O, -y.z), O, g.y); }
  bool ust = parca == 0 || (parca >= 3 && parca <= 7) || parca == 10;
  if (ust) { p = dy(p, O, g.x); n = dy(n, O, g.x); p = dx(p, vec3(0.0, .66, 0.0), -b.z); n = dx(n, O, -b.z); }
+ if (ust) { p = dz(p, vec3(0.0, .66, 0.0), -y.w * 1.3); n = dz(n, O, -y.w * 1.3); }
+ p.x += y.w * smoothstep(.05, .66, p.y);
  p.y += b.w;
  if (g.z > .001) { float a = g.z * 1.5708; p = dx(p, O, a); n = dx(n, O, a); p.y += .17 * g.z; p.z -= .8 * g.z; }
  VERTEX = p; NORMAL = normalize(n);

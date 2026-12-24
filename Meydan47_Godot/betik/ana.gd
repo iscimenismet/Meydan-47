@@ -11,7 +11,7 @@ const REHBER := ["Nöbet buradan başlar. Vardiyayı başlat, şehirden ihbarlar
 	"Vardiya görevleri sağ üstte. Ödüller vardiya sonunda ödenir."]
 
 var ekran := "karakol"
-var sekme := "nobet"
+var sekme := "serbest" if Oyun.acik else "nobet"
 var dikey := false
 var saha: Saha
 var karakol3b: Node3D
@@ -363,7 +363,8 @@ func _karakol_ekrani() -> void:
 	sk.add_theme_constant_override("separation", 3)
 	ser.add_child(sk)
 	v.add_child(ser)
-	for s in SEKME:
+	# Açık sürümde bütün geliştirmeler tamamdır; o sekmenin yerini serbest oyun alır.
+	for s in ([["serbest", "Serbest"]] + SEKME.filter(func(x): return x[0] != "gelistir")) if Oyun.acik else SEKME:
 		var b := A.dugme(s[1], func():
 			sekme = s[0]
 			Ses.tik()
@@ -389,6 +390,7 @@ func _karakol_ekrani() -> void:
 	mk.add_child(_dolap)
 	kay.add_child(A.esnek(mk))
 	match sekme:
+		"serbest": _s_serbest()
 		"nobet": _s_nobet()
 		"gorev": _s_gorev()
 		"filo": _s_filo()
@@ -687,6 +689,71 @@ func _s_op() -> void:
 		if b.disabled: b.modulate.a = .6
 		_ek(b)
 
+## Kişisel sürüm: bütün ihbarlar tek listede, istenen araçlarla, ödülsüz ve cezasız oynanır.
+const TURLER := [["isyan", "Toplumsal"], ["guard", "Önlem"], ["armed", "Silahlı"], ["bina", "Rehine"], ["fire", "Yangın"], ["crash", "Kaza"], ["search", "Arama"], ["bomb", "Bomba"]]
+var _tur := "isyan"
+
+func _tur_adi(q: Dictionary) -> String:
+	if q.has("rehine") or q.get("building", false): return "bina"
+	return "isyan" if q.kind == "fight" else q.kind
+
+func _s_serbest() -> void:
+	_ek(A.baslik("Serbest oyun", 30))
+	_ek(A.etiket("Önce açık vardiyayı bitir." if Oyun.v.acik else "Her şey açık. İstediğin olayı ve araçları seç. Ödül ve ceza yok, istediğin kadar tekrar et.", 15, A.SOLUK, true))
+	var g := GridContainer.new()
+	g.columns = 4
+	for t in TURLER:
+		var b := A.dugme(t[1], func():
+			_tur = t[0]
+			Ses.tik()
+			goster("karakol"), "secili" if _tur == t[0] else "")
+		b.add_theme_font_size_override("font_size", 16)
+		g.add_child(A.esnek(b))
+	_ek(A.esnek(g))
+	var l := range(Oyun.veri.ihbar.size()).filter(func(i): return _tur_adi(Oyun.veri.ihbar[i]) == _tur)
+	if _tur == "isyan": l = l.filter(func(i): return Oyun.veri.ihbar[i].has("sokak")) + l.filter(func(i): return not Oyun.veri.ihbar[i].has("sokak"))
+	for i in l:
+		var q: Dictionary = Oyun.veri.ihbar[i]
+		var ek: String = "Sokak açma · " if q.has("sokak") else ""
+		var b := A.ikili(q.name, ek + Oyun.veri.bolge[int(q.district)] + (" · Gece" if q.get("night", false) else ""), func(): _serbest_plan(i))
+		b.disabled = Oyun.v.acik
+		if b.disabled: b.modulate.a = .6
+		_ek(b)
+
+func _serbest_plan(i: int) -> void:
+	var q: Dictionary = Oyun.veri.ihbar[i]
+	var plan := {}
+	for a in q.fleet: plan[a] = mini(Oyun.kapasite(a), plan.get(a, 0) + 1)
+	pencere(q.name, q.get("brief", ""), [["Başlat", func():
+		var f := []
+		for a in plan: for j in plan[a]: f.append(a)
+		if f.is_empty(): return
+		var r := Oyun.yeni_satir(i)
+		r.birim = f
+		r.serbest = true
+		if q.kind == "fight": r.yontem = "calm"
+		_saha_ac(r), "ana"], ["Vazgeç", kapat_pencere, ""]], _filo_secici(plan, func(a): return Oyun.kapasite(a)))
+
+func _serbest_sonu(s: Dictionary, r: Dictionary) -> void:
+	var ev := func():
+		_saha_kapat()
+		sekme = "serbest"
+		_sonra()
+	var tek := func():
+		var y := Oyun.yeni_satir(r.id)
+		y.birim = r.birim.duplicate()
+		y.serbest = true
+		y.yontem = r.yontem
+		_saha_ac(y)
+	var t := "Süre doldu, olay kapanmadı."
+	if s.ok:
+		t = _yildizlar(s.stars) + _madde(true, "Olay kapandı") + _madde(s.temiz, "Kimse yaralanmadı" if s.injuries == 0 and s.dead == 0 else "%d yaralı%s" % [s.injuries, " · %d ölü" % s.dead if s.dead else ""]) + _madde(s.hizli, "%d sn sürdü" % s.sure)
+		Ses.zafer()
+	else: Ses.ton(260, 95, .4)
+	pencere("Olay çözüldü" if s.ok else "Başarısız", t, [["Tekrar oyna", tek, "ana"], ["Başka olay seç", ev, ""]])
+
+func _yan_gorev(r) -> bool: return r != null and (r.get("joh", false) or r.get("serbest", false))
+
 func _joh_plan(i: int) -> void:
 	var m: Dictionary = Oyun.veri.ihbar[i]
 	var v := VBoxContainer.new()
@@ -743,7 +810,7 @@ func _op_plan(i: int) -> void:
 
 func _filo_secici(plan: Dictionary, sinir: Callable, degisti := Callable()) -> Control:
 	var s := ScrollContainer.new()
-	s.custom_minimum_size.y = 250
+	s.custom_minimum_size.y = 250.0 if dikey else clampf(size.y - 400, 150, 250)
 	s.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	var g := GridContainer.new()
 	g.columns = 1 if dikey else 2
@@ -1222,15 +1289,16 @@ func _arac_altinda(p: Vector2):
 	return null
 
 func _saha_menu() -> void:
+	var serbest: bool = saha.op < 0 and saha.satir.get("serbest", false)
 	var d := [["Devam et", kapat_pencere, "ana"], ["Nasıl oynanır?", _yardim, ""], ["Araç yerleşimi", func(): _yerlesim_ac(true), ""]]
-	if saha.op < 0 and not saha.satir.get("joh", false):
+	if saha.op < 0 and not _yan_gorev(saha.satir):
 		d.append(["Komutayı merkeze devret", func():
 			_saha_kapat()
 			goster("sehir"), ""])
-	else: d.append(["Operasyonu bırak", func():
+	else: d.append(["Olayı bırak" if serbest else "Operasyonu bırak", func():
 		_saha_kapat()
 		Oyun.odunc = []
-		sekme = "op"
+		sekme = "serbest" if serbest else "op"
 		goster("karakol"), "tehlike"])
 	pencere(saha.q.title if saha.op >= 0 else saha.q.name, saha.q.get("desc", saha.q.get("brief", "")), d)
 
@@ -1432,6 +1500,7 @@ func _saha_sonu(s: Dictionary) -> void:
 	if saha.op >= 0: return _op_sonu(s)
 	var r: Dictionary = Oyun.saha_ihbari
 	if r.get("joh", false): return _joh_sonu(s, r)
+	if r.get("serbest", false): return _serbest_sonu(s, r)
 	var geri := func():
 		_saha_kapat()
 		if Oyun.v.acik: goster("sehir")

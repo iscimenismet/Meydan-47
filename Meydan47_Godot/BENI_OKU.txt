@@ -28,6 +28,13 @@ betik/ses.gd         sesler (koddan üretilir)
 KISAYOLLAR
 Boşluk anons · P durdur · Y araç yerleşimi · R döndür · 1-9 ekip seç · Esc menü · Tekerlek veya iki parmak yakınlaştırma
 
+SÜRÜM 3.7
+Açık sürüm: AndroidAcik ön ayarı "acik" özelliğiyle ayrı bir uygulama üretir (org.meydan47.acik). Bütün kilitler açıktır, para bitmez, ayrı kayıt kullanır. Bilgisayarda: godot -- --acik
+Serbest sekmesi yalnız açık sürümde görünür: 85 ihbarın hepsi, istenen araçlarla, ödülsüz ve cezasız.
+Hareketler: basan ayak yere paralel kalır, kalça yüksekliği bacak açısından hesaplanır, yürürken gövde ağırlık verilen bacağa kayar. Hepsi modeller.gd FIGUR içinde.
+Araç gövdeleri: yerdeki aracın içinden kimse geçmez (saha.gd _arac_disi). 4 saniyeden uzun sıkışan kişi serbest geçer, olay kilitlenmez.
+Düzeltme: sokak görevinde hattın önünde düşen polis ambulans menzili dışında kalıyor, temizlenen sokak süre dolup kaybediliyordu. Menzil 26 m oldu.
+
 SÜRÜM 3.6
 Araçlar: TOMA, polis zırhlısı, özel tim, JÖH ve jandarma zırhlıları yeniden çizildi. Her zırhlının gövdesi ayrıdır (zirh.gd). Kamuflaj modeller.gd ARAC_BOYA içinde, palet zirh.gd KAMO tablosunda.
 Gaz araçları: Poyraz pikap, Bora altı tekerli kamyon, Bulut altı tekerli zırhlı, Dolu lacivert polis zırhlısı.

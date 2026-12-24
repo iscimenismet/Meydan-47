@@ -730,6 +730,47 @@ func _yuru(a: Dictionary, hiz: float, dt: float) -> void:
 			kalan = 0
 
 
+## Yerdeki araçların gövdesi: [merkez, ileri, yan, yarı boy, yarı en]. Kimse aracın içinden geçmez.
+var _govde := []
+func _govde_kur() -> void:
+	_govde.clear()
+	if tur == "bina": return
+	for a in araclar:
+		if a.hava or a.tip == 7 or not a.indi: continue
+		var o := _olcu(a.tip)
+		_govde.append([a.p, Vector2(-sin(a.ha), -cos(a.ha)), Vector2(cos(a.ha), -sin(a.ha)), o.y * .5 + .3, o.x * .5 + .3])
+
+## Gövdeye giren kişiyi en yakın kenara iter. Hedefi öbür yandaysa kenar boyunca kaydırıp dolaştırır.
+## Uzun süre sıkışan kişi serbest bırakılır: olay hiçbir durumda kilitlenmez.
+func _arac_disi(k: Dictionary, dt: float) -> void:
+	var gider: bool = not k.yol.is_empty() if k.has("yere") else k.gel
+	var girdi := false
+	for g in _govde:
+		var d: Vector2 = k.p - g[0]
+		var u := d.dot(g[1])
+		var v := d.dot(g[2])
+		var pu: float = g[3] - absf(u)
+		var pv: float = g[4] - absf(v)
+		if pu <= 0 or pv <= 0: continue
+		girdi = true
+		if k.get("sik", 0.0) > 4: continue
+		var yanda := pv <= pu
+		k.p += g[2] * (pv if v >= 0 else -pv) if yanda else g[1] * (pu if u >= 0 else -pu)
+		if not gider: continue
+		var h: Vector2 = (k.yol[0] if k.has("yere") else k.ev) - g[0]
+		var hu := h.dot(g[1])
+		var hv := h.dot(g[2])
+		if absf(hu) < g[3] and absf(hv) < g[4]:
+			# Hedef gövdenin altında kaldı: en yakın yan kenar yeni hedef olur.
+			var y: Vector2 = g[0] + g[1] * hu + g[2] * (g[4] + .1) * (1.0 if v >= 0 else -1.0)
+			if k.has("yere"): k.yol[0] = y
+			else: k.ev = y
+		elif yanda and hv * v < 0: k.p -= g[1] * dt * 3.6
+		elif not yanda and hu * u < 0: k.p += g[2] * dt * 3.6 * (1.0 if hv >= 0 else -1.0)
+	if girdi and gider: k.sik = k.get("sik", 0.0) + dt
+	elif not girdi: k.sik = maxf(0, k.get("sik", 0.0) - dt) if k.get("sik", 0.0) <= 4 else 0.0
+
+
 # --- Araç ve ekip ------------------------------------------------------------
 
 ## Köşeleri yumuşatılmış araç yolu.
@@ -1575,6 +1616,7 @@ func adimla(dt: float) -> void:
 	_mesaj_sn -= dt
 	anons = maxf(0, anons - dt)
 	for a in araclar.duplicate(): _arac_adimi(a, dt)
+	_govde_kur()
 	for e in ekipler:
 		e.gaz = maxf(0, e.gaz - dt)
 		e.degis = maxf(0, e.degis - dt)
@@ -1590,6 +1632,7 @@ func adimla(dt: float) -> void:
 			u.at += dt
 			if u.tutsak != null and u.mud <= 0: continue
 			_yuru(u, 2.6 if u.gorev != null else (2.3 if sokak != null and e.get("hatta", true) and u.tutsak == null and not u.yol.is_empty() and u.p.distance_to(u.yol[-1]) < 1.6 else h), dt)
+			_arac_disi(u, dt)
 	if ambulans != null: _saglik(dt)
 	_efektler(dt)
 	_sahneler(dt)
@@ -1601,6 +1644,7 @@ func adimla(dt: float) -> void:
 		saat += dt
 		_tik += dt
 		_kisi_yuru(dt)
+		if tur != "op": for a in kisiler: if a.git == 0: _arac_disi(a, dt)
 		if _tik >= .1:
 			_kurallar(_tik)
 			_tik = 0.0
@@ -1673,7 +1717,7 @@ func _arac_adimi(a: Dictionary, dt: float) -> void:
 	if a.hava:
 		if a.destek and a.yol.is_empty() and not kisiler.is_empty() and randf() < dt:
 			var h: Dictionary = kisiler.pick_random()
-			if h.p.distance_to(a.p) > 6: a.yol = [h.p + Vector2(3, -2)]
+			if h.p.distance_to(a.p) > 6: a.yol = [h.p + Vector2(3, -2).rotated(a.sira * 2.1)]
 		if tur == "search" and a.yol.is_empty():
 			var acik := isaretler.filter(func(s): return not s.tamam)
 			if not acik.is_empty():
@@ -1755,7 +1799,7 @@ func _saglik(dt: float) -> void:
 	for e in ekipler:
 		for u in e.u:
 			if u.can >= 100: continue
-			if tur == "bina" or u.p.distance_to(ambulans.p) < (13.0 if sokak != null else 8.2):
+			if tur == "bina" or u.p.distance_to(ambulans.p) < ((26.0 if u.yere else 13.0) if sokak != null else 8.2):
 				u.can = minf(100, u.can + dt * (20.0 if u.yere else 11.0) * (1 + Oyun.etki("revir") + (.3 if Oyun.yapildi("hastane") else 0.0)))
 				if u.yere and u.can >= 98: _kalk(u, e)
 				elif u.yere: mesgul = true
