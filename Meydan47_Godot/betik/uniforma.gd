@@ -485,8 +485,17 @@ static func _esyalar(b, tip: String, u: Array, vr: Color) -> void:
 	b.boru(Vector3(.335, .5, 0), Vector3(.335, .53, 0), Vector2(.036, .036), Vector2(.036, .036), Color("5b6675"), 7, 0, 1, 6)
 	silahlar(b, Color("7d6f49") if tip == "joh" else Color("262d37"), tip in DONANIMLI)
 	# sprey
-	b.boru(Vector3(.335, .42, 0), Vector3(.335, .6, 0), Vector2(.05, .05), Vector2(.05, .05), Color("c4331f"), 7, 0, 9, 7)
-	b.boru(Vector3(.335, .37, 0), Vector3(.335, .42, 0), Vector2(.022, .022), Vector2(.05, .05), Color("11161d"), 7, 0, 9, 7)
+	# büyük boy sprey: gövde, etiket kuşağı, omuz, tetikli başlık, meme
+	b.boru(Vector3(.335, .37, 0), Vector3(.335, .6, 0), Vector2(.052, .052), Vector2(.052, .052), Color("c4331f"), 7, 6, 9, 9)
+	b.boru(Vector3(.335, .44, 0), Vector3(.335, .51, 0), Vector2(.054, .054), Vector2(.054, .054), Color("f4f7fb"), 7, 0, 9, 9)
+	b.boru(Vector3(.335, .33, 0), Vector3(.335, .37, 0), Vector2(.026, .026), Vector2(.052, .052), Color("8fa3b5"), 7, 6, 9, 9)
+	b.kutu(Vector3(.335, .315, .012), Vector3(.05, .05, .075), Color("11161d"), 7, 0, 9)
+	b.kutu(Vector3(.335, .345, .062), Vector3(.022, .1, .016), Color("e8b52a"), 7, 0, 9)
+	b.boru(Vector3(.335, .275, .0), Vector3(.335, .295, .0), Vector2(.014, .014), Vector2(.018, .018), Color("11161d"), 7, 0, 9, 6)
+	# ses bombası: delikli gövde, maşa, pim halkası
+	b.boru(Vector3(.335, .43, 0), Vector3(.335, .53, 0), Vector2(.034, .034), Vector2(.034, .034), Color("5f6b78"), 7, 6, 7, 8)
+	b.boru(Vector3(.335, .465, 0), Vector3(.335, .485, 0), Vector2(.036, .036), Vector2(.036, .036), Color("ffd257"), 7, 0, 7, 8)
+	b.kutu(Vector3(.335, .49, .038), Vector3(.018, .1, .01), Color("c9d4de"), 7, 6, 7)
 	if tip in DONANIMLI:
 		_kalkan(b, tip in ["jasayis"])
 	if u[3] == "megafon" or tip == "chief":

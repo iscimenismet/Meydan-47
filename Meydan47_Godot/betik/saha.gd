@@ -778,13 +778,14 @@ func _surus(a: Dictionary, vmax: float, dt: float) -> void:
 func _park_hedef(tip: int) -> Vector2:
 	if tip in [27, 21, 90]: return Vector2(8.5, 18)
 	if tip in [25, 26]: return Vector2(6.5, 11)
-	if tip in [1, 17, 19, 20, 23]: return Vector2(8.5, 10.5)
+	if tip in [1, 17, 19, 20, 23, 37, 38, 39, 40]: return Vector2(8.5, 10.5)
 	if tip in [2, 9, 12, 15, 16, 33, 34, 35]: return Vector2(12.5, 11)
 	if tip in [4, 11, 13, 29, 3, 31]: return Vector2(17, 17)
 	return Vector2(6 if op < 0 else 8, 10.5)
 
 func _olcu(tip: int) -> Vector2:
 	if tip == 7: return Vector2(1.1, 2.3)
+	if tip == 40 and sokak == null: return Vector2(6.8, 7.6)   # açık kanatlarıyla
 	return Vector2(Modeller.ARAC[tip][1], Modeller.ARAC[tip][0]) if Modeller.ARAC.has(tip) else Vector2(2.2, 5)
 
 ## Aracın yerdeki izi. pay: her yandan bırakılan boşluk.
@@ -1034,11 +1035,13 @@ func _ses_bombasi(e: Dictionary) -> void:
 	var a = _en_yakin(g[0].p, 11.0)
 	if a == null: return soyle("Hedef menzil dışında.")
 	e.mermi.ses -= 1
+	# Hedefe en yakın görevli atar.
+	g.sort_custom(func(x, y): return x.p.distance_squared_to(a.p) < y.p.distance_squared_to(a.p))
 	e.gaz = 6.0
 	g[0].at = 0.0
 	g[0].atis = "ses"
 	g[0].yon = _yone(a.p - g[0].p)
-	_efekt.append({"tur": "ses", "p": g[0].p, "h": a.p, "t": 0.0, "sn": .8})
+	_efekt.append({"tur": "ses", "p": g[0].p, "h": a.p, "t": -.78, "sn": .8})   # el .78 sn sonra bırakır
 
 func _patla(p: Vector2) -> void:
 	efekt.namlu(efekt.v3(p, .4), Vector3.UP)
@@ -1094,11 +1097,16 @@ func renk(e: Dictionary) -> Color: return Color(RENKLER[e.no % RENKLER.size()])
 func saglam(e: Dictionary) -> Array: return e.u.filter(func(u): return not u.yere)
 func ekip_adi(e: Dictionary) -> String: return Oyun.veri.birim[e.tip]
 
+## Dizilişteki sütun sayısı.
+func _sutun(e: Dictionary) -> int:
+	var n := saglam(e).size()
+	var sut: int = maxi(1, mini(6, ceili(n / (2.0 if n > 6 else 1.0))))
+	return sut if sokak == null else mini(sut, sokak._sut)
+
 func _diz(e: Dictionary, p: Vector2) -> void:
 	e.p = p
 	var a := saglam(e)
-	var sut: int = maxi(1, mini(6, ceili(a.size() / (2.0 if a.size() > 6 else 1.0))))
-	if sokak != null: sut = mini(sut, sokak._sut)
+	var sut := _sutun(e)
 	for i in a.size():
 		if a[i].gorev != null or a[i].tutsak != null: continue
 		var s := i / sut
@@ -1234,9 +1242,10 @@ func ambulans_cagir() -> void:
 
 func _amb_git(p: Vector2) -> void: ambulans.yol = _yumusat(ambulans.p, yol(ambulans.p, yola_cek(p))) if tur != "bina" and sokak == null else [Vector2(5, 7) if tur == "bina" else Vector2(5.4, sokak.hat + 6)]
 
+const GAZ_ARAC := {17: [14.0, 5.0, 12.0, 6.0], 19: [20.0, 5.8, 10.0, 8.5], 23: [17.0, 6.8, 11.0, 7.0], 20: [12.0, 6.5, 8.0, 5.5], 38: [21.0, 7.2, 13.0, 9.5]}
 func gaz_at(p: Vector2, kaynak, arac := false) -> bool:
 	var g: Array
-	if arac: g = {17: [14.0, 5.0, 12.0, 6.0], 19: [20.0, 5.8, 10.0, 8.5], 23: [17.0, 6.8, 11.0, 7.0], 20: [12.0, 6.5, 8.0, 5.5]}[kaynak.tip]
+	if arac: g = GAZ_ARAC[kaynak.tip]
 	else: g = GAZ["pepper" if kaynak.don != "gazatar" else ("capsule" if kaynak.tip == "responder" else "launcher")]
 	var a := saglam(kaynak) if not arac else []
 	var c: Vector2 = kaynak.p if arac else (a[0].p if not a.is_empty() else kaynak.p)
@@ -1248,24 +1257,36 @@ func gaz_at(p: Vector2, kaynak, arac := false) -> bool:
 			return false
 		kaynak.mermi.gaz -= 1
 	var alt: String = "firlatici" if arac or kaynak.don == "gazatar" else "sprey"
+	# Elden spreyi yan yana üç görevliye kadar sıkar; fırlatıcıyı tek görevli kullanır.
+	var kimler := []
 	if not a.is_empty():
-		a[0].at = 0.0
-		a[0].atis = alt
-		a[0].yon = _yone(p - a[0].p)
+		var l := a.filter(func(u): return u.tutsak == null and u.salla <= 0 and not u.hareket)
+		if l.is_empty(): l = a
+		l.sort_custom(func(x, y): return x.p.distance_squared_to(p) < y.p.distance_squared_to(p))
+		for i in mini(l.size(), 3 if alt == "sprey" else 1):
+			var u: Dictionary = l[i]
+			if i > 0 and u.p.distance_to(p) > 7.5: break
+			u.at = -.16 * i
+			u.atis = alt
+			u.sh = p + (u.p - l[0].p) * .45
+			u.yon = _yone(u.sh - u.p)
+			kimler.append(u)
 	kaynak.gaz = g[2] * (1 - .1 * Oyun.sv("depo"))
 	gaz_say += 1
 	if gerginlik >= 0: gerginlik = minf(100, gerginlik + 4)
-	var f := {"tur": "gaz", "p": p, "r": g[1], "t": 0.0, "sn": 3.2, "guc": g[3], "alt": alt, "kim": a[0] if not a.is_empty() else null, "ucus": .22 if alt == "sprey" else clampf(c.distance_to(p) / 15.0, .4, 1.0), "gec": 0.0, "kap": []}
+	var f := {"tur": "gaz", "p": p, "r": g[1], "t": 0.0, "sn": 3.2, "guc": g[3], "alt": alt, "kim": kimler, "ucus": .42 if alt == "sprey" else clampf(c.distance_to(p) / 15.0, .4, 1.0) + (.35 if not arac else 0.0), "gec": 0.0, "kap": []}
 	if alt == "firlatici":
-		var bas := efekt.v3(c, 2.7 if arac else 1.45)
+		if not kimler.is_empty(): c = kimler[0].p
+		var bas := efekt.v3(c, 3.3 if arac else 1.55)
 		var yon := efekt.v3((p - c).normalized())
-		for i in (3 if arac else 1):
-			var sap: Vector2 = Vector2.from_angle(i * TAU / 3 + .5) * g[1] * .42 if arac else Vector2.ZERO
-			f.kap.append({"a": bas + yon * .8, "b": p + sap, "sap": randf() * TAU, "g": i * .1})
-		efekt.namlu(bas + yon * (.9 if not arac else .6), yon)
-		Ses.gurultu("pop", .22, .5, .55)
-		Ses.gurultu("tis", 1.6, .92, .16, .5)
-	else: Ses.gurultu("tis", 1.0, .95, .22, .15)
+		var n := 1 if not arac else (6 if kaynak.tip == 38 else 3)
+		for i in n:
+			var sap: Vector2 = Vector2.from_angle(i * TAU / n + .5) * g[1] * (.42 if n < 6 else (.6 if i % 2 else .3)) if arac else Vector2.ZERO
+			f.kap.append({"a": bas + yon * .8, "b": p + sap, "sap": randf() * TAU, "g": i * .13 if arac else .35, "yon": yon, "arac": kaynak if arac else null})
+		f.ucus += f.kap[-1].g if arac else 0.0
+		if arac: kaynak.nisan = p
+		Ses.gurultu("tis", 1.6, .92, .16, .8)
+	else: Ses.gurultu("tis", 1.1, .95, .24, .3)
 	_efekt.append(f)
 	return true
 
@@ -1277,7 +1298,103 @@ func gaz_sec() -> void:
 	if en == null or not gaz_at(en.p, e):
 		if _mesaj_sn < 2.9: soyle("Hedef gaz menzilinin dışında.")
 
+## Gaz bataryası seçiliyken menzildeki en kalabalık noktaya atar.
+func arac_gaz() -> void:
+	var a = araba_secili
+	if a == null or not a.tip in Oyun.GAZLI: return
+	if not a.indi: return soyle("Araç henüz yerleşmedi.")
+	if a.gaz > 0: return soyle("Namlular dolduruluyor. %d sn." % ceili(a.gaz))
+	var en = null
+	var ec := 0
+	for h in kisiler:
+		if h.git > 0 or h.silah or h.p.distance_to(a.p) > GAZ_ARAC[a.tip][0] + 2: continue
+		var n := 0
+		for x in kisiler: if x.p.distance_to(h.p) < GAZ_ARAC[a.tip][1]: n += 1
+		if n > ec:
+			ec = n
+			en = h
+	if en == null: return soyle("Menzilde kalabalık yok. Aracı yaklaştır.")
+	gaz_at(en.p, a, true)
+
+## Biber gazı topu: açıkken önündeki koniye püskürtür, tank boşalınca kendini doldurur.
+const BIBER := {"menzil": 17.0, "aci": .3, "guc": 3.6, "bosal": 11.0, "dol": 5.0}
+func _biber(a: Dictionary, dt: float) -> void:
+	a.depo = a.get("depo", 100.0)
+	var acik: bool = a.su or satir != null and satir.yontem == "gas"
+	var m: float = BIBER.menzil + (5.0 if sokak != null else 0.0)
+	var h = _taret_hedefi(a, m) if acik and not a.get("dolum", false) else null
+	if h == null:
+		a.depo = minf(100, a.depo + BIBER.dol * dt)
+		if a.depo > 45: a.dolum = false
+		return
+	a.nisan = h.p
+	# Taret dönmeden gaz etki etmez.
+	if absf(wrapf(_yone(h.p - a.p) - a.get("tyon", _yone(h.p - a.p)), -PI, PI)) > .2: return
+	a.depo = maxf(0, a.depo - BIBER.bosal * dt)
+	if a.depo <= 0:
+		a.dolum = true
+		soyle("Biber gazı tankı boşaldı. Basınç doluyor.")
+	a.su_sn = .3
+	a.su_kim = h
+	a.bek -= dt
+	if a.bek <= 0:
+		a.bek = 5.0
+		gaz_say += 1
+		if gerginlik >= 0: gerginlik = minf(100, gerginlik + 3.5)
+		Ses.gurultu("tis", 2.6, .85, .26, .1)
+	var y: Vector2 = (h.p - a.p).normalized()
+	for x in kisiler:
+		var f: Vector2 = x.p - a.p
+		if x.silah or f.length() > m + 2 or absf(y.angle_to(f)) > BIBER.aci: continue
+		x.can -= BIBER.guc * dt * (1.0 if tur != "op" else .35) * (sokak.siper(x) if sokak != null else 1.0)
+		x.it = maxf(x.it, .5)
+		if x.et != "cop" or x.et_sn <= 0:
+			x.et = "gaz"
+			x.et_sn = 1.8
+		x.itme = (x.itme + y * dt * 1.8).limit_length(1.7)
+
+## Ses yayını: önündeki dar açıda herkesi durdurur, gazdan daha az gerginlik üretir.
+func _ses_yayini(a: Dictionary, dt: float) -> void:
+	a.bek -= dt
+	if not a.su or a.bek > 0: return
+	var h = _taret_hedefi(a, 20.0 + (5.0 if sokak != null else 0.0))
+	if h == null: return
+	a.nisan = h.p
+	if absf(wrapf(_yone(h.p - a.p) - a.get("tyon", _yone(h.p - a.p)), -PI, PI)) > .2: return
+	a.bek = 6.0
+	a.dalga = true
+	Ses.ton(760, 1180, .9, .16)
+	if gerginlik >= 0: gerginlik = minf(100, gerginlik + 1)
+	var y: Vector2 = (h.p - a.p).normalized()
+	for x in kisiler:
+		var f: Vector2 = x.p - a.p
+		if x.silah or f.length() > 22.0 + (5.0 if sokak != null else 0.0) or absf(y.angle_to(f)) > .5: continue
+		x.can -= (3.2 if tur != "op" else .5) * (sokak.siper(x) if sokak != null else 1.0)
+		x.it = maxf(x.it, 1.6)
+		if x.et != "cop" or x.et_sn <= 0:
+			x.et = "ses"
+			x.et_sn = 1.9
+		x.itme = (x.itme + y * .5).limit_length(1.6)
+
+func _taret_hedefi(a: Dictionary, m: float):
+	var en = null
+	for h in kisiler:
+		if h.git > 0 or h.silah or h.gecikme > 0: continue
+		var d: float = h.p.distance_to(a.p)
+		if d < m:
+			m = d
+			en = h
+	return en
+
+## Karttan ya da üstüne dokunarak seçilen araçlar.
+func kumandali(a: Dictionary) -> bool: return a.tip == 1 or a.hava or a.tip in Oyun.KUMANDALI and tur in ["fight", "guard", "op", "street"]
+
 func su_ac() -> void:
+	if araba_secili != null and araba_secili.tip in [37, 39]:
+		araba_secili.su = not araba_secili.su
+		if araba_secili.tip == 37: soyle("Biber gazı topu açık. Önündeki koniye püskürtür." if araba_secili.su else "Biber gazı kapalı.")
+		else: soyle("Ses yayını açık. Altı saniyede bir dalga gönderir." if araba_secili.su else "Ses yayını kapalı.")
+		return
 	if araba_secili != null and araba_secili.tip == 1:
 		araba_secili.su = not araba_secili.su
 		soyle("Su açık. Menzildeki kalabalık geri itilir." if araba_secili.su else "Su kapalı.")
@@ -1505,6 +1622,12 @@ func _arac_adimi(a: Dictionary, dt: float) -> void:
 	if not a.yol.is_empty() or a.indi: return
 	a.indi = true
 	var n: int = Oyun.veri.koltuk[a.tip]
+	if a.tip == 40:
+		if sokak != null: return
+		var p: Vector2 = Vector2(0, 2) if tur == "op" else (noktalar[duvarlar.size() % noktalar.size()].p + Vector2(0, 4.6) if not noktalar.is_empty() else a.p + Vector2(0, -6))
+		for i in 3: duvarlar.append({"p": p + Vector2((i - 1) * 3.7, 0), "can": 120.0, "aci": 0.0, "dugum": _dekor(Modeller.celik_panel(), p + Vector2((i - 1) * 3.7, 0), 0)})
+		if tur == "guard": bariyer_hak += 3
+		return
 	if a.tip == 3:
 		if sokak != null: return
 		var p: Vector2 = Vector2(-5 + duvarlar.size() * 10, 2) if tur == "op" else (noktalar[duvarlar.size() % noktalar.size()].p + Vector2(0, 4.4) if not noktalar.is_empty() else a.p + Vector2(0, -4))
@@ -1543,6 +1666,7 @@ func _vur(u: Dictionary, e: Dictionary, n: float) -> void:
 	if u.yere or u.koru > 0: return
 	var k: float = (.82 if e.tip in ["soldier", "special", "joh"] else 1.0) * ((.6 if e.tip == "eod" else (.76 if _kalkanli(e) else (.92 if e.don != "" else 1.0)))) * (1 - Oyun.etki("depo"))
 	for a in araclar: if a.hava and a.destek and a.p.distance_to(u.p) < 11: k *= .75; break
+	for a in araclar: if a.tip == 40 and a.indi and a.p.distance_to(u.p) < 9: k *= .7; break
 	u.can -= n * k * .65
 	u.koru = .58
 	if u.can > 0: return
@@ -1642,7 +1766,13 @@ func _kurallar(dt: float) -> void:
 	for a in araclar:
 		if a.tip == 1 and a.su and (a.yol.is_empty() or sokak != null and a.indi): _su(a, dt)
 		if satir != null and satir.yontem == "gas" and a.tip in Oyun.GAZLI and a.indi and a.gaz <= 0 and tur in ["fight", "guard", "street"]:
-			for h in kisiler: if h.p.distance_to(a.p) < 14: gaz_at(h.p, a, true); break
+			for h in kisiler: if h.p.distance_to(a.p) < (14 if a.tip != 38 else 20): gaz_at(h.p, a, true); break
+		if a.tip in Araclar.TARET and a.indi and tur in ["fight", "guard", "op", "street"]:
+			if a.tip == 37 and (a.yol.is_empty() or sokak != null): _biber(a, dt)
+			elif a.tip == 39 and (a.yol.is_empty() or sokak != null): _ses_yayini(a, dt)
+			if a.tip != 37 or a.su_sn <= 0:
+				var th = _taret_hedefi(a, 26.0)
+				if th != null: a.nisan = th.p
 	var hekim := polis.filter(func(x): return x[1].tip == "medic")
 	if not hekim.is_empty():
 		for e in ekipler:
@@ -2380,6 +2510,10 @@ func _kukla(ad: String, n: int, o: Dictionary, p: Vector2, yon: float, y: float,
 		v.ad = fposmod(v.ad + yol_ * (2.5 if v.h > 3.1 else 3.1), TAU * 10)
 		v.yon = lerp_angle(v.yon, yon, 1 - exp(-11 * _cdt))
 	# Adım, gidilen yola bağlıdır; ayak kaymaz. Hızlanınca koşuya geçer.
+	if ey == Modeller.NISAN_YURU:
+		faz = v.ad
+		if v.h < .2: ey = Modeller.NISAN
+		elif v.h > 3.6: ey = Modeller.KOSU
 	if ey == Modeller.YURU or ey == Modeller.TASI or ey == Modeller.KELEPCE_YURU:
 		faz = v.ad
 		if ey == Modeller.YURU:
@@ -2389,7 +2523,7 @@ func _kukla(ad: String, n: int, o: Dictionary, p: Vector2, yon: float, y: float,
 		v.eo = v.e if v.w > .4 else v.eo
 		v.e = ey
 		v.w = 0.0
-	v.w = minf(1, v.w + _cdt / (.5 if Modeller.YATIS in [ey, v.eo] else (.09 if ey in [Modeller.SARSIL, Modeller.ATES] else .2)))
+	v.w = minf(1, v.w + _cdt / (.5 if Modeller.YATIS in [ey, v.eo] else (.09 if ey in [Modeller.SARSIL, Modeller.ATES, Modeller.DIZ_ATES] else .2)))
 	var t := Basis(Vector3.UP, v.yon)
 	if egik != 0: t = t * Basis(Vector3.BACK, egik)
 	_mm[ad].set_instance_transform(n, Transform3D(t.scaled(Vector3.ONE * 1.12), Vector3(p.x, y, p.y)))
@@ -2448,6 +2582,9 @@ func _kisi_eylem(a: Dictionary) -> Array:
 	if a.can < a.top * .4: return [Modeller.DUR, _zaman * 1.5 + a.no, ""]
 	return [Modeller.YUMRUK if a.no % 4 == 0 else Modeller.KAVGA, f, _isyan_esya(a.no) if _isyan() else ""]
 
+## Uzun silahlı ekipte ön sıra diz çöker, arka sıra üstünden nişan alır.
+func _dizde(e: Dictionary, u: Dictionary) -> bool: return not u.hareket and u.yol.is_empty() and e.u.size() > 3 and u.no < mini(_sutun(e), e.u.size() / 2)
+
 const UZUN_SILAH := ["special", "soldier", "joh", "gendarme", "jasayis", "shield", "rapid", "responder"]
 func _ekip_eylem(e: Dictionary, u: Dictionary) -> Array:
 	var f: float = _zaman * 5 + u.no * 1.9
@@ -2461,11 +2598,16 @@ func _ekip_eylem(e: Dictionary, u: Dictionary) -> Array:
 		if u.mud > 0 and u.yol.is_empty(): return [Modeller.TEDAVI, _zaman * 7, ""]
 		if u.mud <= 0: return [Modeller.TASI, 0.0, ""]
 	if u.salla > 0: return [Modeller.COP, u.vs + clampf((SALLAMA - u.salla) / SALLAMA, 0, .99), "kalkan" if kalkan else "cop"]
-	if u.at < 1.35 and u.atis == "sprey": return [Modeller.SPREY, f * 1.6, "sprey"]
-	if e.degis > 0: return [Modeller.TEDAVI if e.degis > .6 and not u.hareket else Modeller.DUR, f, ""]
-	if u.at < .9 and u.atis in ["firlatici", "plastik"]: return [Modeller.ATES, u.at, "gazatar" if u.atis == "firlatici" else "plastik"]
-	if u.at < .7 and u.atis == "ses": return [Modeller.FIRLAT, u.at / .7, ""]
+	if u.at < 1.6 and u.atis == "sprey": return [Modeller.SPREY, maxf(0, u.at), "sprey"]
+	if e.degis > 0 and not u.hareket:
+		var o: float = 1 - e.degis / 2.5 + (u.no % 4) * .06
+		return [Modeller.KUSAN, clampf(o * 1.7, 0, 1), esya if o > .25 else ""] if o < .55 else [Modeller.DUR, f * .3, esya]
+	var uzun: bool = esya in ["plastik", "gazatar"]
+	if u.at < (1.95 if u.atis == "firlatici" else .9) and u.atis in ["firlatici", "plastik"]: return [Modeller.DIZ_ATES if _dizde(e, u) else Modeller.ATES, u.at, "gazatar" if u.atis == "firlatici" else "plastik"]
+	if u.at < 1.1 and u.atis == "ses": return [Modeller.BOMBA, u.at / 1.1, "tas" if u.at < .8 else ""]
 	if u.at < .8 and u.atis == "itis": return [Modeller.KALKAN, 2.6 + u.at * .1, "kalkan"]
+	if u.hareket and uzun and u.hd < 17: return [Modeller.NISAN_YURU, 0.0, esya]
+	if u.hareket and tur in ["armed", "bina"] and u.hd < 16 and e.tip != "medic": return [Modeller.NISAN_YURU, 0.0, esya if kalkan else ("tufek" if e.tip in UZUN_SILAH else "tabanca")]
 	if u.hareket: return [Modeller.YURU, 0.0, "cop" if yontem == "baton" and kavga and esya == "" else esya]
 	match tur:
 		"fire":
@@ -2475,7 +2617,7 @@ func _ekip_eylem(e: Dictionary, u: Dictionary) -> Array:
 			if e.tip == "traffic" and u.no > 0: return [Modeller.TRAFIK, f * .7, esya]
 			if u.hd < 7 and u.no < 2 and ambulans != null: return [Modeller.TEDAVI, f, ""]
 		"armed", "bina":
-			if u.hd < 15 and e.tip != "medic": return [Modeller.NISAN, f, esya if kalkan else ("tufek" if e.tip in UZUN_SILAH else "tabanca")]
+			if u.hd < 15 and e.tip != "medic": return [Modeller.DIZ_NISAN if _dizde(e, u) and not kalkan and e.tip in UZUN_SILAH else Modeller.NISAN, f, esya if kalkan else ("tufek" if e.tip in UZUN_SILAH else "tabanca")]
 		"bomb":
 			if e.tip == "eod" and u.hd < 3.4: return [Modeller.TEDAVI, f * .5, ""]
 			if e.tip != "eod" and u.no % 2 == 0: return [Modeller.TRAFIK, f * .4, esya]
@@ -2483,7 +2625,7 @@ func _ekip_eylem(e: Dictionary, u: Dictionary) -> Array:
 			if tur == "guard" and kisiler.is_empty():
 				if e.nokta == 0 and hazirlik > 0 and e.don == "": return [Modeller.SAKIN, f * .5, ""] if u.no % 2 else [Modeller.TRAFIK, f * .4, ""]
 				return [Modeller.DUR, f * .3, esya]
-			if e.don in ["plastik", "gazatar"] and u.hd < 15: return [Modeller.NISAN if e.ates or u.hd < 8 else Modeller.DUR, f, esya]
+			if e.don in ["plastik", "gazatar"] and u.hd < 15: return [(Modeller.DIZ_NISAN if _dizde(e, u) else Modeller.NISAN) if e.ates or u.hd < 11 else Modeller.DUR, f, esya]
 			if u.hd < 7.5:
 				if e.tip == "liaison": return [Modeller.ANONS, f, esya]
 				if e.tip in ["medic", "soldier", "special", "joh"]: return [Modeller.NISAN if e.tip != "medic" else Modeller.DUR, f, esya]
@@ -2655,6 +2797,13 @@ func _arac_ciz(a: Dictionary, dt: float) -> void:
 ## TOMA ve itfaiye su topu hedefe döner, namlu hizalanınca su çıkar. Merdiven yangında kalkar.
 func _su_topu(a: Dictionary, d: MeshInstance3D, dt: float) -> void:
 	var ic := d.get_node("Govde/Ic")
+	if a.tip in Araclar.TARET: return _taret(a, d, ic.get_node("Kule"), dt)
+	if a.tip == 40:
+		# Kanatlar yol boyunca katlıdır, araç yerleşince yanlara açılır.
+		a.g.kule = move_toward(a.g.kule, 1.0 if a.indi and a.yol.is_empty() else 0.0, dt * .55)
+		var o := smoothstep(0.0, 1.0, a.g.kule)
+		for s in [-1, 1]: ic.get_node("Kanat%d" % s).rotation.y = -s * PI / 2 * (1 - o)
+		return
 	var n: Node3D = null
 	var uc := Vector3(0, .32, -1.55)
 	if ic.has_node("Kule"): n = ic.get_node("Kule")
@@ -2680,18 +2829,56 @@ func _su_topu(a: Dictionary, d: MeshInstance3D, dt: float) -> void:
 	efekt.su_huzmesi(n.global_transform * uc, hd, dt, a.tip != 1)
 	if randf() < dt * .4: efekt.leke(Vector2(hd.x, hd.z) + Vector2(randf_range(-1, 1), randf_range(-1, 1)), Vector2.ONE * randf_range(2.5, 4.5), randf() * TAU, 22, Color(.1, .16, .26, .13 if _gece else .2))
 
+## Dönen taret: hedefi izler, atışta geri teper. Biber topu ve ses paneli de buradan çizilir.
+func _taret(a: Dictionary, d: MeshInstance3D, n: Node3D, dt: float) -> void:
+	var T: Array = Araclar.TARET[a.tip]
+	var hed = a.get("nisan")
+	var ist := 0.0
+	if hed != null and a.indi and not kisiler.is_empty(): ist = wrapf(_yone(hed - a.p) - d.rotation.y, -PI, PI)
+	a.g.kule = rotate_toward(a.g.kule, ist, dt * 2.6)
+	a.g.tep = maxf(0, a.g.get("tep", 0.0) - dt * 4.5)
+	var hiz_ := sin(_zaman * 55) * .006 if a.tip == 37 and a.su_sn > 0 else 0.0
+	var egim := 0.0
+	if a.tip in [37, 39] and hed != null and a.indi: egim = clampf(-1.4 / maxf(3.0, hed.distance_to(a.p)), -.32, 0)
+	n.rotation = Vector3(egim + a.g.tep * .07 + hiz_, a.g.kule, 0)
+	n.position = T[0] + Vector3(sin(a.g.kule), 0, cos(a.g.kule)) * (a.g.tep * .16 + absf(hiz_) * 3)
+	a.tyon = d.rotation.y + a.g.kule
+	if a.tip == 37 and a.su_sn > 0 and dt > 0:
+		if absf(wrapf(a.g.kule - ist, -PI, PI)) < .2: efekt.biber_huzmesi(n.global_transform * T[1], efekt.v3(hed + (hed - a.p).normalized() * 2.5 + Vector2(sin(_zaman * 2.1), cos(_zaman * 1.6)) * .9, .9 if sokak == null else 2.9), dt)
+	if a.get("dalga", false):
+		a.dalga = false
+		a.g.tep = .6
+		efekt.ses_dalgasi(n.global_transform * T[1], Vector2(-sin(a.tyon), -cos(a.tyon)))
+
+## Kapsül namludan çıktığı an: parlama, duman, ses, taretin geri tepmesi.
+func _kapsul_cikti(k: Dictionary) -> void:
+	if k.arac != null and k.arac.tip in Araclar.TARET:
+		var n: Node3D = k.arac.dugum.get_node("Govde/Ic/Kule")
+		k.a = n.global_transform * (Araclar.TARET[k.arac.tip][1] + Vector3(randf_range(-.4, .4), 0, 0))
+		k.arac.g.tep = 1.0
+	efekt.namlu(k.a, k.yon)
+	efekt.toz(k.a, k.yon * 2.5, 4, Color(.93, .93, .9, .45), .9)
+	Ses.gurultu("pop", .22, .5, .5)
+
 func _efekt_ciz(dt: float) -> void:
 	for f in _efekt:
 		match f.tur:
 			"gaz":
 				if f.alt == "sprey":
-					var u: Dictionary = f.kim
-					if f.gec >= f.ucus and f.t < 1.0 and not u.yere:
-						var ileri: Vector2 = Vector2(-sin(u._v.yon), -cos(u._v.yon)) if u.has("_v") else (f.p - u.p).normalized()
-						efekt.sprey(efekt.v3(u.p + ileri * .95 + Vector2(-ileri.y, ileri.x) * .22, 1.42), efekt.v3(f.p, 1.3), dt)
+					for u in f.kim:
+						if u.at < .34 or u.at > 1.3 or u.atis != "sprey" or u.yere: continue
+						# Huzme elin süpürme hareketini izler.
+						var yn: float = (u._v.yon if u.has("_v") else u.yon) + sin((u.at - .3) * 7.0) * .24
+						var ileri := Vector2(-sin(yn), -cos(yn))
+						var l: float = maxf(1.6, u.sh.distance_to(u.p))
+						efekt.sprey(efekt.v3(u.p + ileri * 1.0 + Vector2(-ileri.y, ileri.x) * .24, 1.5), efekt.v3(u.p + ileri * l, 1.35), dt)
 					if f.t > .35: efekt.gaz_bulutu(f.p, f.r * .7, .35 + .65 * f.t / f.sn, dt * .55, Color(.95, .82, .62))
 				else:
 					for k in f.kap:
+						if f.gec < k.g: continue
+						if not k.has("cikti"):
+							k.cikti = true
+							_kapsul_cikti(k)
 						var o := clampf((f.gec - k.g) / (f.ucus - k.g), 0, 1)
 						var y := Vector3(k.a).lerp(efekt.v3(k.b, .1), o)
 						y.y += sin(o * PI) * 2.6
@@ -2707,6 +2894,7 @@ func _efekt_ciz(dt: float) -> void:
 				var o: float = 1 - smoothstep(.7, 1.0, f.t / f.sn)
 				for j in 3: efekt.alev(efekt.v3(f.p + Vector2.from_angle(j * 2.1) * .55, .15), .75 * o + .15, dt * .6, .6, j == 0)
 			"ses":
+				if f.t < 0: continue
 				var o: float = f.t / f.sn
 				efekt.cisim(f, "kapsul", efekt.v3(f.p.lerp(f.h, o), lerpf(1.7, .2, o) + sin(o * PI) * 2.6), _zaman * 15)
 			"at":

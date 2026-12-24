@@ -4019,6 +4019,26 @@
    1,
    280,
    0
+  ],
+  [
+   3,
+   1350,
+   0
+  ],
+  [
+   5,
+   1950,
+   0
+  ],
+  [
+   3,
+   820,
+   0
+  ],
+  [
+   4,
+   1200,
+   0
   ]
  ],
  "sira": [
@@ -4036,6 +4056,7 @@
   10,
   30,
   3,
+  40,
   28,
   21,
   35,
@@ -4045,9 +4066,11 @@
   18,
   4,
   9,
+  39,
   33,
   29,
   1,
+  37,
   20,
   2,
   34,
@@ -4055,6 +4078,7 @@
   23,
   15,
   19,
+  38,
   13,
   12,
   14,
@@ -4097,7 +4121,11 @@
   4,
   3,
   2,
-  4
+  4,
+  3,
+  3,
+  3,
+  3
  ],
  "guc": [
   4,
@@ -4136,7 +4164,11 @@
   9,
   12,
   4,
-  3
+  3,
+  7,
+  9,
+  5,
+  0
  ],
  "arac": [
   "Polis aracı",
@@ -4175,7 +4207,11 @@
   "Jandarma zırhlısı",
   "JÖH zırhlısı",
   "Bomba imha",
-  "Sivil ekip"
+  "Sivil ekip",
+  "Kasırga",
+  "Dolu",
+  "Yankı",
+  "Set"
  ],
  "rol": [
   "4 polis",
@@ -4214,7 +4250,11 @@
   "8 asayiş komando",
   "Silahlı olay · 6 JÖH",
   "Şüpheli paket · 2 uzman",
-  "Önlem · 3 sivil polis"
+  "Önlem · 3 sivil polis",
+  "Biber gazı topu · 4 çevik",
+  "6'lı gaz salvosu · 4 uzman",
+  "Ses yayını · 2 müzakereci",
+  "Çelik duvar · yol kapatır"
  ],
  "kod": [
   [
@@ -4521,7 +4561,11 @@
   8,
   6,
   2,
-  3
+  3,
+  4,
+  4,
+  2,
+  0
  ],
  "ekip": [
   "police",
@@ -4560,7 +4604,11 @@
   "jasayis",
   "joh",
   "eod",
-  "civil"
+  "civil",
+  "rapid",
+  "gas",
+  "liaison",
+  "police"
  ],
  "birim": {
   "gendarme": "Jandarma",

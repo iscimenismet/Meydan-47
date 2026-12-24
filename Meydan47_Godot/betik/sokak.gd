@@ -5,7 +5,7 @@ extends RefCounted
 ## Hat -z yönünde ilerler. "hat" TOMA'nın merkezidir.
 
 const EN := 5.6                 # görevlinin yürüyebildiği yarı genişlik
-const KOC := [2, 12, 15, 16, 33, 34]   # TOMA yoksa barikatı iten zırhlılar
+const KOC := [40, 2, 12, 15, 16, 33, 34, 37, 38]   # TOMA yoksa barikatı iten zırhlılar
 const DOLULUK := 2.0            # su harcama hızı, saniyede yüzde
 const TOMA_ONU := 4.7           # TOMA merkezinden barikata duruş mesafesi
 
@@ -37,7 +37,10 @@ func tomalar() -> Array: return s.araclar.filter(func(a): return a.tip == 1)
 func _oncu():
 	var t := tomalar()
 	if not t.is_empty(): return t[0]
-	for a in s.araclar: if a.tip in KOC: return a
+	for k in KOC: for a in s.araclar: if a.tip == k: return a
+	return null
+func _biberci():
+	for a in s.araclar: if a.tip == 37 and not is_same(a, _oncu()): return a
 	return null
 
 func kur() -> void:
@@ -100,10 +103,13 @@ func ofset(a: Dictionary) -> Vector2:
 	for j in t.size(): if is_same(t[j], a): i = j
 	if i >= 0 and i < 2: return Vector2(0 if t.size() == 1 else (-1.6 if i == 0 else 1.6), 0)
 	if t.is_empty() and is_same(_oncu(), a): return Vector2.ZERO
+	# Biber gazı aracı öncünün hemen arkasında durur, üstünden püskürtür.
+	var bb = _biberci()
+	if is_same(a, bb): return Vector2(0, 11.5)
 	var k := 0
 	for x in s.araclar:
 		if is_same(x, a): break
-		if not x.hava and not is_same(x, _oncu()) and not (x.tip == 1 and t.find(x) < 2): k += 1
+		if not x.hava and not is_same(x, bb) and not is_same(x, _oncu()) and not (x.tip == 1 and t.find(x) < 2): k += 1
 	return Vector2(-2.9 if k % 2 == 0 else 2.9, 12.0 + (k / 2) * 10.0)
 
 func _araclar() -> void:

@@ -195,17 +195,40 @@ func darbe(p: Vector2, yon: Vector2) -> void:
 	at("parlama", o, Vector3.ZERO, .12, .5, 1.0, Color(1, .95, .8, .55), 4)
 	for i in 5: at("duman", o + rast(.1), v3(yon * randf_range(.6, 1.8), randf_range(.2, 1.0)) + rast(.5), randf_range(.25, .45), .1, .4, Color(.86, .82, .75, .5), 0, -1.0, 3.0, .2)
 
-## Elden sıkılan sprey: dar açılan, damlacıklı bir huzme.
+## Elden sıkılan sprey: memede ince, ileride açılan damlacıklı koni ve arkasında asılı kalan sis.
 func sprey(a: Vector3, b: Vector3, dt: float) -> void:
 	var f := b - a
 	var l := maxf(f.length(), .5)
 	var y := f / l
-	for i in adet(150, dt):
-		var h := y * randf_range(8.5, 11) + rast(.62)
-		at("su", a + y * randf() * .2, h, minf(.75, l / 7.5) * randf_range(.8, 1.1), .06, .24, Color(1, .72, .38, .5), 3, -1.6, 1.0, .1, .045)
-	for i in adet(48, dt):
-		var h := y * randf_range(6.5, 9) + rast(.55)
-		at("duman", a + y * .15, h, randf_range(.6, 1.15), .12, randf_range(.9, 1.5), Color(.98, .76, .5, .3), 0, -.3, 2.1, .4)
+	for i in adet(190, dt):
+		var h := y * randf_range(9.5, 12) + rast(.95)
+		at("su", a + y * randf() * .25, h, minf(.62, l / 8.5) * randf_range(.75, 1.1), .045, .2, Color(1, .66, .3, .6), 3, -1.2, 1.4, .1, .05)
+	for i in adet(70, dt):
+		var h := y * randf_range(6.5, 9.5) + rast(.8)
+		at("duman", a + y * .12, h, randf_range(.55, 1.1), .08, randf_range(.9, 1.6), Color(1, .7, .4, .34), 0, -.25, 2.3, .4)
+	for i in adet(14, dt): at("parlama", a, y * 1.5, .06, .1, .22, Color(1, .85, .6, .35), 4)
+
+## Araç üstündeki biber gazı topu: uzun, yayılan turuncu huzme.
+func biber_huzmesi(a: Vector3, b: Vector3, dt: float) -> void:
+	var f := b - a
+	var l := maxf(f.length(), 1.0)
+	var y := f / l
+	var hz := 17.0
+	for i in adet(190, dt):
+		at("su", a + y * randf() * .8, y * randf_range(hz * .9, hz * 1.15) + rast(1.3), l / hz * randf_range(.7, 1.05), .1, .42, Color(1, .62, .26, .55), 3, -1.0, .3, .1, .05)
+	for i in adet(120, dt):
+		at("duman", a + y * randf() * .5, y * randf_range(hz * .75, hz) + rast(1.5), l / hz * randf_range(1.0, 1.7), .22, randf_range(1.9, 3.0), Color(1, .66, .34, .3), 0, -.2, .75, .4)
+	# Hedefte yayılan yer sisi
+	for i in adet(26, dt):
+		var u := Vector2.from_angle(randf() * TAU) * randf_range(.4, 2.4)
+		at("duman", b + Vector3(u.x * .6, randf_range(-.6, .2), u.y * .6), v3(u * .9 + Vector2(y.x, y.z) * 1.4, randf_range(.1, .6)), randf_range(1.6, 2.8), .8, randf_range(2.2, 3.4), Color(.98, .72, .42, randf_range(.2, .34)), 1, .05, 1.0, 1.0, 0, l / hz)
+
+## Ses yayını: panelden çıkan yay biçimli hava dalgası.
+func ses_dalgasi(a: Vector3, yon: Vector2) -> void:
+	for h in 3:
+		for i in 26:
+			var u := yon.rotated((i / 25.0 - .5) * 1.0)
+			at("duman", a + v3(u * .5), v3(u * 15.0, -a.y * .55), .85, .18, .75, Color(.86, .84, 1, .42), 0, 0, 0, 0, 0, h * .16)
 
 ## Yerde biriken gaz bulutu. o: 0-1 ilerleme.
 func gaz_bulutu(p: Vector2, r: float, o: float, dt: float, renk := Color(.9, .92, .87)) -> void:

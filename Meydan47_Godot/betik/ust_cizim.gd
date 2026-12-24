@@ -135,6 +135,8 @@ func _draw() -> void:
 	etiket(nok(saha.sef, 2.5), "Şef", Color("a86a00"), 14)
 	for a in saha.araclar:
 		if a.tip == 1: etiket(nok(a.p, 3.6), "TOMA" + (" · su" if a.su else ""), Color("1769b5"), 13)
+		elif a.tip == 37: etiket(nok(a.p, 4.1), "Kasırga" + (" · biber" if a.su_sn > 0 else ""), Color("b4530a"), 13)
+		elif a.tip == 39: etiket(nok(a.p, 4.1), "Yankı" + (" · yayında" if a.su else ""), Color("5a34b0"), 13)
 		elif a.tip in [25, 26]: etiket(nok(a.p, 3.8), "İtfaiye", Color("b11a1a"), 13)
 	if yerlesim: _yerlesim_ciz()
 	if saha.ambulans != null: etiket(nok(saha.ambulans.p, 3.4), "112", Color("b11a34"), 14)

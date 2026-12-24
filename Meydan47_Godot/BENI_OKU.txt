@@ -25,6 +25,14 @@ betik/ses.gd         sesler (koddan üretilir)
 KISAYOLLAR
 Boşluk anons · P durdur · Y araç yerleşimi · R döndür · 1-9 ekip seç · Esc menü · Tekerlek veya iki parmak yakınlaştırma
 
+SÜRÜM 3.4
+Yeni araçlar: 37 Kasırga (biber gazı topu), 38 Dolu (6'lı salvo), 39 Yankı (ses yayını), 40 Set (çelik duvar). Biçimleri araclar.gd içinde, taret yerleri TARET tablosunda.
+Kasırga ayarları saha.gd BIBER: menzil, açı, güç, boşalma ve dolma hızı. Gaz bataryaları GAZ_ARAC tablosunda.
+Poyraz, Bora, Sis, Bulut: taret artık döner, hedefi izler, geri teper. Seçilip elle ateşlenir. Liste oyun.gd KUMANDALI.
+Hareketler: biber spreyi (çekme, süpürme, takma), gaz fırlatıcı doldurma, diz çöküp nişan, nişanlı yürüyüş, ses bombası pimi ve atışı, silah kuşanma. Hepsi modeller.gd FIGUR içinde; süreler saniyedir.
+Sprey üç görevliye kadar birlikte sıkılır. Uzun silahlı ekipte ön sıra diz çöker.
+Sokak açmada TOMA yoksa Set, zırhlılar, Kasırga ya da Dolu öne geçer.
+
 SÜRÜM 3.3
 Odak: toplumsal olaylar. Vardiyada kavga, önlem ve sokak açma daha sık gelir (oyun.gd vardiya_baslat). JÖH seferi Operasyon sekmesinde "Yan görevler" altında.
 İsyancılar: maske, bandana, kapüşon, baret, gözlük, sırt çantası; pankart, sopa, meşale. Görünüş saha.gd _isyanci içinde, kişi gözaltında da aynı kalır.

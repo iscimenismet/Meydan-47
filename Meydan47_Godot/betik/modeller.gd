@@ -203,6 +203,8 @@ class Kurucu:
 ## boy, en, yükseklik, gövde, kuşak 1, kuşak 2, biçim, yazı
 const ARAC := {
 	0: [4.6, 1.88, 1.46, "f4f8fc", "1557c9", "f4f8fc", "sedan", "POLİS"], 1: [7.0, 2.6, 3.15, "f4f8fc", "1557c9", "f4f8fc", "kamyon", "TOMA"], 2: [5.7, 2.5, 2.75, "35506e", "f4f8fc", "2b4058", "zirh", "POLİS"],
+	37: [7.2, 2.55, 2.75, "2f4359", "ff7a1c", "2f4359", "tanker", "BİBER GAZI"], 38: [6.0, 2.5, 2.65, "4a5866", "ffcf3a", "4a5866", "zirh", "DOLU"],
+	39: [5.6, 2.1, 2.4, "f4f8fc", "7a4be0", "f4f8fc", "minibus", "YANKI"], 40: [6.9, 2.5, 2.5, "f4f8fc", "1557c9", "f4f8fc", "duvar", "SET"],
 	3: [6.4, 2.3, 2.3, "f4f8fc", "ffb02e", "1b2736", "kamyonet", "BARİYER"], 4: [8.2, 2.4, 2.85, "f4f8fc", "1557c9", "f4f8fc", "otobus", "POLİS"], 6: [5.2, 2.05, 2.3, "f4f8fc", "1557c9", "f4f8fc", "minibus", "POLİS"],
 	8: [4.7, 1.98, 1.82, "f4f8fc", "e3ee35", "1557c9", "suv", "TRAFİK"], 9: [5.2, 2.15, 2.05, "2c3a49", "5b7690", "2c3a49", "suv", "ÖZEL TİM"], 10: [5.0, 2.0, 2.25, "f4f8fc", "12b89d", "f4f8fc", "minibus", "İLETİŞİM"],
 	11: [6.6, 2.25, 2.6, "1c56b4", "f4f8fc", "1c56b4", "otobus", "ÇEVİK"], 12: [5.9, 2.5, 2.35, "66793a", "", "", "kama", "DESTEK"], 13: [7.4, 2.45, 2.8, "66793a", "8a9a5c", "66793a", "branda", "DESTEK"],
@@ -295,6 +297,9 @@ static func arac_dugum(k: int) -> MeshInstance3D:
 			for x in [-1, 1]: for z in [-1, 1]:
 				parca.call("Pervane%d%d" % [x + 1, z + 1], pervane(true), Vector3(x * .66, .47, z * .66))
 		1: parca.call("Kule", kule(1), Vector3(0, 3.28, .35))
+		17, 19, 20, 23, 37, 38, 39: parca.call("Kule", kule(k), Araclar.TARET[k][0])
+		40:
+			for s in [-1, 1]: parca.call("Kanat%d" % s, kule(40 if s > 0 else 41), Vector3(s * 1.27, .12, -3.86)).rotation.y = -s * PI / 2
 		25, 91: parca.call("Kule", kule(25), Vector3(0, 2.86, -2.3))
 		26:
 			var m = parca.call("Merdiven", merdiven(0), Vector3(0, 1.95, 2.6))
@@ -309,9 +314,10 @@ static func arac_dugum(k: int) -> MeshInstance3D:
 	var t: String = a[6]
 	# yan yazı: yükseklik, boyuna konum, ölçek
 	var y: Array = {"sedan": [.79, .12, .0046], "suv": [1.0, .1, .0048], "pikap": [1.0, -.05, .0044], "minibus": [1.42, .62, .0062], "zirh": [1.36, .12, .0058], "kama": [1.02, .0, .006], "otobus": [1.08, .1, .0062], "kamyon": [1.52, 1.1, .0072],
-		"kamyonet": [1.28, -2.1, .0034], "branda": [1.1, 1.1, .006], "itfaiye": [2.04, 1.1, .0058], "merdiven": [1.62, 1.2, .0001], "komuta": [1.36, .4, .0075], "cekici": [1.28, -2.3, .0036]}[t]
+		"kamyonet": [1.28, -2.1, .0034], "branda": [1.1, 1.1, .006], "itfaiye": [2.04, 1.1, .0058], "merdiven": [1.62, 1.2, .0001], "komuta": [1.36, .4, .0075], "cekici": [1.28, -2.3, .0036], "tanker": [1.08, .3, .006], "duvar": [1.28, -2.45, .005]}[t]
 	if t == "minibus" and k in [6, 10]: y = [1.02, .5, .0042]
 	if k == 26: y = [1.28, -3.3, .0036]
+	if k == 39: y = [1.02, .5, .005]
 	if k == 16: y = [1.4, -.1, .0042]   # çamurlukların üstünde kalsın
 	for s in [-1, 1]:
 		var l := _yazi(a[7], r if t != "itfaiye" else Color("b11a1a"), y[2])
@@ -329,7 +335,7 @@ static func arac_dugum(k: int) -> MeshInstance3D:
 		l.rotation = Vector3(-PI / 2, 0, 0)
 		if k != 9 and k != 32 and k != 34 and k != 15: ic.add_child(l)
 		else: l.free()
-	if t in ["otobus", "minibus", "komuta", "kamyon"] and not k in [20, 21, 27, 90, 35]:
+	if t in ["otobus", "minibus", "komuta", "kamyon"] and not k in [20, 21, 27, 90, 35, 39]:
 		var l := _yazi(a[7], r, .0058 if a[7].length() > 7 else .008)
 		l.position = Vector3(0, a[2] + .035, a[0] * {"minibus": .36, "otobus": .42, "komuta": -.02, "kamyon": .44}[t])
 		l.rotation = Vector3(-PI / 2, 0, 0)
@@ -341,6 +347,10 @@ static func kule(k: int) -> ArrayMesh:
 	var ad := "kule%d" % k
 	if not _bellek.has(ad):
 		var b := Kurucu.new()
+		if k != 1 and k != 25:
+			Araclar.taret(b, k)
+			_bellek[ad] = b.bitir()
+			return _bellek[ad]
 		var o := 1.0 if k == 1 else .8
 		b.kutu(0, -.12, 0, .74 * o, .16, .74 * o, Color("1b2736"), .9)
 		b.kutu(0, .02, .05, .5 * o, .42, .62 * o, Color("28476b") if k == 1 else Color("a31a22"), .8)
@@ -460,7 +470,7 @@ void fragment(){ vec2 p = UV * 2.0 - 1.0; float r = length(p); float a = atan(p.
 # --- Animasyonlu figür -------------------------------------------------------
 # Tek ağ, kemik yerine köşe kimlikleri: UV.x = parça, UV.y = boya türü, UV2.x = takılı eşya grubu.
 # Hareketi gölgelendirici hesaplar; bu yüzden yüzlerce kişi tek çizimle canlanır.
-enum { DUR, YURU, KALKAN, COP, NISAN, TESLIM, SAKIN, TEDAVI, FIRLAT, KAVGA, YATIS, KELEPCE, HORTUM, ANONS, YUMRUK, COMEL, TRAFIK, TASI, KELEPCE_YURU, SARSIL, GOZ, SU, SPREY, SURUS, KOSU, ATES }
+enum { DUR, YURU, KALKAN, COP, NISAN, TESLIM, SAKIN, TEDAVI, FIRLAT, KAVGA, YATIS, KELEPCE, HORTUM, ANONS, YUMRUK, COMEL, TRAFIK, TASI, KELEPCE_YURU, SARSIL, GOZ, SU, SPREY, SURUS, KOSU, ATES, DIZ_NISAN, BOMBA, KUSAN, DIZ_ATES, NISAN_YURU }
 const ESYA := {"": 0, "cop": 1, "tufek": 2, "kalkan": 3, "megafon": 4, "hortum": 5, "canta": 6, "tas": 7, "isaret": 8, "sprey": 9, "plastik": 10, "gazatar": 11, "tabanca": 12, "pankart": 13, "sopa": 14, "mesale": 15}
 const BAS := {"kep": 1, "kask": 2, "bere": 3, "itfaiye": 4, "kisa": 5, "uzun": 6, "bere2": 7, "baret": 8, "sef": 9,
 	"bandana": 10, "karmaske": 11, "kapuson": 12, "gozluk": 13, "baretli": 14, "bandana2": 15}
@@ -498,12 +508,17 @@ void kol(vec3 S, vec3 D, vec3 H, vec3 T, vec3 kutup, bool on, inout vec3 p, inou
 float silah(int ey, float f, int esya, float bukme, float govde, out vec3 G, out vec4 A){
  float sn = sin(f); bool tb = esya == 12;
  float on = tb ? .012 : (esya == 11 ? .17 : .19);
- if (ey == 4 || ey == 25) {
-  float gt = ey == 25 ? exp(-f*9.0) * step(0.0, f) * (esya == 2 ? .5 : (tb ? .8 : 1.0)) : 0.0;
-  if (ey == 25 && (esya == 10 || esya == 11)) on -= .085 * gec(.28, .4, f) * (1.0 - gec(.48, .62, f));
-  float so = ey == 4 ? sn*.005 : 0.0;
-  G = tb ? vec3(.02, 1.24 + so, -.43 + gt*.05) : vec3(.087, 1.215 + so, -.27 + gt*.07);
-  A = vec4(bukme + gt*(tb ? .3 : .15), -govde, 0.0, on);
+ if (ey == 4 || (ey >= 25 && ey <= 30 && ey != 27 && ey != 28)) {
+  bool at = ey == 25 || ey == 29;
+  float t0 = esya == 11 ? .35 : 0.0;
+  float gt = at ? exp(-(f - t0)*(esya == 11 ? 6.0 : 9.0)) * step(t0, f) * (esya == 2 ? .5 : (tb ? .8 : 1.0)) : 0.0;
+  float yk = 0.0, dl = 0.0;
+  if (at && esya == 10) { on -= .1 * gec(.28, .4, f) * (1.0 - gec(.48, .62, f)); dl = .12 * gec(.24, .36, f) * (1.0 - gec(.55, .75, f)); }
+  // Gaz fırlatıcı: namlu yükselir, ateş, sonra gövdeye çekilip kapsül doldurulur.
+  if (at && esya == 11) { yk = gec(0.0, .3, f) * (1.0 - gec(.7, .95, f)); dl = gec(.8, 1.0, f) * (1.0 - gec(1.65, 1.9, f)); }
+  float so = at ? 0.0 : (ey == 30 ? abs(cos(f))*.018 : sn*.005);
+  G = tb ? vec3(.02, 1.24 + so, -.43 + gt*.05) : vec3(.087, 1.215 + so - dl*.13, -.27 + gt*.08 - dl*.03);
+  A = vec4(bukme + gt*(tb ? .3 : .16) + yk*.5 - dl*.45, -govde + dl*.35, dl*.55, on);
   return 1.0;
  }
  if (ey == 0 || ey == 1 || ey == 6) {
@@ -516,6 +531,8 @@ float silah(int ey, float f, int esya, float bukme, float govde, out vec3 G, out
  G = tb ? vec3(.3, .7, .0) : vec3(.06, 1.08, .3); A = tb ? vec4(-1.57, 0.0, 0.0, on) : vec4(-.85, 1.57, 0.0, on);
  return 0.0;
 }
+// Sol elin fişekliğe gidiş gelişi.
+float cep(int ey, float f, int esya){ return esya == 11 && (ey == 25 || ey == 29) ? gec(.98, 1.18, f) * (1.0 - gec(1.34, 1.55, f)) : 0.0; }
 // k omuz (sol öne, sağ öne, sol yana, sağ yana), d dirsek ve kalça, b diz-eğilme-alçalma, g dönüş-baş-yatış-bilek, y omuz dönüşü ve baş eğimi
 void poz(int ey, float f, int esya, out vec4 k, out vec4 d, out vec4 b, out vec4 g, out vec4 y){
  float sn = sin(f);
@@ -541,9 +558,26 @@ void poz(int ey, float f, int esya, out vec4 k, out vec4 d, out vec4 b, out vec4
   d.z = mix(.3, .7, vur); d.w = mix(-.32, -.55, vur); b.x = mix(.3, .6, vur); b.y = .15 + vur*.1; b.z = .1 - kur*.14 + vur*.3; b.w = -.05 - vur*.09;
  }
  // Nişan: sol ayak önde, gövde yan, baş hedefte. Tabancada gövde hedefe dönük, iki kol ileride.
- if (ey == 4 || ey == 25) { float gt = ey == 25 ? exp(-f*8.0) * step(0.0, f) * (esya == 2 ? .4 : 1.0) : 0.0; bool tb = esya == 12;
-  d.z = .34; d.w = -.34 - gt*.1; b.x = .32; b.y = .12 + gt*.15; b.z = .13 - gt*.2 + (ey == 4 ? sn*.006 : 0.0); b.w = -.05;
-  g.x = tb ? 0.0 : -.6 - gt*.12; g.y = tb ? 0.0 : .52 + gt*.1; y.z = tb ? .06 : .16; }
+ if (ey == 4 || ey == 25 || ey == 26 || ey == 29 || ey == 30) {
+  bool at = ey == 25 || ey == 29, tb = esya == 12; float t0 = esya == 11 ? .35 : 0.0;
+  float gt = at ? exp(-(f - t0)*7.0) * step(t0, f) * (esya == 2 ? .4 : (esya == 11 ? 1.4 : 1.0)) : 0.0;
+  float dl = at && esya == 11 ? gec(.8, 1.0, f) * (1.0 - gec(1.65, 1.9, f)) : 0.0;
+  d.z = .34; d.w = -.34 - gt*.1; b.x = .32; b.y = .12 + gt*.15; b.z = .13 - gt*.2 + (at ? 0.0 : sn*.006); b.w = -.05;
+  g.x = tb ? 0.0 : -.6 - gt*.12; g.y = tb ? 0.0 : .52 + gt*.1 - dl*.1; y.z = (tb ? .06 : .16) + dl*.32;
+  // Diz üstü: sol ayak basar, sağ diz yerde. Yürürken namlu hedefte, adımlar kısa.
+  if (ey == 26 || ey == 29) { d.z = 1.17; b.x = 1.24; d.w = -.3 - gt*.03; b.y = 1.46; b.w = -.215; b.z = .07 - gt*.13; }
+  if (ey == 30) { d.z = .1 + sn*.44; d.w = .02 - sn*.44; b.x = .28 + max(0.0, -cos(f))*.75; b.y = .28 + max(0.0, cos(f))*.75; b.z = .17; b.w = -.075 - abs(sn)*.025; g.x *= .8; g.y *= .8; }
+ }
+ // Ses bombası: iki el göğüste, pim çekilir, kol geriye kurulur, omuz üstünden atılır.
+ if (ey == 27) {
+  float pm = gec(0.0, .14, f) * (1.0 - gec(.36, .46, f)), ck = gec(.2, .3, f), v = clamp((f - .42) / .5, 0.0, 1.0);
+  k.y = v < .45 ? mix(.3, 2.95, gec(0.0, .45, v)) : mix(2.95, .55, gec(.45, .8, v)); d.y = v < .45 ? 1.45 : mix(1.45, .15, gec(.45, .7, v));
+  k.x = mix(1.5, .25, gec(.45, .9, v)); d.x = .15; g.x = mix(-.55, .55, gec(.4, .8, v)) * gec(0.0, .2, v); g.y = -g.x*.7;
+  b.z = mix(-.2, .38, gec(.35, .8, v)) * gec(0.0, .25, v); d.z = .2 + .5*gec(.3, .65, v); b.x = .3; d.w = -.4; b.y = .2; b.w = -.05;
+  k.x = mix(k.x, .72, pm); d.x = mix(d.x, 1.42, pm); y.x = .62*pm - ck*pm*.8; k.y = mix(k.y, .72, pm); d.y = mix(d.y, 1.42, pm); y.y = .62*pm; y.z = .3*pm;
+ }
+ // Silah değiştirme: sağ el omuz arkasına uzanır, öne alır.
+ if (ey == 28) { float u = gec(0.0, .3, f) * (1.0 - gec(.75, 1.0, f)); k.y = mix(.5, 2.75, u); d.y = mix(1.2, 2.35, u); k.w = .1*u; k.x = mix(.5, 1.0, u); d.x = 1.4; y.x = .4*u; g.x = -.38*u; g.y = .5*u; b.z = .1*u; d.z = .16; d.w = -.16; b.x = .14; b.y = .1; b.w = -.03; y.z = .1*u; }
  if (ey == 5) { k.x = 2.75 + sn*.06; k.y = 2.75 - sn*.06; k.z = -.3; k.w = .3; d.x = .35; d.y = .35; }
  if (ey == 6) { k.x = 1.15 + sn*.22; k.y = 1.15 + sin(f + 1.2)*.22; d.x = .45; d.y = .45; k.z = .15; k.w = -.15; d.z = .12; d.w = -.12; g.y = sn*.2; b.z = .06; }
  if (ey == 7) { b.w = -.42; d.z = 1.45; b.x = 1.6; d.w = -.15; b.y = 1.55; b.z = .55 + sn*.05; k.x = 1.0 + sn*.2; k.y = 1.0 + sn*.2; d.x = .15; d.y = .15; k.z = .3; k.w = -.3; y.z = .3; }
@@ -563,9 +597,16 @@ void poz(int ey, float f, int esya, out vec4 k, out vec4 d, out vec4 b, out vec4
  // Tazyikli su: kollar yüzü örter, gövde geri itilir, ayaklar kayar.
  if (ey == 21) { b.z = -.32 + sn*.1; k.x = 1.75 + sn*.1; k.y = 1.6 - sn*.1; d.x = 1.35; d.y = 1.5; y.x = .75; y.y = .75; d.z = .75 + sn*.12; b.x = .35; d.w = -.05; b.y = .5; b.w = -.1; g.x = .25; y.z = .45; }
  // Sprey: sağ kol gergin, sol el gardda, yarım dönük duruş.
- if (ey == 22) { k.y = 1.5 + sn*.03; d.y = .06; y.y = .12 + sn*.1; k.x = 1.35; d.x = 1.0; k.z = .1; g.x = .32; g.y = -.3; d.z = .35; d.w = -.4; b.x = .3; b.y = .15; b.z = .1; b.w = -.05; }
+ if (ey == 22) {
+  // f saniye: kutu kemerden çekilir, kol uzar, yüz hizasında iki yana süpürür, yerine takılır.
+  float uz = gec(.13, .32, f) * (1.0 - gec(1.32, 1.52, f)), sp = sin((f - .3)*7.0) * .24 * uz, ti = sin(f*60.0) * .014 * uz;
+  k.y = mix(-.3, 1.52, uz) + ti; d.y = mix(.95, .07, uz); k.w = mix(.12, 0.0, uz); y.y = .1*uz + sp; g.w = 0.0;
+  k.x = mix(.7, 1.42, uz); d.x = mix(1.2, .8, uz); k.z = .14; y.x = -.15*uz;
+  g.x = mix(-.12, .3, uz) + sp*.35; g.y = -g.x*.8 + sp*.4; y.z = mix(.3, .05, uz);
+  d.z = mix(.12, .5, uz); d.w = mix(-.12, -.44, uz); b.x = .2 + .22*uz; b.y = .14; b.z = .05 + .1*uz; b.w = -.03 - .05*uz;
+ }
  if (ey == 23) { d.z = 1.25; d.w = 1.25; b.x = 1.35; b.y = 1.35; k.x = 1.05; k.y = 1.05; d.x = .35; d.y = .35; b.z = .3; y.z = -.2; k.z = -.1; k.w = .1; }
- if (esya == 3 && (ey == 0 || ey == 1 || ey == 3 || ey == 4 || ey == 6 || ey == 8 || ey == 24 || ey == 25)) { if (ey == 4 || ey == 25) { g.x = -.25; g.y = .2; k.y = .7; d.y = 1.5; } k.x = 1.0 + (ey == 3 ? 0.0 : sn*.04); d.x = .55; k.z = .02; if (ey == 0) { k.y = .3; d.y = .9; } }
+ if (esya == 3 && (ey == 0 || ey == 1 || ey == 3 || ey == 4 || ey == 6 || ey == 8 || ey == 24 || ey == 25 || ey == 30)) { if (ey == 4 || ey == 25 || ey == 30) { g.x = -.25; g.y = .2; k.y = .7; d.y = 1.5; } k.x = 1.0 + (ey == 3 ? 0.0 : sn*.04); d.x = .55; k.z = .02; if (ey == 0) { k.y = .3; d.y = .9; } }
  // Pankart ve meşale baş üstünde, sopa omuz hizasında sallanır.
  if ((esya == 13 || esya == 15) && (ey == 0 || ey == 1 || ey == 9 || ey == 14 || ey == 24)) { k.y = 2.25 + sin(f*.7)*.14; d.y = .55; k.w = -.12; }
  if (esya == 14 && (ey == 0 || ey == 1 || ey == 9 || ey == 14 || ey == 24)) { k.y = 1.5 + sn*.35; d.y = 1.2 - sn*.25; k.w = .1; }
@@ -611,6 +652,7 @@ void vertex(){
   bool sol = parca == 3 || parca == 6;
   vec3 h = sol ? vec3(esya == 12 ? -.035 : 0.0, -.035, -A.w) : vec3(0.0, -.05, .01);
   h = dy(dx(dz(h, O, A.z), O, A.x), O, A.y) + G;
+  if (sol) h = mix(h, vec3(-.2, .8, -.24), cep(ey, f, esya));
   if (sol) kol(oL, dL, vec3(-.335, .57, 0.0), h, vec3(-.55, -1.0, .1), parca == 6, pi, ni);
   else kol(oR, dR, vec3(.335, .57, 0.0), h, vec3(.75, -1.0, .2), parca == 7, pi, ni);
   p = mix(p, pi, el); n = mix(n, ni, el);
@@ -932,6 +974,17 @@ static func konteyner(i: int) -> ArrayMesh:
 		for j in 9: b.kutu(-2.4 + j * .6, .1, 0, .12, 2.0, 2.5, r.darkened(.18))
 		_bellek[ad] = b.bitir()
 	return _bellek[ad]
+
+## Çelik duvar aracının bıraktığı panel, arkadan payandalı.
+static func celik_panel() -> ArrayMesh:
+	if not _bellek.has("panel"):
+		var b := Kurucu.new()
+		Araclar._panel(b, 0, 3.6, 0)
+		for x in [-1.3, 1.3]:
+			b.kutu(x, 0, .55, .12, .1, 1.1, Color("1b2736"))
+			b.kutu(x, .1, .3, .09, 1.3, .09, Color("1b2736"))
+		_bellek.panel = b.bitir()
+	return _bellek.panel
 
 static func bariyer() -> ArrayMesh:
 	if not _bellek.has("w"):

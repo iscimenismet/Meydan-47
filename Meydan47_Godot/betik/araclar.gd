@@ -313,18 +313,164 @@ static func zirhli(b, k: int, L: float, W: float, H: float, g: Color, ks: Color)
 			_kulp(b, H, 0, g)
 			b.kutu(0, H + .02, .33 * L, 1.3, .3, 1.0, Color("6d6a4c"), .85)
 			for i in 3: b.kutu(-.4 + i * .4, H + .02, .33 * L, .05, .33, 1.02, Color("3d3b28"))
-		17, 19, 23:
-			# çok namlulu gaz bataryası; her modelde dizilim farklı
-			var n: Vector2i = {17: Vector2i(3, 2), 19: Vector2i(5, 2), 23: Vector2i(4, 3)}[k]
-			b.koni(0, H - .02, .06 * L, .62, .14, KOYU, 10)
-			b.kutu(0, H + .1, .06 * L, .5, .24, .7, g2, .9)
-			for s in [-1, 1]: b.kutu(s * (n.x * .11 + .08), H + .18, .06 * L, .07, .3 + n.y * .12, .5, KOYU)
-			for i in n.x: for j in n.y:
-				b.kutu((i - (n.x - 1) * .5) * .22, H + .3 + j * .2, .06 * L - .2, .17, .16, 1.1, GRI)
-				b.kutu((i - (n.x - 1) * .5) * .22, H + .33 + j * .2, .06 * L - .76, .11, .1, .02, SIYAH)
-			b.kutu(-.42, H + .32, .06 * L - .3, .2, .2, .24, SIYAH)
+		17, 19, 23, 38: b.koni(0, H - .02, .06 * L, .66, .14, KOYU, 12)
 	Modeller._tepe(b, H + (.0 if k != 34 else .0), -.12 * L, W * .5, Color("ff3247"), Color("2f8bff"))
 	if ks.a > 0: for s in [-1, 1]: b.kutu(s * (w + .0), 1.12, .0 * L, .1, .1, .36 * L, ks)
+
+const TURUNCU := Color("ff7a1c")
+## Dönen taret: araçtaki yeri, namlu ucu (taretin kendi ekseninde).
+const TARET := {
+	17: [Vector3(0, 2.68, .35), Vector3(0, .62, -.85)], 19: [Vector3(0, 2.78, .38), Vector3(0, .62, -.85)], 23: [Vector3(0, 2.83, .38), Vector3(0, .7, -.85)],
+	20: [Vector3(0, 2.42, .78), Vector3(0, .5, -.7)], 38: [Vector3(0, 2.73, .36), Vector3(0, .85, -.9)],
+	37: [Vector3(0, 2.86, -.75), Vector3(0, .52, -2.0)], 39: [Vector3(0, 2.48, .78), Vector3(0, .85, -.35)]}
+
+## Yatay silindir: z0'dan z1'e, uçları bombeli.
+static func silindir(b, x: float, y: float, z0: float, z1: float, r: float, c: Color, n := 12) -> void:
+	var h := [[z0 - r * .22, r * .55], [z0, r], [z1, r], [z1 + r * .22, r * .55]]
+	for i in n:
+		var a := TAU * i / n
+		var a2 := TAU * (i + 1) / n
+		var u := Vector3(cos(a), sin(a), 0)
+		var v := Vector3(cos(a2), sin(a2), 0)
+		var o := Vector3(x, y, 0)
+		for j in 3:
+			var on := Vector3(0, 0, h[j][0])
+			var ar := Vector3(0, 0, h[j + 1][0])
+			_dort(b, [o + u * h[j][1] + on, o + v * h[j][1] + on, o + v * h[j + 1][1] + ar, o + u * h[j + 1][1] + ar], c, 1, u + v)
+		_dort(b, [o + Vector3(0, 0, h[0][0]), o + u * h[0][1] + Vector3(0, 0, h[0][0]), o + v * h[0][1] + Vector3(0, 0, h[0][0]), o + Vector3(0, 0, h[0][0])], c, 1, Vector3.FORWARD)
+		_dort(b, [o + Vector3(0, 0, h[3][0]), o + u * h[3][1] + Vector3(0, 0, h[3][0]), o + v * h[3][1] + Vector3(0, 0, h[3][0]), o + Vector3(0, 0, h[3][0])], c, 1, Vector3.BACK)
+
+## Biber gazı aracı: zırhlı alt gövde, açıkta iki basınçlı tank, koruma kafesi, taret kaidesi.
+static func _tanker(b, L: float, W: float, H: float, g: Color, z0: float, z1: float) -> void:
+	var w := W * .5
+	orgu(b, [[z0, [[w * .92, .6], [w, .8], [w, 1.5], [w * .86, 1.68]]], [z1, [[w * .92, .6], [w, .8], [w, 1.5], [w * .86, 1.68]]]], g)
+	# taret kaidesi
+	orgu(b, [[z0 + .02, [[w * .8, 1.6], [w * .78, 1.8], [w * .62, 2.6], [w * .56, H]]], [z0 + 1.45, [[w * .8, 1.6], [w * .78, 1.8], [w * .62, 2.6], [w * .56, H]]]], g.lightened(.05))
+	b.koni(0, H - .02, z0 + .75, .68, .14, SIYAH, 14)
+	# tanklar, kelepçeler, vanalar
+	var ta := z0 + 1.72
+	var tb := z1 - .32
+	for s in [-1, 1]:
+		silindir(b, s * .55, 2.1, ta, tb, .47, Color("dfe6ec"), 14)
+		for i in 3:
+			var zz := lerpf(ta + .22, tb - .22, i / 2.0)
+			silindir(b, s * .55, 2.1, zz - .05, zz + .05, .49, TURUNCU if i == 1 else KOYU, 14)
+			b.kutu(s * .55, 1.6, zz, .8, .16, .16, SIYAH)
+		b.kutu(s * .55, 2.56, ta + .5, .12, .16, .12, Color("d8342f"))
+		b.kutu(s * .55, 2.68, ta + .5, .26, .04, .05, Color("d8342f"))
+		b.kutu(s * .3, 2.5, (ta + tb) * .5 - .35, .06, .06, tb - ta + .5, Color("c9a24a"))
+		# koruma kafesi
+		for i in 4: b.kutu(s * (w - .06), 1.6, lerpf(ta - .1, tb + .15, i / 3.0), .06, 1.04, .06, SIYAH)
+		for y in [2.0, 2.6]: b.kutu(s * (w - .06), y, (ta + tb) * .5, .05, .05, tb - ta + .3, SIYAH)
+		# ikaz çizgileri ve gaz levhası
+		for i in 9: b.kutu(s * (w + .012), .82, z0 + .3 + i * .5, .02, .13, .24, TURUNCU if i % 2 == 0 else SIYAH)
+		b.kutu(s * (w * .82), 2.0, z0 + .75, .03, .42, .42, Color("ffcf3a"), .9, s * .0)
+		b.kutu(s * (w * .82 + .02), 2.1, z0 + .75, .03, .2, .1, SIYAH, .5)
+	b.kutu(0, 2.62, z1 - .1, W * .9, .05, .05, SIYAH)
+	# pompa dolabı ve arka hortumlar
+	b.kutu(0, .82, z1 + .02, W * .7, .78, .08, KOYU)
+	for i in 3: b.koni(-.5 + i * .5, 1.05, z1 + .1, .13, .16, TURUNCU if i == 1 else GRI, 8)
+	# koç tampon ve ızgara
+	b.kutu(0, .3, -L * .5 - .36, W * .96, .52, .16, SIYAH, .92)
+	for i in 5: b.kutu(-W * .36 + i * W * .18, .34, -L * .5 - .45, W * .09, .42, .03, TURUNCU if i % 2 == 0 else KOYU)
+
+## Çelik duvar aracı: önde sabit panel, yanlara katlı kanatlar, kasada yedek paneller.
+static func _duvar(b, L: float, W: float, g: Color, z0: float, z1: float) -> void:
+	var w := W * .5
+	b.kutu(0, .74, (z0 + z1) * .5, W, .14, z1 - z0, GRI)
+	var zb := -L * .5 - .42
+	_panel(b, 0, W + .04, zb, false)
+	for s in [-1, 1]: for y in [.6, 1.7]: b.kutu(s * .7, y, zb + .28, .12, .12, .5, SIYAH)
+	for i in 6: b.kutu(0, .88, z0 + .55 + i * .38, W * .86, 1.25, .07, Color("9fb0bf") if i % 2 else Color("8495a5"))
+	for i in 6: b.kutu(0, 1.7, z0 + .55 + i * .38, W * .82, .16, .09, Color("1557c9"))
+	for s in [-1, 1]:
+		for i in 3: b.kutu(s * (w - .05), .88, z0 + .3 + i * (z1 - z0 - .5) / 2, .08, 1.4, .1, g.darkened(.35))
+		b.kutu(s * (w - .05), 2.2, (z0 + z1) * .5, .07, .07, z1 - z0 - .3, KOYU)
+	b.kutu(0, .85, z1 - .5, .4, 1.3, .4, Color("e8b52a"), .85)
+	b.kutu(0, 2.1, z1 - 1.5, .2, .22, 2.2, Color("e8b52a"))
+
+## Tek çelik panel: gözetleme penceresi, kaburga, ikaz şeridi. Yüzü -z yönünde.
+static func _panel(b, x: float, en: float, z: float, yazi := true) -> void:
+	b.kutu(x, .14, z, en, 2.2, .09, Color("8fa0b0"))
+	b.kutu(x, .14, z - .06, en, .2, .05, Color("1b2736"))
+	for i in int(en / .3): b.kutu(x - en * .5 + .15 + i * .3, .15, z - .09, .15, .17, .02, Color("ffcf3a"))
+	b.kutu(x, 1.05, z - .055, en * .98, .34, .03, Color("1557c9"))
+	for i in 3: b.kutu(x + (i - 1) * en * .4, .36, z - .05, .08, 1.9, .06, Color("6b7c8c"))
+	for s in [-1, 1]:
+		b.kutu(x + s * en * .2, 1.6, z - .06, en * .24, .34, .03, Color("1b2736"))
+		b.kutu(x + s * en * .2, 1.64, z - .075, en * .2, .25, .02, Color("4f90ad"))
+	b.kutu(x, 2.32, z, en, .1, .14, SIYAH)
+
+## Dönen taretler: gaz bataryaları, biber gazı topu, ses paneli, duvar kanatları. Namlu -z yönünde.
+static func taret(b, k: int) -> void:
+	match k:
+		17, 19, 20, 23:
+			var n: Vector2i = {17: Vector2i(3, 2), 19: Vector2i(5, 2), 23: Vector2i(4, 3), 20: Vector2i(4, 1)}[k]
+			var g: Color = {17: Color("0d6f69"), 19: Color("dfe6ec"), 20: Color("2557a9"), 23: Color("1e3874")}[k]
+			b.kutu(0, .02, .1, .56, .3, .74, g, .9)
+			for s in [-1, 1]: b.kutu(s * (n.x * .11 + .08), .1, 0, .07, .3 + n.y * .12, .5, KOYU)
+			for i in n.x: for j in n.y:
+				var x := (i - (n.x - 1) * .5) * .22
+				_boru_egik(b, x, .34 + j * .2, .087, GRI)
+			b.kutu(-n.x * .11 - .2, .24, -.2, .2, .2, .24, SIYAH)
+		38:
+			# iki yanda altışar namlulu salvo kutuları
+			b.kutu(0, .0, .1, .62, .5, .8, Color("2f3a46"), .85)
+			b.kutu(0, .48, .1, 1.5, .14, .2, KOYU)
+			for s in [-1, 1]:
+				b.kutu(s * .62, .3, .22, .56, .62, .5, Color("39465a"), .95)
+				b.kutu(s * .92, .4, .1, .03, .3, .5, Color("ffcf3a"))
+				for i in 2: for j in 3: _boru_egik(b, s * .62 + (i - .5) * .26, .3 + j * .2, .1, Color("55657a"), true)
+			b.kutu(0, .5, -.12, .2, .22, .26, SIYAH)
+			b.k = 2
+			b.kutu(0, .55, -.26, .12, .12, .02, Color("ff5a3c"))
+			b.k = 0
+		37:
+			# püskürtme topu: kalkanlı kaide, soğutma kovanı, geniş ağız
+			b.kutu(0, -.02, .1, 1.0, .5, 1.1, Color("2b3b4d"), .84)
+			for s in [-1, 1]:
+				b.kutu(s * .56, .06, .0, .1, .62, .8, TURUNCU, .85)
+				silindir(b, s * .36, .6, .1, .75, .13, Color("c4331f"), 10)
+				b.kutu(s * .42, .2, -.55, .34, .62, .06, Color("39495c"))
+			silindir(b, 0, .5, -1.5, .4, .13, Color("8fa3b5"), 10)
+			silindir(b, 0, .5, -1.15, -.35, .2, KOYU, 10)
+			for i in 4: silindir(b, 0, .5, -1.08 + i * .2, -1.02 + i * .2, .225, TURUNCU if i == 0 else SIYAH, 10)
+			silindir(b, 0, .5, -1.85, -1.5, .23, SIYAH, 12)
+			silindir(b, 0, .5, -1.93, -1.88, .15, Color("ffb35c"), 10)
+			b.kutu(.34, .66, -.25, .2, .2, .3, SIYAH)
+			b.k = 2
+			b.kutu(.34, .7, -.41, .13, .12, .02, Color("fff6cf"))
+			b.k = 0
+		39:
+			# ses paneli: çatal ayak üstünde sekizgen yayıcı
+			b.kutu(0, 0, .1, .4, .3, .4, KOYU)
+			for s in [-1, 1]: b.kutu(s * .72, .14, .08, .08, .86, .14, KOYU)
+			b.kutu(0, .12, .08, 1.5, .09, .16, KOYU)
+			silindir(b, 0, .88, -.12, .16, .66, Color("2b3140"), 8)
+			silindir(b, 0, .88, -.17, -.12, .56, Color("7a4be0"), 8)
+			silindir(b, 0, .88, -.22, -.17, .48, Color("c9d2dc"), 8)
+			for i in 7: for j in 7:
+				var q := Vector2(i - 3, j - 3) * .13
+				if q.length() < .42: b.kutu(q.x, .855 + q.y, -.335, .07, .07, .03, Color("20283a"))
+		40, 41:
+			var s := 1.0 if k == 40 else -1.0
+			_panel(b, s * 1.12, 2.2, 0)
+			for y in [.5, 1.2, 1.9]: b.kutu(0, y, .02, .12, .22, .14, SIYAH)
+			b.kutu(s * 2.0, 0, .3, .1, .14, .7, SIYAH)
+
+## Yukarı eğik fırlatma namlusu.
+static func _boru_egik(b, x: float, y: float, r: float, c: Color, kutulu := false) -> void:
+	var a := Vector3(x, y, .4)
+	var o := Vector3(x, y + .3, -.72)
+	var yon := (o - a).normalized()
+	var ust := Vector3.RIGHT.cross(yon).normalized() * -1.0
+	var n := 8
+	for i in n:
+		var u := (Vector3.RIGHT * cos(TAU * i / n) + ust * sin(TAU * i / n)) * r
+		var v := (Vector3.RIGHT * cos(TAU * (i + 1) / n) + ust * sin(TAU * (i + 1) / n)) * r
+		_dort(b, [a + u, a + v, o + v, o + u], c, 1, u + v)
+		_dort(b, [o + yon * .002, o + u, o + v, o + yon * .002], SIYAH, 1, yon)
+		if kutulu: _dort(b, [o + yon * .01, o + u * .62 + yon * .01, o + v * .62 + yon * .01, o + yon * .01], Color("7fd34a"), 1, yon)
 
 ## Uzaktan kumandalı nişancı kulesi.
 static func _kulp(b, H: float, z: float, g: Color) -> void:
@@ -541,14 +687,16 @@ static func toma(b, L: float, W: float, H: float, g: Color) -> void:
 static func agir(b, k: int, L: float, W: float, H: float, g: Color, t: String) -> void:
 	var w := W * .5
 	var boy := 1.95 if t != "itfaiye" else 2.5
-	var kh := {"kamyonet": 2.25, "branda": 2.45, "itfaiye": 2.55, "merdiven": 2.4, "komuta": 2.7, "cekici": 2.35}[t] as float
+	var kh := {"kamyonet": 2.25, "branda": 2.45, "itfaiye": 2.55, "merdiven": 2.4, "komuta": 2.7, "cekici": 2.35, "tanker": 2.45, "duvar": 2.4}[t] as float
 	sasi(b, L, W)
-	kabin(b, L, W, kh, boy, g)
+	kabin(b, L, W, kh, boy, g, t in ["tanker", "duvar"])
 	var z0 := -L * .5 + boy + .1
 	var z1 := L * .5 - .04
 	var z := (z0 + z1) * .5
 	var bl := z1 - z0
 	match t:
+		"tanker": _tanker(b, L, W, H, g, z0, z1)
+		"duvar": _duvar(b, L, W, g, z0, z1)
 		"kamyonet":
 			# bariyer taşıyıcı: dikey panolar, vinç kolu
 			b.kutu(0, .74, z, W, .14, bl, GRI)
@@ -715,15 +863,16 @@ static func yap(b, k: int) -> void:
 			toma(b, L, W, H, g)
 			Modeller._kusak(b, L * .62, W + .02, 1.0, .24, ks, k2, L * .15)
 			return
-		"kamyonet", "branda", "itfaiye", "merdiven", "komuta", "cekici":
+		"kamyonet", "branda", "itfaiye", "merdiven", "komuta", "cekici", "tanker", "duvar":
 			agir(b, k, L, W, H, g, t)
+			if t in ["tanker", "duvar"]: Modeller._kusak(b, 1.7, W + .02, .86, .2, ks, k2, -L * .5 + 1.05)
 			if t in ["kamyonet", "komuta", "merdiven"]: Modeller._kusak(b, 1.7, W + .02, .86, .26, ks, k2, -L * .5 + 1.05)
 			if t == "komuta": Modeller._kusak(b, L * .66, W + .03, .84, .34, ks, k2, L * .15)
 			return
 	var o: Dictionary = BINEK[t].duplicate()
-	var hizmet := k in [20, 21, 27, 28, 90]
+	var hizmet := k in [20, 21, 27, 28, 39, 90]
 	if hizmet:
-		o.cam = [[.03, .22]] if k in [20, 28] else [[.03, .22], [.3, .5]]
+		o.cam = [[.03, .22]] if k in [20, 28, 39] else [[.03, .22], [.3, .5]]
 		o.arka_cam = k in [21, 27, 90]
 	if k in [10]: o.cam = [[.03, .22], [.55, .95]]
 	if k in [9, 18, 34]: o.tampon = SIYAH
@@ -771,9 +920,11 @@ static func yap(b, k: int) -> void:
 			for i in 6: for s in [-1, 1]: b.kutu(s * (W * .5 + .04), 1.35, .16 * L - .9 + i * .36, .01, .74, .15, SIYAH)
 			# açık arkada robot rampası
 			b.kutu(0, .32, L * .5 + .7, 1.0, .06, 1.3, GRI)
-		20: for x in [-.45, .45]:
-			b.kutu(x, H, .14 * L, .6, .3, 2.4, GRI, .85)
-			for i in 4: b.kutu(x, H + .3, .14 * L - .9 + i * .55, .3, .16, .24, KOYU, .7)
+		20, 39:
+			b.koni(0, H - .02, .14 * L, .6, .12, KOYU, 12)
+			if k == 39:
+				for x in [-.7, .7]: b.kutu(x, H, .32 * L, .3, .3, .7, KOYU, .9)
+				b.kutu(0, H - .02, .38 * L, .9, .22, .5, GRI, .9)
 		21, 27, 90:
 			b.kutu(0, H + .01, .2 * L, .34, .05, 1.2, Color("e8324a"))
 			b.kutu(0, H + .01, .2 * L, 1.2, .05, .34, Color("e8324a"))
