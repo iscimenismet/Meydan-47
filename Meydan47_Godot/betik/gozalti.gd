@@ -1,6 +1,6 @@
 class_name Gozalti
 extends RefCounted
-## Gözaltı emri: ekip kalabalığa ikişerli kapma timi sokar, hedefi kelepçeler, araca götürüp bindirir.
+## Gözaltı, tek düğme (hepsi): ekip kalabalığa ikişerli kapma timi sokar, hedefi kelepçeler, araca götürüp bindirir.
 ## Timdeki görevliler hattan eksilir; kalabalığın içine girmek darbe riski taşır.
 
 const ALIR := ["shield", "rapid", "crisis", "jasayis", "police", "warden", "gendarme", "yunus", "traffic", "soldier", "special", "joh", "k9", "civil", "responder"]
@@ -12,6 +12,8 @@ var s                       # Saha
 var say := 0                # araca bindirilen
 var alinan := 0             # kelepçelenen
 var _tik := 0.0
+var hep := false            # tek düğme: bütün ekipler gözaltı yapar, sonradan gelen de katılır
+var _cagri := 0.0
 
 func _init(saha) -> void: s = saha
 
@@ -34,13 +36,29 @@ func emir(e: Dictionary) -> void:
 		for u in e.u: birak(u, e)
 		s.soyle("%s ekibi gözaltıyı durdurdu." % s.harf(e))
 
-## Emir penceresinden: bütün çevik ve polis ekipleri birlikte girer.
+## Tek düğme: bütün çevik ve polis ekipleri gözaltına başlar, yeniden basınca durur.
 func hepsi() -> void:
-	if not kalabalik(): return s.soyle("Ortada gözaltına alınacak kimse yok.", 4)
-	var l: Array = s.ekipler.filter(func(e): return uygun(e) and not s.saglam(e).is_empty())
-	if l.is_empty(): return s.soyle("Sahada gözaltı yapabilecek ekip yok. Çevik ya da polis çağır.", 4)
-	for e in l: if not e.get("goz", false): emir(e)
-	s.soyle("Bütün ekiplere gözaltı emri verildi.", 4)
+	if hep:
+		hep = false
+		for e in s.ekipler:
+			if not e.get("goz", false): continue
+			e.goz = false
+			for u in e.u: birak(u, e)
+		return s.soyle("Gözaltı durduruldu. Alınanlar araca götürülüyor.", 4)
+	if not s.ekipler.any(func(e): return uygun(e) and not s.saglam(e).is_empty()): return s.soyle("Sahada gözaltı yapabilecek ekip yok. Çevik ya da polis çağır.", 4)
+	hep = true
+	if s.satir != null and s.satir.yontem in ["", "wait"]: s.emir("calm")
+	s.baslat()
+	_katil()
+	Ses.telsiz()
+	s.soyle("Gözaltı başladı. Ekipler alıp %s götürecek." % ("otobüse" if s.araclar.any(func(a): return a.tip in [4, 11]) else "araca"), 4)
+
+func _katil() -> void:
+	for e in s.ekipler:
+		if e.get("goz", false) or not uygun(e): continue
+		e.goz = true
+		e.izin = true
+		if e.mod == "bekle": e.mod = ""
 
 func birak(u: Dictionary, e: Dictionary) -> void:
 	if u.get("kap") == null: return
@@ -64,6 +82,9 @@ func adim(dt: float) -> void:
 			if u.p.distance_to(a.p) < 1.25 and not u.get("yardim", false): _yakala(u, e, a)
 			elif yenile: u.yol = yol(u.p, a.p + (u.p - a.p).normalized() * (.6 if not u.get("yardim", false) else 1.1))
 	if not yenile or not olur() or s.asama == "yol": return
+	if hep: _katil()
+	_sahipsiz()
+	_arac_cagir()
 	for e in s.ekipler:
 		if e.get("goz", false): _hedef_ver(e)
 
@@ -71,8 +92,8 @@ func _hedef_ver(e: Dictionary) -> void:
 	if e.degis > 0: return
 	var g: Array = s.saglam(e)
 	var bos := g.filter(func(u): return u.tutsak == null and u.gorev == null and u.get("kap") == null and u.salla <= 0)
-	# Ekibin en az yarısı yerinde kalır.
-	var hak := maxi(1, g.size() / 2) - (g.size() - bos.size())
+	# Ekibin üçte biri hattı tutar.
+	var hak := maxi(1, g.size() * 2 / 3) - (g.size() - bos.size())
 	if hak <= 0: return
 	var var_ := false
 	while hak > 0 and not bos.is_empty():
@@ -90,11 +111,49 @@ func _hedef_ver(e: Dictionary) -> void:
 			hak -= 1
 	if not var_ and g.all(func(u): return u.get("kap") == null and u.tutsak == null):
 		e.goz_bos = e.get("goz_bos", 0.0) + .25
-		if e.goz_bos > 6:
+		if e.goz_bos > 3:
 			e.goz_bos = 0.0
-			if s.kisiler.is_empty(): e.goz = false
-			else: s.soyle("%s ekibinin yakınında alınacak kimse yok. Ekibi yaklaştır." % s.harf(e))
+			if not hep and s.kisiler.is_empty(): e.goz = false
+			elif s.sokak == null and e.is == null: _yaklas(e)
 	else: e.goz_bos = 0.0
+
+## Menzilde kimse yoksa ekip en yakın kalabalığa kendisi yürür.
+func _yaklas(e: Dictionary) -> void:
+	var en = null
+	for a in s.kisiler: if not a.silah and a.git == 0 and a.gecikme <= 0 and (en == null or a.p.distance_squared_to(e.p) < en.p.distance_squared_to(e.p)): en = a
+	if en != null and en.p.distance_to(e.p) > MENZIL * .6: s._diz(e, s.yola_cek(en.p + (e.p - en.p).normalized() * 5.0))
+
+## Kelepçeli kalıp başında kimse olmayanı en yakın boş görevli alır.
+func _sahipsiz() -> void:
+	for t in s.sahne:
+		if t.get("tut", false) or t.ey != Modeller.KELEPCE: continue
+		t.sn = maxf(t.sn, 20.0)
+		if s.kisiler.any(func(a): return a.p.distance_to(t.p) < 5.0): continue
+		var en = null
+		for e in s.ekipler:
+			if not e.tip in ALIR: continue
+			for u in e.u:
+				if u.yere or u.tutsak != null or u.gorev != null or u.get("kap") != null: continue
+				var d: float = u.p.distance_to(t.p)
+				if d < 28 and (en == null or d < en.p.distance_to(t.p)): en = u
+		if en == null: continue
+		if not t.get("kap", false):
+			t.kap = true
+			alinan += 1
+		s._yanina(en, t, "gozalti")
+		en.mud = .8
+		en.yol = yol(en.p, en.yol[-1])
+
+## Bütün araçlar dolunca merkezden boş otobüs istenir.
+func _arac_cagir() -> void:
+	_cagri -= .25
+	if _cagri > 0 or s.satir == null or alinan == 0 or arac(s.sef) != null: return
+	if s.araclar.any(func(a): return SIGA.has(a.tip) and not a.indi): return
+	for i in [4, 11, 13, 0]:
+		if Oyun.bos(i) <= 0: continue
+		_cagri = 25.0
+		s.destek_cagir(i)
+		return s.soyle("Araçlar doldu. %s yola çıktı." % Oyun.veri.arac[i], 4)
 
 func _hedef(e: Dictionary, p: Vector2):
 	var en = null
@@ -176,7 +235,7 @@ func gotur(t: Dictionary) -> bool:
 	t.ey = Modeller.YURU
 	t.kelepce = true
 	t.sn = 60.0
-	t.hiz = 3.1
+	t.hiz = 3.6
 	return true
 
 func _araca(t: Dictionary) -> Array:
@@ -205,3 +264,13 @@ func bin(t: Dictionary, dt: float) -> bool:
 
 func vazgec(t: Dictionary) -> void:
 	if t.has("arac") and not t.has("bin"): t.arac.gelen = maxi(0, t.arac.get("gelen", 1) - 1)
+
+## Götüren görevli düşerse kelepçeli olduğu yerde diz çöker, başkası devralır.
+func yerinde(t: Dictionary) -> void:
+	if not t.get("kelepce", false) or t.has("bin") or t.sn <= 0: return
+	vazgec(t)
+	t.erase("arac")
+	t.kelepce = false
+	t.ey = Modeller.KELEPCE
+	t.yol = []
+	t.sn = 120.0

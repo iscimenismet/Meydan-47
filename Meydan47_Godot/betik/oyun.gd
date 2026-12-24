@@ -31,16 +31,24 @@ var odunc: Array = []      # operasyonda il merkezinin verdiği araçlar
 var kayit_acik := true
 ## Her şeyin açık olduğu kişisel sürüm: "acik" özelliğiyle dışa aktarılır ya da --acik ile çalıştırılır.
 var acik := OS.has_feature("acik") or "--acik" in OS.get_cmdline_user_args()
+const SINIRSIZ := 99999999
 var _kayit_bekle := 0.0
+
+func hile(ad: String) -> bool: return acik and k.get("hile", {}).get(ad, false)
+func kasa() -> String: return "₺ Sınırsız" if acik else lira(k.para)
 
 
 func _ready() -> void:
 	if acik: _kayit = "user://meydan47_acik.dat"
 	veri = _tamsayi(JSON.parse_string(FileAccess.get_file_as_string("res://veri/oyun.json")))
+	if acik: for i in veri.sinir.size(): veri.sinir[i] = maxi(veri.sinir[i], 9)
 	k = yeni_kariyer()
 	v = bos_vardiya()
 	_yukle()
 
+
+## Açık sürümde kasa hiç eksilmez.
+func _process(_dt: float) -> void: if acik: k.para = SINIRSIZ
 
 ## JSON bütün sayıları ondalık okur; tam olanları tamsayıya çevirir.
 func _tamsayi(x):
@@ -68,7 +76,8 @@ func yeni_kariyer() -> Dictionary:
 ## Rütbe, para, araçlar, amirler, geliştirmeler ve kent projeleri sonuna kadar açılır.
 func _hepsini_ac(y: Dictionary) -> void:
 	y.xp = maxi(y.xp, veri.rutbe[-1][1])
-	y.para = maxi(y.para, 999999)
+	y.para = SINIRSIZ
+	if not y.has("hile"): y.hile = {"cephane": true, "zirh": false}
 	y.guven = maxf(y.guven, 60.0)
 	y.vardiya = maxi(y.vardiya, 3)
 	y.rehber = 99
@@ -165,7 +174,7 @@ func isaret(n: float) -> String:
 	return ("+" if n > 0 else "−" if n < 0 else "") + str(snappedf(absf(n), 0.1)).trim_suffix(".0").replace(".", ",")
 func sayac(a: String, n: int = 1) -> void: k.sayac[a] = k.sayac.get(a, 0) + n
 
-func filo_siniri(i: int) -> int: return mini(veri.sinir[i], 2 + sv("garaj"))
+func filo_siniri(i: int) -> int: return veri.sinir[i] if acik else mini(veri.sinir[i], 2 + sv("garaj"))
 func arac_fiyati(i: int) -> int: return roundi(veri.garaj[i][1] * (1.0 + .22 * k.filo[i]) / 10.0) * 10
 func kapasite(i: int) -> int: return mini(veri.sinir[i], k.filo[i] + odunc.count(i))
 
@@ -178,7 +187,7 @@ func kazan(para: float = 0, xp: float = 0, guven: float = 0) -> Dictionary:
 	k.xp = maxi(0, roundi(k.xp + xp))
 	k.guven = clampf(snappedf(k.guven + guven, .1), 0, 100)
 	if acik:
-		k.para = maxi(k.para, 999999)
+		k.para = SINIRSIZ
 		k.guven = maxf(k.guven, 25.0)
 	if v.acik:
 		v.log.para += roundi(para)

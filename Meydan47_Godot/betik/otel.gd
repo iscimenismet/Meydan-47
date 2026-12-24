@@ -59,7 +59,8 @@ func kur() -> void:
 		var e: Dictionary = s._ekip_kur("gendarme" if kar else "police", 4, Vector2(y * 13, 15))
 		e.cevre = true
 		for u in e.u: u.p = Vector2(y * 24, 24 + u.no)
-		s._diz(e, e.p)
+		e.cev = [2, 3, 1][i]
+		s._diz(e, NOKTA[e.cev][1])
 	s.secili = -1
 	_kalan = mini(8, 3 + s.q.floors.size())
 	_hak = s.q.floors.size() + 1
@@ -102,7 +103,7 @@ func gir() -> void:
 	s.baslat()
 	for e in s.ekipler:
 		if e.get("cev", -1) == 0 and not e.get("cevre", false): e.cev = -1
-	s.soyle("Çevre güvenli, giriş serbest. Timlere oda ver." if tamdi else "Giriş serbest. Açık kalan yandan kaçış olabilir.", 5)
+	s.soyle("Çevre sarılı, timler giriyor." if tamdi else "Timler giriyor. Açık kalan yandan kaçış olabilir.", 5)
 	Ses.telsiz()
 	Ses.ton(180, 60, .3)
 

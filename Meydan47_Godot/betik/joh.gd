@@ -17,15 +17,12 @@ var alarmda := false            # şüpheliler girişten önce fark etti
 var patlayici := 0
 var muzakere := 2
 var konusma := 0.0
-var bekleyen := false           # giriş emri verildi, timlerin yerine geçmesi bekleniyor
-var sayim := -1.0
 var nisanci := -1               # izlenen oda
 var nis_sec := false            # sıradaki oda dokunuşu nişancıya gider
 var nis_sn := 0.0               # nişan alma veya yeniden doldurma süresi
 var nis_p := Vector2.ZERO
 var nis := {}                   # figür kaydı
 var esgudum := 0                # aynı anda girilen en çok oda
-var _son_say := 0
 
 func _init(saha, ad: String) -> void:
 	s = saha
@@ -48,8 +45,6 @@ func kat() -> void:
 	suphe = 0.0 if s.asama_no == 0 else 25.0
 	alarmda = false
 	konusma = 0.0
-	bekleyen = false
-	sayim = -1.0
 	nisanci = -1
 	nis_sec = false
 	if s.asama_no > 0:
@@ -98,33 +93,9 @@ func konus() -> void:
 	Ses.telsiz()
 	s.soyle("Müzakereci hatta. Dikkatleri dağınık, şimdi girersen şaşırırlar.", 5)
 
-## İlk emir timleri bekler, ikinci emir yerinde olanlarla hemen girer.
-func gir() -> void:
-	var b := bekleyenler()
-	if b.is_empty(): return s.soyle("Önce bir tim seç ve odaya dokun.")
-	var h := b.filter(hazir)
-	if h.size() == b.size() or bekleyen and not h.is_empty():
-		if sayim < 0:
-			sayim = 1.5
-			_son_say = 4
-		return
-	bekleyen = true
-	s.soyle("Timler yerini alınca birlikte girilecek. Beklemeden girmek için yeniden bas.", 4)
-
 func adim(dt: float) -> void:
 	nis_sn = maxf(0, nis_sn - dt)
 	if s.rehine_yarali > sinir(): return s._sonuc(false)
-	if bekleyen and sayim < 0 and not bekleyenler().is_empty() and bekleyenler().all(hazir): gir()
-	if sayim >= 0:
-		sayim -= dt
-		var n := ceili(sayim * 2)
-		if n < _son_say and n > 0:
-			_son_say = n
-			Ses.ton(620, 620, .08, .25)
-			s.soyle("Giriş %d" % n, 1)
-		if sayim < 0:
-			bekleyen = false
-			s.gir_simdi(bekleyenler().filter(hazir))
 	if nisanci >= 0 and nis_sn <= 0: s.noktalar[nisanci].goz = true
 	_rehine_yuru(dt)
 	if s.alarm >= 0 or alarmda or s.kisiler.is_empty(): return

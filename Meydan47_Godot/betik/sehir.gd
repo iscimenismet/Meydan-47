@@ -6,11 +6,13 @@ static var _b := {}
 const CAM := Color("37505f")
 const CAM2 := Color("6f8f9c")
 const ISIK := Color("ffcf7a")
-const DUVAR := ["b8936c", "c9c1ae", "9aa8ae", "a5705c", "9aa695", "c2ad7e", "b0a19f", "a3a9a3"]
+const DUVAR := ["c79a68", "d8cdb2", "8fa6b4", "b06a50", "93a88c", "d4b36c", "c0a09a", "a9b0a6"]
+const PERDE := ["d9d2c2", "a98a7c", "8d9ca6", "c4b48c", "a5aa94", "cbc6cc"]
 const TENTE := ["9c3f3c", "3f648c", "4a7a62", "b98440", "6d5a78", "52808a"]
 const TABELA := ["FIRIN", "ECZANE", "BAKKAL", "KASAP", "TERZİ", "KIRTASİYE", "ÇAY EVİ", "MANAV", "KUAFÖR", "NALBUR", "LOKANTA", "SAATÇİ", "ÇİÇEKÇİ", "KİTABEVİ", "OPTİK", "TUHAFİYE"]
 
 static func _al(ad: String, f: Callable) -> ArrayMesh:
+	if Doga.sade: ad += "s"
 	if not _b.has(ad):
 		var b := Modeller.Kurucu.new()
 		f.call(b)
@@ -26,8 +28,30 @@ static func _pen(b, x: float, y: float, z: float, w: float, h: float, yon: int, 
 	b.k = 2 if isik else 1
 	b.kutu(x, y, z + yon * .02, w, h, .08, ISIK if isik else CAM)
 	b.k = 0
-	b.kutu(x, y, z + yon * .05, .05, h, .06, cerceve)
 	b.kutu(x, y - .12, z + yon * .06, w + .24, .07, .16, cerceve)
+	b.kutu(x, y, z + yon * .06, .05, h, .06, cerceve)
+	if Doga.sade: return
+	# perde: her pencerede farklı açıklık. Tek yüz yeter, kutu gerekmez.
+	var no := absi(int(x * 7.3 + y * 11.7 + z * 3.1))
+	var pr := Color(PERDE[no % 6])
+	if isik: pr = pr.lerp(ISIK, .45)
+	var ac: float = [.16, .28, .22, .34][no % 4] * w
+	if no % 5 != 0: _on(b, x - w / 2 + ac / 2, y + .03, z + yon * .07, ac, h - .06, yon, pr)
+	if no % 3 != 0: _on(b, x + w / 2 - ac / 2, y + .03, z + yon * .07, ac, h - .06, yon, pr)
+	b.kutu(x, y + h * .66, z + yon * .055, w, .045, .05, cerceve)
+	b.kutu(x, y + h + .06, z + yon * .05, w + .3, .1, .12, cerceve.darkened(.06))
+
+## Yalnız öne bakan tek yüz.
+static func _on(b, x: float, y: float, z: float, w: float, h: float, yon: int, r: Color) -> void:
+	var a := x - w / 2 * yon
+	var c := x + w / 2 * yon
+	b.yuz(Vector3(a, y + h, z), Vector3(c, y + h, z), Vector3(c, y, z), Vector3(a, y, z), r)
+
+## Ahşap panjur çifti.
+static func _panjur(b, x: float, y: float, z: float, w: float, h: float, r: Color) -> void:
+	for s in [-1, 1]:
+		b.kutu(x + s * (w / 2 + .23), y - .04, z + .05, .36, h + .08, .06, r)
+		if not Doga.sade: for q in 4: _on(b, x + s * (w / 2 + .23), y + .08 + q * h / 4.2, z + .085, .28, .06, 1, r.darkened(.25))
 
 static func _pen_yan(b, x: float, y: float, z: float, w: float, h: float, yon: int, isik: bool, cerceve: Color) -> void:
 	b.kutu(x, y - .06, z, .06, h + .14, w + .16, cerceve)
@@ -52,6 +76,15 @@ static func bina(tur: int, gece := false, kar := false, derin := false, uzak := 
 		b.kutu(0, 0, 0, W, h, D, renk)
 		b.kutu(0, 0, 0, W + .06, .35, D + .06, renk.darkened(.35))
 		b.kutu(0, z0 - .12, 0, W + .16, .16, D + .16, sove)
+		if not uzak and not Doga.sade:
+			# taş kaplı zemin kat, köşe taşları, yağmur borusu
+			var tas := renk.lerp(Color("8d877c"), .6)
+			b.kutu(0, .35, 0, W + .05, z0 - .5, D + .05, tas)
+			for q in 5: b.kutu(0, .7 + q * .4, 0, W + .07, .03, D + .07, tas.darkened(.28))
+			for s in [-1, 1]:
+				for q in int((h - z0) / .5): b.kutu(s * (W / 2 - .02), z0 + .1 + q * .5, on - .02, .5 if q % 2 else .34, .4, .12, sove.darkened(.04 * (q % 2)))
+			b.kutu(W / 2 - .52, .2, on + .08, .1, h - .2, .1, Color("5b6770"))
+			for q in kat + 1: b.kutu(W / 2 - .52, 1.4 + q * 1.75, on + .08, .16, .07, .16, Color("48525a"))
 		if uzak:
 			for i in kat:
 				for j in 4:
@@ -71,6 +104,10 @@ static func bina(tur: int, gece := false, kar := false, derin := false, uzak := 
 				b.kutu(s * 2.45 - .5, .5, z + y * .03, 1.65, 1.4, .1, Color("ffd48a") if gece and (tur + s) % 3 else CAM2)
 				b.kutu(s * 2.45 + .95, .32, z + y * .03, .7, 1.6, .1, Color("ffd48a") if gece and (tur + s) % 3 else CAM)
 				b.k = 0
+				if not Doga.sade: for q in 5: _on(b, s * 2.45 - 1.14 + q * .32, .56, z + .1, .24, .22 + (q * 7 + tur) % 3 * .14, 1, Color(PERDE[(q + tur + s + 1) % 6]).lerp(Color(TENTE[(q * 3 + tur) % 6]), .5))
+				b.kutu(s * 2.45 - .5, .5, z + .09, 1.65, .05, .03, Color("2a333c"))
+				b.kutu(s * 2.45 - .5, 1.16, z + .09, .05, .74, .02, Color("2a333c"))
+				b.kutu(s * 2.45 + 1.2, 1.0, z + .1, .05, .3, .04, Color("d9c27a"))
 				var t := Color(TENTE[(tur * 2 + s + 1) % 6])
 				b.kutu(s * 2.45, 2.02, z + y * .06, 3.0, .4, .14, t.darkened(.25))
 				# eğik çizgili tente
@@ -87,11 +124,29 @@ static func bina(tur: int, gece := false, kar := false, derin := false, uzak := 
 		for y in [1]:
 			b.kutu(0, 0, y * on, 1.15, 2.2, .12, sove)
 			b.kutu(0, .05, y * on + y * .03, .85, 1.95, .12, Color("5a3a2a"))
+			for q in 2: b.kutu(-.2 + q * .4, .25, on + .1, .3, .7, .02, Color("6d4833"))
+			b.k = 2 if gece else 1
+			b.kutu(0, 1.5, on + .1, .66, .38, .02, ISIK if gece else CAM)
+			b.k = 0
+			b.kutu(0, 2.24, on + .45, 1.7, .1, .95, sove.darkened(.12))
+			b.kutu(0, 0, on + .35, 1.5, .1, .6, Color("9a958a"))
+			b.kutu(.72, 1.1, on + .08, .14, .26, .04, Color("c3c9cd"))
 		for i in kat:
 			var y0 := z0 + .5 + i * 1.75
 			for j in 4:
 				var x := -2.95 + j * 1.97
 				for y in [1]: _pen(b, x, y0, y * on, .95, 1.0, y, is_.call(i * 4 + j + y), sove)
+				if tur in [1, 7]: _panjur(b, x, y0, on, .95, 1.0, Color("4f7466") if tur == 1 else Color("6a4a3a"))
+				# cumba: ortadaki iki pencere öne çıkar
+				if tur in [2, 5] and j == 1:
+					b.kutu(0, y0 - .42, on + .3, 3.5, 1.68 if i < kat - 1 else 1.6, .66, renk.lightened(.1))
+					b.kutu(0, y0 - .5, on + .32, 3.7, .12, .76, sove)
+					b.kutu(0, y0 + 1.2, on + .32, 3.7, .1, .76, sove)
+					for s in [-1, 1]:
+						_pen(b, s * .86, y0, on + .64, 1.05, 1.0, 1, is_.call(i * 3 + j + s), sove)
+						_pen_yan(b, s * 1.75, y0, on + .34, .36, .95, s, false, sove)
+				if tur in [2, 5] and i == 0 and j == 1: for s in [-1, 1]: b.kutu(s * 1.4, z0 - .1, on + .25, .2, .3, .5, sove.darkened(.15), 1.1)
+				if tur in [2, 5] and j in [1, 2]: continue
 				# balkon
 				if tur in [0, 3, 6] and j in [0, 3] or tur == 4 and j in [1, 2]:
 					b.kutu(x, y0 - .32, on + .42, 1.6, .1, .85, sove)
@@ -99,7 +154,10 @@ static func bina(tur: int, gece := false, kar := false, derin := false, uzak := 
 					for s in [-1, 1]: b.kutu(x + s * .78, y0 - .22, on + .42, .05, .5, .85, renk.darkened(.3) if tur != 6 else Color("44525e"))
 					if (i + j) % 3 == 0:
 						for q in 4: b.kutu(x - .5 + q * .32, y0 + .02, on + .84, .24, .42, .02, [Color("d9d4c6"), Color("b5483f"), Color("3d6f9c"), Color("cfae4e")][q])
-				elif (i * 3 + j + tur) % 5 == 0: b.kutu(x + .85, y0 + .05, on + .18, .5, .36, .3, Color("c3c9cd"))
+				elif (i * 3 + j + tur) % 5 == 0:
+					b.kutu(x + .85, y0 + .05, on + .18, .5, .36, .3, Color("c3c9cd"))
+					b.kutu(x + .8, y0 + .1, on + .335, .28, .26, .01, Color("59646d"))
+				if (i * 5 + j * 3 + tur) % 11 == 4 and not tur in [0, 3, 6]: b.kutu(x - .82, y0 + .7, on + .2, .42, .42, .06, Color("e4e6e4"), .8)
 			for s in [-1, 1]:
 				for j in (3 if derin else 2): _pen_yan(b, s * W / 2, y0, -on + D * (j + 1) / (4.0 if derin else 3.0), .85, 1.0, s, is_.call(i * 3 + j + s), sove)
 			if tur in [1, 3, 7]: b.kutu(0, y0 + 1.18, 0, W + .1, .08, D + .1, sove)
@@ -120,12 +178,38 @@ static func bina(tur: int, gece := false, kar := false, derin := false, uzak := 
 			b.yuz(M, A, E, E, r.darkened(.06))
 			b.kutu(0, h - .12, 0, W + .8, .14, D + .8, sove)
 			b.kutu(2.2, h + .5, -.6, .6, 1.5, .6, Color("8c5a45"))
+			b.kutu(2.2, h + 2.0, -.6, .74, .1, .74, Color("6f4636"))
+			b.kutu(0, h - .02, on + .44, W + .8, .12, .12, Color("5b6770"))
+			for q in range(1, 7):
+				var ko := q / 7.0
+				var yk := h + u * ko + .025
+				var zk := (on + e) * (1 - ko)
+				var gx := lerpf(W / 2 + e, W / 2 - 1.4, ko) - .08
+				b.yuz(Vector3(-gx, yk + .03, zk - .12), Vector3(gx, yk + .03, zk - .12), Vector3(gx, yk, zk), Vector3(-gx, yk, zk), r.darkened(.18))
+			for s in [-1, 1]:
+				b.kutu(s * 1.7 - .3, h + .25, on - .75, 1.0, .85, 1.0, renk.lightened(.08))
+				b.k = 2 if gece and s > 0 else 1
+				b.kutu(s * 1.7 - .3, h + .45, on - .24, .7, .5, .04, ISIK if gece and s > 0 else CAM)
+				b.k = 0
+				b.kutu(s * 1.7 - .3, h + 1.1, on - .7, 1.2, .1, 1.2, r.darkened(.15))
 		else:
 			b.kutu(0, h, 0, W + .3, .14, D + .3, sove)
+			if not Doga.sade: for q in 12: b.kutu(-3.85 + q * .7, h - .16, on + .09, .22, .17, .16, sove.darkened(.1))
+			if tur in [0, 3, 6]:
+				# çekme kat ve teras
+				b.kutu(0, h + .2, -.35, W - 1.7, 1.75, D - 1.6, renk.lightened(.14))
+				b.kutu(0, h + 1.95, -.35, W - 1.3, .14, D - 1.2, sove)
+				for q in 3: _pen(b, -2.0 + q * 2.0, h + .55, on - 1.15, 1.2, 1.0, 1, is_.call(q + 5), sove)
+				yer(b, 0, -.35, W - 1.4, D - 1.3, h + 2.1, Color("bccad4") if kar else Color("8b8f8e"))
+				b.kutu(1.6, h + 2.1, -.6, 1.3, .42, .42, Color("cfd6da"))
+				b.kutu(1.6, h + 2.1, -.1, 1.2, .08, .9, Color("24476a"))
+				b.kutu(-2.2, h + 2.1, -.7, .7, .8, .7, renk.darkened(.25))
+				if not kar: for q in 3: b.koni(-3.4 + q * 3.3, h + .25, on - .45, .22, .5, Color("4f7a3c"), 6)
 			for s in [-1, 1]:
 				b.kutu(s * (W / 2 + .05), h + .14, 0, .18, .4, D + .28, renk.darkened(.12))
 				b.kutu(0, h + .14, s * (on + .05), W + .28, .4, .18, renk.darkened(.12))
 			yer(b, 0, 0, W - .2, D - .2, h + .2, Color("bccad4") if kar else Color("7f8a90"))
+			if tur in [0, 3, 6]: return
 			b.kutu(-2.2, h + .2, 0, 1.8, 1.0, 1.4, renk.darkened(.2))
 			# güneş enerjisi ve su deposu
 			for i in 2:
@@ -353,6 +437,15 @@ static func _blok(b, z0: float, z1: float, kat: int, a: Array, gece: bool, on: b
 	b.kutu(0, h, m, W + .3, .55, D + .3, d.darkened(.1))
 	yer(b, 0, m, W - .3, D - .3, h + .57, Color(a[4]).lightened(.15))
 	for s in [-1, 1]: for i in kat + 1: b.kutu(s * W / 2, .5 + i * 1.85, z1, .34, 1.9, .34, sove)
+	if on:
+		# taş zemin kat, düşey söve şeritleri, saçak dişleri, korkuluk
+		var tas := d.lerp(Color("8a8378"), .55)
+		b.kutu(0, .5, m, W + .08, 2.0, D + .08, tas)
+		for q in 5: b.kutu(0, .8 + q * .4, m, W + .11, .03, D + .11, tas.darkened(.25))
+		for j in 11: b.kutu(-11.22 + j * 2.245, 2.6, z1 + .04, .2, h - 2.6, .14, sove.darkened(.05))
+		for j in 32: b.kutu(-11.2 + j * .72, h - .2, z1 + .12, .24, .2, .2, sove.darkened(.1))
+		b.kutu(0, h + .5, z1 + .02, W + .5, .12, .5, sove)
+		for s in [-1, 1]: b.kutu(s * (W / 2 - .4), h + .55, z1 - .3, .7, .5, .7, sove)
 	for i in range(0, kat + 1):
 		var y := .75 + i * 1.85 + (.1 if i else 0.0)
 		for j in int(D / 2.1): _pen_yan(b, 0 + W / 2, y, z0 + 1.2 + j * 2.1, 1.1, 1.15, 1, gece and (i * 5 + j + no) % 4 < 2, sove)
@@ -399,6 +492,20 @@ static func dis_cephe(b, ic: String, gece: bool, kar: bool) -> void:
 	for i in 5: b.kutu(-2.88 + i * 1.44, .3, on + .15, .09, 2.0, .08, Color("2c3640"))
 	b.kutu(0, 2.5, on + 1.4, 7.0, .3, 2.8, Color(a[4]))
 	b.kutu(0, 2.45, on + 2.78, 7.1, .5, .1, Color(a[4]).darkened(.25))
+	# saçak altı ışıklar, saksılar, yol lambaları, merdiven korkuluğu
+	b.k = 2
+	for i in 6: b.kutu(-2.75 + i * 1.1, 2.46, on + 1.6, .3, .05, .3, Color("ffe2a8"))
+	for s in [-1, 1]: b.kutu(s * 3.42, 1.55, on + .2, .16, .36, .16, Color("ffd890"))
+	b.k = 0
+	for s in [-1, 1]:
+		for z in [on + 2.9, on + 5.4]:
+			b.kutu(s * 4.1, .08, z, .75, .55, .75, Color("6d655a"), 1.12)
+			b.koni(s * 4.1, .6, z, .46, 1.25, Color("3f6b35") if not kar else Color("dbe6ec"), 7)
+		b.kutu(s * 6.3, .05, 9.6, .14, 3.2, .14, Color("2f3a44"))
+		b.kutu(s * 6.3, 3.2, 9.6, .5, .1, .5, Color("2f3a44"))
+		b.k = 2 if gece else 0
+		b.kutu(s * 6.3, 2.85, 9.6, .34, .36, .34, Color("ffe2a8") if gece else Color("e8e6da"))
+		b.k = 0
 	for s in [-1, 1]:
 		b.koni(s * 3.0, .1, on + 2.4, .18, 2.4, sove, 8)
 		b.kutu(s * 3.0, .1, on + 2.4, .24, 2.4, .24, sove)
@@ -415,6 +522,15 @@ static func dis_cephe(b, ic: String, gece: bool, kar: bool) -> void:
 					b.kutu(x, y + .1, on + .97, 1.9, .52, .05, Color("8fb4c4"))
 					b.k = 0
 					b.kutu(x, y + .62, on + .97, 1.96, .06, .09, Color("4c5862"))
+					for s in [-1, 1]: b.kutu(x + s * .95, y + .1, on + .5, .06, .58, 1.0, Color("4c5862"))
+					if (i + j) % 3 == 0:
+						b.kutu(x - .5, y + .1, on + .45, .4, .4, .4, Color("a8794c"))
+						b.kutu(x + .35, y + .1, on + .4, .55, .3, .5, Color("e6ddca"))
+			# dikey ışıklı tabela
+			b.kutu(11.75, 4.2, on - .4, .7, H - 5.0, .3, Color("5c2424"))
+			b.k = 2
+			for i in 5: b.kutu(12.12, 4.6 + i * (H - 6.0) / 5.0, on - .4, .04, .8, .2, Color("ffcf7a"))
+			b.k = 0
 			for i in 5: b.kutu(-4.4 + i * 2.2, 2.8, on + 2.7, .05, 1.8, .05, Color("cfd6da"))
 			for i in 5: b.kutu(-4.4 + i * 2.2 + .42, 3.9, on + 2.7, .8, .55, .03, [Color("d8342f"), Color("2f7fe0"), Color("e0a92f"), Color("2f9c68"), Color("d8342f")][i])
 			if not kar:
@@ -456,13 +572,45 @@ static func kat_plani(b, ic: String, odalar: Array, delik := [false, false, fals
 	b.kutu(0, 0, -7, 24, .1, 20, Color("6d7880"))
 	for i in 7: b.kutu(0, .1, -15.4 + i * 2.7, 4.3, .02, 2.6, Color("8f8878") if i % 2 else Color("857e6f"))
 	b.kutu(0, .12, -6.6, 1.7, .02, 17.4, Color("8a3f3a") if ic == "otel" else Color("77808a"))
+	if ic in ["otel", "konak", "ev"]: for s in [-1, 1]: b.kutu(s * .74, .125, -6.6, .08, .02, 17.2, Color("d0a85a"))
+	# koridor sonu: asansör, merdiven, bitki, yangın tüpü
+	b.kutu(-1.0, .1, -15.75, 1.5, 1.32, .2, Color("9aa5ad"))
+	b.kutu(-1.0, .1, -15.62, .05, 1.2, .06, Color("4a555e"))
+	b.k = 2
+	b.kutu(-1.0, 1.28, -15.6, .4, .12, .05, Color("ff9a4a"))
+	b.kutu(0, 1.3, -15.8, .5, .16, .06, Color("49d17a"))
+	b.k = 0
+	for q in 5: b.kutu(1.15, .1, -15.55 + q * .32, 1.5, 1.1 - q * .2, .32, Color("b3aa98").darkened(.04 * q))
+	for s in [-1, 1]:
+		b.kutu(s * 1.95, .1, -7.0, .5, .42, .5, Color("7a6a58"), 1.12)
+		b.koni(s * 1.95, .5, -7.0, .4, .95, Color("4f8a3c"), 7)
+	b.kutu(2.15, .5, 1.2, .16, .5, .18, Color("c8332e"))
 	var zemin := [Color("a5b0a8"), Color("b08a5e"), Color("8fa3a8"), Color("a08a94")]
 	for i in 4:
 		var p := Vector2(-6.8 if i % 2 == 0 else 6.8, -11.5 if i < 2 else -2.5)
 		var s := signf(p.x)
 		var z: Color = zemin[i] if ic != "depo" else Color("8b9296")
 		b.kutu(p.x, .1, p.y, 8.5, .03, 8.6, z)
-		for j in 8: b.kutu(p.x, .115, p.y - 3.8 + j * 1.08, 8.5, .02, .05, z.darkened(.14))
+		var ad := String(odalar[i]).to_lower()
+		if ic in ["otel", "ev", "konak"] and not ["mutfak", "kiler", "depo"].any(func(x): return ad.contains(x)):
+			# şaşırtmalı parke
+			for j in 14:
+				b.kutu(p.x, .115, p.y - 4.05 + j * .62, 8.5, .02, .03, z.darkened(.2))
+				for q in 4: b.kutu(p.x - 3.6 + q * 2.1 + (j % 3) * .6, .118, p.y - 3.74 + j * .62, 1.9, .018, .56, z.lightened(.05 * ((j * 3 + q) % 3)))
+		else:
+			for j in 6: for q in 6: if (j + q) % 2: b.kutu(p.x - 3.54 + q * 1.42, .118, p.y - 3.58 + j * 1.43, 1.42, .018, 1.43, z.darkened(.09))
+		# süpürgelik ve duvar şeridi, aplik, tablo
+		var arka := -15.86 if i < 2 else -6.83
+		b.kutu(p.x, .1, arka, 8.4, .16, .06, Color("6d5a48"))
+		b.kutu(p.x, .1, arka - .03, 8.4, 1.3, .04, [Color("c9b48a"), Color("a9bdb5"), Color("c6a69a"), Color("aab6c9")][i])
+		for q in 2:
+			b.kutu(p.x - 1.7 + q * 3.4, .78, arka + .03, .95, .5, .05, Color("5a3f2a"))
+			b.kutu(p.x - 1.7 + q * 3.4, .83, arka + .06, .8, .4, .03, [Color("3f7a8c"), Color("c98a3f"), Color("6f8f4a"), Color("a8504a")][(i + q) % 4])
+		b.k = 2
+		b.kutu(p.x, 1.0, arka + .05, .22, .26, .14, Color("ffdc98"))
+		b.kutu(s * 2.66, 1.0, p.y + 2.2, .1, .24, .2, Color("ffdc98"))
+		b.kutu(s * 2.24, 1.0, p.y + 2.2, .1, .24, .2, Color("ffdc98"))
+		b.k = 0
 		# iç duvarlar, üstlerinde koyu kesit
 		for y in [-3.0, 3.0]:
 			b.kutu(s * 2.45, .1, p.y + y, .3, 1.35, 2.9, duvar)
@@ -520,6 +668,12 @@ static func _esya(b, ad: String, p: Vector2, no: int) -> void:
 		b.kutu(p.x, .58, p.y - 4.0, 3.6, .45, .25, Color("356069"))
 		b.kutu(p.x, .13, p.y - 1.9, 3.8, .02, 2.2, Color("9a4a42"))
 		b.kutu(p.x, .15, p.y - 2.1, 1.4, .35, .7, ah)
+		for q in [-1, 1]:
+			b.kutu(p.x + q * 2.7, .13, p.y - 2.9, 1.0, .42, 1.0, Color("a8794c"))
+			b.kutu(p.x + q * 3.1, .55, p.y - 2.9, .2, .4, 1.0, Color("8f653d"))
+			b.kutu(p.x + q * 1.0, .58, p.y - 3.65, .5, .26, .3, Color("d9a24a"))
+		b.kutu(dis, .13, p.y - .6, .6, .9, 2.2, Color("5a4030"))
+		b.kutu(dis - s * .2, 1.03, p.y - .6, .3, .3, .5, Color("2a333c"))
 		b.kutu(dis, .13, p.y + 2.6, .8, .5, .8, Color("a39b8c"))
 		b.koni(dis, .6, p.y + 2.6, .55, 1.1, Color("4f8a3c"), 6)
 	elif var_.call(["teras"]):
@@ -532,4 +686,11 @@ static func _esya(b, ad: String, p: Vector2, no: int) -> void:
 			b.kutu(p.x - 1.9 + j * 3.6, .13, p.y - 3.1, 1.6, .4, 2.1, ah)
 			b.kutu(p.x - 1.9 + j * 3.6, .5, p.y - 2.9, 1.5, .16, 1.7, Color("4f7590") if no % 2 else Color("a85a4a"))
 			b.kutu(p.x - 1.9 + j * 3.6, .55, p.y - 3.8, 1.2, .16, .5, Color("e2ddd0"))
+			b.kutu(p.x - 1.9 + j * 3.6, .13, p.y - 4.18, 1.8, .95, .12, ah.darkened(.2))
+			b.kutu(p.x - 1.9 + j * 3.6, .665, p.y - 2.45, 1.52, .02, .5, Color("e8e2d2"))
+			b.kutu(p.x - .72 + j * 3.6, .13, p.y - 3.85, .5, .5, .5, ah.darkened(.1))
+			b.koni(p.x - .72 + j * 3.6, .85, p.y - 3.85, .2, .28, Color("f0dcae"), 8)
+			b.kutu(p.x - .72 + j * 3.6, .63, p.y - 3.85, .06, .24, .06, Color("4a3a2c"))
+		b.kutu(p.x + s * .2, .125, p.y - .6, 3.4, .02, 2.0, Color("7a4a52") if no % 2 else Color("4a6274"))
+		b.kutu(p.x + s * .2, .13, p.y - .6, 3.0, .02, 1.6, Color("93606a") if no % 2 else Color("5f7a8e"))
 		b.kutu(dis, .13, p.y + 2.2, .8, 1.35, 2.0, ah.darkened(.15))

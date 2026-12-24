@@ -28,6 +28,13 @@ betik/ses.gd         sesler (koddan üretilir)
 KISAYOLLAR
 Boşluk anons · P durdur · Y araç yerleşimi · R döndür · 1-9 ekip seç · Esc menü · Tekerlek veya iki parmak yakınlaştırma
 
+SÜRÜM 4.0
+Bina baskını (baskin.gd): tek düğme, Baskın yap. Çevre kendiliğinden sarılır; timler kapıda iki yana dizilir, birlikte girer, odaya yayılırken hepsi ateş eder. Şüpheli siper alır, karşılık verir ya da teslim olur; kelepçelenip araca götürülür. Odalar ve katlar kendiliğinden sürer. Flaş, duvar, nişancı ve müzakere isteğe bağlı, Taktik penceresinde.
+Müdahale: Sakinleştir, Müdahale et ve Gözaltı bütün ekiplere işler, yeniden basınca durur. Seyrek emirler Diğer penceresinde.
+Gözaltı (gozalti.gd hepsi): ekip kalabalığa kendisi yürür. Başında kimse kalmayan kelepçeliyi en yakın görevli devralır. Araçlar dolunca otobüs kendiliğinden çağrılır.
+Binalar (sehir.gd): perde, panjur, cumba, köşe taşı, vitrin, çekme kat, çatı penceresi; içeride parke, tablo, aplik, asansör, merdiven. "Hızlı" kalitede ayrıntılar kapanır.
+Açık sürüm (AndroidAcik): para sınırsız, her araçtan 9, sahada Hile düğmesi (ölümsüz ekip, sınırsız cephane, görevi kazan).
+
 SÜRÜM 3.9
 Gözaltı emri (gozalti.gd): çevik kuvvet ve polis kalabalığa girer, kişiyi alır, kelepçeler, otobüse ya da araca bindirir. Düğme ekip seçiliyken çıkar; Emir penceresinde bütün ekiplere verilir.
 Bina görevlerinin dış evresi (otel.gd): önce dört yan tutulur, misafirler çıkar, sonra içeri girilir. Tutulmayan yandan şüpheli kaçabilir. Dış cepheler sehir.gd DIS tablosunda.
