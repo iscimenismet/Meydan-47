@@ -57,8 +57,8 @@ func kat() -> void:
 		for a in s.kisiler:
 			if a.nokta != en: continue
 			a.lider = true
-			a.can = 26.0
-			a.top = 26.0
+			a.can = 34.0
+			a.top = 34.0
 			break
 
 func giris_degis() -> void:

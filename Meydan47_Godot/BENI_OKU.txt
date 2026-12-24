@@ -11,7 +11,8 @@ betik/oyun.gd        kurallar, vardiya, ekonomi, görevler, kayıt (Oyun autoloa
 betik/saha.gd        saha simülasyonu ve 3B dünya
 betik/modeller.gd    ortak model kurucu, sivil, bina, kişi hareketleri
 betik/araclar.gd     araç gövdeleri
-betik/zirh.gd        zırhlı araç gövdeleri: polis zırhlısı, TOMA, özel tim, JÖH, jandarma, gaz araçları
+betik/zirh.gd        zırhlı araç gövdeleri: polis zırhlısı, TOMA, PÖH, JÖH, jandarma, gaz araçları
+betik/mekan.gd       görev mekânları: zemin, yapılar, kenar eşyası
 betik/sinema.gd      ihbar açılış filmi
 betik/uniforma.gd    birim üniformaları, başlıklar, silahlar (BIRIM tablosu)
 betik/ana.gd         ekranlar ve girdi
@@ -27,6 +28,13 @@ betik/ses.gd         sesler (koddan üretilir)
 
 KISAYOLLAR
 Boşluk anons · P durdur · Y araç yerleşimi · R döndür · 1-9 ekip seç · Esc menü · Tekerlek veya iki parmak yakınlaştırma
+
+SÜRÜM 4.1
+Mekânlar (mekan.gd): her görev kendine uyan yerde geçer (çarşı, stadyum, gar, rıhtım, konteyner sahası, sanayi, park, kavşak, benzinlik, mahalle, köy, yayla, AVM, konser alanı, meydan). Görev-mekân eşleşmesi GOREV tablosunda. Birden çok mekânı olan görevde aynı yer art arda gelmez.
+Silahlı olay: üç devriye ekibi iki yanı ve arkayı kapatır (en çok 14 sn beklenir), sonra tim girer. Yalnız PÖH, JÖH ve komando girer; hiçbiri yoksa polis girer. Kurallar saha.gd giren, _kordona, _silahli.
+Tim düzeni: öncü balistik kalkan taşır ve az hasar alır, arkası ikili kol. PÖH, JÖH ve komando üçlü seri atış yapar.
+İtfaiye ve arama kurtarma yangın, kaza ve arama dışında aracının yanında bekler (saha.gd geride).
+Baskın zorluğu (baskin.gd): şüpheli siperden sipere koşar, sabit duranı daha iyi vurur, sesi duyan kapıya pusu kurar, yandaki odadan yardım gelir. Girenlerin %60'ı aynı anda yaralıysa baskın kaybedilir. Ayar: HASAR, _zor.
 
 SÜRÜM 4.0
 Bina baskını (baskin.gd): tek düğme, Baskın yap. Çevre kendiliğinden sarılır; timler kapıda iki yana dizilir, birlikte girer, odaya yayılırken hepsi ateş eder. Şüpheli siper alır, karşılık verir ya da teslim olur; kelepçelenip araca götürülür. Odalar ve katlar kendiliğinden sürer. Flaş, duvar, nişancı ve müzakere isteğe bağlı, Taktik penceresinde.

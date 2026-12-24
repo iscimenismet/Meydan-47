@@ -50,7 +50,7 @@ func kur() -> void:
 	for xi in s.CADDE.size() - 1:
 		for z in range(-8, 7):
 			var c := Vector2((s.CADDE[xi] + s.CADDE[xi + 1]) / 2, z * 18 + 9)
-			if absf(c.x) < 20 and absf(c.y) < 24 or c.distance_to(m) > 64 or c.y > 40: continue
+			if absf(c.x) < 20 and absf(c.y) < 24 or c.distance_to(m) > 64 or c.y > 40 or Mekan.bos_ada(s.mekan, c) and s.tur != "bina": continue
 			ada.append(c)
 	if ada.is_empty(): return
 	ada.sort_custom(func(a, b): return a.distance_to(m) < b.distance_to(m))

@@ -14,7 +14,7 @@ const BIRIM := {
 	"shield": ["2c4474", "212e47", "cevik", "kalkan", ["zirh", "kemer", "maske"], "27344a", "ÇEVİK", []],
 	"rapid": ["2f66c4", "22314d", "cevik_acik", "kalkan", ["zirh", "kemer"], "46576d", "POLİS", []],
 	"crisis": ["17837a", "1c2a36", "cevik", "kalkan", ["zirh", "kemer", "fosforkol"], "21343f", "KRİZ", []],
-	"special": ["3a444f", "2f3842", "taktik", "tufek", ["plaka", "dizlik", "canta", "kilif", "kar", "kargo"], "262e38", "ÖZEL", []],
+	"special": ["3a444f", "2f3842", "taktik", "tufek", ["plaka", "dizlik", "canta", "kilif", "kar", "kargo"], "262e38", "PÖH", []],
 	"yunus": ["c9302c", "14181f", "motor", "", ["motor", "bot"], "f4f7fb", "YUNUS", []],
 	"traffic": ["cfe0f2", "18253f", "kasket_beyaz", "isaret", ["fosfor", "kemer_beyaz", "bot"], "d6ec2f", "TRAFİK", []],
 	"liaison": ["eef3f8", "31425a", "kulaklik", "megafon", ["yelek", "kravat"], "10a08f", "İLETİŞİM", []],
@@ -32,6 +32,9 @@ const BIRIM := {
 	"chief": ["1a2a4c", "16213a", "sef", "", ["ceket", "kravat", "apolet", "madalya"], "ffd257", "", []],
 	"fire": ["b8862f", "a87a2a", "itfaiye", "hortum", ["itfaiye", "bot", "tup_sari"], "f2ef6a", "İTFAİYE", []],
 	"k9": ["35557c", "2b3440", "kep", "", ["yelek", "kemer", "bilek"], "4b5a34", "K-9", []]}
+
+## Öncüsü balistik kalkan taşıyan birimler.
+const BALISTIK := ["special", "joh", "soldier"]
 
 ## Teçhizat değiştirebilen birimler ve seçenekleri.
 const DONANIMLI := ["shield", "rapid", "crisis", "jasayis", "gas", "responder"]
@@ -498,6 +501,7 @@ static func _esyalar(b, tip: String, u: Array, vr: Color) -> void:
 	b.kutu(Vector3(.335, .49, .038), Vector3(.018, .1, .01), Color("c9d4de"), 7, 6, 7)
 	if tip in DONANIMLI:
 		_kalkan(b, tip in ["jasayis"])
+	elif tip in BALISTIK: _balistik(b, tip)
 	if u[3] == "megafon" or tip == "chief":
 		b.boru(Vector3(.335, .42, 0), Vector3(.335, .62, 0), Vector2(.13, .13), Vector2(.05, .05), Color("f4f7fb"), 7, 0, 4)
 		b.boru(Vector3(.335, .4, 0), Vector3(.335, .43, 0), Vector2(.14, .14), Vector2(.13, .13), Color("d8232c"), 7, 0, 4)
@@ -639,6 +643,36 @@ static func _kalkan(b, jandarma: bool) -> void:
 					j = j2
 		if not sirt:
 			for z in [-.1, .12]: b.kutu(Vector3(-.3, .59, z), Vector3(.17, .05, .05), Color("2a323e"), 6, 0, 3)
+
+## Balistik kalkan: siyah ya da kum rengi kalın levha, üstte cam yarık, birim adı. Yalnız timin öncüsünde görünür.
+static func _balistik(b, tip: String) -> void:
+	var r: Color = {"joh": Color("6f6343"), "soldier": Color("4d5a31")}.get(tip, Color("1c222b"))
+	var n := func(u: float, v: float, d: float) -> Vector3: return Vector3(-.2 + u, .545 - (d - u * u * .5), -v)
+	var lev := func(u0: float, u1: float, v0: float, v1: float, d: float, c: Color):
+		var bol := 5 if u1 - u0 > .2 else 1
+		for i in bol:
+			var a := lerpf(u0, u1, float(i) / bol)
+			var e := lerpf(u0, u1, float(i + 1) / bol)
+			var q := [n.call(a, v0, d), n.call(e, v0, d), n.call(e, v1, d), n.call(a, v1, d)]
+			b.dort(q[0], q[1], q[2], q[3], c, 6, 0, 3)
+			if not b.cam: b.dort(q[3], q[2], q[1], q[0], c.darkened(.3), 6, 0, 3)
+	lev.call(-.33, .33, -.62, .24, .0, r)
+	lev.call(-.33, -.2, .24, .4, .0, r)
+	lev.call(.2, .33, .24, .4, .0, r)
+	lev.call(-.33, .33, .4, .54, .0, r)
+	b.cam = true
+	lev.call(-.2, .2, .24, .4, .0, Color("9cc4d6"))
+	b.cam = false
+	for w in [[-.35, .35, .52, .56], [-.35, .35, -.64, -.6], [-.36, -.32, -.62, .55], [.32, .36, -.62, .55]]: lev.call(w[0], w[1], w[2], w[3], .014, r.darkened(.35))
+	var ad := "PÖH" if tip == "special" else ("JÖH" if tip == "joh" else "JANDARMA")
+	var sut := ad.length() * 4 - 1
+	var px := minf(.44 / sut, .034)
+	for i in ad.length():
+		var h: String = HARF[ad[i]]
+		for m in 3: for j in 5:
+			if not (int(h[j]) >> (2 - m)) & 1: continue
+			var x := (sut * .5 - i * 4 - m) * px
+			b.dort(n.call(x, .1 - j * px * 1.15, .016), n.call(x - px, .1 - j * px * 1.15, .016), n.call(x - px, .1 - (j + 1) * px * 1.15, .016), n.call(x, .1 - (j + 1) * px * 1.15, .016), Color("e9eef2"), 6, 0, 3)
 
 ## Kişi numarasından görünüş farkı: ten ve topuz, gözlük, sakal, kısa kol bitleri.
 static func fark(no: int) -> Vector2i:
