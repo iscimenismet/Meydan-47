@@ -1312,7 +1312,7 @@ func _ipucu() -> String:
 			var b = s.sokak.aktif()
 			if b != null and b.ates > 0 and s.sokak.tomalar().size() and s.sokak.hat < b.p.y + 14: return "Barikat yanıyor. Su sık, sönünce daha hızlı açılır."
 			if s.sokak.aralar.any(func(a): return a.durum == 1): return "Bir ekip seç, ara sokağın adına dokun. En az üç görevli girişi tutsun."
-			return "TOMA önde, ekipler yanında ilerliyor." if s.sokak.ilerle else "Hat duruyor. Hazır olunca İlerle."
+			return ("TOMA önde, ekipler yanında ilerliyor." if not s.sokak.tomalar().is_empty() else "Zırhlı önde, ekipler yanında ilerliyor." if s.sokak._oncu() != null else "Ekipler yan yana ilerliyor.") if s.sokak.ilerle else "Hat duruyor. Hazır olunca İlerle."
 		"bina": return ("Kapıya yanaşan tim odayı dinler. Birkaç kapıyı tutup aynı anda gir." if s.alarm < 0 else "Alarm bitmeden kalan odalara gir.") if s.q.has("dagilim") else "Ekip seç, odaya dokun, sonra İçeri gir."
 	return "Mavi çizgiyi koru. İhbar etiketine dokunup yardım gönder."
 
