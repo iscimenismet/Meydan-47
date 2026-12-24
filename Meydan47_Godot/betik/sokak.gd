@@ -141,6 +141,14 @@ func _dizil() -> void:
 	var x: float = 4.75 if t == 2 else (3.9 if oncu else 2.3)
 	var l: Array = s.ekipler.filter(func(e): return e.get("hatta", true) and not s.saglam(e).is_empty())
 	l.sort_custom(func(a, b): return _oncelik(a) < _oncelik(b))
+	# Arkadaki sökme ekibi kendi yanındaki ön ekiple yer değiştirir; öndeki yerinde kalır.
+	for i in range(2, l.size()):
+		if not l[i].get("sok", false): continue
+		var j := i % 2 if not l[i % 2].get("sok", false) else 1 - i % 2
+		if l[j].get("sok", false): break
+		var g: Dictionary = l[j]
+		l[j] = l[i]
+		l[i] = g
 	for i in l.size():
 		var e: Dictionary = l[i]
 		var h := Vector2(-x if i % 2 == 0 else x, hat - 2.4 + (i / 2) * 4.0)
@@ -149,7 +157,7 @@ func _dizil() -> void:
 			e.yeni = false
 			s._diz(e, h)
 
-func _oncelik(e: Dictionary) -> int: return (-1000 if e.get("sok", false) else 0) + e.no + (0 if e.tip in Saha.KALKANLI else (200 if e.tip in ["medic", "liaison", "fire"] else 100))
+func _oncelik(e: Dictionary) -> int: return e.no + (0 if e.tip in Saha.KALKANLI else (200 if e.tip in ["medic", "liaison", "fire"] else 100))
 
 ## Bariyer yalnız ara sokağa kurulur: yakınına dokununca iki bariyer girişi boydan boya kapatır.
 func bariyer_kur(p: Vector2) -> bool:
