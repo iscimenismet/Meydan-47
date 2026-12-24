@@ -109,6 +109,19 @@ func _pay() -> Vector4:
 	var o := size / w
 	return Vector4(maxf(0, g.position.x) * o.x, maxf(0, g.position.y) * o.y, maxf(0, w.x - g.end.x) * o.x, maxf(0, w.y - g.end.y) * o.y)
 
+## Telefonda kare hızı 24'ün altında kalırsa kalite bir kademe iner. Bir oturumda en çok iki kez olur.
+var _yavas := 0.0
+func _hiz_bekcisi(dt: float) -> void:
+	if not telefon or ekran != "saha" or saha == null or sinema != null or Oyun.k.kalite == 0: return
+	var f := Engine.get_frames_per_second()
+	_yavas = _yavas + dt if f > 0 and f < 24 else maxf(0, _yavas - dt * 2)
+	if _yavas < 5: return
+	_yavas = -8.0
+	Oyun.k.kalite -= 1
+	_kalite()
+	Oyun.kaydet()
+	saha.soyle("Akıcılık için görüntü kalitesi düşürüldü. Menüden değiştirebilirsin.")
+
 ## Görüntü kalitesi: 0 hızlı, 1 dengeli, 2 yüksek.
 func _kalite() -> void:
 	var n: int = Oyun.k.kalite
@@ -194,33 +207,35 @@ func _karakol_kur() -> void:
 	var we := WorldEnvironment.new()
 	var e := Environment.new()
 	e.background_mode = Environment.BG_COLOR
-	e.background_color = Color("6cc0f5")
+	e.background_color = Color("a9c6da")
 	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	e.ambient_light_color = Color("cfe2f5")
 	e.ambient_light_energy = .42
 	we.environment = e
 	karakol3b.add_child(we)
 	var g := DirectionalLight3D.new()
-	g.rotation_degrees = Vector3(-48, -32, 0)
-	g.light_energy = .62
-	g.light_color = Color("fff4df")
+	g.rotation_degrees = Vector3(-42, -40, 0)
+	g.light_energy = .85
+	g.shadow_blur = 1.4
+	g.light_color = Color("ffe9c8")
 	g.shadow_enabled = true
 	g.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
 	g.directional_shadow_max_distance = 110
 	karakol3b.add_child(g)
 	var b := Modeller.Kurucu.new()
-	b.kutu(0, -.2, 0, 400, .2, 300, Color("8fcf45"))
-	b.kutu(0, 0, 2.5, 30, .04, 22, Color("c9d7e1"))
-	b.kutu(0, 0, 19, 400, .05, 10, Color("99abc1"))
-	b.kutu(0, .05, 13.7, 400, .06, .5, Color("f4f6fa"))
-	for i in range(-20, 21): b.kutu(i * 5, .06, 19, 2.4, .02, .25, Color("fcf8df"))
+	b.kutu(0, -.2, 0, 400, .2, 300, Doga.renk("6c7c42", Doga.CIM))
+	b.kutu(0, 0, 2.5, 30, .04, 22, Doga.renk("aca89e", Doga.TAS))
+	b.kutu(0, 0, 19, 400, .05, 10, Doga.renk("696b6d", Doga.ASFALT))
+	b.kutu(0, .05, 13.7, 400, .06, .5, Color("bdbbb4"))
+	for i in range(-20, 21): b.kutu(i * 5, .06, 19, 2.4, .02, .25, Doga.renk("d8d7cd", Doga.BOYA))
 	for s in [-1, 1]:
-		for i in 5: b.kutu(s * (3.2 + i * 2.7), .04, 7.6, .12, .02, 6, Color.WHITE)
+		for i in 5: b.kutu(s * (3.2 + i * 2.7), .04, 7.6, .12, .02, 6, Doga.renk("d8d7cd", Doga.BOYA))
 	for i in range(-14, 15):
 		var h := 9 + absf(sin(i * 13.0)) * 13
-		b.kutu(i * 9, 0, -80 - (i % 3) * 5, 8, h, 5, Color("abdbf2") if i % 2 else Color("8cc6e6"))
+		b.kutu(i * 9, 0, -80 - (i % 3) * 5, 8, h, 5, Color("b4c0c6") if i % 2 else Color("a2b1b9"))
 	var n := MeshInstance3D.new()
 	n.mesh = b.bitir()
+	n.set_surface_override_material(0, Doga.zemin_mat())
 	karakol3b.add_child(n)
 	var koy := func(m: Mesh, p: Vector3, a := 0.0, o := 1.0):
 		var d := MeshInstance3D.new()
@@ -240,8 +255,8 @@ func _karakol_kur() -> void:
 	tb.position = Vector3(0, 5.05, 2.45)
 	karakol3b.add_child(tb)
 	for i in 13:
-		koy.call(Modeller.agac(), Vector3(-36 + i * 6, 0, -14 - (i % 2) * 2), i, 1.5)
-		if i < 5: for s in [-1, 1]: koy.call(Modeller.agac(), Vector3(s * (17.5 + sin(i * 2.0)), 0, -8 + i * 4.4), i, 1.3)
+		koy.call(Doga.agac(i), Vector3(-36 + i * 6, 0, -14 - (i % 2) * 2), i, 1.7)
+		if i < 5: for s in [-1, 1]: koy.call(Doga.agac(i + s), Vector3(s * (17.5 + sin(i * 2.0)), 0, -8 + i * 4.4), i, 1.3)
 	var avlu: Array = Oyun.veri.sira.filter(func(i): return Oyun.k.filo[i] > 0 and not i in Oyun.HAVA and Oyun.mesgul(i) < Oyun.k.filo[i])
 	avlu = avlu.slice(-8)
 	avlu.reverse()
@@ -1736,6 +1751,7 @@ func _process(dt: float) -> void:
 		saha.ciz()
 		Ses.kalabalik(clampf(saha.kisiler.size() / 90.0, .08, .8) if not saha.kisiler.is_empty() and saha.tur in ["fight", "op", "guard", "street"] else 0.0)
 		return
+	_hiz_bekcisi(dt)
 	if not _kuyruk.is_empty() and not pencere_acik(): _kuyruk.pop_front().call()
 	var acik := pencere_acik()
 	match ekran:

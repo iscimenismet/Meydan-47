@@ -530,16 +530,17 @@ func etiket(i: int) -> Array:
 func zemin(b) -> void:
 	var tema: String = o.tema
 	var kar := tema == "koy"
-	var yol_ := Color("66737f") if not kar else Color("8b9aa6")
-	var kal := Color("a39c90") if tema == "carsi" else (Color("9aa2a6") if not kar else Color("c3d0d9"))
-	b.kutu(0, -.25, -40, 260, .2, 380, Color("7b858c") if not kar else Color("b9c8d2"))
+	var yol_ := Doga.renk("696b6d" if not kar else "8b969e", Doga.ASFALT)
+	var kal := Doga.renk("a0988a" if tema == "carsi" else ("9c9890" if not kar else "c3d0d9"), Doga.TAS)
+	b.kutu(0, -.25, -40, 260, .2, 380, Doga.renk("77775a", Doga.CIM) if not kar else Color("b9c8d2"))
 	Sehir.yer(b, 0, -20, 13, 300, -.02, yol_)
 	if tema == "carsi":
-		for i in 12: for j in 78: if (i * 7 + j * 3) % 4 != 0: Sehir.yer(b, -5.95 + i * 1.08, 28 - j * 1.6, 1.0, 1.5, -.01, Color("8d8272") if (i + j) % 2 else Color("81776a"))
+		Sehir.yer(b, 0, -34, 13, 126, -.01, Doga.renk("8b8172", Doga.TAS))
+		for x in [-4.4, 0, 4.4]: Sehir.yer(b, x, -34, .5, 126, -.006, Doga.renk("6b6358", Doga.TAS))
 	else:
 		for z in range(-160, 128, 6):
-			b.kutu(0, -.02, z, .16, .03, 2.6, Color("dfe5e8"))
-			for x in [-6.1, 6.1]: b.kutu(x, -.02, z, .1, .025, 5.6, Color("cfd5d8"))
+			b.kutu(0, -.02, z, .16, .03, 2.6, Doga.renk("d8d7cd", Doga.BOYA))
+			for x in [-6.1, 6.1]: b.kutu(x, -.02, z, .1, .025, 5.6, Doga.renk("cbcac0", Doga.BOYA))
 	for yan in [-1, 1]:
 		var kes := aralar_z(yan)
 		var z0 := 130.0
@@ -550,12 +551,12 @@ func zemin(b) -> void:
 			z0 = k - 3.6
 			if k > -169:
 				Sehir.yer(b, yan * 30.5, k, 48, 7.2, -.015, yol_.darkened(.06))
-				for i in 5: b.kutu(yan * 7.6, -.01, k - 2.6 + i * 1.3, 2.0, .03, .62, Color("dfe5e8"))
+				for i in 5: b.kutu(yan * 7.6, -.01, k - 2.6 + i * 1.3, 2.0, .03, .62, Doga.renk("d8d7cd", Doga.BOYA))
 	if tema == "liman":
 		b.kutu(17.5, -.2, -30, 13, .25, 330, Color("8e979b"))
 		b.kutu(24.4, -.4, -30, .9, .75, 330, Color("d0a03a"))
 		b.k = 1
-		Sehir.yer(b, 90, -30, 131, 330, -.12, Color("1f5f7e"))
+		Sehir.yer(b, 90, -30, 131, 330, -.03, Color("7fa6b4"))
 		b.k = 0
 
 func aralar_z(yan: int) -> Array:
@@ -604,7 +605,9 @@ func binalar(ekle: Callable, gece: bool) -> void:
 				else: ekle.call(Sehir.saksi(), Vector2(yan * 7.4, m), PI / 2, bir)
 			elif tema == "cadde":
 				if i % 3 == 0: ekle.call(Sehir.durak(), Vector2(yan * 8.4, m), aci, bir)
-				elif i % 3 == 1: ekle.call(Modeller.agac(), Vector2(yan * 7.7, m), 0, bir * .9)
+				elif i % 3 == 1:
+					ekle.call(Doga.agac(i + yan), Vector2(yan * 8.0, m), i * 1.7, bir * (.85 + .1 * (i % 2)))
+					for q in [-1, 1]: ekle.call(Doga.cali(i), Vector2(yan * 7.75, m + q * 2.6), PI / 2, Vector3(.85, .85, .8))
 				else: ekle.call(Sehir.bank(), Vector2(yan * 7.6, m), aci, bir)
 			elif tema == "koy": ekle.call(Sehir.cit(), Vector2(yan * 11.0, m), PI / 2, bir)
 			if i % 2 == 0:

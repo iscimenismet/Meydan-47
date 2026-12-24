@@ -3,11 +3,11 @@ class_name Sehir
 ## Bina cephesi +z yönüne bakar; taban 8.2 x 4.4 metredir (derin: 8.2 x 8).
 
 static var _b := {}
-const CAM := Color("2c5a7c")
-const CAM2 := Color("5f9dbf")
+const CAM := Color("37505f")
+const CAM2 := Color("6f8f9c")
 const ISIK := Color("ffcf7a")
-const DUVAR := ["c9824a", "c7bda6", "8fa9b8", "b5604c", "7ea38f", "c4a25a", "a98c9c", "93a5a0"]
-const TENTE := ["c23b3f", "2a6fb8", "2f8f6b", "d08a2a", "7a4f9c", "3d8fa0"]
+const DUVAR := ["b8936c", "c9c1ae", "9aa8ae", "a5705c", "9aa695", "c2ad7e", "b0a19f", "a3a9a3"]
+const TENTE := ["9c3f3c", "3f648c", "4a7a62", "b98440", "6d5a78", "52808a"]
 const TABELA := ["FIRIN", "ECZANE", "BAKKAL", "KASAP", "TERZİ", "KIRTASİYE", "ÇAY EVİ", "MANAV", "KUAFÖR", "NALBUR", "LOKANTA", "SAATÇİ", "ÇİÇEKÇİ", "KİTABEVİ", "OPTİK", "TUHAFİYE"]
 
 static func _al(ad: String, f: Callable) -> ArrayMesh:
@@ -60,7 +60,7 @@ static func bina(tur: int, gece := false, kar := false, derin := false, uzak := 
 			b.k = 1
 			for s in [-1, 1]: b.kutu(s * 2.45, .4, on, 2.8, 1.5, .1, CAM2)
 			b.k = 0
-			b.kutu(0, h, 0, W + .3, .4, D + .3, Color("bccad4") if kar else (Color("9a4a38") if tur in [1, 4, 7] else sove.darkened(.2)), .9)
+			b.kutu(0, h, 0, W + .3, .4, D + .3, Color("bccad4") if kar else (Color("8c6557") if tur in [1, 4, 7] else sove.darkened(.2)), .9)
 			return
 		# zemin kat: iki dükkân, ortada apartman kapısı
 		for s in [-1, 1]:
@@ -105,7 +105,7 @@ static func bina(tur: int, gece := false, kar := false, derin := false, uzak := 
 			if tur in [1, 3, 7]: b.kutu(0, y0 + 1.18, 0, W + .1, .08, D + .1, sove)
 		# çatı
 		if tur in [1, 4, 7]:
-			var r := Color("9a4a38") if not kar else Color("bccad4")
+			var r := Color("8c6557") if not kar else Color("bccad4")
 			var u := 1.5
 			var e := .4
 			var A := Vector3(-W / 2 - e, h, on + e)
@@ -218,7 +218,7 @@ static func durak() -> ArrayMesh:
 	return _al("dr", func(b):
 		var d := Color("4a5a66")
 		for x in [-1.5, 1.5]: for z in [-.5, .5]: b.kutu(x, 0, z, .08, 2.2, .08, d)
-		b.kutu(0, 2.2, 0, 3.4, .12, 1.5, Color("2a6fb8"))
+		b.kutu(0, 2.2, 0, 3.4, .12, 1.5, Color("55748c"))
 		b.k = 1
 		b.kutu(0, .4, -.52, 2.9, 1.6, .05, CAM2)
 		b.k = 0
@@ -280,7 +280,7 @@ static func kaya() -> ArrayMesh:
 
 static func vinc() -> ArrayMesh:
 	return _al("vn", func(b):
-		var s := Color("d08a2a")
+		var s := Color("b5854a")
 		for x in [-2.2, 2.2]: for z in [-2.2, 2.2]: b.kutu(x, 0, z, .45, 9, .45, s)
 		for y in [4.4, 8.8]:
 			for z in [-2.2, 2.2]: b.kutu(0, y, z, 4.8, .4, .4, s.darkened(.1))
@@ -311,13 +311,15 @@ void fragment(){ float d = max(0.0, 1.0 - length(UV - .5) * 2.0); ALBEDO = vec3(
 static func meydan(b, bolge: int, park: bool) -> void:
 	var a: Color = [Color("a39a8b"), Color("8a979c"), Color("a5b4bf")][bolge]
 	var c: Color = [Color("9b9283"), Color("838f95"), Color("9fafba")][bolge]
-	for i in 17:
-		for j in 15:
-			var x := -24 + i * 3.0
-			var z := -21 + j * 3.0
-			yer(b, x, z, 2.94, 2.94, .018, a if (i + j) % 2 else c)
+	a = [Color("9a9184"), Color("868d90"), Color("a3adb4")][bolge]
+	c = a.darkened(.06)
+	a.a = Doga.TAS
+	yer(b, 0, 0, 51, 45, .018, a)
+	# koyu taş şeritler meydanı bölümlere ayırır
+	for i in 5: yer(b, -20 + i * 10, 0, .6, 45, .022, Color(a.darkened(.25), Doga.TAS))
+	for j in 5: yer(b, 0, -18 + j * 9, 51, .6, .021, Color(a.darkened(.25), Doga.TAS))
 	var m := Vector3(0, .03, -2)
-	for h in [[9.6, 9.2, c.darkened(.28)], [8.0, 7.8, c.darkened(.16)], [4.7, 4.1, Color("4f7590")]]:
+	for h in [[9.6, 9.2, c.darkened(.28)], [8.0, 7.8, c.darkened(.16)], [4.7, 4.1, Color("6b7780")]]:
 		for i in 32:
 			var u := Vector3(cos(i * TAU / 32), 0, sin(i * TAU / 32))
 			var w := Vector3(cos((i + 1) * TAU / 32), 0, sin((i + 1) * TAU / 32))
@@ -325,9 +327,10 @@ static func meydan(b, bolge: int, park: bool) -> void:
 	for i in 16:
 		var u := Vector2.from_angle(i * TAU / 16)
 		if i % 2: b.kutu(u.x * 6.3, .02, -2 + u.y * 6.3, .22, .015, 2.6, c.darkened(.22), 1.0, u.angle() + PI / 2)
+	if bolge != 2: for s in [-1, 1]: for z in [-5.3, 5.3]: Doga.ada(b, s * 17.4, z, 12.4, 2.1)
 	if park:
 		for s in [-1, 1]:
-			for z in [10, 19]: for x in 6: b.kutu(s * (7.2 + x * 3.4), .03, z, .1, .01, 6, Color("d8dde0"))
+			for z in [10, 19]: for x in 6: b.kutu(s * (7.2 + x * 3.4), .03, z, .1, .01, 6, Doga.renk("d6d5cb", Doga.BOYA))
 	for s in [-1, 1]:
 		b.kutu(s * 25.6, 0, 0, .35, .14, 46, Color("c9cdd0"))
 		for i in 2: b.kutu(s * 15.8, 0, -23.7 + i * 47.4, 19.4, .14, .35, Color("c9cdd0"))

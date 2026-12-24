@@ -122,6 +122,7 @@ func kur_ihbar(r: Dictionary) -> void:
 	if Oyun.buyuk(q) or q.has("dagilim"): limit = q.seconds * 2.0
 	if q.has("dagilim"): joh = Joh.new(self, r.get("paket", Oyun.k.get("joh_paket", "dengeli")))
 	_olay_kur()
+	_trafik()
 	hedef = _hedef_sure()
 	_oneri = r.birim.duplicate()
 	for i in r.birim.size(): _arac_gonder(r.birim[i], i, r.gecen >= Oyun.YOL_SURESI)
@@ -469,16 +470,17 @@ func _dunya(bolge: int, gece: bool) -> void:
 	var ortam := WorldEnvironment.new()
 	var e := Environment.new()
 	e.background_mode = Environment.BG_COLOR
-	e.background_color = Color("22315c") if gece else (Color("dcecf7") if kar else Color("9ddbfe"))
+	e.background_color = Color("1c2744") if gece else (Color("d3dee6") if kar else Color("b9cad6"))
 	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	e.ambient_light_color = Color("6f86d0") if gece else Color("cfe2f5")
-	e.ambient_light_energy = .42 if gece else .4
+	e.ambient_light_color = Color("6f86d0") if gece else Color("bccbdf")
+	e.ambient_light_energy = .62 if gece else .58
 	ortam.environment = e
 	add_child(ortam)
 	var g := DirectionalLight3D.new()
-	g.rotation_degrees = Vector3(-56, -38, 0)
-	g.light_color = Color("b9c8ff") if gece else Color("fff4df")
-	g.light_energy = .4 if gece else .5
+	g.rotation_degrees = Vector3(-47, -42, 0)
+	g.light_color = Color("b9c8ff") if gece else (Color("fff3e2") if kar else Color("ffe9c8"))
+	g.light_energy = .5 if gece else (.72 if kar else 1.05)
+	g.shadow_blur = 1.4
 	g.shadow_enabled = true
 	g.directional_shadow_max_distance = 130
 	g.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
@@ -486,19 +488,27 @@ func _dunya(bolge: int, gece: bool) -> void:
 	var b := Modeller.Kurucu.new()
 	if sokak != null: sokak.zemin(b)
 	elif _alp:
-		b.kutu(0, -.2, -30, 320, .2, 320, Color("b4c4d0"))
-		b.kutu(0, 0, 4, 12, .03, 12, Color("5c7088"))
+		b.kutu(0, -.2, -30, 320, .2, 320, Color("c3ced6"))
+		b.kutu(0, 0, 4, 12, .03, 12, Doga.renk("6d7680", Doga.ASFALT))
 		b.kutu(-1.6, .03, 4, .7, .02, 5, Color("ffd257"))
 		b.kutu(1.6, .03, 4, .7, .02, 5, Color("ffd257"))
 		b.kutu(0, .03, 4, 3, .02, .7, Color("ffd257"))
 	else:
-		var yol := Color("6b7a88") if not kar else Color("9fb2c0")
+		var yol := Doga.renk("6a6c6e", Doga.ASFALT) if not kar else Doga.renk("8b969e", Doga.ASFALT)
 		b.kutu(0, -.2, -10, 250, .2, 320, yol)
-		var serit := Color("dfe5e8")
+		var serit := Doga.renk("d8d7cd", Doga.BOYA)
 		for x in CADDE:
 			for z in range(-140, 126, 5): if absf(x) > 1 or absf(z) > 24: b.kutu(x, 0, z, .16, .02, 2.2, serit)
 		for z in range(-8, 8):
 			for x in range(-118, 119, 6): if absf(x) > 26 or absf(z * 18) > 24: b.kutu(x, 0, z * 18, 2.4, .02, .16, serit)
+		# Kenar çizgileri ve meydana varan şeritlerde ok, dur çizgisi
+		for x in CADDE:
+			for s in [-1, 1]:
+				for z in range(-8, 7): if absf(x) > 1 or absf(z * 18 + 9) > 24: b.kutu(x + s * 3.0, 0, z * 18 + 9, .1, .018, 8.6, serit)
+		for z in [-31, 31]:
+			for x in [1.5, 4.5]: Doga.ok(b, x * signf(z), z, signf(z))
+			b.kutu(3.0 * signf(z), 0, z - signf(z) * 4.4, 5.6, .02, .34, serit)
+			for i in 10: b.kutu(-5.4 + i * 1.2, 0, z - signf(z) * 6.0, .62, .022, 1.9, serit)
 		if tur != "bina": Sehir.meydan(b, bolge, op < 0)
 		# Kaldırımlar ve yaya geçitleri
 		for xi in CADDE.size() - 1:
@@ -507,8 +517,14 @@ func _dunya(bolge: int, gece: bool) -> void:
 				var m := Vector2((x0 + CADDE[xi + 1]) / 2, z * 18 + 9)
 				if absf(m.x) < 20 and absf(m.y) < 24: continue
 				var en: float = CADDE[xi + 1] - x0 - 12.0
-				b.kutu(m.x, 0, m.y, en, .1, 6.2, Color("a3a9ab") if not kar else Color("cfdbe3"))
-				b.kutu(m.x, 0, m.y, en + .24, .085, 6.44, Color("c3c8ca"))
+				b.kutu(m.x, 0, m.y, en, .1, 9.0, Doga.renk("a19c92" if not kar else "cfdbe3", Doga.TAS))
+				b.kutu(m.x, 0, m.y, en + .24, .085, 9.24, Color("b9b7b0"))
+				# Yol kenarında çim şeridi; park bloklarında bütün ada çimdir.
+				var c := (xi * 7 + z * 5 + 40) % 7
+				if c == 3 or c == 6:
+					b.kutu(m.x, .02, m.y, en - 1.2, .11, 7.8, Doga.renk("6a7a42", Doga.CIM))
+					b.kutu(m.x, .03, m.y, en - 1.2, .115, 1.5, Doga.renk("a89d86", Doga.TAS))
+				else: for s in [-1, 1]: b.kutu(m.x, .02, m.y + s * 3.8, en - 2.6, .11, .95, Doga.renk("66753f", Doga.CIM))
 				for s in [-1, 1]:
 					if absf(m.x + s * (en / 2 + 1.2)) < 100: for i in 5: b.kutu(m.x + s * (en / 2 + 1.6), 0, m.y - 2.4 + i * 1.2, 1.8, .024, .6, serit)
 		if op >= 0 or tur == "op":
@@ -516,6 +532,7 @@ func _dunya(bolge: int, gece: bool) -> void:
 			for s in [-1, 1]: for i in 24: b.kutu(s * 31.75 - 5.75 + i * .5, .02, CIZGI, .5, .02, .5, Color("2790f0") if i % 2 else Color.WHITE)
 	var yer := MeshInstance3D.new()
 	yer.mesh = b.bitir()
+	yer.set_surface_override_material(0, Doga.zemin_mat(kar))
 	yer.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(yer)
 	var liste := {}
@@ -549,8 +566,10 @@ func _dunya(bolge: int, gece: bool) -> void:
 				var m := Vector2(x0 + en / 2, z * 18 + 9)
 				if absf(m.x) < 20 and absf(m.y) < 24: continue
 				var c := (xi * 7 + z * 5 + 40) % 7
+				var uzak := absf(m.x) > 40 or m.y < -34 or m.y > 34
 				if c == 3 or c == 6:
-					for i in 5: ekle.call(Modeller.agac(kar), m + Vector2(-8 + i * 4, rs.randf_range(-1.0, 1.0)), 0, Vector3.ONE * rs.randf_range(.9, 1.3))
+					for i in 7: ekle.call(Modeller.agac(true) if kar else Doga.agac(i + z, uzak), m + Vector2(-8.4 + i * 2.8, (2.4 if i % 2 else -2.4) + rs.randf_range(-.5, .5)), rs.randf() * TAU, Vector3.ONE * rs.randf_range(1.0, 1.45))
+					if not kar: for i in 6: for s in [-1, 1]: ekle.call(Doga.cali(i + s, uzak), m + Vector2(-7.6 + i * 3.04, s * 3.75), PI if i % 2 else 0.0, Vector3.ONE)
 					for i in 2: ekle.call(Sehir.bank(), m + Vector2(-6 + i * 8, 2.3), 0, Vector3.ONE)
 					ekle.call(Sehir.durak(), m + Vector2(6, 1.9 if c == 3 else -1.9), 0.0 if c == 3 else PI, Vector3.ONE)
 				elif bolge == 1 and c % 2 == 0:
@@ -563,6 +582,12 @@ func _dunya(bolge: int, gece: bool) -> void:
 				elif kar and c != 5: for i in 2: ekle.call(Sehir.koyevi(c + i + absi(z), gece), m + Vector2(-4.9 + i * 9.8, 0), 0, Vector3.ONE)
 				else: for i in 2: ekle.call(Sehir.bina(xi * 5 + z * 3 + i * 3 + 40, gece, kar, false, absf(m.x) > 50 or m.y < -58 or m.y > 40), m + Vector2(-4.9 + i * 9.8, 0), 0, Vector3.ONE)
 				# Kaldırım eşyası ve park etmiş araçlar
+				if c != 3 and c != 6:
+					for s in [-1, 1]:
+						for i in 5:
+							var yp := m + Vector2(-6.8 + i * 3.4, s * 3.8)
+							if (i + c) % 3 == 0: ekle.call(Modeller.agac(true) if kar else Doga.agac(i + xi, uzak), yp, rs.randf() * TAU, Vector3.ONE * rs.randf_range(.85, 1.15))
+							elif not kar and (i * 2 + c + s) % 5: ekle.call(Doga.cali(i, uzak), yp, 0, Vector3(1, rs.randf_range(.85, 1.15), .9))
 				for s in [-1, 1]:
 					var l := m + Vector2(s * 9.7, 2.7 * s)
 					ekle.call(Sehir.lamba(gece), l, 0.0 if s > 0 else PI, Vector3.ONE)
@@ -570,16 +595,29 @@ func _dunya(bolge: int, gece: bool) -> void:
 				if (xi + z) % 2 == 0: ekle.call(Sehir.cop(), m + Vector2(-9.2, 2.3), 0, Vector3.ONE)
 				else: ekle.call(Sehir.saksi(), m + Vector2(0, 2.6), 0, Vector3.ONE)
 				if op < 0: for i in 3:
-					if (c + i + absi(z)) % 3 != 1: ekle.call(Modeller.arac(93 + (c + i) % 4) if absf(m.x) < 20 and m.y > -40 and m.y < 0 else Sehir.araba(c + i), m + Vector2(-6.5 + i * 5.6, 4.35), PI / 2, Vector3.ONE)
+					if (c + i + absi(z)) % 3 != 1: ekle.call(Doga.trafikte(c * 3 + i * 5 + absi(z)), m + Vector2(-6.5 + i * 6.3, 5.75), PI / 2, Vector3.ONE)
 		for s in [-1, 1]:
 			for z in [-5.3, 5.3]:
 				if tur == "bina": continue
-				for i in 3: ekle.call(Modeller.agac(kar), Vector2(s * (13 + i * 4.3), z), 0, Vector3.ONE * .85)
-			for i in 2: ekle.call(Sehir.bank(), Vector2(s * (15.2 + i * 4.3), -5.3), 0, Vector3.ONE)
+				for i in 3: ekle.call(Modeller.agac(true) if kar else Doga.agac(i + int(z) + s), Vector2(s * (13 + i * 4.3), z), i * 2.0 + z, Vector3.ONE * (.85 if kar else .8 + .08 * i))
+				if not kar: for i in 4: ekle.call(Doga.cali(i), Vector2(s * (12.9 + i * 3.0), z + .1), 0, Vector3(1, .8, .85))
+			for i in 2: ekle.call(Sehir.bank(), Vector2(s * (15.2 + i * 4.3), -3.9), 0, Vector3.ONE)
 			for z in [-22, 22]:
 				ekle.call(Sehir.lamba(gece), Vector2(s * 24.6, z), 0.0 if z < 0 else PI, Vector3.ONE)
 				if gece: ekle.call(Sehir.lamba_havuzu(), Vector2(s * 24.6, z - signf(z) * 1.2), 0, Vector3.ONE)
-				ekle.call(Sehir.trafik(), Vector2(s * 7.0, z * 1.1), 0.0 if z < 0 else PI, Vector3.ONE)
+				if tur != "bina": ekle.call(Doga.isik_direk(), Vector2(s * 7.2, z * 1.12), 0.0 if s < 0 else PI, Vector3.ONE)
+	_serp(liste)
+	_coklu("kopek", Modeller.kopek(), 12)
+	var sb := Modeller.Kurucu.new()
+	sb.kutu(0, .5, 0, .66, .08, 2.1, Color("ffb02e"))
+	sb.kutu(0, .58, .1, .6, .1, 1.7, Color("f4f7fb"))
+	for x in [-1, 1]: for z in [-.8, .8]: sb.kutu(x * .26, 0, z, .07, .5, .07, Color("5d6f80"))
+	_coklu("sedye", sb.bitir(), 8)
+	_isik = Node3D.new()
+	add_child(_isik)
+
+## Aynı ağın bütün örneklerini tek çizimde toplar.
+func _serp(liste: Dictionary) -> void:
 	for m in liste:
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
@@ -589,14 +627,28 @@ func _dunya(bolge: int, gece: bool) -> void:
 		var n := MultiMeshInstance3D.new()
 		n.multimesh = mm
 		add_child(n)
-	_coklu("kopek", Modeller.kopek(), 12)
-	var sb := Modeller.Kurucu.new()
-	sb.kutu(0, .5, 0, .66, .08, 2.1, Color("ffb02e"))
-	sb.kutu(0, .58, .1, .6, .1, 1.7, Color("f4f7fb"))
-	for x in [-1, 1]: for z in [-.8, .8]: sb.kutu(x * .26, 0, z, .07, .5, .07, Color("5d6f80"))
-	_coklu("sedye", sb.bitir(), 8)
-	_isik = Node3D.new()
-	add_child(_isik)
+
+## Olay yüzünden kesilen trafik: çevre caddelerde kuyruk. Tek noktalı olaylarda, geliş yolu dışında kurulur.
+func _trafik() -> void:
+	if op >= 0 or sokak != null or _alp or tur in ["search", "bina", "op"] or noktalar.size() > 1: return
+	var liste := {}
+	var rs := RandomNumberGenerator.new()
+	rs.seed = q.get("count", 1) * 13 + q.district
+	for c in [[0.0, -122, -31, .9], [-31.75, -100, 62, .62], [31.75, -100, 62, .62]]:
+		for s in [-4.55, -1.55, 1.55, 4.55]:
+			var gel: bool = s < 0 if c[0] <= 0 else s > 0      # meydana gelen yön sıkışık, giden yön seyrek
+			var z: float = c[2] - rs.randf_range(0, 2)
+			while z > c[1]:
+				var no := rs.randi() % 16
+				var boy := 6.2 if no >= 13 else 4.6
+				z -= boy * .5
+				var p := Vector2(c[0] + s + rs.randf_range(-.14, .14), z)
+				if rs.randf() < (c[3] if gel else .2) and not noktalar.any(func(n): return n.p.distance_to(p) < 16) and not isaretler.any(func(n): return n.p.distance_to(p) < 12):
+					var m := Doga.trafikte(no)
+					if not liste.has(m): liste[m] = []
+					liste[m].append(Transform3D(Basis(Vector3.UP, (PI if s < 0 else 0.0) + rs.randf_range(-.03, .03)), Vector3(p.x, 0, p.y)))
+				z -= boy * .5 + rs.randf_range(.7, 1.8)
+	_serp(liste)
 
 func bina_kur() -> void:
 	var b := Modeller.Kurucu.new()
@@ -2603,17 +2655,19 @@ func _op_son(ok: bool) -> void:
 func _kukla(ad: String, n: int, o: Dictionary, p: Vector2, yon: float, y: float, x: Array, esya_ek: Array, egik := 0.0) -> void:
 	var v = o.get("_v")
 	if v == null:
-		v = {"p": p, "yon": yon, "ad": randf() * 6.0, "h": 0.0, "e": x[0], "eo": x[0], "w": 1.0}
+		v = {"c": p, "yon": yon, "ad": randf() * 6.0, "h": 0.0, "e": x[0], "eo": x[0], "w": 1.0}
 		o._v = v
 	var ey: int = x[0]
 	var faz: float = x[1]
 	if _cdt > 0:
-		var yol_ := p.distance_to(v.p)
-		if yol_ > 3: yol_ = 0.0
-		v.p = p
+		# Çizilen yer hedefi yumuşak izler: kalkış, duruş ve dönüşler keskin olmaz.
+		var onc: Vector2 = v.c
+		v.c = p if p.distance_to(v.c) > 2.5 else v.c.lerp(p, 1 - exp(-10 * _cdt))
+		var yol_ := onc.distance_to(v.c)
+		if yol_ > 2.5: yol_ = 0.0
 		v.h = lerpf(v.h, yol_ / _cdt, minf(1, _cdt * 12))
-		v.ad = fposmod(v.ad + yol_ * (2.5 if v.h > 3.1 else 3.1), TAU * 10)
-		v.yon = lerp_angle(v.yon, yon, 1 - exp(-11 * _cdt))
+		v.ad = fposmod(v.ad + yol_ * (2.6 if v.e == Modeller.KOSU else 4.0), TAU * 10)
+		v.yon = lerp_angle(v.yon, yon, 1 - exp(-7.5 * _cdt))
 	# Adım, gidilen yola bağlıdır; ayak kaymaz. Hızlanınca koşuya geçer.
 	if ey == Modeller.NISAN_YURU:
 		faz = v.ad
@@ -2623,7 +2677,7 @@ func _kukla(ad: String, n: int, o: Dictionary, p: Vector2, yon: float, y: float,
 		faz = v.ad
 		if ey == Modeller.YURU:
 			if v.h < .2: ey = Modeller.DUR
-			elif v.h > 3.1: ey = Modeller.KOSU
+			elif v.h > (2.5 if v.e == Modeller.KOSU else 2.9): ey = Modeller.KOSU
 	if ey != v.e:
 		v.eo = v.e if v.w > .4 else v.eo
 		v.e = ey
@@ -2631,7 +2685,7 @@ func _kukla(ad: String, n: int, o: Dictionary, p: Vector2, yon: float, y: float,
 	v.w = minf(1, v.w + _cdt / (.5 if Modeller.YATIS in [ey, v.eo] else (.09 if ey in [Modeller.SARSIL, Modeller.ATES, Modeller.DIZ_ATES] else .2)))
 	var t := Basis(Vector3.UP, v.yon)
 	if egik != 0: t = t * Basis(Vector3.BACK, egik)
-	_mm[ad].set_instance_transform(n, Transform3D(t.scaled(Vector3.ONE * 1.12), Vector3(p.x, y, p.y)))
+	_mm[ad].set_instance_transform(n, Transform3D(t.scaled(Vector3.ONE * 1.12), Vector3(v.c.x, y, v.c.y)))
 	_mm[ad].set_instance_custom_data(n, Modeller.ozel_birim(ey, faz, x[2], esya_ek[0]) if esya_ek.size() == 1 else Modeller.ozel(ey, faz, x[2], esya_ek[0], esya_ek[1], esya_ek[2], esya_ek[3], esya_ek[4] if esya_ek.size() > 4 else 0))
 	_mm[ad].set_instance_color(n, Color(1, 1, 1, v.eo + v.w * .97))
 

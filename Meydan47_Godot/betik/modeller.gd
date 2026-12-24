@@ -7,7 +7,21 @@ static var _mat := {}
 const GENEL := """shader_type spatial;
 uniform float puruz = .8;
 uniform float parlak = .25;
-void fragment(){ ALBEDO = pow(COLOR.rgb, vec3(1.75)); ROUGHNESS = puruz; SPECULAR = parlak; }"""
+uniform sampler2D doku : repeat_enable, filter_linear_mipmap;
+uniform float cam = 0.0;
+varying vec3 wp;
+varying vec3 wn;
+void vertex(){ wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; wn = abs(mat3(MODEL_MATRIX) * NORMAL); }
+void fragment(){
+ // Renk hafif soldurulur; yüzeye yağmur izi, toz ve dipte gölge biner.
+ vec3 k = pow(COLOR.rgb, vec3(1.75));
+ k = mix(k, vec3(dot(k, vec3(.3, .55, .15))), .24 * (1.0 - cam));
+ vec2 u = wn.y > .7 ? wp.xz : vec2(wp.x + wp.z, wp.y * .55);
+ vec4 a = texture(doku, u * .23), b = texture(doku, u * .05);
+ k *= 1.0 + (1.0 - cam) * ((a.r - .5) * .22 + (b.g - .5) * .5 + (a.a - .5) * .16);
+ k *= mix(.66, 1.0, smoothstep(-.1, 1.6, wp.y + (b.a - .5) * .8));
+ ALBEDO = k; ROUGHNESS = puruz; SPECULAR = parlak;
+}"""
 const ISIK := """shader_type spatial;
 render_mode unshaded;
 void fragment(){
@@ -98,6 +112,7 @@ static func malzeme(tur := 0) -> ShaderMaterial:
 		else: sh.code = ISIK if tur == 2 else GENEL
 		var m := ShaderMaterial.new()
 		m.shader = sh
+		if tur < 2: m.set_shader_parameter("doku", Doga.doku())
 		if tur in [1, 4]:
 			m.set_shader_parameter("puruz", .12)
 			m.set_shader_parameter("parlak", .8)
@@ -568,12 +583,35 @@ float silah(int ey, float f, int esya, float bukme, float govde, out vec3 G, out
 // Sol elin fişekliğe gidiş gelişi.
 float cep(int ey, float f, int esya){ return esya == 11 && (ey == 25 || ey == 29) ? gec(.98, 1.18, f) * (1.0 - gec(1.34, 1.55, f)) : 0.0; }
 // k omuz (sol öne, sağ öne, sol yana, sağ yana), d dirsek ve kalça, b diz-eğilme-alçalma, g dönüş-baş-yatış-bilek, y omuz dönüşü ve baş eğimi
-void poz(int ey, float f, int esya, out vec4 k, out vec4 d, out vec4 b, out vec4 g, out vec4 y){
+void poz(int ey, float f, int esya, float ki, out vec4 k, out vec4 d, out vec4 b, out vec4 g, out vec4 y){
  float sn = sin(f);
  k = vec4(.06, .06, -.12, .12); d = vec4(.25, .25, 0.0, 0.0); b = vec4(0.0); g = vec4(0.0); y = vec4(0.0);
- if (ey == 0) { k.x = .05 + sn*.04; k.y = .05 - sn*.04; g.y = sin(f*.4)*.4; b.z = .02 + sn*.015; b.w = -.01 + sn*.008; float ag = sin(f*.4); y.w = ag*.03; b.x = .03 + max(0.0, ag)*.2; b.y = .03 + max(0.0, -ag)*.2; d.z = b.x*.5; d.w = b.y*.5; }
- if (ey == 1 || ey == 17 || ey == 18) { d.z = sn*.62; d.w = -sn*.62; b.x = max(0.0, -cos(f))*.8 + .08; b.y = max(0.0, cos(f))*.8 + .08; k.x = -sn*.5; k.y = sn*.5; d.x = .4 + max(0.0, -sn)*.4; d.y = .4 + max(0.0, sn)*.4; y.w = -cos(f)*.024; b.z = .06; b.w = -.02 - abs(sn)*.045; g.x = sn*.1; g.y = -sn*.08; }
- if (ey == 24) { d.z = .18 + sn*.95; d.w = .18 - sn*.95; b.x = .3 + max(0.0, -cos(f))*1.35; b.y = .3 + max(0.0, cos(f))*1.35; k.x = -sn*.95; k.y = sn*.95; d.x = 1.4 - sn*.25; d.y = 1.4 + sn*.25; y.w = -cos(f)*.014; b.z = .24; b.w = -.05 + abs(cos(f))*.09; g.x = sn*.2; g.y = -sn*.18; }
+ if (ey == 0) {
+  // Duruş: ağırlık bir bacakta, öbür diz gevşek. Eller kişiye göre yelekte, belde ya da yanda durur.
+  float ag = sin(f*.4), nf = sin(f*1.2)*.5 + .5;
+  k.x = .04 + sn*.03; k.y = .05 - sn*.03; d.x = .3 + ki*.2; d.y = .24 + ki*.25;
+  g.y = sin(f*.3)*.5 + sin(f*.7)*.15; g.x = sin(f*.3)*.1; b.z = .01 + ki*.04 + nf*.012; y.z = .05 - ki*.08;
+  y.w = ag*.04; b.x = .03 + max(0.0, ag)*.28; b.y = .03 + max(0.0, -ag)*.28; d.z = b.x*.55 + .03; d.w = b.y*.55 - .05;
+  if (esya == 0 && ki < .28) { k.x = .42; k.y = .38; d.x = 1.55; d.y = 1.5; y.x = .75; y.y = .7; }
+  else if (esya == 0 && ki < .5) { k.y = -.32; d.y = 1.35; k.w = .42; y.y = .5; }
+ }
+ if (ey == 1 || ey == 17 || ey == 18) {
+  // Adım: bacak öne savrulurken diz bükülür, basarken açılır; topuk basınca hafif esner. Ağırlık basan ayağın üstüne geçer.
+  float a = .5 + ki*.12, kl = .3 + fract(ki*7.0)*.28, gs = sin(f - .35);
+  d.z = .07 + a*sn; d.w = .07 - a*sn;
+  b.x = .07 + .95*pow(max(0.0, cos(f + .5)), 1.6) + .17*pow(max(0.0, cos(f - 2.0)), 4.0);
+  b.y = .07 + .95*pow(max(0.0, -cos(f + .5)), 1.6) + .17*pow(max(0.0, -cos(f - 2.0)), 4.0);
+  k.x = .03 - kl*gs; k.y = .03 + kl*gs; d.x = .22 + .38*max(0.0, -sin(f - .6)); d.y = .22 + .38*max(0.0, sin(f - .6));
+  y.w = cos(f)*.028; b.z = .035 + ki*.06 + .012*cos(2.0*f + .8); g.x = sn*(.09 + ki*.07); g.y = -g.x*.95 + sin(f*.1)*.22; y.z = .04;
+ }
+ if (ey == 24) {
+  float a = .78 + ki*.14, gs = sin(f - .2);
+  d.z = .2 + a*sn; d.w = .2 - a*sn;
+  b.x = .3 + 1.45*pow(max(0.0, cos(f + .6)), 1.4) + .2*pow(max(0.0, cos(f - 2.1)), 4.0);
+  b.y = .3 + 1.45*pow(max(0.0, -cos(f + .6)), 1.4) + .2*pow(max(0.0, -cos(f - 2.1)), 4.0);
+  k.x = -.1 - .75*gs; k.y = -.1 + .75*gs; d.x = 1.45 - gs*.3; d.y = 1.45 + gs*.3; y.x = .22; y.y = .22;
+  y.w = cos(f)*.016; b.z = .17 + ki*.08; g.x = sn*.2; g.y = -sn*.19; y.z = -.08;
+ }
  if (ey == 17) { k.x = .9; k.y = .9; d.x = .9; d.y = .9; b.z = .16; }
  if (ey == 18) { k.x = -.55; k.y = -.55; d.x = .9; d.y = .9; k.z = .35; k.w = -.35; b.z = .32; y.z = .35; }
  if (ey == 2) { float it = pow(max(0.0, sin(f*.6)), 6.0); k.x = 1.05 + it*.4; d.x = .5 - it*.4; k.z = .25; k.y = .85; d.y = 1.75; d.z = .35 + it*.25; d.w = -.4; b.x = .35; b.y = .3; b.z = .16 + it*.16; b.w = -.07; }
@@ -600,7 +638,7 @@ void poz(int ey, float f, int esya, out vec4 k, out vec4 d, out vec4 b, out vec4
   g.x = tb ? 0.0 : -.6 - gt*.12; g.y = tb ? 0.0 : .52 + gt*.1 - dl*.1; y.z = (tb ? .06 : .16) + dl*.32;
   // Diz üstü: sol ayak basar, sağ diz yerde. Yürürken namlu hedefte, adımlar kısa.
   if (ey == 26 || ey == 29) { d.z = 1.17; b.x = 1.24; d.w = -.3 - gt*.03; b.y = 1.46; b.w = -.215; b.z = .07 - gt*.13; }
-  if (ey == 30) { d.z = .1 + sn*.44; d.w = .02 - sn*.44; b.x = .28 + max(0.0, -cos(f))*.75; b.y = .28 + max(0.0, cos(f))*.75; b.z = .17; b.w = -.075 - abs(sn)*.025; g.x *= .8; g.y *= .8; }
+  if (ey == 30) { d.z = .1 + sn*.44; d.w = .02 - sn*.44; b.x = .26 + .7*pow(max(0.0, cos(f + .5)), 1.5); b.y = .26 + .7*pow(max(0.0, -cos(f + .5)), 1.5); y.w = cos(f)*.02; b.z = .17; b.w = -.075 - abs(sn)*.025; g.x *= .8; g.y *= .8; }
  }
  // Ses bombası: iki el göğüste, pim çekilir, kol geriye kurulur, omuz üstünden atılır.
  if (ey == 27) {
@@ -649,7 +687,7 @@ void poz(int ey, float f, int esya, out vec4 k, out vec4 d, out vec4 b, out vec4
  // Ayakta duran pozlarda kalça yüksekliği bacak açılarından bulunur: basan ayak yere oturur, ne havada kalır ne gömülür.
  if (!(ey == 7 || ey == 10 || ey == 11 || ey == 15 || ey == 23 || ey == 26 || ey == 29)) {
   float bc = max(.31*cos(d.z) + .25*cos(d.z - b.x), .31*cos(d.w) + .25*cos(d.w - b.y)) - .56;
-  b.w = bc * (ey == 1 || ey == 17 || ey == 18 || ey == 30 ? .8 : 1.0) + (ey == 24 ? sn*sn*.07 : (ey == 14 ? abs(sin(f*.8))*.05 : 0.0));
+  b.w = bc * (ey == 1 || ey == 17 || ey == 18 || ey == 30 ? .9 : 1.0) + (ey == 24 ? sn*sn*.17 - .015 : (ey == 14 ? abs(sin(f*.8))*.05 : 0.0));
  }
 }
 void vertex(){
@@ -667,14 +705,16 @@ void vertex(){
  bool uzun = esya == 2 || (esya >= 10 && esya <= 12);
  if (!gor) p = vec3(0.0, .8, 0.0);
  vec4 k, d, b, g, y;
- poz(ey, f, esya, k, d, b, g, y);
+ // Kişinin yürüyüş ve duruş farkı: görünüşünden türer, hep aynı kalır.
+ float ki = fract(float(w * 7 + bas * 3 + ek) * .618034 + .13);
+ poz(ey, f, esya, ki, k, d, b, g, y);
  vec3 G = vec3(0.0); vec4 A = vec4(0.0); float el = 0.0;
  if (uzun) el = silah(ey, f, esya, b.z, g.x, G, A);
  float gc = fract(COLOR.a) / .97;
  if (gc < .99) {
   vec4 k0, d0, b0, g0, y0;
   int ey0 = int(floor(COLOR.a + .001));
-  poz(ey0, f, esya, k0, d0, b0, g0, y0);
+  poz(ey0, f, esya, ki, k0, d0, b0, g0, y0);
   gc = gc * gc * (3.0 - 2.0 * gc);
   if (uzun) { vec3 G0; vec4 A0; float el0 = silah(ey0, f, esya, b0.z, g0.x, G0, A0); G = mix(G0, G, gc); A = mix(A0, A, gc); el = mix(el0, el, gc); }
   k = mix(k0, k, gc); d = mix(d0, d, gc); b = mix(b0, b, gc); g = mix(g0, g, gc); y = mix(y0, y, gc);
@@ -726,6 +766,7 @@ void vertex(){
  if (tur == 7) { int q = (w >> 5) & 3; r *= q == 0 ? vec3(.76, .2, .22) : (q == 1 ? vec3(.17, .19, .23) : (q == 2 ? vec3(.86, .87, .88) : vec3(.33, .42, .3))); }
  parlak = tur == 6 ? 1.0 : 0.0; isi = tur == 9 ? 1.0 : 0.0;
  renk = pow(r * .955 + .045, vec3(1.7));
+ renk = mix(renk, vec3(dot(renk, vec3(.3, .55, .15))), .16);
 }
 void fragment(){
  float ke = 1.0 - clamp(abs(dot(normalize(NORMAL), normalize(VIEW))), 0.0, 1.0);
@@ -754,17 +795,21 @@ class Bebek:
 			dort(h.call(z1, i), h.call(z1, i + 1), h.call(z0, i + 1), h.call(z0, i), renk, parca, tur, grup)
 			dort(h.call(z0, i), h.call(z0, i + 1), Vector3(x, y, z0), Vector3(x, y, z0), renk.darkened(.35), parca, tur, grup)
 			dort(h.call(z1, i + 1), h.call(z1, i), Vector3(x, y, z1), Vector3(x, y, z1), renk, parca, tur, grup)
-	func dort(a: Vector3, b: Vector3, c: Vector3, d: Vector3, renk: Color, parca: int, tur: int, grup: int) -> void:
+	func _yan(i: int, n: int, r: Vector2, egim: float) -> Vector3:
+		var a := TAU * (i + .5) / n
+		return Vector3(cos(a) * r.y, egim * (r.x + r.y) * .5, sin(a) * r.x).normalized()
+	func dort(a: Vector3, b: Vector3, c: Vector3, d: Vector3, renk: Color, parca: int, tur: int, grup: int, yum := []) -> void:
 		if not suz.is_empty() and ((grup >= 20 and grup < 40 and grup != suz[0]) or (grup in [1, 2, 12] and not suz[1])): return
 		var n := (c - a).cross(b - a).normalized()
 		var st := st2 if cam else self.st
 		camli = camli or cam
-		for p in [a, b, c, a, c, d]:
+		var kose := [a, b, c, d]
+		for i in [0, 1, 2, 0, 2, 3]:
 			st.set_uv(Vector2(parca, tur))
 			st.set_uv2(Vector2(grup, 0))
 			st.set_color(renk)
-			st.set_normal(n)
-			st.add_vertex(p)
+			st.set_normal(n if yum.is_empty() else yum[i])
+			st.add_vertex(kose[i])
 	## Alt ve üst kesiti farklı, n kenarlı hacim. Yuvarlak uzuvlar için.
 	func boru(c0: Vector3, c1: Vector3, r0: Vector2, r1: Vector2, renk: Color, parca: int, tur := 0, grup := 0, n := 8) -> void:
 		var h := func(c: Vector3, r: Vector2, i: int) -> Vector3:
@@ -775,7 +820,10 @@ class Bebek:
 			var b: Vector3 = h.call(c0, r0, i + 1)
 			var c: Vector3 = h.call(c1, r1, i + 1)
 			var d: Vector3 = h.call(c1, r1, i)
-			dort(a, b, c, d, renk, parca, tur, grup)
+			var egim := ((r0.x + r0.y) - (r1.x + r1.y)) * .5 / maxf(.02, c1.distance_to(c0))
+			var na := _yan(i, n, r0, egim)
+			var nb := _yan(i + 1, n, r0, egim)
+			dort(a, b, c, d, renk, parca, tur, grup, [na, nb, nb, na])
 			dort(d, c, c1, c1, renk, parca, tur, grup)
 			dort(b, a, c0, c0, renk, parca, tur, grup)
 	func kutu(c: Vector3, b: Vector3, renk: Color, parca: int, tur := 0, grup := 0) -> void:
@@ -984,8 +1032,7 @@ static func agac(kar := false) -> ArrayMesh:
 		if kar:
 			for i in 3: b.koni(0, .7 + i * .85, 0, 1.25 - i * .28, 1.5, Color("2b7a6d"), 7, Color("f4fbff"))
 		else:
-			b.koni(0, 1.9, 0, 1.35, 1.5, Color("7cc23c"), 8)
-			b.koni(0, 1.9, 0, 1.35, -1.0, Color("4a9c33"), 8)
+			return Doga.agac()
 		_bellek[ad] = b.bitir()
 	return _bellek[ad]
 
@@ -1019,7 +1066,7 @@ static func konteyner(i: int) -> ArrayMesh:
 	var ad := "c%d" % i
 	if not _bellek.has(ad):
 		var b := Kurucu.new()
-		var r: Color = [Color("e5484d"), Color("2a86e8"), Color("ffb02e"), Color("18b397")][i % 4]
+		var r: Color = [Color("8f4a42"), Color("48698a"), Color("b08a4a"), Color("4d7a6c")][i % 4]
 		b.kutu(0, 0, 0, 5.4, 2.2, 2.4, r)
 		for j in 9: b.kutu(-2.4 + j * .6, .1, 0, .12, 2.0, 2.5, r.darkened(.18))
 		_bellek[ad] = b.bitir()

@@ -28,6 +28,12 @@ betik/ses.gd         sesler (koddan üretilir)
 KISAYOLLAR
 Boşluk anons · P durdur · Y araç yerleşimi · R döndür · 1-9 ekip seç · Esc menü · Tekerlek veya iki parmak yakınlaştırma
 
+SÜRÜM 3.8
+Doğal çevre: betik/doga.gd. Zemin türü (asfalt, çim, boya, taş) köşe renginin saydamlığında taşınır, tek gölgelendirici hepsini çizer. Doku dosyası yoktur, gürültü ilk açılışta üretilir.
+Ağaç ve çalıların uzak sürümü vardır; "Hızlı" kalitede her yerde o kullanılır. Trafik kuyruğu: saha.gd _trafik (yalnız tek noktalı olaylar).
+Yürüyüş ve koşu yeniden yazıldı: diz savrulan bacakta bükülür, ağırlık basan ayağa geçer. ki: kişiye özel tempo ve duruş farkı.
+Telefonda kare hızı 5 saniye 24'ün altında kalırsa kalite kendiliğinden bir kademe iner (ana.gd _hiz_bekcisi).
+
 SÜRÜM 3.7
 Açık sürüm: AndroidAcik ön ayarı "acik" özelliğiyle ayrı bir uygulama üretir (org.meydan47.acik). Bütün kilitler açıktır, para bitmez, ayrı kayıt kullanır. Bilgisayarda: godot -- --acik
 Serbest sekmesi yalnız açık sürümde görünür: 85 ihbarın hepsi, istenen araçlarla, ödülsüz ve cezasız.
