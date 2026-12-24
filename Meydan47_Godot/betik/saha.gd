@@ -100,6 +100,7 @@ var _oneri: Array = []
 var sokak: Sokak = null      # sokak açma görevinin kuralları
 var flas_hak := 0           # bina girişinde kullanılabilecek flaş bombası
 var flas_acik := true
+var joh = null              # Joh: rehine kurtarma taktikleri
 var alarm := -1.0           # ilk girişten beri geçen süre, -1 henüz girilmedi
 var _alarm_say := 0
 var rehine_yarali := 0
@@ -119,6 +120,7 @@ func kur_ihbar(r: Dictionary) -> void:
 	_dunya(q.district, q.get("night", false))
 	limit = q.get("hazirlik", 45) + 150.0 if tur == "guard" else 175.0 if tur == "search" else (130.0 if tur == "armed" else (120.0 if tur in ["fight", "fire"] else 100.0))
 	if Oyun.buyuk(q) or q.has("dagilim"): limit = q.seconds * 2.0
+	if q.has("dagilim"): joh = Joh.new(self, r.get("paket", Oyun.k.get("joh_paket", "dengeli")))
 	_olay_kur()
 	hedef = _hedef_sure()
 	_oneri = r.birim.duplicate()
@@ -396,8 +398,8 @@ func _kat_kur() -> void:
 		var p := Vector2(-6.8 if i % 2 == 0 else 6.8, -11.5 if i < 2 else -2.5)
 		var ng: int = q.dagilim[asama_no][i] if q.has("dagilim") else q.guards
 		var nr: int = q.rehine[asama_no][i] if q.has("rehine") else q.perRoom
-		noktalar.append({"ad": oda[i], "p": p, "n": ng, "tamam": false, "acik": false, "bilinen": not q.has("dagilim"), "kesif": 0.0, "sersem": 0.0, "rehine": nr})
-		for j in ng: _kisi(p + Vector2((j - (ng - 1) / 2.0) * 2.2, -1.5), 10, i, true)
+		noktalar.append({"ad": oda[i], "p": p, "n": ng, "tamam": false, "acik": false, "bilinen": not q.has("dagilim"), "kesif": 0.0, "sersem": 0.0, "rehine": nr, "duvar": false, "goz": false})
+		for j in ng: _kisi(p + Vector2((j - (ng - 1) / 2.0) * 2.2, -1.5), 15 if joh != null else 10, i, true)
 		for j in nr:
 			var s := _isaret(p + Vector2(signf(p.x) * 3.0, .4 + j * .9))
 			s.oda = i
@@ -408,6 +410,7 @@ func _kat_kur() -> void:
 	toplam = 0
 	if q.has("dagilim"): for k in q.dagilim: for x in k: toplam += x
 	else: toplam = q.guards * 4 * q.floors.size()
+	if joh != null: joh.kat()
 	_kapi_kur()
 
 func _kisi(p: Vector2, can: float, nokta: int, silahli := false) -> Dictionary:
@@ -596,7 +599,7 @@ func _dunya(bolge: int, gece: bool) -> void:
 
 func bina_kur() -> void:
 	var b := Modeller.Kurucu.new()
-	Sehir.kat_plani(b, q.get("ic", "otel"), q.floors[asama_no])
+	Sehir.kat_plani(b, q.get("ic", "otel"), q.floors[asama_no], noktalar.map(func(n): return n.duvar))
 	var n := MeshInstance3D.new()
 	n.name = "Kat"
 	n.mesh = b.bitir()
@@ -647,7 +650,7 @@ func _cadde(x: float) -> float:
 func yola_cek(p: Vector2) -> Vector2:
 	if sokak != null: return sokak.cek(p)
 	if _alp: return p.clamp(Vector2(-110, -130), Vector2(110, 50))
-	if tur == "bina": return p.clamp(Vector2(-10.2, -15), Vector2(20, 22))
+	if tur == "bina": return p.clamp(Vector2(-14.5, -15), Vector2(20, 22))
 	p = p.clamp(Vector2(-103, -148), Vector2(103, 130))
 	if _acik(p): return p
 	var x := _cadde(p.x)
@@ -679,16 +682,36 @@ func oda_no(p: Vector2) -> int:
 	if absf(p.x) > 11.3 or absf(p.x) < 2.4 or p.y > 2 or p.y < -16: return -1
 	return (1 if p.x > 0 else 0) + (2 if p.y > -7 else 0)
 
+## Bina çevresi dört parçadır: koridor, kapı önü ve iki yan. Odalar kapıdan, patlatılmışsa duvardan bağlanır.
+func _bolge(p: Vector2) -> int: return 1 if p.y > 2 else (2 if p.x < -11.5 else (3 if p.x > 11.5 else 0))
+
+func _oda_cikisi(i: int, disaridan := false) -> Array:
+	var n: Dictionary = noktalar[i]
+	var y := signf(n.p.x)
+	if n.duvar and (not n.acik_kapi if n.has("acik_kapi") else true) or disaridan and n.duvar: return [Vector2(y * 9.8, n.p.y), Vector2(y * 12.6, n.p.y), 2 if y < 0 else 3]
+	return [Vector2(y * 3.4, n.p.y), Vector2(y * 1.2, n.p.y), 0]
+
 func _bina_yolu(a: Vector2, b: Vector2) -> Array:
 	var u := oda_no(a)
 	var w := oda_no(b)
-	if u == w and (u >= 0 or (a.y > 2 and b.y > 2)): return [b]
+	if u == w and (u >= 0 or _bolge(a) == _bolge(b)): return [b]
 	var y := []
-	if u >= 0: y.append_array([Vector2(signf(a.x) * 3.4, noktalar[u].p.y), Vector2(signf(a.x) * 1.2, noktalar[u].p.y)])
-	elif a.y > 2: y.append(Vector2(0, 2.6))
-	if w >= 0: y.append_array([Vector2(signf(b.x) * 1.2, noktalar[w].p.y), Vector2(signf(b.x) * 3.4, noktalar[w].p.y)])
-	elif b.y > 2: y.append(Vector2(0, 2.6))
-	return y + [b]
+	var za := _bolge(a)
+	var zb := _bolge(b)
+	var son := []
+	if u >= 0:
+		var c := _oda_cikisi(u, zb > 1)
+		y.append_array([c[0], c[1]])
+		za = c[2]
+	if w >= 0:
+		var c := _oda_cikisi(w, za > 1)
+		son = [c[1], c[0]]
+		zb = c[2]
+	if za != zb:
+		if za > 1: y.append(Vector2(-13 if za == 2 else 13, 3.8))
+		if za == 0 or zb == 0: y.append(Vector2(0, 2.8))
+		if zb > 1: y.append(Vector2(-13 if zb == 2 else 13, 3.8))
+	return y + son + [b]
 
 func _yuru(a: Dictionary, hiz: float, dt: float) -> void:
 	a.hareket = false
@@ -1280,18 +1303,25 @@ func arac_yuru(p: Vector2) -> void:
 
 func odaya(i: int) -> void:
 	var e = secili_ekip()
-	if e == null or tur != "bina": return
+	if tur != "bina": return
+	if joh != null and joh.nis_sec: return joh.nisanci_sec(i)
+	if e == null: return
 	for o in ekipler: if not is_same(o, e) and o.kapi == i: return soyle("Bu kapıda başka bir tim var.")
-	if e.u.any(func(u): return u.gorev != null): return soyle("Bu tim refakat görevinde.")
+	if joh == null and e.u.any(func(u): return u.gorev != null): return soyle("Bu tim refakat görevinde.")
+	if joh != null and e.nokta >= 0 and isaretler.any(func(x): return x.oda == e.nokta and not x.tamam and not x.cikis): return soyle("Bu odada bekleyen rehine var, önce onu çıkar.")
 	e.nokta = -1
-	e.p = Vector2(signf(noktalar[i].p.x) * 1.3, noktalar[i].p.y)
+	e.p = Vector2(signf(noktalar[i].p.x) * 1.3, noktalar[i].p.y) if joh == null else joh.yer(e, i)
 	_diz(e, e.p)
 	e.kapi = i
-	soyle("%s timi %s kapısına gidiyor. Hazır olunca İçeri gir." % [harf(e), noktalar[i].ad])
+	soyle("%s timi %s %s gidiyor. Hazır olunca İçeri gir." % [harf(e), noktalar[i].ad, "duvarına" if joh != null and joh.giris(e) == "duvar" else "kapısına"])
 
 func iceri_gir() -> void:
+	if joh != null: joh.gir()
+	else: gir_simdi(ekipler)
+
+func gir_simdi(timler: Array) -> void:
 	var n := 0
-	for e in ekipler:
+	for e in timler:
 		if e.kapi < 0: continue
 		var nk: Dictionary = noktalar[e.kapi]
 		nk.acik = true
@@ -1299,11 +1329,18 @@ func iceri_gir() -> void:
 		if alarm < 0: alarm = 0.0
 		# Aynı anda girilen odalarda şüpheliler hazırlıksız yakalanır; flaş süreyi uzatır.
 		nk.sersem = 1.8 if alarm < 2.5 else 0.0
+		if joh != null:
+			nk.sersem = joh.saskinlik() + (0.0 if joh.alarmda else nk.sersem)
+			joh.nisanci_ates(e.kapi)
+		var duvardan: bool = joh != null and joh.giris(e) == "duvar"
 		if flas_acik and flas_hak > 0 and nk.n > 0:
 			flas_hak -= 1
 			nk.sersem += 3.4
 			_patla(nk.p + Vector2(0, -.8))
-		_kapi_ac(e.kapi)
+		if duvardan: joh.patlat(e, e.kapi)
+		else: _kapi_ac(e.kapi)
+		# Hazırlıksız yakalanmayan şüpheli beklemeden ateş eder.
+		if joh != null and nk.sersem <= 0: for a in kisiler: if a.nokta == e.kapi: a.bek = minf(a.bek, .9)
 		e.nokta = e.kapi
 		_diz(e, noktalar[e.kapi].p + Vector2(0, 1.4))
 		e.nokta = e.kapi
@@ -1311,6 +1348,7 @@ func iceri_gir() -> void:
 		n += 1
 	if n: 
 		baslat()
+		if joh != null: joh.esgudum = maxi(joh.esgudum, n)
 		soyle("%d tim içeri giriyor." % n)
 		Ses.ton(180, 60, .3)
 	else: soyle("Önce bir tim seç ve odaya dokun.")
@@ -1483,7 +1521,7 @@ func _arac_adimi(a: Dictionary, dt: float) -> void:
 	var e := _ekip_kur(tip, n, a.p + Vector2(-sin(a.ha), -cos(a.ha)) * (_olcu(a.tip).y * .5 + 1.6), a)
 	if secili_ekip() == null: secili = e.no
 	Ses.telsiz()
-	if tur == "bina" and tip in ["joh", "special"]: flas_hak += 2
+	if tur == "bina" and joh == null and tip in ["joh", "special"]: flas_hak += 2
 	if tur in ["guard", "bomb"]:
 		if tur == "guard": _onlem_yerles(e)
 		else: _bomba_yerles(e)
@@ -1863,6 +1901,8 @@ func _kapi_kur() -> void:
 
 func _kapi_ac(i: int) -> void:
 	var s := signf(noktalar[i].p.x)
+	if noktalar[i].get("acik_kapi", false): return
+	noktalar[i].acik_kapi = true
 	_kapilar[i].rotation.z = -s * PI * .49
 	_kapilar[i].position += Vector3(s * .2, .14, 0)
 	efekt.toz(Vector3(s * 2.6, .5, noktalar[i].p.y), Vector3(s * 1.5, .5, 0), 8, Color(.75, .7, .62, .5), 1.4)
@@ -1874,7 +1914,7 @@ func _kesif(dt: float) -> void:
 		var n: Dictionary = noktalar[i]
 		n.sersem = maxf(0, n.sersem - dt)
 		if n.bilinen: continue
-		for e in ekipler: if e.kapi == i and e.u.all(func(u): return u.yere or u.yol.is_empty()): n.kesif += dt / 2.5
+		for e in ekipler: if e.kapi == i and e.u.all(func(u): return u.yere or u.yol.is_empty()): n.kesif += dt / (2.5 if joh == null or joh.giris(e) == "kapi" else 5.0)
 		if n.kesif >= 1:
 			n.bilinen = true
 			soyle("%s · %d silahlı, %d rehine." % [n.ad, n.n, n.rehine])
@@ -1897,6 +1937,9 @@ func _kesif(dt: float) -> void:
 
 func _bina(dt: float, polis: Array) -> void:
 	_kesif(dt)
+	if joh != null:
+		joh.adim(dt)
+		if asama == "son": return
 	for e in ekipler:
 		if e.nokta < 0: continue
 		var icerde := saglam(e).filter(func(u): return oda_no(u.p) == e.nokta)
@@ -1929,10 +1972,10 @@ func _bina(dt: float, polis: Array) -> void:
 			continue
 		a.bek -= dt
 		if a.bek <= 0:
-			a.bek = 4.2
-			var x: Array = yakin.pick_random()
+			a.bek = 4.2 if joh == null else (1.6 if a.get("lider", false) else 2.3)
+			var x: Array = yakin.pick_random() if joh == null else yakin[0]
 			_ates(a.p, x[0].p, true)
-			_vur(x[0], x[1], 33)
+			_vur(x[0], x[1], 33 if joh == null else 62 * joh.paket[6])
 	_teslim()
 	for x in polis:
 		var u: Dictionary = x[0]
@@ -1941,6 +1984,7 @@ func _bina(dt: float, polis: Array) -> void:
 		if u.yol.is_empty():
 			u.gorev.tamam = true
 			u.gorev = null
+			if joh != null: u.yol = yol(u.p, x[1].p + Vector2((u.no % 3 - 1) * .8, u.no / 3 * .8))
 	for i in 4: noktalar[i].tamam = not kisiler.any(func(a): return a.nokta == i) and isaretler.all(func(s): return s.oda != i or s.tamam)
 	if noktalar.all(func(n): return n.tamam) and asama_no + 1 < q.floors.size():
 		asama_no += 1
@@ -1999,7 +2043,7 @@ func _bitis(dt: float) -> void:
 	elif tamam and ambulans == null and fmod(saat, 6) < dt: soyle("Olay sakin. Yaralı personel için ambulans çağır.")
 	if saat >= limit: _sonuc(false)
 
-func pay() -> int: return q.count / 60 if satir != null else 0
+func pay() -> int: return q.floors.size() - 1 if joh != null else q.count / 60 if satir != null else 0
 
 func _sonuc(ok: bool) -> void:
 	asama = "son"
@@ -2012,7 +2056,7 @@ func _sonuc(ok: bool) -> void:
 		guven = maxf(-6, -gaz_say * (1.6 if q.count < 15 else .45) - minf(2, cop_say * .05)) + (1.5 if gaz_say == 0 and cop_say == 0 and olu == 0 else 0.0) - minf(60, olu * 6) - minf(8, sivil_yarali * 2.0) - minf(2.0, plastik_say * .03)
 	elif satir.yontem == "calm": guven = 1.0
 	guven -= rehine_yarali * 2.5
-	bitti.emit({"ok": ok, "local": true, "stars": 1 + int(temiz) + int(hizli), "temiz": temiz, "hizli": hizli, "trust": guven, "dead": olu, "injuries": yarali, "gas": gaz_say, "guns": 1 if olu else 0, "sivil": sivil_yarali, "rehine": rehine_yarali, "kavga": kavga_say, "sure": ceili(saat)})
+	bitti.emit({"ok": ok, "local": true, "stars": 1 + int(temiz) + int(hizli), "temiz": temiz, "hizli": hizli, "trust": guven, "dead": olu, "injuries": yarali, "gas": gaz_say, "guns": 1 if olu else 0, "sivil": sivil_yarali, "rehine": rehine_yarali, "esgudum": joh.esgudum if joh != null else 0, "fark": joh != null and joh.alarmda, "kavga": kavga_say, "sure": ceili(saat)})
 
 ## Uzaktan ekrana dönerken ilerlemeyi satıra yazar.
 func birak() -> void:
@@ -2199,6 +2243,45 @@ func yon_adi(i: int) -> String:
 		if not ad in a: a.append(ad)
 	return " · ".join(a)
 
+## Sıradaki veya süren dalganın kullandığı yan bulvarlar: batı, doğu.
+func yan_tehdit() -> Array:
+	var i := mini(dalga + (1 if ara > 0 else 0), q.waves.size() - 1)
+	return ["5" in q.directions[maxi(0, i)], "6" in q.directions[maxi(0, i)]]
+
+func _yan_var(i: int) -> bool: return kisiler.any(func(k): return k.get("yan", false) and k.git == 0 and (k.p.x > 0) == (i == 1))
+
+## Boştaki ekipleri dalganın yönüne göre dizer: açık her yan bulvara bir ekip, kalanlar meydan çıkışına.
+## Dalga sırasında basılırsa yalnız o an kalabalık olan bulvarlar sayılır.
+func hat_kur() -> void:
+	var bos := ekipler.filter(func(e): return e.is == null and not saglam(e).is_empty())
+	bos.sort_custom(func(a, b): return saglam(a).size() > saglam(b).size())
+	var y := yan_tehdit() if ara > 0 or dalga < 0 else [_yan_var(0), _yan_var(1)]
+	var yan := []
+	for i in 2: if y[i]: yan.append(i)
+	if bos.size() <= yan.size() + 1: yan.clear()
+	var m := 0
+	for i in bos.size():
+		if i < yan.size():
+			ekip_yuru(bos[i], Vector2([-31.75, 31.75][yan[i]], 4))
+			bos[i].yan_hat = yan[i]
+		else:
+			_hatta(bos[i], m)
+			m += 1
+	soyle("Hat kuruldu%s." % (" · yan bulvarlar tutuluyor" if not yan.is_empty() else ""))
+
+func _hatta(e: Dictionary, m: int) -> void:
+	e.yan_hat = -1
+	ekip_yuru(e, Vector2([-3.5, 3.5, 0, -7, 7][m % 5], 3 + m / 5 * 2))
+
+## Bulvarı boşaltan ekip kendiliğinden meydan çıkışına döner. Oyuncu ekibi başka yere yolladıysa karışılmaz.
+func _yan_donus() -> void:
+	if ara > 0: return
+	for e in ekipler:
+		var i: int = e.get("yan_hat", -1)
+		if i < 0 or e.is != null or _yan_var(i): continue
+		if e.p.distance_to(Vector2([-31.75, 31.75][i], 4)) < 6: _hatta(e, e.no)
+		e.yan_hat = -1
+
 func _operasyon(dt: float, polis: Array) -> void:
 	if ara > 0:
 		ara -= dt
@@ -2236,12 +2319,14 @@ func _operasyon(dt: float, polis: Array) -> void:
 			kontrol = maxf(0, kontrol - 10)
 			Ses.ton(175, 83, .28)
 	kisiler = kisiler.filter(func(a): return a.git >= 0 and not (a.can <= 0 and a.git <= .1))
+	_yan_donus()
 	for j in isler: _is(j, dt, polis)
 	if kontrol <= 0: return _op_son(false)
 	if dalga < 0 or not kisiler.is_empty() or ara > 0: return
 	if dalga + 1 < q.waves.size():
 		ara = 8.0
-		soyle("Sıradaki dalga · " + yon_adi(dalga + 1), 5)
+		var y := yan_tehdit()
+		soyle("Sıradaki dalga · " + yon_adi(dalga + 1) + (" · Yan bulvar açık, Hattı kur." if y[0] or y[1] else ""), 6)
 	elif isler.all(func(j): return j.tamam):
 		if ekipler.any(func(e): return e.u.any(func(u): return u.yere)):
 			if ambulans == null and fmod(saat, 6) < dt: soyle("Meydan güvende. Yaralılar için ambulans çağır.")
@@ -2454,6 +2539,9 @@ func ciz() -> void:
 			_kukla(_birim_mm("yunus"), _sirala(say, "yunus"), o, a.p + Vector2(sin(yn), cos(yn)) * (.02 + j * .42), yn, .2, [Modeller.SURUS, 0.0, ""], [Uniforma.fark(j)], a.g.egim.y if a.has("g") else 0.0)
 			o._v.yon = yn
 	_kukla(_birim_mm("chief"), _sirala(say, "chief"), _sef, sef, 0, 0, [Modeller.ANONS if anons > 8 else (Modeller.YURU if sokak != null and sokak.yuruyor else Modeller.DUR), _zaman * (4.0 if sokak != null else 2.0), "megafon" if anons > 8 else ""], [Vector2i.ZERO])
+	if joh != null and joh.nisanci >= 0:
+		var hd: Vector2 = noktalar[joh.nisanci].p - joh.nis_p
+		_kukla(_birim_mm("joh"), _sirala(say, "joh"), joh.nis, joh.nis_p, _yone(hd), 0, [Modeller.NISAN, _zaman, Uniforma.BIRIM.joh[3]], [Uniforma.fark(77)])
 	for ad in _mm: if ad.begins_with("u_"): _mm[ad].visible_instance_count = say.get(ad.substr(2), 0)
 	for a in araclar + ([ambulans] if ambulans != null else []) + isler.filter(func(j): return j.arac != null).map(func(j): return j.arac): _arac_ciz(a, _cdt)
 	if _cdt > 0: _efekt_ciz(_cdt)

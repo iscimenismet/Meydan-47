@@ -77,7 +77,7 @@ func _draw() -> void:
 			"at": _halka(f.h, 1.1, Color("ff5040"), .1 + .25 * o)
 	for a in saha.kisiler:
 		if saha.gizli(a.nokta): continue
-		if a.silah: etiket(nok(a.p, 2.5), "Silahlı", Color("b42839"), 13)
+		if a.silah: etiket(nok(a.p, 2.5), "Elebaşı" if a.get("lider", false) else "Silahlı", Color("7a1230") if a.get("lider", false) else Color("b42839"), 13)
 		if a.top > 5 and a.can < a.top:
 			var p := nok(a.p, 2.05)
 			var g := boy(a.p) * .9
@@ -107,6 +107,7 @@ func _draw() -> void:
 		if saha.gizli(i):
 			y = "%s · ?%s" % [n.ad, " keşif %%%d" % int(minf(1, n.kesif) * 100) if n.kesif > 0 else ""]
 			zemin = Color("33506b")
+			if n.get("goz", false): y = "%s · %d silahlı · rehine ?" % [n.ad, kalan]
 		elif saha.tur == "bina" and not n.tamam and n.get("rehine", 0) > 0: y = "%s · %d silahlı · %d rehine" % [n.ad, kalan, saha.isaretler.filter(func(x): return x.oda == i and not x.tamam).size()]
 		if saha.tur == "guard" and not n.tamam:
 			if n.get("kapi", false):
@@ -125,6 +126,11 @@ func _draw() -> void:
 		var c := Color(Oyun.veri.hizmet[j.tur][3])
 		_halka(j.p, 3, c)
 		is_yer.append([etiket(nok(j.p, 3), "%d · %s %%%d" % [j.no, j.yer, int(j.ilerleme * 100)], c, 16), j])
+	if saha.joh != null and saha.joh.nisanci >= 0:
+		var j = saha.joh
+		var c := Color("ff4a4a", .85) if j.nis_sn <= 0 else Color("ffd257", .45)
+		draw_dashed_line(nok(j.nis_p, 1.2), nok(saha.noktalar[j.nisanci].p, .9), c, 2.0, 9)
+		etiket(nok(j.nis_p, 2.6), "Nişancı" + (" %d sn" % ceili(j.nis_sn) if j.nis_sn > 0 else ""), Color("5c4a1e"), 14)
 	if saha.vip != null and not saha.vip.tamam: etiket(nok(saha.vip.p, 2.7), "Konuk", Color("6a3fd0"), 15)
 	etiket(nok(saha.sef, 2.5), "Şef", Color("a86a00"), 14)
 	for a in saha.araclar:

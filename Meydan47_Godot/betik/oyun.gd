@@ -56,7 +56,7 @@ func yeni_kariyer() -> Dictionary:
 	for g in veri.garaj: filo.append(g[2])
 	return {"s": 1, "xp": 0, "para": 500, "guven": 60.0, "vardiya": 0, "filo": filo, "gel": {},
 		"kadro": {0: _amir(1), 1: _amir(1)}, "bolum": 0, "adim": {}, "mektup": false, "madalya": {}, "sayac": {},
-		"son": [], "zorluk": 1, "rehber": 0, "ceza": 0, "proje": {}, "op": {}, "terfi": 0, "son_gorev": [], "karar": [], "ses": true, "donanim": {}, "yerlesim": 0, "kalite": 1 if telefon() else 2}
+		"son": [], "zorluk": 1, "rehber": 0, "ceza": 0, "proje": {}, "op": {}, "terfi": 0, "son_gorev": [], "karar": [], "ses": true, "donanim": {}, "joh": {}, "joh_paket": "dengeli", "yerlesim": 0, "kalite": 1 if telefon() else 2}
 
 func telefon() -> bool: return OS.has_feature("mobile") or OS.has_feature("web_android") or OS.has_feature("web_ios") or "--telefon" in OS.get_cmdline_user_args()
 
@@ -359,6 +359,10 @@ func olay(ev: String, d: Dictionary) -> void:
 		if d.sokak: sayac("sokak")
 		if d.rehine: sayac("rehine")
 		sayac("saved", d.saved)
+	elif ev == "joh":
+		sayac("rehine")
+		k.sayac["joh"] = k.joh.size()
+		k.sayac["joh3"] = k.joh.values().count(3)
 	elif ev == "shift":
 		sayac("shifts")
 		if d.missed == 0: sayac("clean")
@@ -863,6 +867,26 @@ func vardiya_kapat() -> void:
 	kaydet()
 	vardiya_bitti.emit({"no": v.no, "harf": harf, "cozulen": cozulen, "toplam": n, "kacan": kacan, "basarisiz": n - cozulen - kacan,
 		"olaylar": olaylar, "taban": taban, "prim": prim, "gorev": v.gorev, "gorev_para": odul[0], "maas": maas, "bakim": bk, "g0": L.guven0, "g1": k.guven})
+
+## Rehine kurtarma seferi: görevler sırayla açılır, vardiya dışında oynanır.
+func joh_sirasi() -> Array: return range(veri.ihbar.size()).filter(func(i): return veri.ihbar[i].has("dagilim"))
+func joh_acik(i: int) -> bool:
+	var l := joh_sirasi()
+	var n := l.find(i)
+	return n == 0 or k.joh.has(i) or k.joh.has(l[n - 1])
+func joh_odul(i: int) -> Array:
+	var n := joh_sirasi().find(i)
+	return [320 + n * 110, 40 + n * 16]
+func joh_bitir(i: int, s: Dictionary) -> Dictionary:
+	if not s.ok: return kazan(0, 0, -1.5)
+	var ilk: bool = not k.joh.has(i)
+	var eski: int = k.joh.get(i, 0)
+	k.joh[i] = maxi(eski, s.stars)
+	var p := joh_odul(i)
+	var f: float = 1 + .15 * (s.stars - 1) if ilk else .2 + .2 * maxi(0, s.stars - eski)
+	var g := kazan(p[0] * f, p[1] * f, (3 if ilk else .5) - s.rehine * .8)
+	olay("joh", {"i": i})
+	return g
 
 ## Operasyon sonucu. Dönen değer ekranda gösterilir.
 func op_bitir(i: int, ok: bool, yildiz: int, olu: int) -> Dictionary:

@@ -16,6 +16,7 @@ betik/ana.gd         ekranlar ve girdi
 betik/harita.gd      şehir haritası
 betik/sehir.gd       bina, depo, köy evi, meydan, barikat, kat planı ve sokak eşyası modelleri
 betik/sokak.gd       sokak açma kuralları: barikat, TOMA, hat, ara sokak
+betik/joh.gd         rehine kurtarma taktikleri: şüphe, nişancı, duvar patlatma, müzakere, teçhizat paketi
 betik/efekt.gd       3B efektler: gaz, sprey, su, alev, duman, zemin izi
 betik/ust_cizim.gd   sahadaki etiketler
 betik/arayuz.gd      renkler ve düğmeler
@@ -23,6 +24,15 @@ betik/ses.gd         sesler (koddan üretilir)
 
 KISAYOLLAR
 Boşluk anons · P durdur · Y araç yerleşimi · R döndür · 1-9 ekip seç · Esc menü · Tekerlek veya iki parmak yakınlaştırma
+
+SÜRÜM 3.2
+JÖH operasyonları: Operasyon sekmesinde 7 görevlik sefer. Görevler sırayla açılır, yıldızlar kayıtta "joh" alanında tutulur.
+Şüphe: timler binadayken artar, dolarsa baskın sürprizi kaybolur. Hız ve süreler joh.gd içinde.
+Giriş: kapı ya da dış duvar. Keşfedilmemiş odada duvar patlatmak rehineyi yaralar. İlk emir bütün timleri bekler, ikinci emir hemen girer.
+Nişancı izlediği odadaki bir silahlıyı giriş anında etkisiz bırakır. Müzakere şüpheyi düşürür, bazen rehine bıraktırır.
+Paketler (Sessiz, Dengeli, Ağır) joh.gd PAKET tablosunda. Yaralı rehine sınırı toplamın yüzde 30'u.
+Yeni görevler: 82 klinik, 83 liman kulesi, 84 konak.
+Meydan operasyonları: "Hattı kur" boştaki ekipleri dalganın yönüne göre dizer.
 
 SÜRÜM 3.1
 Haritalar: vitrinli ve balkonlu binalar, kaldırım, yaya geçidi, lamba, park araçları, liman vinci, köy evleri. Şehir haritasında çatılar, parklar, semt adları.
@@ -59,5 +69,5 @@ Eski kayıtlar açılır, yeni araçlar filoya eklenir.
 Android ve Web hazır ayarları export_presets.cfg içinde. Project > Export.
 Android için Godot dışa aktarma şablonları, Android SDK ve imza anahtarı (meydan47.keystore) gerekir.
 Güncelleme yayımlarken aynı anahtarı kullan ve version/code değerini artır. Anahtar kaybolursa kurulu oyun güncellenemez.
-Google Play APK değil AAB ister: Use Gradle Build açılıp Export Format AAB seçilir.
+Google Play APK değil AAB ister: Project > Install Android Build Template, sonra Use Gradle Build açılıp Export Format AAB seçilir.
 Kayıt dosyası: user://meydan47.dat. Kaydı cihazlar arasında Menü > Kaydı taşı ile aktar.

@@ -374,12 +374,12 @@ static func meydan(b, bolge: int, park: bool) -> void:
 		for i in 2: b.kutu(s * 15.8, 0, -23.7 + i * 47.4, 19.4, .14, .35, Color("c9cdd0"))
 
 ## Kat planı: dört oda, koridor, dış duvarlar, oda adına göre eşya.
-static func kat_plani(b, ic: String, odalar: Array) -> void:
-	var dis: Color = {"ev": Color("8a5a38"), "banka": Color("b9b2a2"), "depo": Color("7d8c96"), "otel": Color("c4a878")}.get(ic, Color("c4a878"))
+static func kat_plani(b, ic: String, odalar: Array, delik := [false, false, false, false]) -> void:
+	var dis: Color = {"ev": Color("8a5a38"), "banka": Color("b9b2a2"), "depo": Color("7d8c96"), "otel": Color("c4a878"), "klinik": Color("d3dcdc"), "kule": Color("6f8496"), "konak": Color("a8674a")}.get(ic, Color("c4a878"))
 	var duvar := Color("d9d3c4")
 	var kes := Color("5a6470")
 	# bahçe, kaldırım, kapı önü
-	b.kutu(0, 0, -7, 31, .05, 27, Color("8c9a86") if ic in ["ev", "otel"] else Color("8d969b"))
+	b.kutu(0, 0, -7, 31, .05, 27, Color("8c9a86") if ic in ["ev", "otel", "konak"] else Color("8d969b"))
 	b.kutu(0, .02, 7.6, 5.2, .05, 9.5, Color("a7a093"))
 	b.kutu(0, 0, -7, 24, .1, 20, Color("6d7880"))
 	for i in 7: b.kutu(0, .1, -15.4 + i * 2.7, 4.3, .02, 2.6, Color("8f8878") if i % 2 else Color("857e6f"))
@@ -400,8 +400,16 @@ static func kat_plani(b, ic: String, odalar: Array) -> void:
 		b.kutu(s * 6.8, 1.45, -7.0, 8.7, .06, .34, kes)
 	# dış duvar ve pencereler
 	for s in [-1, 1]:
-		b.kutu(s * 11.2, .1, -7, .45, 1.35, 18.4, dis)
-		b.kutu(s * 11.2, 1.45, -7, .5, .07, 18.5, kes)
+		var bas := -16.2
+		for i in [0, 2, -1]:
+			# patlatılan duvarda iki metrelik gedik ve moloz
+			var kr: bool = i >= 0 and delik[i + (1 if s > 0 else 0)]
+			if i >= 0 and not kr: continue
+			var bit: float = 2.2 if i < 0 else (-11.5 if i == 0 else -2.5) - 1.05
+			b.kutu(s * 11.2, .1, (bas + bit) / 2, .45, 1.35, bit - bas, dis)
+			b.kutu(s * 11.2, 1.45, (bas + bit) / 2, .5, .07, bit - bas, kes)
+			bas = bit + 2.1
+			if kr: for j in 9: b.kutu(s * (11.2 - .9 + (j * 37 % 19) * .11), .1, bit + .2 + (j * 53 % 17) * .1, .3 + (j % 3) * .14, .14 + (j % 4) * .08, .3, dis.darkened(.1 + .08 * (j % 3)), 1.0, j * .7)
 		for z in [-13.4, -9.7, -4.4, -.8]:
 			b.k = 1
 			b.kutu(s * 11.2, .7, z, .5, .62, 1.7, Color("5f9dbf"))

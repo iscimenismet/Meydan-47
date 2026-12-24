@@ -1605,7 +1605,7 @@
    "perRoom": 1,
    "count": 4,
    "seconds": 150,
-   "alarm": 24,
+   "alarm": 28,
    "goal": "Rehineleri kurtar",
    "kademe": 4
   },
@@ -1649,7 +1649,7 @@
    "perRoom": 1,
    "count": 6,
    "seconds": 150,
-   "alarm": 22,
+   "alarm": 26,
    "goal": "Rehineleri kurtar",
    "kademe": 4
   },
@@ -1712,7 +1712,7 @@
    "perRoom": 1,
    "count": 10,
    "seconds": 300,
-   "alarm": 22,
+   "alarm": 26,
    "goal": "Rehineleri kurtar",
    "kademe": 5,
    "night": true
@@ -1794,9 +1794,256 @@
    "perRoom": 1,
    "count": 19,
    "seconds": 450,
-   "alarm": 20,
+   "alarm": 24,
    "goal": "Rehineleri kurtar",
    "kademe": 5,
+   "night": true,
+   "major": true
+  },
+  {
+   "name": "Klinikte rehine",
+   "district": 0,
+   "kind": "armed",
+   "icon": "alert",
+   "brief": "Silahlı iki grup kliniğin iki katını tuttu. Hastalar duvar diplerinde bekliyor, keşifsiz patlatma yapma.",
+   "fleet": [
+    34,
+    9,
+    30
+   ],
+   "building": true,
+   "ic": "klinik",
+   "floors": [
+    [
+     "Bekleme",
+     "Danışma",
+     "Depo",
+     "Ofis"
+    ],
+    [
+     "201",
+     "202",
+     "Kontrol",
+     "Bekleme"
+    ]
+   ],
+   "dagilim": [
+    [
+     2,
+     1,
+     2,
+     1
+    ],
+    [
+     1,
+     2,
+     2,
+     2
+    ]
+   ],
+   "rehine": [
+    [
+     2,
+     1,
+     0,
+     1
+    ],
+    [
+     2,
+     1,
+     0,
+     2
+    ]
+   ],
+   "guards": 1,
+   "perRoom": 1,
+   "count": 9,
+   "seconds": 300,
+   "alarm": 24,
+   "goal": "Rehineleri kurtar",
+   "kademe": 5
+  },
+  {
+   "name": "Liman kulesinde rehine",
+   "district": 1,
+   "kind": "armed",
+   "icon": "alert",
+   "brief": "Kontrol kulesinin üç katı ele geçirildi. Kule durursa liman durur. Nişancı karşı vinçte yer bulabilir.",
+   "fleet": [
+    34,
+    34,
+    30
+   ],
+   "building": true,
+   "ic": "kule",
+   "floors": [
+    [
+     "Depo",
+     "Arşiv",
+     "Lobi",
+     "Danışma"
+    ],
+    [
+     "Ofis",
+     "Mutfak",
+     "Radyo",
+     "Ofis"
+    ],
+    [
+     "Kontrol",
+     "Müdür",
+     "Salon",
+     "Teras"
+    ]
+   ],
+   "dagilim": [
+    [
+     1,
+     1,
+     2,
+     2
+    ],
+    [
+     2,
+     1,
+     2,
+     1
+    ],
+    [
+     3,
+     2,
+     1,
+     1
+    ]
+   ],
+   "rehine": [
+    [
+     0,
+     1,
+     1,
+     1
+    ],
+    [
+     1,
+     1,
+     0,
+     2
+    ],
+    [
+     3,
+     1,
+     1,
+     0
+    ]
+   ],
+   "guards": 1,
+   "perRoom": 1,
+   "count": 12,
+   "seconds": 450,
+   "alarm": 23,
+   "goal": "Rehineleri kurtar",
+   "kademe": 6,
+   "night": true
+  },
+  {
+   "name": "Konakta şafak baskını",
+   "district": 2,
+   "kind": "armed",
+   "icon": "alert",
+   "brief": "Şebekenin elebaşı dört katlı konakta. 15 rehine var ve odalar kalabalık. İki JÖH timi ve özel tim birlikte girecek.",
+   "fleet": [
+    34,
+    34,
+    15,
+    30
+   ],
+   "building": true,
+   "ic": "konak",
+   "floors": [
+    [
+     "Mutfak",
+     "Kiler",
+     "Lobi",
+     "Salon"
+    ],
+    [
+     "Oturma odası",
+     "Ofis",
+     "101",
+     "102"
+    ],
+    [
+     "201",
+     "202",
+     "203",
+     "Bekleme"
+    ],
+    [
+     "Süit",
+     "Kasa",
+     "Teras",
+     "Müdür"
+    ]
+   ],
+   "dagilim": [
+    [
+     1,
+     2,
+     2,
+     2
+    ],
+    [
+     2,
+     2,
+     1,
+     2
+    ],
+    [
+     2,
+     1,
+     3,
+     1
+    ],
+    [
+     3,
+     2,
+     1,
+     3
+    ]
+   ],
+   "rehine": [
+    [
+     1,
+     0,
+     2,
+     1
+    ],
+    [
+     1,
+     1,
+     1,
+     0
+    ],
+    [
+     2,
+     0,
+     1,
+     1
+    ],
+    [
+     2,
+     1,
+     0,
+     1
+    ]
+   ],
+   "guards": 1,
+   "perRoom": 1,
+   "count": 22,
+   "seconds": 600,
+   "alarm": 22,
+   "goal": "Rehineleri kurtar",
+   "kademe": 6,
    "night": true,
    "major": true
   }
@@ -2925,6 +3172,20 @@
    "rehine",
    6,
    1200
+  ],
+  [
+   "Şafak timi",
+   "Bütün JÖH operasyonlarını tamamla",
+   "joh",
+   7,
+   2200
+  ],
+  [
+   "Çizik bile yok",
+   "4 JÖH operasyonunu üç yıldızla bitir",
+   "joh3",
+   4,
+   1600
   ]
  ],
  "karar": [
