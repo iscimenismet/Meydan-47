@@ -1,0 +1,455 @@
+class_name Sehir
+## Şehir parçaları: binalar, sokak eşyaları, barikatlar, zemin. Hepsi koddan üretilir ve bellekte tutulur.
+## Bina cephesi +z yönüne bakar; taban 8.2 x 4.4 metredir (derin: 8.2 x 8).
+
+static var _b := {}
+const CAM := Color("2c5a7c")
+const CAM2 := Color("5f9dbf")
+const ISIK := Color("ffcf7a")
+const DUVAR := ["c9824a", "c7bda6", "8fa9b8", "b5604c", "7ea38f", "c4a25a", "a98c9c", "93a5a0"]
+const TENTE := ["c23b3f", "2a6fb8", "2f8f6b", "d08a2a", "7a4f9c", "3d8fa0"]
+const TABELA := ["FIRIN", "ECZANE", "BAKKAL", "KASAP", "TERZİ", "KIRTASİYE", "ÇAY EVİ", "MANAV", "KUAFÖR", "NALBUR", "LOKANTA", "SAATÇİ", "ÇİÇEKÇİ", "KİTABEVİ", "OPTİK", "TUHAFİYE"]
+
+static func _al(ad: String, f: Callable) -> ArrayMesh:
+	if not _b.has(ad):
+		var b := Modeller.Kurucu.new()
+		f.call(b)
+		_b[ad] = b.bitir()
+	return _b[ad]
+
+static func yer(b, x: float, z: float, w: float, l: float, y: float, renk: Color) -> void:
+	b.yuz(Vector3(x - w / 2, y, z - l / 2), Vector3(x + w / 2, y, z - l / 2), Vector3(x + w / 2, y, z + l / 2), Vector3(x - w / 2, y, z + l / 2), renk)
+
+## Pencere: çerçeve, cam, denizlik. Gece bir kısmı ışıklıdır.
+static func _pen(b, x: float, y: float, z: float, w: float, h: float, yon: int, isik: bool, cerceve: Color) -> void:
+	b.kutu(x, y - .06, z, w + .16, h + .14, .06, cerceve)
+	b.k = 2 if isik else 1
+	b.kutu(x, y, z + yon * .02, w, h, .08, ISIK if isik else CAM)
+	b.k = 0
+	b.kutu(x, y, z + yon * .05, .05, h, .06, cerceve)
+	b.kutu(x, y - .12, z + yon * .06, w + .24, .07, .16, cerceve)
+
+static func _pen_yan(b, x: float, y: float, z: float, w: float, h: float, yon: int, isik: bool, cerceve: Color) -> void:
+	b.kutu(x, y - .06, z, .06, h + .14, w + .16, cerceve)
+	b.k = 2 if isik else 1
+	b.kutu(x + yon * .02, y, z, .08, h, w, ISIK if isik else CAM)
+	b.k = 0
+
+## tur: 0-7 apartman ve dükkân çeşitleri. derin: sokak görevindeki kalın gövde.
+## Kamera hep güneyden baktığı için arka cephe çizilmez. uzak: çerçevesiz, sade sürüm.
+static func bina(tur: int, gece := false, kar := false, derin := false, uzak := false) -> ArrayMesh:
+	tur = posmod(tur, 8)
+	return _al("b%d%d%d%d%d" % [tur, int(gece), int(kar), int(derin), int(uzak)], func(b):
+		var renk := Color(DUVAR[tur])
+		var sove := Color("d9d4c6") if tur != 1 else Color("7d6a55")
+		var kat: int = [3, 2, 3, 3, 2, 1, 3, 2][tur]
+		var D := 8.0 if derin else 4.4
+		var on := D / 2
+		var W := 8.2
+		var z0 := 2.55
+		var h := z0 + kat * 1.75
+		var is_ := func(i: int) -> bool: return gece and (i * 7 + tur * 3) % 5 < 2
+		b.kutu(0, 0, 0, W, h, D, renk)
+		b.kutu(0, 0, 0, W + .06, .35, D + .06, renk.darkened(.35))
+		b.kutu(0, z0 - .12, 0, W + .16, .16, D + .16, sove)
+		if uzak:
+			for i in kat:
+				for j in 4:
+					b.k = 2 if is_.call(i * 4 + j + 1) else 1
+					b.kutu(-2.95 + j * 1.97, z0 + .5 + i * 1.75, on, .95, 1.0, .06, ISIK if is_.call(i * 4 + j + 1) else CAM)
+			b.k = 1
+			for s in [-1, 1]: b.kutu(s * 2.45, .4, on, 2.8, 1.5, .1, CAM2)
+			b.k = 0
+			b.kutu(0, h, 0, W + .3, .4, D + .3, Color("bccad4") if kar else (Color("9a4a38") if tur in [1, 4, 7] else sove.darkened(.2)), .9)
+			return
+		# zemin kat: iki dükkân, ortada apartman kapısı
+		for s in [-1, 1]:
+			for y in [1]:
+				var z: float = y * on
+				b.kutu(s * 2.45, .3, z, 2.9, 1.75, .1, Color("33404c"))
+				b.k = 2 if gece and (tur + s) % 3 else 1
+				b.kutu(s * 2.45 - .5, .5, z + y * .03, 1.65, 1.4, .1, Color("ffd48a") if gece and (tur + s) % 3 else CAM2)
+				b.kutu(s * 2.45 + .95, .32, z + y * .03, .7, 1.6, .1, Color("ffd48a") if gece and (tur + s) % 3 else CAM)
+				b.k = 0
+				var t := Color(TENTE[(tur * 2 + s + 1) % 6])
+				b.kutu(s * 2.45, 2.02, z + y * .06, 3.0, .4, .14, t.darkened(.25))
+				# eğik çizgili tente
+				if (tur + s) % 4 != 0:
+					for i in 6:
+						var x: float = s * 2.45 - 1.5 + i * .5
+						var r: Color = t if i % 2 else Color("e6e0d2")
+						var p := [Vector3(x, 1.98, z), Vector3(x + .5, 1.98, z), Vector3(x + .5, 1.55, z + y * 1.0), Vector3(x, 1.55, z + y * 1.0)]
+						if y < 0: p.reverse()
+						b.yuz(p[0], p[1], p[2], p[3], r)
+						p = p.map(func(v): return v - Vector3(0, .02, 0))
+						b.yuz(p[3], p[2], p[1], p[0], r.darkened(.3))
+						b.kutu(x + .25, 1.42, z + y * 1.0, .5, .14, .03, r)
+		for y in [1]:
+			b.kutu(0, 0, y * on, 1.15, 2.2, .12, sove)
+			b.kutu(0, .05, y * on + y * .03, .85, 1.95, .12, Color("5a3a2a"))
+		for i in kat:
+			var y0 := z0 + .5 + i * 1.75
+			for j in 4:
+				var x := -2.95 + j * 1.97
+				for y in [1]: _pen(b, x, y0, y * on, .95, 1.0, y, is_.call(i * 4 + j + y), sove)
+				# balkon
+				if tur in [0, 3, 6] and j in [0, 3] or tur == 4 and j in [1, 2]:
+					b.kutu(x, y0 - .32, on + .42, 1.6, .1, .85, sove)
+					b.kutu(x, y0 - .22, on + .82, 1.6, .5, .05, renk.darkened(.3) if tur != 6 else Color("44525e"))
+					for s in [-1, 1]: b.kutu(x + s * .78, y0 - .22, on + .42, .05, .5, .85, renk.darkened(.3) if tur != 6 else Color("44525e"))
+					if (i + j) % 3 == 0:
+						for q in 4: b.kutu(x - .5 + q * .32, y0 + .02, on + .84, .24, .42, .02, [Color("d9d4c6"), Color("b5483f"), Color("3d6f9c"), Color("cfae4e")][q])
+				elif (i * 3 + j + tur) % 5 == 0: b.kutu(x + .85, y0 + .05, on + .18, .5, .36, .3, Color("c3c9cd"))
+			for s in [-1, 1]:
+				for j in (3 if derin else 2): _pen_yan(b, s * W / 2, y0, -on + D * (j + 1) / (4.0 if derin else 3.0), .85, 1.0, s, is_.call(i * 3 + j + s), sove)
+			if tur in [1, 3, 7]: b.kutu(0, y0 + 1.18, 0, W + .1, .08, D + .1, sove)
+		# çatı
+		if tur in [1, 4, 7]:
+			var r := Color("9a4a38") if not kar else Color("bccad4")
+			var u := 1.5
+			var e := .4
+			var A := Vector3(-W / 2 - e, h, on + e)
+			var B := Vector3(W / 2 + e, h, on + e)
+			var C := Vector3(W / 2 + e, h, -on - e)
+			var E := Vector3(-W / 2 - e, h, -on - e)
+			var M := Vector3(-W / 2 + 1.4, h + u, 0)
+			var N := Vector3(W / 2 - 1.4, h + u, 0)
+			b.yuz(M, N, B, A, r)
+			b.yuz(N, M, E, C, r.darkened(.12))
+			b.yuz(N, C, B, B, r.darkened(.06))
+			b.yuz(M, A, E, E, r.darkened(.06))
+			b.kutu(0, h - .12, 0, W + .8, .14, D + .8, sove)
+			b.kutu(2.2, h + .5, -.6, .6, 1.5, .6, Color("8c5a45"))
+		else:
+			b.kutu(0, h, 0, W + .3, .14, D + .3, sove)
+			for s in [-1, 1]:
+				b.kutu(s * (W / 2 + .05), h + .14, 0, .18, .4, D + .28, renk.darkened(.12))
+				b.kutu(0, h + .14, s * (on + .05), W + .28, .4, .18, renk.darkened(.12))
+			yer(b, 0, 0, W - .2, D - .2, h + .2, Color("bccad4") if kar else Color("7f8a90"))
+			b.kutu(-2.2, h + .2, 0, 1.8, 1.0, 1.4, renk.darkened(.2))
+			# güneş enerjisi ve su deposu
+			for i in 2:
+				var x := .9 + i * 1.7
+				b.kutu(x, h + .2, .1, 1.2, .1, 1.1, Color("35404a"))
+				b.kutu(x, h + .34, .2, 1.2, .07, 1.0, Color("24476a"))
+				b.kutu(x, h + .5, -.55, 1.3, .42, .42, Color("cfd6da"))
+			b.kutu(3.6, h + .2, -on + .6, .06, 1.8, .06, Color("6a7680"))
+			b.kutu(3.6, h + 1.6, -on + .6, .9, .05, .05, Color("6a7680"))
+	)
+
+## Liman deposu: beşik çatı, kepenk.
+static func depo(i: int, derin := false) -> ArrayMesh:
+	return _al("dp%d%d" % [i % 3, int(derin)], func(b):
+		var r: Color = [Color("8a9ba5"), Color("a86a4e"), Color("5f8a8c")][i % 3]
+		var D := 8.0 if derin else 4.4
+		b.kutu(0, 0, 0, 9.4, 4.2, D, r)
+		for j in 19: for s in [1]: b.kutu(-4.5 + j * .5, .3, s * D / 2, .1, 3.8, .08, r.darkened(.14))
+		for s in [1]:
+			b.kutu(-1.8, 0, s * D / 2, 3.4, 3.1, .16, Color("4a5a66"))
+			for j in 7: b.kutu(-1.8, .2 + j * .42, s * (D / 2 + .06), 3.3, .06, .1, Color("667984"))
+			b.kutu(2.6, 0, s * D / 2, 1.1, 2.2, .16, Color("3a4753"))
+		var u := 1.2
+		var W := 4.9
+		var on := D / 2 + .3
+		var c := Color("70808a")
+		b.yuz(Vector3(-W, 4.2 + u, 0), Vector3(W, 4.2 + u, 0), Vector3(W, 4.2, on), Vector3(-W, 4.2, on), c)
+		b.yuz(Vector3(W, 4.2 + u, 0), Vector3(-W, 4.2 + u, 0), Vector3(-W, 4.2, -on), Vector3(W, 4.2, -on), c.darkened(.1))
+		for s in [-1, 1]:
+			var p := [Vector3(s * 4.7, 4.2 + u, 0), Vector3(s * 4.7, 4.2, on - .3), Vector3(s * 4.7, 4.2, .3 - on)]
+			b.yuz(p[0], p[1 if s < 0 else 2], p[2 if s < 0 else 1], p[2 if s < 0 else 1], r)
+			b.yuz(p[0], p[2 if s < 0 else 1], p[1 if s < 0 else 2], p[1 if s < 0 else 2], r)
+	)
+
+## Köy evi: taş zemin, ahşap üst kat, karlı çatı.
+static func koyevi(i: int, gece := false, derin := false) -> ArrayMesh:
+	return _al("kv%d%d%d" % [i % 3, int(gece), int(derin)], func(b):
+		var ah: Color = [Color("8a5a38"), Color("a5774a"), Color("6f4a34")][i % 3]
+		var D := 6.4 if derin else 4.4
+		var W := 6.6
+		var on := D / 2
+		b.kutu(0, 0, 0, W, 1.9, D, Color("8f8a80"))
+		for j in 14: b.kutu(-3 + (j % 7) * 1.0, .3 + (j / 7) * .8, on, .7, .4, .08, Color("a49d90") if j % 2 else Color("7a756c"))
+		b.kutu(0, 1.9, 0, W + .3, 1.9, D + .3, ah)
+		for j in 5: b.kutu(0, 2.1 + j * .36, 0, W + .36, .06, D + .36, ah.darkened(.25))
+		for s in [1]:
+			b.kutu(-1.2, 0, s * on, 1.0, 1.7, .12, Color("5a3a26"))
+			_pen(b, 1.3, .6, s * on, .9, .8, s, gece, Color("d8cbb4"))
+			for x in [-1.9, 0, 1.9]: _pen(b, x, 2.4, s * (on + .15), .8, .85, s, gece and x != 0, Color("d8cbb4"))
+		var u := 1.9
+		var A := W / 2 + .7
+		var Z := on + .7
+		var k := Color("bccad4")
+		b.yuz(Vector3(-A, 3.7 + u, 0), Vector3(A, 3.7 + u, 0), Vector3(A, 3.65, Z), Vector3(-A, 3.65, Z), k)
+		b.yuz(Vector3(A, 3.7 + u, 0), Vector3(-A, 3.7 + u, 0), Vector3(-A, 3.65, -Z), Vector3(A, 3.65, -Z), k.darkened(.08))
+		for s in [-1, 1]:
+			b.yuz(Vector3(s * (A - .5), 3.6 + u, 0), Vector3(s * (A - .5), 3.7, -s * on), Vector3(s * (A - .5), 3.7, s * on), Vector3(s * (A - .5), 3.7, s * on), ah.darkened(.1))
+			b.kutu(0, 3.5, s * Z, A * 2, .16, .1, ah.darkened(.35))
+		b.kutu(1.9, 4.4, -.7, .7, 1.7, .7, Color("7d766c"))
+	)
+
+static func lamba(gece := false) -> ArrayMesh:
+	return _al("lm%d" % int(gece), func(b):
+		var d := Color("3a4854")
+		b.kutu(0, 0, 0, .34, .3, .34, d)
+		b.kutu(0, .3, 0, .13, 4.6, .13, d)
+		b.kutu(0, 4.85, .55, .1, .1, 1.2, d)
+		b.kutu(0, 4.72, 1.05, .34, .16, .6, d)
+		b.k = 2 if gece else 0
+		b.kutu(0, 4.66, 1.05, .26, .07, .5, Color("ffe2a8") if gece else Color("e8e6da"))
+		b.k = 0
+	)
+
+## Sade park aracı; uzakta ve kalabalık yerlerde kullanılır.
+static func araba(i: int) -> ArrayMesh:
+	return _al("ar%d" % (i % 5), func(b):
+		var r: Color = [Color("b5443c"), Color("c99a34"), Color("47719c"), Color("8a98a4"), Color("d5d8d8")][i % 5]
+		b.kutu(0, .3, 0, 1.76, .55, 4.2, r, .97)
+		b.k = 1
+		b.kutu(0, .85, .15, 1.6, .5, 2.2, CAM, .82)
+		b.k = 0
+		b.kutu(0, 1.33, .15, 1.32, .06, 1.8, r)
+		for z in [-1.35, 1.35]: b.kutu(0, 0, z, 1.8, .6, .62, Color("1c232a"))
+		for x in [-.6, .6]:
+			b.kutu(x, .58, -2.1, .35, .14, .06, Color("e8e4d0"))
+			b.kutu(x, .58, 2.1, .35, .14, .06, Color("a8302c"))
+	)
+
+static func durak() -> ArrayMesh:
+	return _al("dr", func(b):
+		var d := Color("4a5a66")
+		for x in [-1.5, 1.5]: for z in [-.5, .5]: b.kutu(x, 0, z, .08, 2.2, .08, d)
+		b.kutu(0, 2.2, 0, 3.4, .12, 1.5, Color("2a6fb8"))
+		b.k = 1
+		b.kutu(0, .4, -.52, 2.9, 1.6, .05, CAM2)
+		b.k = 0
+		b.kutu(1.52, .3, 0, .08, 1.7, .9, Color("d8a23a"))
+		b.kutu(-.2, .45, -.25, 2.2, .1, .45, Color("8a5a38"))
+	)
+
+static func bank() -> ArrayMesh:
+	return _al("bn", func(b):
+		for i in 3: b.kutu(0, .42, -.16 + i * .16, 1.6, .06, .13, Color("8a5a38"))
+		for i in 2: b.kutu(0, .62 + i * .2, -.27, 1.6, .13, .05, Color("8a5a38"))
+		for x in [-.65, .65]: b.kutu(x, 0, 0, .09, .45, .5, Color("3a4854"))
+	)
+
+static func cop() -> ArrayMesh:
+	return _al("cp", func(b): _konteyner(b, 0, 0, 0, Color("2f7a55")))
+
+static func _konteyner(b, x: float, y: float, z: float, r: Color, aci := 0.0) -> void:
+	b.kutu(x, y + .15, z, 1.7, .95, 1.0, r, 1.08, aci)
+	b.kutu(x, y + 1.1, z, 1.86, .12, 1.12, r.darkened(.25), .96, aci)
+	b.kutu(x, y + .7, z, 1.84, .1, 1.12, r.darkened(.2), 1.0, aci)
+
+static func saksi() -> ArrayMesh:
+	return _al("sk", func(b):
+		b.kutu(0, 0, 0, 1.5, .55, .8, Color("a39b8c"), 1.06)
+		for i in 5: b.koni(-.55 + i * .28, .5, (i % 2) * .2 - .1, .24, .5, Color("4f8a3c") if i % 2 else Color("6fa544"), 5)
+		for i in 4: b.kutu(-.45 + i * .3, .82, .12 - (i % 2) * .2, .12, .12, .12, [Color("d8483f"), Color("e6b33c"), Color("d77aa0"), Color("e8e0d0")][i])
+	)
+
+static func trafik() -> ArrayMesh:
+	return _al("tr", func(b):
+		b.kutu(0, 0, 0, .14, 3.2, .14, Color("3a4854"))
+		b.kutu(0, 3.1, .06, .36, 1.0, .3, Color("222c35"))
+		b.k = 2
+		for i in 3: b.kutu(0, 3.18 + i * .31, .2, .2, .2, .06, [Color("1e5a3a"), Color("6a5618"), Color("ff4a3c")][i])
+		b.k = 0
+	)
+
+static func tezgah(i: int) -> ArrayMesh:
+	return _al("tz%d" % (i % 3), func(b):
+		var t := Color(TENTE[(i * 2) % 6])
+		for x in [-1.1, 1.1]: for z in [-.5, .5]: b.kutu(x, 0, z, .07, 2.0 if z < 0 else 1.75, .07, Color("7a5a3c"))
+		b.kutu(0, .55, 0, 2.3, .12, 1.1, Color("9a7348"))
+		for j in 5: b.kutu(-.95 + j * .475, .67, .05, .42, .2, .8, [Color("c9463a"), Color("e09a34"), Color("5f9a3e"), Color("d8c24a"), Color("8a4a86")][(j + i) % 5])
+		for j in 5: b.yuz(Vector3(-1.25 + j * .5, 2.05, -.65), Vector3(-.75 + j * .5, 2.05, -.65), Vector3(-.75 + j * .5, 1.75, .75), Vector3(-1.25 + j * .5, 1.75, .75), t if j % 2 else Color("e6e0d2"))
+	)
+
+static func cit() -> ArrayMesh:
+	return _al("ct", func(b):
+		for y in [.45, .85]: b.kutu(0, y, 0, 3.0, .1, .06, Color("7a5638"))
+		for i in 4: b.kutu(-1.4 + i * .93, 0, 0, .12, 1.1, .12, Color("6a4a30"))
+	)
+
+static func kaya() -> ArrayMesh:
+	return _al("ky", func(b):
+		b.koni(0, -.1, 0, 1.0, 1.0, Color("7b868e"), 6, Color("e8f0f4"))
+		b.koni(.7, -.1, .3, .6, .6, Color("6b767e"), 5)
+	)
+
+static func vinc() -> ArrayMesh:
+	return _al("vn", func(b):
+		var s := Color("d08a2a")
+		for x in [-2.2, 2.2]: for z in [-2.2, 2.2]: b.kutu(x, 0, z, .45, 9, .45, s)
+		for y in [4.4, 8.8]:
+			for z in [-2.2, 2.2]: b.kutu(0, y, z, 4.8, .4, .4, s.darkened(.1))
+			for x in [-2.2, 2.2]: b.kutu(x, y, 0, .4, .4, 4.8, s.darkened(.1))
+		b.kutu(0, 9.2, -4, 1.2, .8, 18, s)
+		b.kutu(0, 9.2, 4.6, 1.8, 1.4, 2, Color("5a6872"))
+		b.kutu(.9, 8.0, -1, 1.2, 1.3, 1.4, Color("d9dee2"))
+		b.kutu(0, 5.2, -9, .06, 4, .06, Color("333d46"))
+		b.kutu(0, 4.8, -9, .7, .5, .7, Color("333d46"))
+	)
+
+static func lamba_havuzu() -> Mesh:
+	if not _b.has("hv"):
+		var p := PlaneMesh.new()
+		p.size = Vector2(11, 11)
+		var sh := Shader.new()
+		sh.code = """shader_type spatial;
+render_mode unshaded, blend_add, depth_draw_never, shadows_disabled;
+void fragment(){ float d = max(0.0, 1.0 - length(UV - .5) * 2.0); ALBEDO = vec3(1.0, .72, .36) * d * d * .55; }"""
+		var m := ShaderMaterial.new()
+		m.shader = sh
+		p.material = m
+		_b.hv = p
+	return _b.hv
+
+## Barikat: 11 metre. asama 0 sağlam, 1 kırık parçalar (yol ortası açık).
+static func barikat(tema: String, i: int, kirik := false) -> ArrayMesh:
+	return _al("br%s%d%d" % [tema, i % 3, int(kirik)], func(b):
+		var lastik := func(x: float, y: float, z: float):
+			b.koni(x, y + .3, z, .5, .02, Color("20262c"), 8)
+			for j in 8:
+				var a := TAU * j / 8
+				b.kutu(x + cos(a) * .36, y, z + sin(a) * .36, .3, .3, .22, Color("20262c") if j % 2 else Color("2b323a"), 1.0, a + PI / 2)
+		var tahta := func(x: float, y: float, z: float, l: float, a: float): b.kutu(x, y, z, l, .1, .3, Color("a27a4c") if int(x * 3) % 2 else Color("876038"), 1.0, a)
+		if kirik:
+			var r := RandomNumberGenerator.new()
+			r.seed = 5 + i
+			for s in [-1, 1]:
+				for j in 5: lastik.call(s * r.randf_range(4.0, 6.0), 0, r.randf_range(-1.6, 1.4))
+				for j in 5: tahta.call(s * r.randf_range(3.6, 6.0), .05, r.randf_range(-2, 1.6), 1.5, r.randf() * PI)
+				if tema != "koy": _konteyner(b, s * 5.4, 0, s * .9, Color("2f7a55") if s > 0 else Color("4a6f8c"), .7 * s)
+			for j in 8: tahta.call(r.randf_range(-3.4, 3.4), .0, r.randf_range(-2.4, 2), .7, r.randf() * PI)
+			return
+		if tema == "koy":
+			for j in 4: b.kutu(0, .05 + j * .42, (j % 2) * .34 - .17, 12.0 - j * .9, .4, .42, Color("6f4a30") if j % 2 else Color("835a3a"), 1.0, .03 * (j - 1.5))
+			for x in [-5.2, -2, 1.6, 4.9]: b.kutu(x, 0, .5, .24, 1.9, .24, Color("5a3c28"))
+			for x in [-3.6, 3.2]: b.koni(x, 0, -.9, 1.1, 1.0, Color("7b868e"), 6, Color("e8f0f4"))
+			b.kutu(0, 1.0, .75, 3.4, .8, .06, Color("d8d2c2"))
+			return
+		for x in 9: for y in 3 - (x % 2): lastik.call(-4.9 + x * 1.22 + (y % 2) * .3, y * .3, .55 + .1 * (x % 3))
+		_konteyner(b, -4.2, 0, -.5, Color("2f7a55"), .15)
+		_konteyner(b, [1.9, -1.1, 3.4][i % 3], 0, -.55, Color("4a6f8c"), -.2)
+		if tema == "liman":
+			b.kutu(-.8, 0, -.7, 3.2, 1.3, 1.2, Color("a8503c"), 1.0, .08)
+			for j in 4: b.kutu(4.4, .02 + j * .24, -.4, 1.5, .1, 1.3, Color("a27a4c"), 1.0, .1 * j)
+		else:
+			for j in 3: b.kutu(4.8, j * .55, -.5 + j * .05, .9, .5, .7, [Color("c9463a"), Color("3d6f9c"), Color("d0a03a")][j], 1.0, .2 * j)
+			b.kutu(.2 - (i % 3) * .8, 0, -.4, 1.9, .5, .8, Color("7a4a6a"), 1.0, .1)
+			b.kutu(.2 - (i % 3) * .8, .5, -.72, 1.9, .5, .2, Color("7a4a6a"), 1.0, .1)
+		for j in 7: tahta.call(-4.6 + j * 1.5, .75 + (j % 3) * .28, .1 - (j % 2) * .3, 2.3, .25 * (j % 3 - 1))
+		for j in 4:
+			b.kutu(-3.9 + j * 2.6, 0, 1.15, 1.5, .1, .1, Color("d0a03a"), 1.0, .3)
+			b.kutu(-3.9 + j * 2.6, 0, 1.1, .1, 1.35, .1, Color("876038"))
+		b.kutu([1.4, -2.2, .4][i % 3], .95, 1.0, 2.9, .72, .06, Color("d8d2c2"), 1.0, .04)
+		for j in 5: b.kutu([1.4, -2.2, .4][i % 3] - 1.0 + j * .5, 1.2, 1.05, .32, .24, .05, Color("a83a34"), 1.0, .04)
+	)
+
+## Meydan zemini: taş döşeme, halka desen, kaldırım taşı.
+static func meydan(b, bolge: int, park: bool) -> void:
+	var a: Color = [Color("a39a8b"), Color("8a979c"), Color("a5b4bf")][bolge]
+	var c: Color = [Color("9b9283"), Color("838f95"), Color("9fafba")][bolge]
+	for i in 17:
+		for j in 15:
+			var x := -24 + i * 3.0
+			var z := -21 + j * 3.0
+			yer(b, x, z, 2.94, 2.94, .018, a if (i + j) % 2 else c)
+	var m := Vector3(0, .03, -2)
+	for h in [[9.6, 9.2, c.darkened(.28)], [8.0, 7.8, c.darkened(.16)], [4.7, 4.1, Color("4f7590")]]:
+		for i in 32:
+			var u := Vector3(cos(i * TAU / 32), 0, sin(i * TAU / 32))
+			var w := Vector3(cos((i + 1) * TAU / 32), 0, sin((i + 1) * TAU / 32))
+			b.yuz(m + u * h[0], m + w * h[0], m + w * h[1], m + u * h[1], h[2])
+	for i in 16:
+		var u := Vector2.from_angle(i * TAU / 16)
+		if i % 2: b.kutu(u.x * 6.3, .02, -2 + u.y * 6.3, .22, .015, 2.6, c.darkened(.22), 1.0, u.angle() + PI / 2)
+	if park:
+		for s in [-1, 1]:
+			for z in [10, 19]: for x in 6: b.kutu(s * (7.2 + x * 3.4), .03, z, .1, .01, 6, Color("d8dde0"))
+	for s in [-1, 1]:
+		b.kutu(s * 25.6, 0, 0, .35, .14, 46, Color("c9cdd0"))
+		for i in 2: b.kutu(s * 15.8, 0, -23.7 + i * 47.4, 19.4, .14, .35, Color("c9cdd0"))
+
+## Kat planı: dört oda, koridor, dış duvarlar, oda adına göre eşya.
+static func kat_plani(b, ic: String, odalar: Array) -> void:
+	var dis: Color = {"ev": Color("8a5a38"), "banka": Color("b9b2a2"), "depo": Color("7d8c96"), "otel": Color("c4a878")}.get(ic, Color("c4a878"))
+	var duvar := Color("d9d3c4")
+	var kes := Color("5a6470")
+	# bahçe, kaldırım, kapı önü
+	b.kutu(0, 0, -7, 31, .05, 27, Color("8c9a86") if ic in ["ev", "otel"] else Color("8d969b"))
+	b.kutu(0, .02, 7.6, 5.2, .05, 9.5, Color("a7a093"))
+	b.kutu(0, 0, -7, 24, .1, 20, Color("6d7880"))
+	for i in 7: b.kutu(0, .1, -15.4 + i * 2.7, 4.3, .02, 2.6, Color("8f8878") if i % 2 else Color("857e6f"))
+	b.kutu(0, .12, -6.6, 1.7, .02, 17.4, Color("8a3f3a") if ic == "otel" else Color("77808a"))
+	var zemin := [Color("a5b0a8"), Color("b08a5e"), Color("8fa3a8"), Color("a08a94")]
+	for i in 4:
+		var p := Vector2(-6.8 if i % 2 == 0 else 6.8, -11.5 if i < 2 else -2.5)
+		var s := signf(p.x)
+		var z: Color = zemin[i] if ic != "depo" else Color("8b9296")
+		b.kutu(p.x, .1, p.y, 8.5, .03, 8.6, z)
+		for j in 8: b.kutu(p.x, .115, p.y - 3.8 + j * 1.08, 8.5, .02, .05, z.darkened(.14))
+		# iç duvarlar, üstlerinde koyu kesit
+		for y in [-3.0, 3.0]:
+			b.kutu(s * 2.45, .1, p.y + y, .3, 1.35, 2.9, duvar)
+			b.kutu(s * 2.45, 1.45, p.y + y, .34, .06, 2.94, kes)
+		if i < 2: continue
+		b.kutu(s * 6.8, .1, -7.0, 8.7, 1.35, .3, duvar)
+		b.kutu(s * 6.8, 1.45, -7.0, 8.7, .06, .34, kes)
+	# dış duvar ve pencereler
+	for s in [-1, 1]:
+		b.kutu(s * 11.2, .1, -7, .45, 1.35, 18.4, dis)
+		b.kutu(s * 11.2, 1.45, -7, .5, .07, 18.5, kes)
+		for z in [-13.4, -9.7, -4.4, -.8]:
+			b.k = 1
+			b.kutu(s * 11.2, .7, z, .5, .62, 1.7, Color("5f9dbf"))
+			b.k = 0
+		b.kutu(s * 6.85, .1, 2.0, 9.0, 1.0, .4, dis)
+		b.kutu(s * 6.85, 1.1, 2.0, 9.0, .07, .45, kes)
+		for x in [4.6, 8.6]:
+			b.k = 1
+			b.kutu(s * x, .5, 2.0, 1.8, .5, .46, Color("5f9dbf"))
+			b.k = 0
+	b.kutu(0, .1, -16.1, 22.8, 1.35, .45, dis)
+	b.kutu(0, 1.45, -16.1, 22.9, .07, .5, kes)
+	for i in 4: _esya(b, String(odalar[i]).to_lower(), Vector2(-6.8 if i % 2 == 0 else 6.8, -11.5 if i < 2 else -2.5), i)
+
+static func _esya(b, ad: String, p: Vector2, no: int) -> void:
+	var s := signf(p.x)
+	var ah := Color("7d5535")
+	var var_ := func(l: Array) -> bool: return l.any(func(x): return ad.contains(x))
+	var dis: float = p.x + s * 3.3      # dış duvar yanı
+	if var_.call(["mutfak", "kafe", "kiler"]):
+		b.kutu(p.x, .13, p.y - 3.7, 6.4, .85, .9, Color("c7ccd0"))
+		b.kutu(p.x, .98, p.y - 3.7, 6.5, .07, 1.0, Color("5a6470"))
+		for j in 3: b.kutu(p.x - 2 + j * 1.9, 1.05, p.y - 3.7, .6, .12, .5, Color("2f3a44"))
+		b.kutu(dis, .13, p.y + 2.6, 1.1, 1.4, 1.1, Color("dfe4e6"))
+	elif var_.call(["ofis", "gişe", "danışma", "kontrol", "müdür", "radyo", "kasa"]):
+		for j in 2:
+			b.kutu(p.x - 1.6 + j * 3.2, .13, p.y - 3.4, 2.2, .75, .9, ah)
+			b.kutu(p.x - 1.6 + j * 3.2, .88, p.y - 3.5, .8, .5, .08, Color("26313b"))
+		b.kutu(dis, .13, p.y + 1.6, .7, 1.3, 3.0, Color("6a7680"))
+		if ad.contains("kasa"): b.kutu(dis - s * .3, .13, p.y - 1.4, 1.5, 1.5, 1.5, Color("4a5560"))
+	elif var_.call(["depo", "bagaj", "arşiv", "ambar", "sevkiyat", "soğuk", "ahır"]):
+		for j in 6: b.kutu(p.x - 3 + (j % 3) * 2.6, .13, p.y - 3.6 + (j / 3) * .3, 1.5, .8 + (j % 2) * .5, 1.2, [Color("a27a4c"), Color("8a6238"), Color("5f7a86")][j % 3], .97, .1 * (j % 3))
+		b.kutu(dis, .13, p.y + 2.4, 1.3, 1.0, 1.6, Color("a27a4c"))
+	elif var_.call(["salon", "lobi", "bekleme", "oturma"]):
+		b.kutu(p.x, .13, p.y - 3.6, 3.6, .45, 1.0, Color("3f6f7a"))
+		b.kutu(p.x, .58, p.y - 4.0, 3.6, .45, .25, Color("356069"))
+		b.kutu(p.x, .13, p.y - 1.9, 3.8, .02, 2.2, Color("9a4a42"))
+		b.kutu(p.x, .15, p.y - 2.1, 1.4, .35, .7, ah)
+		b.kutu(dis, .13, p.y + 2.6, .8, .5, .8, Color("a39b8c"))
+		b.koni(dis, .6, p.y + 2.6, .55, 1.1, Color("4f8a3c"), 6)
+	elif var_.call(["teras"]):
+		for j in 3:
+			b.kutu(p.x - 2.4 + j * 2.4, .13, p.y - 3.2, .9, .6, .9, Color("d8d2c2"))
+			b.koni(p.x - 2.4 + j * 2.4, 1.2, p.y - 3.2, 1.0, .5, Color(TENTE[j]), 8)
+	else:
+		# yatak odası
+		for j in 2:
+			b.kutu(p.x - 1.9 + j * 3.6, .13, p.y - 3.1, 1.6, .4, 2.1, ah)
+			b.kutu(p.x - 1.9 + j * 3.6, .5, p.y - 2.9, 1.5, .16, 1.7, Color("4f7590") if no % 2 else Color("a85a4a"))
+			b.kutu(p.x - 1.9 + j * 3.6, .55, p.y - 3.8, 1.2, .16, .5, Color("e2ddd0"))
+		b.kutu(dis, .13, p.y + 2.2, .8, 1.35, 2.0, ah.darkened(.15))

@@ -14,6 +14,8 @@ betik/araclar.gd     araç gövdeleri
 betik/uniforma.gd    birim üniformaları, başlıklar, silahlar (BIRIM tablosu)
 betik/ana.gd         ekranlar ve girdi
 betik/harita.gd      şehir haritası
+betik/sehir.gd       bina, depo, köy evi, meydan, barikat, kat planı ve sokak eşyası modelleri
+betik/sokak.gd       sokak açma kuralları: barikat, TOMA, hat, ara sokak
 betik/efekt.gd       3B efektler: gaz, sprey, su, alev, duman, zemin izi
 betik/ust_cizim.gd   sahadaki etiketler
 betik/arayuz.gd      renkler ve düğmeler
@@ -21,6 +23,14 @@ betik/ses.gd         sesler (koddan üretilir)
 
 KISAYOLLAR
 Boşluk anons · P durdur · Y araç yerleşimi · R döndür · 1-9 ekip seç · Esc menü · Tekerlek veya iki parmak yakınlaştırma
+
+SÜRÜM 3.1
+Haritalar: vitrinli ve balkonlu binalar, kaldırım, yaya geçidi, lamba, park araçları, liman vinci, köy evleri. Şehir haritasında çatılar, parklar, semt adları.
+Sokak açma: 6 olay (72-77). oyun.json içinde "sokak" alanı: tema, barikat (z konumları), kisi, ara (ara sokaklar), yanan, sivil.
+TOMA önde barikatı iter, ekipler iki yanında yürür. Yanan barikat suyla sönünce hızlı açılır. Su deposu biter, su kapalıyken dolar.
+Ara sokağa ekip gönderilmezse oradaki grup hattın arkasından çıkar.
+Rehine kurtarma: 4 olay (78-81). "dagilim" odalardaki silahlı, "rehine" odalardaki rehine sayısı, "alarm" süre.
+Kapıya yanaşan tim odayı dinler, dron daha uzaktan görür. Flaş bombası ve aynı anda giriş karşı tarafı sersemletir.
 
 SÜRÜM 3.0
 Araçlar: bütün gövdeler yeniden çizildi. Zırhlılar V tabanlı ve kuleli, TOMA kepçeli, otobüs kafes camlı.

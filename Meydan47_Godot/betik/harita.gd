@@ -46,14 +46,7 @@ func _draw() -> void:
 	_kay = (size - BOY * _olcek) / 2
 	draw_rect(Rect2(Vector2.ZERO, size), Color("102e48"))
 	draw_rect(Rect2(_kay, BOY * _olcek), Color("426989"))
-	for x in range(-7, 780, 54):
-		for y in range(186, 560, 42):
-			var n := (x * 133 + y * 17) % 31
-			var yesil := n < 4
-			draw_rect(Rect2(_nok([x, y]), Vector2(47, 35) * _olcek), Color("237570") if yesil else Color("213f5c"))
-			var ic := Color("369282") if yesil else Color("355a79")
-			for q in [[4, 5, 16 + absi(n) % 9, 12], [29, 6, 13, 23], [4, 21, 18, 9]]: draw_rect(Rect2(_nok([x + q[0], y + q[1]]), Vector2(q[2], q[3]) * _olcek), ic)
-			if n % 2: draw_circle(_nok([x + 9, y + 6]), 1.7 * _olcek, Color("ffd99e"))
+	_mahalle()
 	draw_colored_polygon(_cok([[0, 199], [130, 151], [290, 181], [390, 138], [525, 178], [644, 109], [780, 143], [780, 0], [0, 0]]), Color("174d50"))
 	for d in [[177, 126, 58], [260, 111, 90], [494, 124, 53], [418, 114, 85]]:
 		var s: float = d[2] / 100.0
@@ -73,7 +66,11 @@ func _draw() -> void:
 	for i in 12: draw_line(_nok([690 + (i * 37) % 60, 350 + i * 15]), _nok([704 + (i * 37) % 60, 350 + i * 15]), Color(.35, .84, .93, .3), 1.5 * _olcek)
 	draw_polyline(_cok([[-20, 510], [110, 462], [230, 448], [377, 490], [480, 500], [588, 415]]), Color("116f95"), 19 * _olcek)
 	for y in YOLLAR: draw_polyline(_cok(y), Color("152d49"), 12 * _olcek, true)
-	for y in YOLLAR: draw_polyline(_cok(y), Color("7999ae"), 6.5 * _olcek, true)
+	for y in YOLLAR: draw_polyline(_cok(y), Color("8ba3b3"), 6.8 * _olcek, true)
+	for y in YOLLAR:
+		var c := _cok(y)
+		for i in c.size() - 1: draw_dashed_line(c[i], c[i + 1], Color("dbe6ec", .55), 1.0 * _olcek, 6 * _olcek)
+	_ayrinti()
 	draw_rect(Rect2(_nok([22, 215]), Vector2(100, 56) * _olcek), Color("92b8c5"))
 	draw_rect(Rect2(_nok([32, 223]), Vector2(80, 40) * _olcek), Color("287168"))
 	draw_line(_nok([72, 223]), _nok([72, 263]), Color("b2dcce"), 1.5)
@@ -103,10 +100,54 @@ func _draw() -> void:
 		if not Oyun.gitti(r): draw_circle(p, (21 + 5 * absf(sin(_t * 3))) * _olcek, Color(c, .28))
 		draw_circle(p, 19 * _olcek, c)
 		draw_circle(p, 16 * _olcek, Color("0a223c"))
-		simge(self, p, 9 * _olcek, Oyun.ihbar(r).kind, c)
+		var qi := Oyun.ihbar(r)
+		simge(self, p, 9 * _olcek, "sokak" if qi.has("sokak") else "rehine" if qi.get("building", false) else qi.kind, c)
 		if Oyun.gitti(r) and r.gecen < 7 and not is_same(r, Oyun.saha_ihbari): _tasit(rota(r), r.gecen / 7.0)
 
 const LACI_ := Color("0b2140")
+const CATI := ["8a5a4c", "6f7f8c", "9a7a55", "5f7f7a", "7d6a80", "a0654a", "66788a", "8b8468"]
+
+func _kare(x: float, y: float, w: float, h: float, c: Color) -> void: draw_rect(Rect2(_nok([x, y]), Vector2(w, h) * _olcek), c)
+
+## Yapı adaları: gölgeli çatılar, avlular, parklar. Yoğunluk merkeze doğru artar.
+func _mahalle() -> void:
+	for x in range(-7, 780, 54):
+		for y in range(186, 560, 42):
+			var n := absi(x * 133 + y * 17) % 31
+			if n < 4:
+				_kare(x, y, 47, 35, Color("2c6b52"))
+				_kare(x + 3, y + 15, 41, 3, Color("7f8f6a"))
+				for i in 6: draw_circle(_nok([x + 7 + i * 7, y + (8 if i % 2 else 27)]), 3.6 * _olcek, Color("3f8f62") if i % 3 else Color("5aa86f"))
+				continue
+			_kare(x, y, 47, 35, Color("2a4560"))
+			var merkez := Vector2(x, y).distance_to(Vector2(330, 360)) < 230
+			var i := 0
+			for q in ([[3, 3, 12, 13], [17, 3, 9, 9], [28, 3, 16, 13], [3, 19, 10, 13], [15, 16, 12, 16], [29, 19, 15, 13]] if merkez else [[4, 4, 14, 11], [26, 6, 15, 10], [6, 20, 11, 11], [25, 21, 17, 10]]):
+				var c := Color(CATI[(n + i * 3) % 8]).darkened(.18)
+				var h: float = 2.0 + (n + i) % 3 if merkez else 1.4
+				_kare(x + q[0] + h, y + q[1] + h, q[2], q[3], Color("16293d"))
+				_kare(x + q[0], y + q[1], q[2], q[3], c)
+				_kare(x + q[0], y + q[1], q[2], q[3] * .5, c.lightened(.1))
+				if (n + i) % 4 == 0: _kare(x + q[0] + 3, y + q[1] + 3, 3, 3, Color("ffd99e"))
+				i += 1
+
+## Liman, köprüler ve semt adları.
+func _ayrinti() -> void:
+	for i in 4:
+		_kare(662 + (i % 2) * 22, 196 + i * 15, 18, 8, [Color("c2503f"), Color("2f7fb0"), Color("d09a34"), Color("3c9a80")][i])
+		_kare(612 + i * 10, 322, 8, 11, [Color("2f7fb0"), Color("d09a34"), Color("c2503f"), Color("3c9a80")][i])
+	for g in [[700, 352, 34], [716, 226, 26], [640, 452, 20]]:
+		var p := _nok([g[0], g[1]])
+		var l: float = g[2] * _olcek
+		draw_colored_polygon(PackedVector2Array([p + Vector2(-l * .5, -l * .13), p + Vector2(l * .36, -l * .13), p + Vector2(l * .55, 0), p + Vector2(l * .36, l * .13), p + Vector2(-l * .5, l * .13)]), Color("d5dde2"))
+		draw_rect(Rect2(p + Vector2(-l * .4, -l * .08), Vector2(l * .24, l * .16)), Color("b5483f"))
+	for k in [[154, 459, 0], [390, 492, 0]]:
+		for s in [-1, 1]: draw_line(_nok([k[0] + s * 5.5, k[1] - 13]), _nok([k[0] + s * 5.5, k[1] + 13]), Color("d5dde2"), 1.8 * _olcek)
+	for a in [["KEMER ÇARŞISI", 214, 350], ["KUZEY LİMANI", 640, 392], ["DORUK GEÇİDİ", 356, 62], ["STADYUM", 72, 287], ["BAĞLAR", 210, 520], ["YENİ MAHALLE", 470, 250]]:
+		var b := maxi(9, int(12 * _olcek))
+		var p := _nok([a[1], a[2]]) - Vector2(100, 0)
+		draw_string_outline(Arayuz.baslik_font, p, a[0], HORIZONTAL_ALIGNMENT_CENTER, 200, b, 5, Color("0b2140", .75))
+		draw_string(Arayuz.baslik_font, p, a[0], HORIZONTAL_ALIGNMENT_CENTER, 200, b, Color("c9dcea", .9))
 
 func _yildiz(m: Vector2, r: float) -> void:
 	var p := PackedVector2Array()
@@ -144,6 +185,15 @@ static func simge(c: CanvasItem, p: Vector2, r: float, tur: String, renk_: Color
 		"fire":
 			c.draw_colored_polygon(PackedVector2Array([p + Vector2(r * .1, -r * 1.05), p + Vector2(r * .75, r * .1), p + Vector2(r * .5, r * .8), p + Vector2(-r * .5, r * .8), p + Vector2(-r * .8, r * .1), p + Vector2(-r * .35, -r * .3)]), renk_)
 			c.draw_circle(p + Vector2(0, r * .45), r * .26, Color("0a223c"))
+		"sokak":
+			for i in 2:
+				c.draw_line(p + Vector2(-r * .9, r * (.15 - i * .55)), p + Vector2(r * .9, r * (.15 - i * .55)), renk_, r * .34)
+				for j in 3: c.draw_line(p + Vector2(r * (-.55 + j * .5), r * (.32 - i * .55)), p + Vector2(r * (-.35 + j * .5), r * (-.02 - i * .55)), Color("0a223c"), r * .16)
+			for s in [-1, 1]: c.draw_line(p + Vector2(s * r * .6, -r * .5), p + Vector2(s * r * .75, r * .85), renk_, r * .2)
+		"rehine":
+			c.draw_rect(Rect2(p + Vector2(-r * .75, -r * .9), Vector2(r * 1.5, r * 1.8)), renk_)
+			c.draw_rect(Rect2(p + Vector2(-r * .28, r * .05), Vector2(r * .56, r * .85)), Color("0a223c"))
+			for s in [-1, 1]: c.draw_rect(Rect2(p + Vector2(s * r * .38 - r * .16, -r * .62), Vector2(r * .32, r * .36)), Color("0a223c"))
 		"guard":
 			c.draw_colored_polygon(PackedVector2Array([p + Vector2(0, -r), p + Vector2(r * .85, -r * .65), p + Vector2(r * .75, r * .25), p + Vector2(0, r), p + Vector2(-r * .75, r * .25), p + Vector2(-r * .85, -r * .65)]), renk_)
 			c.draw_circle(p + Vector2(0, -r * .1), r * .28, Color("0a223c"))

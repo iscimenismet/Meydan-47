@@ -1319,6 +1319,486 @@
    "count": 2,
    "goal": "Çobanı bul",
    "seconds": 70
+  },
+  {
+   "name": "Mahalle yolunda barikat",
+   "district": 0,
+   "kind": "fight",
+   "icon": "fight",
+   "brief": "Bir grup sokağı lastiklerle kapattı. Hattı kur, barikatı elle aç, yolu trafiğe ver.",
+   "fleet": [
+    22,
+    0
+   ],
+   "count": 10,
+   "goal": "Yolu aç",
+   "seconds": 105,
+   "sokak": {
+    "tema": "cadde",
+    "barikat": [
+     -14
+    ],
+    "kisi": [
+     10
+    ],
+    "ara": [],
+    "yanan": [],
+    "sivil": []
+   },
+   "kademe": 1
+  },
+  {
+   "name": "Fırın Sokağı kapatıldı",
+   "district": 0,
+   "kind": "fight",
+   "icon": "fight",
+   "brief": "Çarşı sokağında iki barikat var, ilki yanıyor. TOMA önde, çevik kuvvet yanında ilerle. Ara sokağa dikkat.",
+   "fleet": [
+    1,
+    11,
+    0
+   ],
+   "count": 24,
+   "goal": "Sokağı aç",
+   "seconds": 150,
+   "sokak": {
+    "tema": "carsi",
+    "barikat": [
+     -12,
+     -46
+    ],
+    "kisi": [
+     10,
+     14
+    ],
+    "ara": [
+     [
+      "Terzi Sokak",
+      -31,
+      -1,
+      6
+     ]
+    ],
+    "yanan": [
+     0
+    ],
+    "sivil": [
+     -26
+    ]
+   }
+  },
+  {
+   "name": "Liman yolu kesildi",
+   "district": 1,
+   "kind": "fight",
+   "icon": "fight",
+   "brief": "Üç barikat limana giden yolu kapattı. Tırlar bekliyor. TOMA ile söndür, iterek ilerle.",
+   "fleet": [
+    1,
+    4,
+    11
+   ],
+   "count": 42,
+   "goal": "Liman yolunu aç",
+   "seconds": 195,
+   "sokak": {
+    "tema": "liman",
+    "barikat": [
+     -12,
+     -44,
+     -78
+    ],
+    "kisi": [
+     12,
+     14,
+     16
+    ],
+    "ara": [
+     [
+      "Depo yolu",
+      -29,
+      -1,
+      8
+     ]
+    ],
+    "yanan": [
+     1
+    ],
+    "sivil": [
+     -60
+    ]
+   }
+  },
+  {
+   "name": "Köy yolunda kütük barikat",
+   "district": 2,
+   "kind": "fight",
+   "icon": "fight",
+   "brief": "Yol kütüklerle kapatıldı, ambulans geçemiyor. Asayiş komando zırhlıyla barikatı itsin.",
+   "fleet": [
+    33,
+    32
+   ],
+   "count": 22,
+   "goal": "Köy yolunu aç",
+   "seconds": 150,
+   "sokak": {
+    "tema": "koy",
+    "barikat": [
+     -12,
+     -46
+    ],
+    "kisi": [
+     10,
+     12
+    ],
+    "ara": [
+     [
+      "Değirmen yolu",
+      -30,
+      1,
+      6
+     ]
+    ],
+    "yanan": [],
+    "sivil": [
+     -24
+    ]
+   }
+  },
+  {
+   "name": "Emek Caddesi gecesi",
+   "district": 0,
+   "kind": "fight",
+   "icon": "fight",
+   "brief": "Dört barikat, seksen kişi, iki ara sokak. İki TOMA yan yana ilerliyor. Suyu idareli kullan, yan girişleri tut.",
+   "fleet": [
+    1,
+    1,
+    4,
+    11,
+    11
+   ],
+   "count": 80,
+   "goal": "Caddeyi aç",
+   "seconds": 240,
+   "sokak": {
+    "tema": "cadde",
+    "barikat": [
+     -12,
+     -46,
+     -82,
+     -118
+    ],
+    "kisi": [
+     16,
+     18,
+     20,
+     26
+    ],
+    "ara": [
+     [
+      "Terzi Sokak",
+      -30,
+      -1,
+      8
+     ],
+     [
+      "Bahçe Sokak",
+      -66,
+      1,
+      10
+     ]
+    ],
+    "yanan": [
+     0,
+     2
+    ],
+    "sivil": [
+     -24,
+     -58,
+     -98
+    ]
+   },
+   "night": true,
+   "major": true,
+   "kademe": 4
+  },
+  {
+   "name": "Antrepo yolunda yangın",
+   "district": 1,
+   "kind": "fight",
+   "icon": "fight",
+   "brief": "Antrepo yoluna kurulan iki barikat da yanıyor. Arazöz TOMA'nın deposunu doldurur.",
+   "fleet": [
+    1,
+    25,
+    11,
+    0
+   ],
+   "count": 28,
+   "goal": "Antrepo yolunu aç",
+   "seconds": 150,
+   "sokak": {
+    "tema": "liman",
+    "barikat": [
+     -12,
+     -48
+    ],
+    "kisi": [
+     12,
+     16
+    ],
+    "ara": [
+     [
+      "Vinç yolu",
+      -32,
+      -1,
+      7
+     ]
+    ],
+    "yanan": [
+     0,
+     1
+    ],
+    "sivil": []
+   },
+   "night": true
+  },
+  {
+   "name": "Bağ evinde rehine",
+   "district": 2,
+   "kind": "armed",
+   "icon": "alert",
+   "brief": "Bir aile bağ evinde rehin tutuluyor. JÖH kapılara yanaşıp odaları dinlesin, sonra aynı anda girsin.",
+   "fleet": [
+    34,
+    32
+   ],
+   "building": true,
+   "ic": "ev",
+   "floors": [
+    [
+     "Mutfak",
+     "Kiler",
+     "Oturma odası",
+     "Yatak odası"
+    ]
+   ],
+   "dagilim": [
+    [
+     1,
+     0,
+     2,
+     1
+    ]
+   ],
+   "rehine": [
+    [
+     0,
+     1,
+     2,
+     1
+    ]
+   ],
+   "guards": 1,
+   "perRoom": 1,
+   "count": 4,
+   "seconds": 150,
+   "alarm": 24,
+   "goal": "Rehineleri kurtar",
+   "kademe": 4
+  },
+  {
+   "name": "Banka şubesinde rehine",
+   "district": 0,
+   "kind": "armed",
+   "icon": "alert",
+   "brief": "Soyguncular müşterileri rehin aldı. Hangi odada kaç kişi olduğu bilinmiyor. Önce keşif, sonra giriş.",
+   "fleet": [
+    34,
+    9
+   ],
+   "building": true,
+   "ic": "banka",
+   "floors": [
+    [
+     "Kasa",
+     "Müdür",
+     "Gişe",
+     "Bekleme"
+    ]
+   ],
+   "dagilim": [
+    [
+     2,
+     1,
+     1,
+     2
+    ]
+   ],
+   "rehine": [
+    [
+     0,
+     1,
+     2,
+     3
+    ]
+   ],
+   "guards": 1,
+   "perRoom": 1,
+   "count": 6,
+   "seconds": 150,
+   "alarm": 22,
+   "goal": "Rehineleri kurtar",
+   "kademe": 4
+  },
+  {
+   "name": "Antrepoda rehine",
+   "district": 1,
+   "kind": "armed",
+   "icon": "alert",
+   "brief": "Kaçakçılar iki katlı antrepoda işçileri tutuyor. İki timle odaları sırayla temizle.",
+   "fleet": [
+    34,
+    9,
+    30
+   ],
+   "building": true,
+   "ic": "depo",
+   "floors": [
+    [
+     "Ambar",
+     "Sevkiyat",
+     "Ofis",
+     "Arşiv"
+    ],
+    [
+     "Kontrol",
+     "Soğuk depo",
+     "Bekleme",
+     "Ofis"
+    ]
+   ],
+   "dagilim": [
+    [
+     2,
+     1,
+     1,
+     0
+    ],
+    [
+     1,
+     2,
+     2,
+     1
+    ]
+   ],
+   "rehine": [
+    [
+     1,
+     2,
+     0,
+     1
+    ],
+    [
+     2,
+     0,
+     2,
+     1
+    ]
+   ],
+   "guards": 1,
+   "perRoom": 1,
+   "count": 10,
+   "seconds": 300,
+   "alarm": 22,
+   "goal": "Rehineleri kurtar",
+   "kademe": 5,
+   "night": true
+  },
+  {
+   "name": "Dağ otelinde baskın",
+   "district": 2,
+   "kind": "armed",
+   "icon": "alert",
+   "brief": "Üç katta 13 rehine var. JÖH ve özel tim birlikte giriyor, dron odaları tarıyor.",
+   "fleet": [
+    34,
+    15,
+    30
+   ],
+   "building": true,
+   "ic": "otel",
+   "floors": [
+    [
+     "Mutfak",
+     "Ofis",
+     "Lobi",
+     "Salon"
+    ],
+    [
+     "201",
+     "202",
+     "203",
+     "204"
+    ],
+    [
+     "Teras",
+     "Süit",
+     "301",
+     "302"
+    ]
+   ],
+   "dagilim": [
+    [
+     1,
+     1,
+     2,
+     2
+    ],
+    [
+     2,
+     1,
+     1,
+     2
+    ],
+    [
+     1,
+     3,
+     1,
+     2
+    ]
+   ],
+   "rehine": [
+    [
+     1,
+     0,
+     2,
+     2
+    ],
+    [
+     1,
+     1,
+     2,
+     0
+    ],
+    [
+     0,
+     2,
+     1,
+     1
+    ]
+   ],
+   "guards": 1,
+   "perRoom": 1,
+   "count": 19,
+   "seconds": 450,
+   "alarm": 20,
+   "goal": "Rehineleri kurtar",
+   "kademe": 5,
+   "night": true,
+   "major": true
   }
  ],
  "operasyon": [
@@ -2283,6 +2763,19 @@
    "ev": "solve",
    "n": 1,
    "rank": 2
+  },
+  {
+   "id": "sokak",
+   "t": "Barikatla kapatılmış bir yolu aç",
+   "ev": "solve",
+   "n": 1
+  },
+  {
+   "id": "rehine",
+   "t": "Bir rehine kurtarma görevini başar",
+   "ev": "solve",
+   "n": 1,
+   "rank": 4
   }
  ],
  "madalya": [
@@ -2418,6 +2911,20 @@
    "bomb",
    6,
    800
+  ],
+  [
+   "Yol açan",
+   "8 barikatlı yolu aç",
+   "sokak",
+   8,
+   1000
+  ],
+  [
+   "Kapı kıran",
+   "6 rehine kurtarma görevini başar",
+   "rehine",
+   6,
+   1200
   ]
  ],
  "karar": [

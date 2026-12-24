@@ -335,6 +335,8 @@ func _gorev_kosulu(id: String, d: Dictionary) -> bool:
 		"silahli": return d.ok and d.kind == "armed" and d.method == "calm"
 		"onlem": return d.ok and d.kind == "guard" and d.kavga == 0
 		"paket": return d.ok and d.kind == "bomb"
+		"sokak": return d.ok and d.sokak
+		"rehine": return d.ok and d.rehine
 		"uzman": return d.ok and d.expert
 		"seri": return d.ok
 		"guven": return d.trust > 0
@@ -354,6 +356,8 @@ func olay(ev: String, d: Dictionary) -> void:
 		if _konusarak(d): sayac("calm")
 		if d.kind in ["search", "armed", "fire", "bomb"]: sayac(d.kind)
 		if d.kind == "guard" and d.kavga == 0: sayac("onlem")
+		if d.sokak: sayac("sokak")
+		if d.rehine: sayac("rehine")
 		sayac("saved", d.saved)
 	elif ev == "shift":
 		sayac("shifts")
@@ -417,6 +421,8 @@ func _gorev_sec() -> Array:
 		if t.id == "yangin" and not turler.has("fire"): return false
 		if t.id == "onlem" and not turler.has("guard"): return false
 		if t.id == "paket" and not turler.has("bomb"): return false
+		if t.id == "sokak" and not v.satir.any(func(r): return ihbar(r).has("sokak")): return false
+		if t.id == "rehine" and not v.satir.any(func(r): return ihbar(r).get("building", false)): return false
 		if t.id == "arama" and not turler.has("search"): return false
 		if t.id == "silahli" and not turler.has("armed"): return false
 		return not (t.id == "sakin" and turler.get("fight", 0) < 2))
@@ -439,6 +445,7 @@ func kod_no(q: Dictionary) -> int:
 	return 0 if q.kind == "fight" and q.count < 15 or q.kind == "guard" and q.count < 30 else 1
 
 func kademe(q: Dictionary) -> int:
+	if q.has("kademe"): return q.kademe
 	var t := 1
 	for a in q.fleet: t = maxi(t, veri.garaj[a][0])
 	if q.get("building", false): t = maxi(t, 5)
@@ -526,9 +533,9 @@ func vardiya_baslat() -> void:
 		for i in veri.ihbar.size():
 			if kademe(veri.ihbar[i]) <= ru and not filo_kur(yeni_satir(i), true).is_empty(): havuz.append(i)
 		var buyukler := 0
-		if n == 2:   # ikinci vardiya önlem görevini tanıtır
+		if n in [2, 3]:   # ikinci vardiya önlem görevini, üçüncü sokak açmayı tanıtır
 			for i in havuz:
-				if veri.ihbar[i].name == "Hazırlık maçı çıkışı": idler.append(i)
+				if veri.ihbar[i].name == ["Hazırlık maçı çıkışı", "Mahalle yolunda barikat"][n - 2]: idler.append(i)
 			for i in idler: havuz.erase(i)
 		while idler.size() < toplam and not havuz.is_empty():
 			var ag := []
@@ -650,14 +657,19 @@ func kapat(r: Dictionary, s: Dictionary) -> Dictionary:
 			k.kadro[r.amir].yarali = maxi(1, 3 - sv("revir"))
 			haber.emit(veri.amir[r.amir][0] + " yaralandı.")
 	var kurtulan := 0
-	if ok and q.kind != "fight": kurtulan = ceili(q.count / 2.0) if q.kind == "armed" else q.count
-	olay("solve", {"ok": ok, "local": yerel, "stars": yildiz, "kind": q.kind, "method": r.yontem, "district": q.district, "major": buyuk(q),
+	if ok and q.kind != "fight": kurtulan = _toplam(q.rehine) if q.has("rehine") else ceili(q.count / 2.0) if q.kind == "armed" else q.count
+	olay("solve", {"ok": ok, "local": yerel, "stars": yildiz, "kind": q.kind, "method": r.yontem, "district": q.district, "major": buyuk(q), "sokak": q.has("sokak"), "rehine": q.get("building", false),
 		"injuries": s.get("injuries", 0), "kavga": s.get("kavga", 0 if randf() < .5 else 1), "expert": r.amir >= 0 and amir_uygun(r.amir, r) and veri.amir[r.amir][1] != "intikal", "saved": kurtulan})
 	if not yerel: haber.emit("%s %s · Güven %s" % [q.name, "yanıtsız kaldı" if kacti else ("çözüldü · " + lira(g.para) if ok else "başarısız"), isaret(g.guven)])
 	if ok: Ses.para()
 	else: Ses.ton(230, 90, .35)
 	if k.guven <= 0: _uzaklastir()
 	return g
+
+func _toplam(l: Array) -> int:
+	var n := 0
+	for x in l: for y in x: n += y
+	return n
 
 func _uzaklastir() -> void:
 	if not v.acik: return

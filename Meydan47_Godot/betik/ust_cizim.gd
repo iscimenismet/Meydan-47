@@ -62,6 +62,7 @@ func _draw() -> void:
 	if saha.araba_secili != null: _halka(saha.araba_secili.p, 3.2, Color("55f0ff"))
 	for s in saha.isaretler:
 		if s.tamam: continue
+		if saha.sokak != null: etiket(nok(s.p, 2.5), "Mahsur" + (" %%%d" % int(s.il * 100) if s.il > 0 else ""), Color("057b82"), 13)
 		if s.oda < 0 and not s.has("alev"): _halka(s.p, 1.1 + .15 * sin(t * 4), Color("1fd6c4"))
 		if saha.tur == "fire":
 			if s.has("insan"): etiket(nok(s.p, 2.6), "%d sn" % ceili(s.nefes) if s.nefes > 0 else "!", Color("057b82") if s.nefes > 12 else Color("b42839"), 13)
@@ -75,6 +76,7 @@ func _draw() -> void:
 			"ates": _halka(f.p, 1.3, Color("ff5b2e"), .0)
 			"at": _halka(f.h, 1.1, Color("ff5040"), .1 + .25 * o)
 	for a in saha.kisiler:
+		if saha.gizli(a.nokta): continue
 		if a.silah: etiket(nok(a.p, 2.5), "Silahlı", Color("b42839"), 13)
 		if a.top > 5 and a.can < a.top:
 			var p := nok(a.p, 2.05)
@@ -93,10 +95,19 @@ func _draw() -> void:
 	for i in saha.noktalar.size():
 		var n: Dictionary = saha.noktalar[i]
 		if saha.tur in ["armed", "crash", "fire"] and i != saha.asama_no: continue
+		if saha.sokak != null:
+			var et: Array = saha.sokak.etiket(i)
+			if not et.is_empty(): nokta_yer.append([etiket(nok(n.p + Vector2(0, 0 if i < saha.sokak.barikatlar.size() else -1), 2.4), et[0], et[1], 16), i])
+			if i >= saha.sokak.barikatlar.size() and saha.sokak.aralar[i - saha.sokak.barikatlar.size()].durum == 1: _halka(n.p, 4.4, Color("ffd257"), .12)
+			continue
 		if saha.noktalar.size() == 1: break
 		var kalan: int = saha.kisiler.filter(func(a): return a.nokta == i).size()
 		var y: String = n.ad + (" ✓" if n.tamam else " · %d" % kalan)
 		var zemin := Color("048369") if n.tamam else Color("bf3543")
+		if saha.gizli(i):
+			y = "%s · ?%s" % [n.ad, " keşif %%%d" % int(minf(1, n.kesif) * 100) if n.kesif > 0 else ""]
+			zemin = Color("33506b")
+		elif saha.tur == "bina" and not n.tamam and n.get("rehine", 0) > 0: y = "%s · %d silahlı · %d rehine" % [n.ad, kalan, saha.isaretler.filter(func(x): return x.oda == i and not x.tamam).size()]
 		if saha.tur == "guard" and not n.tamam:
 			if n.get("kapi", false):
 				y = "%s · arama %%%d" % [n.ad, int(saha.arama * 100)]
