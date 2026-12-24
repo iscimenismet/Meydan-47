@@ -125,6 +125,7 @@ func _hiz_bekcisi(dt: float) -> void:
 ## Görüntü kalitesi: 0 hızlı, 1 dengeli, 2 yüksek.
 func _kalite() -> void:
 	var n: int = Oyun.k.kalite
+	Doga.sade = n == 0
 	var v := get_viewport()
 	v.msaa_3d = Viewport.MSAA_2X if n == 2 else Viewport.MSAA_DISABLED
 	v.scaling_3d_scale = [.65, .85, 1.0][n]

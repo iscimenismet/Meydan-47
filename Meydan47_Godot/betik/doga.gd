@@ -3,6 +3,7 @@ class_name Doga
 ## Doku dosyası yoktur; gürültü dokusu ilk kullanımda üretilir ve bütün yüzeyler onu paylaşır.
 
 static var _b := {}
+static var sade := false      # "Hızlı" kalitede her yerde hafif bitki
 
 ## Zemin türü köşe renginin saydamlığında taşınır.
 const ASFALT := .9
@@ -188,7 +189,7 @@ static func _govde(st: SurfaceTool, a: Vector3, b: Vector3, r0: float, r1: float
 ## uzak: beşte bir üçgenle aynı görünüş.
 static func agac(i := 0, uzak := false) -> ArrayMesh:
 	i = posmod(i, 4)
-	uzak = uzak or Oyun.k.kalite == 0
+	uzak = uzak or sade
 	var ad := "a%d%d" % [i, int(uzak)]
 	if not _b.has(ad):
 		var rs := RandomNumberGenerator.new()
@@ -220,7 +221,7 @@ static func agac(i := 0, uzak := false) -> ArrayMesh:
 ## Üç metrelik çalı şeridi, x boyunca uzanır.
 static func cali(i := 0, uzak := false) -> ArrayMesh:
 	i = posmod(i, 3)
-	uzak = uzak or Oyun.k.kalite == 0
+	uzak = uzak or sade
 	var ad := "c%d%d" % [i, int(uzak)]
 	if not _b.has(ad):
 		var rs := RandomNumberGenerator.new()
