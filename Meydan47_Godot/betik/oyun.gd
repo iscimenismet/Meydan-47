@@ -58,7 +58,7 @@ func yeni_kariyer() -> Dictionary:
 	for g in veri.garaj: filo.append(g[2])
 	return {"s": 1, "xp": 0, "para": 500, "guven": 60.0, "vardiya": 0, "filo": filo, "gel": {},
 		"kadro": {0: _amir(1), 1: _amir(1)}, "bolum": 0, "adim": {}, "mektup": false, "madalya": {}, "sayac": {},
-		"son": [], "zorluk": 1, "rehber": 0, "ceza": 0, "proje": {}, "op": {}, "terfi": 0, "son_gorev": [], "karar": [], "ses": true, "donanim": {}, "joh": {}, "joh_paket": "dengeli", "yerlesim": 0, "kalite": 1 if telefon() else 2}
+		"son": [], "zorluk": 1, "rehber": 0, "ceza": 0, "proje": {}, "op": {}, "terfi": 0, "son_gorev": [], "karar": [], "ses": true, "donanim": {}, "joh": {}, "joh_paket": "dengeli", "yerlesim": 0, "sinema": 1, "sinema_gor": {}, "kalite": 1 if telefon() else 2}
 
 func telefon() -> bool: return OS.has_feature("mobile") or OS.has_feature("web_android") or OS.has_feature("web_ios") or "--telefon" in OS.get_cmdline_user_args()
 

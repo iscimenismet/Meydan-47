@@ -1556,6 +1556,19 @@ func herkes() -> Array:
 	for e in ekipler: for u in e.u: if not u.yere: a.append([u, e])
 	return a
 
+## Açılış filminde yalnız görüntü oynar: saat, hasar ve emirler ilerlemez.
+func canlandir(dt: float) -> void:
+	_zaman += dt
+
+## Film aracı yer değiştirince tekerlek ve yön hesabı eski konuma göre savrulmasın.
+func konvoy_tasi() -> void:
+	for a in araclar:
+		if not a.has("g"): continue
+		a.g.arka += a.p - a.g.son
+		a.g.son = a.p
+		a.g.hz = 0.0
+		a.g.ivme = 0.0
+
 func adimla(dt: float) -> void:
 	if asama == "son": return
 	_zaman += dt

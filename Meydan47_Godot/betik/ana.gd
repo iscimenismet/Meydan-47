@@ -49,6 +49,7 @@ var _tut = null
 var _tut_ilk := []
 var _tut_fark := Vector2.ZERO
 var bariyer_mod := false
+var sinema: Sinema = null   # ihbar açılış filmi oynarken dolu
 var _gorus := [Vector2.ZERO, 46.0]   # yerleşimden önceki bakış
 
 
@@ -1052,10 +1053,37 @@ func _saha_ac(r, op := -1, filo := []) -> void:
 	_kalite()
 	if Oyun.k.rehber == 3: Oyun.k.rehber = 4
 	goster("saha")
+	if Oyun.k.sinema == 1 and (r == null or not r.has("sinema")): return _sinema_ac(r)
+	_saha_hazir()
+
+## Açılış filmi: aynı olay türü daha önce görüldüyse kısa sürümü oynar.
+func _sinema_ac(r) -> void:
+	var ad := ("o%d" % saha.op) if r == null else saha.q.name as String
+	var gordu: bool = Oyun.k.sinema_gor.has(ad)
+	Oyun.k.sinema_gor[ad] = 1
+	if r != null: r.sinema = 1
+	arka.visible = false
+	ust.visible = false
+	sinema = Sinema.new()
+	add_child(sinema)
+	sinema.bitti.connect(_sinema_kapat)
+	sinema.kur(saha, kam, dikey, gordu, _pay(), telefon)
+
+func _sinema_kapat() -> void:
+	if sinema == null: return
+	sinema.queue_free()
+	sinema = null
+	kam.fov = 38
+	arka.visible = true
+	ust.visible = ekran == "saha"
+	if saha != null and ekran == "saha": _saha_hazir()
+
+func _saha_hazir() -> void:
 	if Oyun.k.yerlesim == 1 and saha.tur != "bina" and saha.sokak == null and saha.araclar.any(func(a): return not a.hava): _yerlesim_ac(true)
 
 func _saha_kapat() -> void:
 	if saha == null: return
+	if sinema != null: sinema.bitir()
 	if saha.asama != "son": saha.birak()
 	saha.queue_free()
 	saha = null
@@ -1520,6 +1548,9 @@ func _menu() -> void:
 		_menu(), ""], ["Araç yerleşimi · " + ["Otomatik", "Ben seçerim"][Oyun.k.yerlesim], func():
 		Oyun.k.yerlesim = 1 - Oyun.k.yerlesim
 		Oyun.kaydet()
+		_menu(), ""], ["İhbar sinematiği · " + ("Açık" if Oyun.k.sinema == 1 else "Kapalı"), func():
+		Oyun.k.sinema = 1 - Oyun.k.sinema
+		Oyun.kaydet()
 		_menu(), ""], ["Görüntü · " + ["Hızlı", "Dengeli", "Yüksek"][Oyun.k.kalite], func():
 		Oyun.k.kalite = (Oyun.k.kalite + 1) % 3
 		Oyun.kaydet()
@@ -1630,6 +1661,12 @@ func _rehber_ciz() -> void:
 func _process(dt: float) -> void:
 	dt = minf(dt, .1)
 	_not_sn -= dt
+	if sinema != null:
+		saha.canlandir(dt)
+		sinema.ilerle(dt)
+		saha.ciz()
+		Ses.kalabalik(clampf(saha.kisiler.size() / 90.0, .08, .8) if not saha.kisiler.is_empty() and saha.tur in ["fight", "op", "guard", "street"] else 0.0)
+		return
 	if not _kuyruk.is_empty() and not pencere_acik(): _kuyruk.pop_front().call()
 	var acik := pencere_acik()
 	match ekran:
@@ -1681,6 +1718,9 @@ func _yer(p: Vector2) -> Vector2:
 	return Vector2(v.x, v.z)
 
 func _unhandled_input(e: InputEvent) -> void:
+	if sinema != null:
+		if e is InputEventKey and e.pressed and not e.echo and e.keycode in [KEY_ESCAPE, KEY_SPACE, KEY_ENTER]: sinema.bitir()
+		return
 	if e is InputEventKey and e.pressed and not e.echo:
 		if e.keycode == KEY_ESCAPE and pencere_acik():
 			if _esc.is_valid(): _esc.call()
@@ -1798,7 +1838,8 @@ func _notification(w: int) -> void:
 
 ## Android geri tuşu: önce pencere, sonra ekran kapanır.
 func _geri() -> void:
-	if pencere_acik():
+	if sinema != null: sinema.bitir()
+	elif pencere_acik():
 		if _esc.is_valid(): _esc.call()
 	elif yerlesim: _yerlesim_ac(false)
 	elif ekran == "saha": _saha_menu()

@@ -11,6 +11,8 @@ betik/oyun.gd        kurallar, vardiya, ekonomi, görevler, kayıt (Oyun autoloa
 betik/saha.gd        saha simülasyonu ve 3B dünya
 betik/modeller.gd    ortak model kurucu, sivil, bina, kişi hareketleri
 betik/araclar.gd     araç gövdeleri
+betik/zirh.gd        zırhlı araç gövdeleri: polis zırhlısı, TOMA, özel tim, JÖH, jandarma, gaz araçları
+betik/sinema.gd      ihbar açılış filmi
 betik/uniforma.gd    birim üniformaları, başlıklar, silahlar (BIRIM tablosu)
 betik/ana.gd         ekranlar ve girdi
 betik/harita.gd      şehir haritası
@@ -25,6 +27,12 @@ betik/ses.gd         sesler (koddan üretilir)
 
 KISAYOLLAR
 Boşluk anons · P durdur · Y araç yerleşimi · R döndür · 1-9 ekip seç · Esc menü · Tekerlek veya iki parmak yakınlaştırma
+
+SÜRÜM 3.6
+Araçlar: TOMA, polis zırhlısı, özel tim, JÖH ve jandarma zırhlıları yeniden çizildi. Her zırhlının gövdesi ayrıdır (zirh.gd). Kamuflaj modeller.gd ARAC_BOYA içinde, palet zirh.gd KAMO tablosunda.
+Gaz araçları: Poyraz pikap, Bora altı tekerli kamyon, Bulut altı tekerli zırhlı, Dolu lacivert polis zırhlısı.
+Ambulans ve bomba imha kapalı kasalı. Minibüs ve arazi araçlarının oranları araclar.gd FARK tablosunda.
+İhbar sinematiği: sahaya ilk girişte oynar. Genel görünüş, kalabalık, yoldaki konvoy. Dokununca geçilir, aynı ihbar yeniden gelirse kısalır, menüden kapatılır. Film sırasında saha süresi ilerlemez.
 
 SÜRÜM 3.5
 Barikat: betik/barikat.gd. Beş tür (lastik, konteyner, hurda, kutuk, tel), üç bölüm, tek tek devrilen parçalar. Tür oyun.json içinde sokak.tip; TUR tablosunda araç (it) ve el (el) çarpanları.
