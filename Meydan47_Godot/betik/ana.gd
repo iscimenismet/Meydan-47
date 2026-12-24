@@ -1229,7 +1229,10 @@ func _pad_yenile() -> void:
 	im += "%s%d" % [s.flas_acik, s.flas_hak]
 	if s.joh != null: im += "%s%s%d%d%s%s%s" % [s.joh.bekleyen, s.joh.nis_sec, s.joh.patlayici, s.joh.muzakere, s.alarm < 0, s.joh.nisanci_var(), s.ekipler.map(func(e): return s.joh.giris(e))]
 	if s.sokak != null:
-		im += str(s.sokak.ilerle)
+		if bariyer_mod and not s.sokak.bariyer_olur(): bariyer_mod = false
+		im += str(s.sokak.bariyer_olur())
+		im += str(s.sokak.ilerle, s.sokak.dayandi(), s.ekipler.map(func(e): return e.get("sok", false)))
+		if s.sokak.koc_araci() != null: im += str(ceili(s.sokak.koc_araci().get("koc_bek", 0.0)), s.sokak.koc_araci().get("koc", -1.0) >= 0)
 		for e in s.ekipler: im += str(e.get("hatta", true))
 		for a in s.sokak.tomalar(): im += "%d%s" % [int(a.get("depo", 100.0) / 5), a.get("ariza", 0.0) > 0]
 	for j in s.isler: im += "%s%s%s" % [j.bas >= 0, j.tamam, j.arac == null and j.ekip == null]
@@ -1303,7 +1306,14 @@ func _pad_yenile() -> void:
 			if not tm.is_empty(): ek.call("Suyu kes" if tm[0].su else "Su sık", func(): for t in tm: t.su = not tm[0].su if is_same(t, tm[0]) else tm[0].su, "yesil" if tm[0].su else "")
 			var se = s.secili_ekip()
 			if se != null and not se.get("hatta", true): ek.call("Hatta dön", func(): s.sokak.hatta_don(se), "ana")
-		elif s.op >= 0: ek.call("Hattı kur", s.hat_kur, "yesil")
+			if s.sokak.dayandi():
+				var ko = s.sokak.koc_araci()
+				if ko != null: ek.call("%d sn" % ceili(ko.koc_bek) if ko.get("koc_bek", 0.0) > 0 else ("Vuruyor" if ko.get("koc", -1.0) >= 0 else "Koçla"), s.sokak.kocla, "" if ko.get("koc_bek", 0.0) > 0 else "tehlike")
+				if se != null: ek.call("Sökme" if se.get("sok", false) else "Sök", func(): s.sokak.sok_degis(se), "yesil" if se.get("sok", false) else "")
+			if s.sokak.bariyer_olur(): ek.call("Bariyer · %d" % s.bariyer_hak, func(): bariyer_mod = not bariyer_mod, "yesil" if bariyer_mod else "")
+		elif s.op >= 0:
+			ek.call("Hattı kur", s.hat_kur, "yesil")
+			if s.bariyer_hak > 0: ek.call("Bariyer · %d" % s.bariyer_hak, func(): bariyer_mod = not bariyer_mod, "yesil" if bariyer_mod else "")
 		else: ek.call("İlerle" if s.op >= 0 else "Müdahale", s.mudahale, "yesil")
 		if s.tur == "guard":
 			if s.hazirlik > 0: ek.call("Hazırım", s.maci_bitir, "ana")
@@ -1363,7 +1373,7 @@ func _saha_yenile() -> void:
 		_u.isi.modulate = Color(1, .6, .6) if s.gerginlik > 70 and fmod(s.saat, .8) < .4 else Color.WHITE
 	_u.dur.text = "▶" if durdu else "Ⅱ"
 	_u.sahahiz.text = "½×" if hiz == .5 else "%d×" % hiz
-	_u.mesaj.text = ("Bariyeri koyacağın yere dokun." if bariyer_mod else "Aracı sürükle. Seçip Döndür’e dokun. Kırmızı yer uygun değil.") if yerlesim or bariyer_mod else "Zaman durdu. Emir verip ▶ ile devam et." if durdu else (s.mesaj if s._mesaj_sn > 0 else _ipucu())
+	_u.mesaj.text = (("Ara sokağın girişine dokun." if s.sokak != null else ("Yan bulvara koy, en çok orada işe yarar. Koyduğuna dokununca döner." if s.op >= 0 else "Bariyeri koyacağın yere dokun. Koyduğuna dokununca döner.")) if bariyer_mod else "Aracı sürükle. Seçip Döndür’e dokun. Kırmızı yer uygun değil.") if yerlesim or bariyer_mod else "Zaman durdu. Emir verip ▶ ile devam et." if durdu else (s.mesaj if s._mesaj_sn > 0 else _ipucu())
 	if _u.has("sehir"):
 		var n: int = Oyun.satirlar().filter(func(r): return r.birim.is_empty() or Oyun.izin_ister(r)).size()
 		_u.sehir.text = "Şehir · %d" % n if n else "Şehir"
@@ -1384,7 +1394,7 @@ func _ipucu() -> String:
 		"street":
 			var b = s.sokak.aktif()
 			if b != null and b.ates > 0 and s.sokak.tomalar().size() and s.sokak.hat < b.p.y + 14: return "Barikat yanıyor. Su sık, sönünce daha hızlı açılır."
-			if s.sokak.aralar.any(func(a): return a.durum == 1): return "Bir ekip seç, ara sokağın adına dokun. En az üç görevli girişi tutsun."
+			if s.sokak.aralar.any(func(a): return a.durum == 1 and a.get("tut", 0) < 3): return "Bariyer’e basıp ara sokağa dokun ya da ekip yolla. En az üç görevli tutsun."
 			return ("TOMA önde, ekipler yanında ilerliyor." if not s.sokak.tomalar().is_empty() else "Zırhlı önde, ekipler yanında ilerliyor." if s.sokak._oncu() != null else "Ekipler yan yana ilerliyor.") if s.sokak.ilerle else "Hat duruyor. Hazır olunca İlerle."
 		"bina": return (("Kapıya yanaşan tim odayı dinler. Şüphe dolmadan birkaç odaya aynı anda gir." if s.joh.suphe < 60 else "Şüphe yükseliyor. Müzakereyle oyala veya hemen gir.") if s.alarm < 0 else "Alarm bitmeden kalan odalara gir.") if s.q.has("dagilim") else "Ekip seç, odaya dokun, sonra İçeri gir."
 	return "Mavi çizgiyi koru. İhbar etiketine dokunup yardım gönder."
@@ -1498,7 +1508,7 @@ func _karar(q: Array) -> void:
 	pencere(q[0], q[1], [], k)
 
 func _yardim() -> void:
-	pencere("Nasıl oynanır?", "[b]Vardiya.[/b] İhbarlar süreyle gelir. Süre dolmadan ekip çıkarmazsan güven düşer.\n\n[b]Yöntem.[/b] Kavga ve silahlı olaylarda ekip senden emir bekler. Konuşmak yavaştır ama güven kazandırır. Gaz ve cop hızlıdır, güven götürür.\n\n[b]Saha.[/b] Ekip seç, gideceği yere dokun. Gerginlik yükseldikçe kalabalık zor yatışır ve büyür. Anons düşürür. Üç yıldız için yaralı verme, hedef süreyi aşma.\n\n[b]Önlem görevi.[/b] Maç bitmeden yerleş. Noktadaki ekip, bariyer, araç ve kapıdaki arama kavga riskini düşürür. Sivil ekip ve müzakereciler en etkilisidir.\n\n[b]Sokak açma.[/b] Hat İlerle ile yürür, TOMA barikatı iter. Yanan barikatı önce suyla söndür. Hareketlenen ara sokağın adına dokunup bir ekip yolla, yoksa yandan baskın gelir.\n\n[b]Rehine kurtarma.[/b] Kapıya yanaşan tim odayı dinler. Odalara aynı anda girersen şüpheliler hazırlıksız yakalanır, flaş süreyi uzatır. Alarm bitince bekleyen rehineler zarar görür.\n\n[b]Teçhizat.[/b] Çevik ve asayiş ekipleri kalkan, cop, plastik mermi, gaz fişeği ya da ses bombası kuşanır. Filo sekmesinden varsayılanı, sahada anlık olanı seçersin.\n\n[b]Kumandalı araçlar.[/b] TOMA, Kasırga, Yankı ve gaz bataryalarını alttaki karttan seç. Kasırga önüne sürekli biber gazı püskürtür, tankı boşalınca bekler. Gaz hızlı dağıtır, güven götürür. Yankı gazsız durdurur. Set çelik duvar kurar.\n\n[b]Araç yerleşimi.[/b] Araçlar kendiliğinden park eder. Yerleşim düğmesiyle zamanı durdurup sürükleyebilirsin.\n\n[b]Gelişme.[/b] Ödenekle araç al, amir yetiştir, karakolu büyüt.\n\n[b]Kısayollar.[/b] Boşluk anons, P durdur, Y araç yerleşimi, R döndür, Esc kapat. Tekerlek veya iki parmak yakınlaştırır.", [["Anladım", kapat_pencere, "ana"]])
+	pencere("Nasıl oynanır?", "[b]Vardiya.[/b] İhbarlar süreyle gelir. Süre dolmadan ekip çıkarmazsan güven düşer.\n\n[b]Yöntem.[/b] Kavga ve silahlı olaylarda ekip senden emir bekler. Konuşmak yavaştır ama güven kazandırır. Gaz ve cop hızlıdır, güven götürür.\n\n[b]Saha.[/b] Ekip seç, gideceği yere dokun. Gerginlik yükseldikçe kalabalık zor yatışır ve büyür. Anons düşürür. Üç yıldız için yaralı verme, hedef süreyi aşma.\n\n[b]Önlem görevi.[/b] Maç bitmeden yerleş. Noktadaki ekip, bariyer, araç ve kapıdaki arama kavga riskini düşürür. Sivil ekip ve müzakereciler en etkilisidir.\n\n[b]Sokak açma.[/b] Hat İlerle ile yürür, TOMA barikatı iter. Yanan barikatı önce suyla söndür. Barikatın türü önemlidir: devrik araçları Koçla, dikenli teli ekip seçip Sök. Durursan barikatı onarırlar. Bariyerle ara sokağı kapatabilirsin. Hareketlenen ara sokağın adına dokunup bir ekip yolla, yoksa yandan baskın gelir.\n\n[b]Rehine kurtarma.[/b] Kapıya yanaşan tim odayı dinler. Odalara aynı anda girersen şüpheliler hazırlıksız yakalanır, flaş süreyi uzatır. Alarm bitince bekleyen rehineler zarar görür.\n\n[b]Teçhizat.[/b] Çevik ve asayiş ekipleri kalkan, cop, plastik mermi, gaz fişeği ya da ses bombası kuşanır. Filo sekmesinden varsayılanı, sahada anlık olanı seçersin.\n\n[b]Kumandalı araçlar.[/b] TOMA, Kasırga, Yankı ve gaz bataryalarını alttaki karttan seç. Kasırga önüne sürekli biber gazı püskürtür, tankı boşalınca bekler. Gaz hızlı dağıtır, güven götürür. Yankı gazsız durdurur. Set çelik duvar kurar.\n\n[b]Araç yerleşimi.[/b] Araçlar kendiliğinden park eder. Yerleşim düğmesiyle zamanı durdurup sürükleyebilirsin.\n\n[b]Gelişme.[/b] Ödenekle araç al, amir yetiştir, karakolu büyüt.\n\n[b]Kısayollar.[/b] Boşluk anons, P durdur, Y araç yerleşimi, R döndür, Esc kapat. Tekerlek veya iki parmak yakınlaştırır.", [["Anladım", kapat_pencere, "ana"]])
 
 func _menu() -> void:
 	pencere("Meydan 47", "", [["Nasıl oynanır?", _yardim, ""], ["Zorluk · " + Oyun.veri.zorluk[Oyun.k.zorluk][0], func():
@@ -1737,6 +1747,15 @@ func _unhandled_input(e: InputEvent) -> void:
 func _dokun(p: Vector2) -> void:
 	if bariyer_mod:
 		var b := _yer(p)
+		if saha.sokak == null:
+			for d in saha.duvarlar:
+				if d.can > 0 and d.p.distance_to(b) < 1.8:
+					saha.bariyer_cevir(d)
+					return Ses.tik()
+		else:
+			if not saha.sokak.bariyer_kur(b): return Ses.hata()
+			bariyer_mod = saha.sokak.bariyer_olur()
+			return Ses.tik()
 		if saha.bariyer_hak <= 0 or saha.yola_cek(b).distance_to(b) > .5: return Ses.hata()
 		saha.bariyer_hak -= 1
 		saha.bariyer_koy(b, 0.0)

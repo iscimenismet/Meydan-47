@@ -84,6 +84,12 @@ func _draw() -> void:
 			if g > 9:
 				draw_rect(Rect2(p - Vector2(g / 2, 0), Vector2(g, 3)), Color("641836"))
 				draw_rect(Rect2(p - Vector2(g / 2, 0), Vector2(g * a.can / a.top, 3)), Color("ffc02d"))
+	for d in saha.duvarlar:
+		if d.can <= 0: etiket(nok(d.p, .8), "Devrildi" if d.kur <= 0 else "Kaldırılıyor", Color("bf3543"), 13)
+		elif d.can < d.top - .5:
+			var p := nok(d.p, 1.7)
+			draw_rect(Rect2(p - Vector2(19, 1), Vector2(38, 6)), Color("0b2140"))
+			draw_rect(Rect2(p - Vector2(18, 0), Vector2(36 * d.can / d.top, 4)), Color("5cc8ff"))
 	for x in saha.ekipler:
 		for u in x.u:
 			if u.yere: etiket(nok(u.p, 1.4), "+", Color("d71b3b"), 15)
@@ -97,7 +103,17 @@ func _draw() -> void:
 		if saha.tur in ["armed", "crash", "fire"] and i != saha.asama_no: continue
 		if saha.sokak != null:
 			var et: Array = saha.sokak.etiket(i)
-			if not et.is_empty(): nokta_yer.append([etiket(nok(n.p + Vector2(0, 0 if i < saha.sokak.barikatlar.size() else -1), 2.4), et[0], et[1], 16), i])
+			if not et.is_empty():
+				var kt := etiket(nok(n.p + Vector2(0, 0 if i < saha.sokak.barikatlar.size() else -1), 2.4), et[0], et[1], 16)
+				nokta_yer.append([kt, i])
+				if i < saha.sokak.barikatlar.size() and not saha.sokak.barikatlar[i].kirik:
+					# üç bölümün sağlığı: sol, orta, sağ
+					var g := (kt.size.x - 8) / 3
+					for j in 3:
+						var kr := Rect2(kt.position + Vector2(2 + j * (g + 2), kt.size.y + 3), Vector2(g, 6))
+						draw_rect(kr.grow(1), Color("0b2140"))
+						var o: float = saha.sokak.barikatlar[i].bol[j] / 100.0
+						draw_rect(Rect2(kr.position, Vector2(g * o, 6)), Color("f08a24") if o > .4 else Color("ffd257"))
 			if i >= saha.sokak.barikatlar.size() and saha.sokak.aralar[i - saha.sokak.barikatlar.size()].durum == 1: _halka(n.p, 4.4, Color("ffd257"), .12)
 			continue
 		if saha.noktalar.size() == 1: break

@@ -203,7 +203,7 @@ class Kurucu:
 ## boy, en, yükseklik, gövde, kuşak 1, kuşak 2, biçim, yazı
 const ARAC := {
 	0: [4.6, 1.88, 1.46, "f4f8fc", "1557c9", "f4f8fc", "sedan", "POLİS"], 1: [7.0, 2.6, 3.15, "f4f8fc", "1557c9", "f4f8fc", "kamyon", "TOMA"], 2: [5.7, 2.5, 2.75, "35506e", "f4f8fc", "2b4058", "zirh", "POLİS"],
-	37: [7.2, 2.55, 2.75, "2f4359", "ff7a1c", "2f4359", "tanker", "BİBER GAZI"], 38: [6.0, 2.5, 2.65, "4a5866", "ffcf3a", "4a5866", "zirh", "DOLU"],
+	37: [7.9, 2.6, 2.75, "2c5fb5", "ff7a1c", "2c5fb5", "tanker", "BİBER GAZI"], 38: [6.0, 2.5, 2.65, "4a5866", "ffcf3a", "4a5866", "zirh", "DOLU"],
 	39: [5.6, 2.1, 2.4, "f4f8fc", "7a4be0", "f4f8fc", "minibus", "YANKI"], 40: [6.9, 2.5, 2.5, "f4f8fc", "1557c9", "f4f8fc", "duvar", "SET"],
 	3: [6.4, 2.3, 2.3, "f4f8fc", "ffb02e", "1b2736", "kamyonet", "BARİYER"], 4: [8.2, 2.4, 2.85, "f4f8fc", "1557c9", "f4f8fc", "otobus", "POLİS"], 6: [5.2, 2.05, 2.3, "f4f8fc", "1557c9", "f4f8fc", "minibus", "POLİS"],
 	8: [4.7, 1.98, 1.82, "f4f8fc", "e3ee35", "1557c9", "suv", "TRAFİK"], 9: [5.2, 2.15, 2.05, "2c3a49", "5b7690", "2c3a49", "suv", "ÖZEL TİM"], 10: [5.0, 2.0, 2.25, "f4f8fc", "12b89d", "f4f8fc", "minibus", "İLETİŞİM"],
@@ -297,7 +297,14 @@ static func arac_dugum(k: int) -> MeshInstance3D:
 			for x in [-1, 1]: for z in [-1, 1]:
 				parca.call("Pervane%d%d" % [x + 1, z + 1], pervane(true), Vector3(x * .66, .47, z * .66))
 		1: parca.call("Kule", kule(1), Vector3(0, 3.28, .35))
-		17, 19, 20, 23, 37, 38, 39: parca.call("Kule", kule(k), Araclar.TARET[k][0])
+		17, 19, 20, 23, 37, 38, 39: 
+			var ku = parca.call("Kule", kule(k), Araclar.TARET[k][0])
+			if k == 37:
+				var pv := MeshInstance3D.new()
+				pv.name = "Fan"
+				pv.mesh = kule(42)
+				pv.position = Vector3(0, .84, -.45)
+				ku.add_child(pv)
 		40:
 			for s in [-1, 1]: parca.call("Kanat%d" % s, kule(40 if s > 0 else 41), Vector3(s * 1.27, .12, -3.86)).rotation.y = -s * PI / 2
 		25, 91: parca.call("Kule", kule(25), Vector3(0, 2.86, -2.3))
@@ -314,7 +321,7 @@ static func arac_dugum(k: int) -> MeshInstance3D:
 	var t: String = a[6]
 	# yan yazı: yükseklik, boyuna konum, ölçek
 	var y: Array = {"sedan": [.79, .12, .0046], "suv": [1.0, .1, .0048], "pikap": [1.0, -.05, .0044], "minibus": [1.42, .62, .0062], "zirh": [1.36, .12, .0058], "kama": [1.02, .0, .006], "otobus": [1.08, .1, .0062], "kamyon": [1.52, 1.1, .0072],
-		"kamyonet": [1.28, -2.1, .0034], "branda": [1.1, 1.1, .006], "itfaiye": [2.04, 1.1, .0058], "merdiven": [1.62, 1.2, .0001], "komuta": [1.36, .4, .0075], "cekici": [1.28, -2.3, .0036], "tanker": [1.08, .3, .006], "duvar": [1.28, -2.45, .005]}[t]
+		"kamyonet": [1.28, -2.1, .0034], "branda": [1.1, 1.1, .006], "itfaiye": [2.04, 1.1, .0058], "merdiven": [1.62, 1.2, .0001], "komuta": [1.36, .4, .0075], "cekici": [1.28, -2.3, .0036], "tanker": [1.1, -.35, .0056], "duvar": [1.28, -2.45, .005]}[t]
 	if t == "minibus" and k in [6, 10]: y = [1.02, .5, .0042]
 	if k == 26: y = [1.28, -3.3, .0036]
 	if k == 39: y = [1.02, .5, .005]
@@ -470,7 +477,7 @@ void fragment(){ vec2 p = UV * 2.0 - 1.0; float r = length(p); float a = atan(p.
 # --- Animasyonlu figür -------------------------------------------------------
 # Tek ağ, kemik yerine köşe kimlikleri: UV.x = parça, UV.y = boya türü, UV2.x = takılı eşya grubu.
 # Hareketi gölgelendirici hesaplar; bu yüzden yüzlerce kişi tek çizimle canlanır.
-enum { DUR, YURU, KALKAN, COP, NISAN, TESLIM, SAKIN, TEDAVI, FIRLAT, KAVGA, YATIS, KELEPCE, HORTUM, ANONS, YUMRUK, COMEL, TRAFIK, TASI, KELEPCE_YURU, SARSIL, GOZ, SU, SPREY, SURUS, KOSU, ATES, DIZ_NISAN, BOMBA, KUSAN, DIZ_ATES, NISAN_YURU }
+enum { DUR, YURU, KALKAN, COP, NISAN, TESLIM, SAKIN, TEDAVI, FIRLAT, KAVGA, YATIS, KELEPCE, HORTUM, ANONS, YUMRUK, COMEL, TRAFIK, TASI, KELEPCE_YURU, SARSIL, GOZ, SU, SPREY, SURUS, KOSU, ATES, DIZ_NISAN, BOMBA, KUSAN, DIZ_ATES, NISAN_YURU, SOK }
 const ESYA := {"": 0, "cop": 1, "tufek": 2, "kalkan": 3, "megafon": 4, "hortum": 5, "canta": 6, "tas": 7, "isaret": 8, "sprey": 9, "plastik": 10, "gazatar": 11, "tabanca": 12, "pankart": 13, "sopa": 14, "mesale": 15}
 const BAS := {"kep": 1, "kask": 2, "bere": 3, "itfaiye": 4, "kisa": 5, "uzun": 6, "bere2": 7, "baret": 8, "sef": 9,
 	"bandana": 10, "karmaske": 11, "kapuson": 12, "gozluk": 13, "baretli": 14, "bandana2": 15}
@@ -605,6 +612,8 @@ void poz(int ey, float f, int esya, out vec4 k, out vec4 d, out vec4 b, out vec4
   g.x = mix(-.12, .3, uz) + sp*.35; g.y = -g.x*.8 + sp*.4; y.z = mix(.3, .05, uz);
   d.z = mix(.12, .5, uz); d.w = mix(-.12, -.44, uz); b.x = .2 + .22*uz; b.y = .14; b.z = .05 + .1*uz; b.w = -.03 - .05*uz;
  }
+ // Barikat sökme: eğilip kavrar, geriye yaslanarak çeker.
+ if (ey == 31) { float v = fract(f), c = gec(.3, .72, v) * (1.0 - gec(.86, 1.0, v)), yn = mod(floor(f), 2.0) < .5 ? 1.0 : -1.0; b.z = .56 - c*.66; k.x = 1.2 - c*.35; k.y = 1.2 - c*.35; d.x = .12 + c*1.0; d.y = .12 + c*1.0; k.z = .12; k.w = -.12; d.z = .62 - c*.1; b.x = .75 - c*.3; d.w = -.32 - c*.12; b.y = .3 + c*.4; b.w = -.14 + c*.03; g.x = yn*c*.28; g.y = -g.x*.6; y.z = .12; }
  if (ey == 23) { d.z = 1.25; d.w = 1.25; b.x = 1.35; b.y = 1.35; k.x = 1.05; k.y = 1.05; d.x = .35; d.y = .35; b.z = .3; y.z = -.2; k.z = -.1; k.w = .1; }
  if (esya == 3 && (ey == 0 || ey == 1 || ey == 3 || ey == 4 || ey == 6 || ey == 8 || ey == 24 || ey == 25 || ey == 30)) { if (ey == 4 || ey == 25 || ey == 30) { g.x = -.25; g.y = .2; k.y = .7; d.y = 1.5; } k.x = 1.0 + (ey == 3 ? 0.0 : sn*.04); d.x = .55; k.z = .02; if (ey == 0) { k.y = .3; d.y = .9; } }
  // Pankart ve meşale baş üstünde, sopa omuz hizasında sallanır.
@@ -986,11 +995,22 @@ static func celik_panel() -> ArrayMesh:
 		_bellek.panel = b.bitir()
 	return _bellek.panel
 
+## Polis bariyeri: boru çerçeve, dikey çubuklar, mavi levha, reflektör ve ağır ayaklar.
 static func bariyer() -> ArrayMesh:
 	if not _bellek.has("w"):
 		var b := Kurucu.new()
-		for i in 6: b.kutu(-2.5 + i, .35, 0, 1, .75, .22, Color("ffb02e") if i % 2 else Color("ffffff"))
-		for x in [-2.6, 0, 2.6]: b.kutu(x, 0, 0, .3, .4, .9, Color("2a3f58"))
+		var boru := Color("c5d0da")
+		for m in [-1.3, 1.3]:
+			for y in [.2, .72, 1.16]: b.kutu(m, y, 0, 2.52, .065, .065, boru)
+			for s in [-1, 1]:
+				b.kutu(m + s * 1.24, .06, 0, .075, 1.2, .075, boru)
+				b.kutu(m + s * .95, 0, 0, .14, .07, 1.15, Color("2a3f58"), .9)
+				b.kutu(m + s * .95, .07, 0, .1, .16, .1, Color("2a3f58"))
+			for i in 11: b.kutu(m - 1.05 + i * .21, .24, 0, .03, .48, .03, boru.darkened(.12))
+			b.kutu(m, .76, 0, 2.38, .4, .05, Color("1557c9"))
+			for i in 4: b.kutu(m - .9 + i * .6, .86, 0, .3, .2, .07, Color("f4f8fc") if i % 2 else Color("ffb02e"))
+			b.kutu(m, 1.225, 0, 2.3, .05, .09, Color("d8342f"))
+			for i in 4: b.kutu(m - .86 + i * .57, 1.226, 0, .28, .052, .095, Color("f4f8fc"))
 		_bellek.w = b.bitir()
 	return _bellek.w
 

@@ -307,47 +307,6 @@ void fragment(){ float d = max(0.0, 1.0 - length(UV - .5) * 2.0); ALBEDO = vec3(
 	return _b.hv
 
 ## Barikat: 11 metre. asama 0 sağlam, 1 kırık parçalar (yol ortası açık).
-static func barikat(tema: String, i: int, kirik := false) -> ArrayMesh:
-	return _al("br%s%d%d" % [tema, i % 3, int(kirik)], func(b):
-		var lastik := func(x: float, y: float, z: float):
-			b.koni(x, y + .3, z, .5, .02, Color("20262c"), 8)
-			for j in 8:
-				var a := TAU * j / 8
-				b.kutu(x + cos(a) * .36, y, z + sin(a) * .36, .3, .3, .22, Color("20262c") if j % 2 else Color("2b323a"), 1.0, a + PI / 2)
-		var tahta := func(x: float, y: float, z: float, l: float, a: float): b.kutu(x, y, z, l, .1, .3, Color("a27a4c") if int(x * 3) % 2 else Color("876038"), 1.0, a)
-		if kirik:
-			var r := RandomNumberGenerator.new()
-			r.seed = 5 + i
-			for s in [-1, 1]:
-				for j in 5: lastik.call(s * r.randf_range(4.0, 6.0), 0, r.randf_range(-1.6, 1.4))
-				for j in 5: tahta.call(s * r.randf_range(3.6, 6.0), .05, r.randf_range(-2, 1.6), 1.5, r.randf() * PI)
-				if tema != "koy": _konteyner(b, s * 5.4, 0, s * .9, Color("2f7a55") if s > 0 else Color("4a6f8c"), .7 * s)
-			for j in 8: tahta.call(r.randf_range(-3.4, 3.4), .0, r.randf_range(-2.4, 2), .7, r.randf() * PI)
-			return
-		if tema == "koy":
-			for j in 4: b.kutu(0, .05 + j * .42, (j % 2) * .34 - .17, 12.0 - j * .9, .4, .42, Color("6f4a30") if j % 2 else Color("835a3a"), 1.0, .03 * (j - 1.5))
-			for x in [-5.2, -2, 1.6, 4.9]: b.kutu(x, 0, .5, .24, 1.9, .24, Color("5a3c28"))
-			for x in [-3.6, 3.2]: b.koni(x, 0, -.9, 1.1, 1.0, Color("7b868e"), 6, Color("e8f0f4"))
-			b.kutu(0, 1.0, .75, 3.4, .8, .06, Color("d8d2c2"))
-			return
-		for x in 9: for y in 3 - (x % 2): lastik.call(-4.9 + x * 1.22 + (y % 2) * .3, y * .3, .55 + .1 * (x % 3))
-		_konteyner(b, -4.2, 0, -.5, Color("2f7a55"), .15)
-		_konteyner(b, [1.9, -1.1, 3.4][i % 3], 0, -.55, Color("4a6f8c"), -.2)
-		if tema == "liman":
-			b.kutu(-.8, 0, -.7, 3.2, 1.3, 1.2, Color("a8503c"), 1.0, .08)
-			for j in 4: b.kutu(4.4, .02 + j * .24, -.4, 1.5, .1, 1.3, Color("a27a4c"), 1.0, .1 * j)
-		else:
-			for j in 3: b.kutu(4.8, j * .55, -.5 + j * .05, .9, .5, .7, [Color("c9463a"), Color("3d6f9c"), Color("d0a03a")][j], 1.0, .2 * j)
-			b.kutu(.2 - (i % 3) * .8, 0, -.4, 1.9, .5, .8, Color("7a4a6a"), 1.0, .1)
-			b.kutu(.2 - (i % 3) * .8, .5, -.72, 1.9, .5, .2, Color("7a4a6a"), 1.0, .1)
-		for j in 7: tahta.call(-4.6 + j * 1.5, .75 + (j % 3) * .28, .1 - (j % 2) * .3, 2.3, .25 * (j % 3 - 1))
-		for j in 4:
-			b.kutu(-3.9 + j * 2.6, 0, 1.15, 1.5, .1, .1, Color("d0a03a"), 1.0, .3)
-			b.kutu(-3.9 + j * 2.6, 0, 1.1, .1, 1.35, .1, Color("876038"))
-		b.kutu([1.4, -2.2, .4][i % 3], .95, 1.0, 2.9, .72, .06, Color("d8d2c2"), 1.0, .04)
-		for j in 5: b.kutu([1.4, -2.2, .4][i % 3] - 1.0 + j * .5, 1.2, 1.05, .32, .24, .05, Color("a83a34"), 1.0, .04)
-	)
-
 ## Meydan zemini: taş döşeme, halka desen, kaldırım taşı.
 static func meydan(b, bolge: int, park: bool) -> void:
 	var a: Color = [Color("a39a8b"), Color("8a979c"), Color("a5b4bf")][bolge]

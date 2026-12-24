@@ -145,6 +145,7 @@ func kur_op(i: int, filo: Array) -> void:
 		var a: Array = q.jobs[j]
 		isler.append({"no": j + 1, "dalga": a[0], "tur": a[1], "yer": a[2], "p": Vector2(a[3], a[4]), "limit": a[5], "bas": -1.0, "ilerleme": 0.0, "tamam": false, "hizli": false, "arac": null, "ekip": null})
 	for n in q.waves: toplam += n
+	bariyer_hak = 3
 	dalga = -1
 	ara = 33.0 if q.get("alert", false) else 17.0   # konvoyun meydana dönüş süresini karşılar
 	soyle("Ekiplerini mavi çizginin önüne yerleştir. İlk dalga yaklaşıyor.", 5)
@@ -924,7 +925,54 @@ func otomatik_yerles() -> void:
 	for a in l: a.yol = _park_yolu(a, a.p)
 
 func bariyer_koy(p: Vector2, aci := 0.0) -> void:
-	duvarlar.append({"p": p, "can": 60.0, "aci": aci, "dugum": _dekor(Modeller.bariyer(), p, aci)})
+	_duvar(p, 60.0, aci, Modeller.bariyer(), 2.65)
+
+func _duvar(p: Vector2, can: float, aci: float, m: Mesh, en: float) -> void:
+	duvarlar.append({"p": p, "can": can, "top": can, "aci": aci, "en": en, "dugum": _dekor(m, p, aci), "yik": 0.0, "sars": 0.0, "kur": 0.0, "sn": 0.0})
+	Ses.gurultu("cop", .16, .25, .35)
+
+func bariyer_cevir(d: Dictionary) -> void:
+	d.aci = wrapf(d.aci + PI / 4, 0, PI)
+	d.dugum.rotation.y = d.aci
+
+## Bariyer hattı: kalabalık sarsar, arkasındaki polis tutar, devrilen bariyer yeniden kaldırılır.
+func _duvarlar(dt: float, polis: Array) -> void:
+	for d in duvarlar:
+		d.sn += dt
+		d.sars = maxf(0, d.sars - dt * 2.5)
+		var tutan := polis.filter(func(x): return x[0].p.distance_to(d.p) < 4.6).size()
+		if d.can > 0:
+			d.yik = move_toward(d.yik, 0, dt * 1.6)
+			var n := 0
+			for a in kisiler:
+				var y: Vector2 = (a.p - d.p).rotated(d.aci)
+				if a.git != 0 or absf(y.x) > d.en + .35 or absf(y.y) > .8: continue
+				a.blok = .2
+				a.can -= dt * .16 * mini(tutan, 6)   # bariyerin üstünden geri iterler
+				n += 1
+			if n > 0:
+				d.can -= dt * .4 * n / (1 + .12 * mini(tutan, 6))
+				d.sars = minf(1, d.sars + dt * 4)
+				if d.can <= 0:
+					d.can = 0.0
+					d.kur = 0.0
+					soyle("Bariyer devrildi. Boşluğu ekiple kapat.")
+					Ses.gurultu("silah", .5, .3, .4)
+			elif tutan > 1 and d.sars <= 0: d.can = minf(d.top, d.can + dt * 1.5)
+		else:
+			d.yik = move_toward(d.yik, 1, dt * 2.2)
+			var bos := not kisiler.any(func(a): return a.p.distance_to(d.p) < 6)
+			d.kur = d.kur + dt if tutan > 1 and bos else 0.0
+			if d.kur > 4:
+				d.can = d.top * .6
+				soyle("Bariyer yeniden kaldırıldı.")
+
+func _duvar_ciz() -> void:
+	for d in duvarlar:
+		var o: float = d.yik * d.yik
+		var s: float = d.sars * sin(_zaman * 19 + d.p.x) * .06 + (1 - d.can / d.top) * .12 * (1 - o)
+		d.dugum.rotation = Vector3(o * 1.45 + s, d.aci, 0)
+		d.dugum.position.y = o * .1 + maxf(0, 1 - d.sn * 5) * 1.2
 
 func _arac_gonder(tip: int, i: int, hazir: bool) -> void:
 	var hava: bool = tip in Oyun.HAVA
@@ -1623,13 +1671,17 @@ func _arac_adimi(a: Dictionary, dt: float) -> void:
 	a.indi = true
 	var n: int = Oyun.veri.koltuk[a.tip]
 	if a.tip == 40:
-		if sokak != null: return
+		if sokak != null:
+			bariyer_hak += 1
+			return
 		var p: Vector2 = Vector2(0, 2) if tur == "op" else (noktalar[duvarlar.size() % noktalar.size()].p + Vector2(0, 4.6) if not noktalar.is_empty() else a.p + Vector2(0, -6))
-		for i in 3: duvarlar.append({"p": p + Vector2((i - 1) * 3.7, 0), "can": 120.0, "aci": 0.0, "dugum": _dekor(Modeller.celik_panel(), p + Vector2((i - 1) * 3.7, 0), 0)})
+		for i in 3: _duvar(p + Vector2((i - 1) * 3.7, 0), 120.0, 0.0, Modeller.celik_panel(), 1.85)
 		if tur == "guard": bariyer_hak += 3
 		return
 	if a.tip == 3:
-		if sokak != null: return
+		if sokak != null:
+			bariyer_hak += 1
+			return
 		var p: Vector2 = Vector2(-5 + duvarlar.size() * 10, 2) if tur == "op" else (noktalar[duvarlar.size() % noktalar.size()].p + Vector2(0, 4.4) if not noktalar.is_empty() else a.p + Vector2(0, -4))
 		bariyer_koy(p)
 		if tur == "guard": bariyer_hak += 3
@@ -1667,6 +1719,7 @@ func _vur(u: Dictionary, e: Dictionary, n: float) -> void:
 	var k: float = (.82 if e.tip in ["soldier", "special", "joh"] else 1.0) * ((.6 if e.tip == "eod" else (.76 if _kalkanli(e) else (.92 if e.don != "" else 1.0)))) * (1 - Oyun.etki("depo"))
 	for a in araclar: if a.hava and a.destek and a.p.distance_to(u.p) < 11: k *= .75; break
 	for a in araclar: if a.tip == 40 and a.indi and a.p.distance_to(u.p) < 9: k *= .7; break
+	if e.get("sok", false): k *= 1.2
 	u.can -= n * k * .65
 	u.koru = .58
 	if u.can > 0: return
@@ -1759,6 +1812,7 @@ func _kurallar(dt: float) -> void:
 		"street":
 			sokak.adim(dt, polis)
 			_kavga(dt, polis)
+	if tur in ["fight", "guard", "street"]: _duvarlar(dt, polis)
 	if tur in ["fight", "guard", "op", "street"]: _plastik_ates(dt)
 	if tur in ["search", "crash", "bomb"]: _isaretleme(dt, polis)
 	if tur == "fire": _yangin(dt, polis)
@@ -2430,13 +2484,7 @@ func _operasyon(dt: float, polis: Array) -> void:
 				m = d
 				en = a
 		if en != null: en.can -= dt * (1.46 if x[1].tip in ["soldier", "special", "joh"] else 1.12) * (1.3 if x[0].p.distance_to(sef) < 5 else 1.0) * (1 + Oyun.etki("egitim"))
-	for d in duvarlar:
-		if d.can <= 0: continue
-		for a in kisiler:
-			if absf(a.p.x - d.p.x) < 3 and absf(a.p.y - d.p.y) < .8:
-				a.blok = .2
-				d.can -= dt * .4
-		if d.can <= 0: d.dugum.hide()
+	_duvarlar(dt, polis)
 	for h in araclar:
 		if h.hava and h.destek: for a in kisiler: if a.p.distance_to(h.p) < 8: a.can -= .17 * dt; a.blok = maxf(a.blok, .04)
 	for a in kisiler:
@@ -2598,6 +2646,7 @@ func _ekip_eylem(e: Dictionary, u: Dictionary) -> Array:
 		if u.mud > 0 and u.yol.is_empty(): return [Modeller.TEDAVI, _zaman * 7, ""]
 		if u.mud <= 0: return [Modeller.TASI, 0.0, ""]
 	if u.salla > 0: return [Modeller.COP, u.vs + clampf((SALLAMA - u.salla) / SALLAMA, 0, .99), "kalkan" if kalkan else "cop"]
+	if sokak != null and sokak.sokuyor(u, e): return [Modeller.SOK, _zaman * .62 + u.no * .37, ""]
 	if u.at < 1.6 and u.atis == "sprey": return [Modeller.SPREY, maxf(0, u.at), "sprey"]
 	if e.degis > 0 and not u.hareket:
 		var o: float = 1 - e.degis / 2.5 + (u.no % 4) * .06
@@ -2655,6 +2704,7 @@ func ciz() -> void:
 	_cdt = clampf(_zaman - _son_ciz, 0, .2)
 	_son_ciz = _zaman
 	efekt.ilerle(_zaman)
+	_duvar_ciz()
 	_halk_say.clear()
 	var i := 0
 	for a in kisiler:
@@ -2843,6 +2893,10 @@ func _taret(a: Dictionary, d: MeshInstance3D, n: Node3D, dt: float) -> void:
 	n.rotation = Vector3(egim + a.g.tep * .07 + hiz_, a.g.kule, 0)
 	n.position = T[0] + Vector3(sin(a.g.kule), 0, cos(a.g.kule)) * (a.g.tep * .16 + absf(hiz_) * 3)
 	a.tyon = d.rotation.y + a.g.kule
+	if a.tip == 37:
+		# Pervane sıkarken hızlanır, kesilince yavaşlayarak durur.
+		a.g.fan = move_toward(a.g.get("fan", 0.0), 26.0 if a.su_sn > 0 else 0.0, dt * (30.0 if a.su_sn > 0 else 9.0))
+		n.get_node("Fan").rotation.z += a.g.fan * dt
 	if a.tip == 37 and a.su_sn > 0 and dt > 0:
 		if absf(wrapf(a.g.kule - ist, -PI, PI)) < .2: efekt.biber_huzmesi(n.global_transform * T[1], efekt.v3(hed + (hed - a.p).normalized() * 2.5 + Vector2(sin(_zaman * 2.1), cos(_zaman * 1.6)) * .9, .9 if sokak == null else 2.9), dt)
 	if a.get("dalga", false):

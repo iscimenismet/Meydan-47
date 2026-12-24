@@ -215,13 +215,19 @@ func biber_huzmesi(a: Vector3, b: Vector3, dt: float) -> void:
 	var y := f / l
 	var hz := 17.0
 	for i in adet(190, dt):
-		at("su", a + y * randf() * .8, y * randf_range(hz * .9, hz * 1.15) + rast(1.3), l / hz * randf_range(.7, 1.05), .1, .42, Color(1, .62, .26, .55), 3, -1.0, .3, .1, .05)
+		at("su", a + _agiz(y) + y * randf() * .8, y * randf_range(hz * .9, hz * 1.15) + rast(1.3), l / hz * randf_range(.7, 1.05), .1, .42, Color(1, .62, .26, .55), 3, -1.0, .3, .1, .05)
 	for i in adet(120, dt):
-		at("duman", a + y * randf() * .5, y * randf_range(hz * .75, hz) + rast(1.5), l / hz * randf_range(1.0, 1.7), .22, randf_range(1.9, 3.0), Color(1, .66, .34, .3), 0, -.2, .75, .4)
+		at("duman", a + _agiz(y) + y * randf() * .5, y * randf_range(hz * .75, hz) + rast(1.5), l / hz * randf_range(1.0, 1.7), .5, randf_range(2.1, 3.2), Color(1, .66, .34, .3), 0, -.2, .75, .4)
 	# Hedefte yayılan yer sisi
 	for i in adet(26, dt):
 		var u := Vector2.from_angle(randf() * TAU) * randf_range(.4, 2.4)
 		at("duman", b + Vector3(u.x * .6, randf_range(-.6, .2), u.y * .6), v3(u * .9 + Vector2(y.x, y.z) * 1.4, randf_range(.1, .6)), randf_range(1.6, 2.8), .8, randf_range(2.2, 3.4), Color(.98, .72, .42, randf_range(.2, .34)), 1, .05, 1.0, 1.0, 0, l / hz)
+
+## Türbin ağzında rastgele nokta.
+func _agiz(y: Vector3) -> Vector3:
+	var u := y.cross(Vector3.UP).normalized()
+	var t := randf() * TAU
+	return (u * cos(t) + u.cross(y) * sin(t)) * sqrt(randf()) * .55
 
 ## Ses yayını: panelden çıkan yay biçimli hava dalgası.
 func ses_dalgasi(a: Vector3, yon: Vector2) -> void:

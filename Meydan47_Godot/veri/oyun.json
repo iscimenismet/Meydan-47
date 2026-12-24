@@ -1333,7 +1333,7 @@
    "count": 10,
    "goal": "Yolu aç",
    "seconds": 105,
-   "sokak": {
+   "sokak": {"tip": ["lastik"], 
     "tema": "cadde",
     "barikat": [
      -14
@@ -1361,7 +1361,7 @@
    "count": 24,
    "goal": "Sokağı aç",
    "seconds": 150,
-   "sokak": {
+   "sokak": {"tip": ["lastik", "konteyner"], 
     "tema": "carsi",
     "barikat": [
      -12,
@@ -1401,7 +1401,7 @@
    "count": 42,
    "goal": "Liman yolunu aç",
    "seconds": 195,
-   "sokak": {
+   "sokak": {"tip": ["konteyner", "lastik", "hurda"], 
     "tema": "liman",
     "barikat": [
      -12,
@@ -1442,7 +1442,7 @@
    "count": 22,
    "goal": "Köy yolunu aç",
    "seconds": 150,
-   "sokak": {
+   "sokak": {"tip": ["kutuk", "tel"], 
     "tema": "koy",
     "barikat": [
      -12,
@@ -1482,7 +1482,7 @@
    "count": 80,
    "goal": "Caddeyi aç",
    "seconds": 240,
-   "sokak": {
+   "sokak": {"tip": ["lastik", "tel", "hurda", "konteyner"], 
     "tema": "cadde",
     "barikat": [
      -12,
@@ -1539,7 +1539,7 @@
    "count": 28,
    "goal": "Antrepo yolunu aç",
    "seconds": 150,
-   "sokak": {
+   "sokak": {"tip": ["lastik", "hurda"], 
     "tema": "liman",
     "barikat": [
      -12,

@@ -14,8 +14,9 @@ betik/araclar.gd     araç gövdeleri
 betik/uniforma.gd    birim üniformaları, başlıklar, silahlar (BIRIM tablosu)
 betik/ana.gd         ekranlar ve girdi
 betik/harita.gd      şehir haritası
-betik/sehir.gd       bina, depo, köy evi, meydan, barikat, kat planı ve sokak eşyası modelleri
+betik/sehir.gd       bina, depo, köy evi, meydan, kat planı ve sokak eşyası modelleri
 betik/sokak.gd       sokak açma kuralları: barikat, TOMA, hat, ara sokak
+betik/barikat.gd     barikat türleri, parça modelleri, devrilme
 betik/joh.gd         rehine kurtarma taktikleri: şüphe, nişancı, duvar patlatma, müzakere, teçhizat paketi
 betik/efekt.gd       3B efektler: gaz, sprey, su, alev, duman, zemin izi
 betik/ust_cizim.gd   sahadaki etiketler
@@ -24,6 +25,13 @@ betik/ses.gd         sesler (koddan üretilir)
 
 KISAYOLLAR
 Boşluk anons · P durdur · Y araç yerleşimi · R döndür · 1-9 ekip seç · Esc menü · Tekerlek veya iki parmak yakınlaştırma
+
+SÜRÜM 3.5
+Barikat: betik/barikat.gd. Beş tür (lastik, konteyner, hurda, kutuk, tel), üç bölüm, tek tek devrilen parçalar. Tür oyun.json içinde sokak.tip; TUR tablosunda araç (it) ve el (el) çarpanları.
+Koçla: öncü araç geri çekilip vurur, 14 sn bekler, araca hasar verir. Sök: seçili ekip kalkanını indirip elle söker, daha çok yaralanır.
+Hat durursa göstericiler barikatı onarır. Tutuşabilen barikat bir kez yeniden yakılabilir.
+Polis bariyeri: meydanda 3 hak, sokakta 1 hak (ara sokağı kapatır). Kalabalık devirebilir, yakındaki ekip tutar ve yeniden kaldırır. Koyduğuna dokununca döner.
+Kasırga yeniden çizildi: üç dingil, zırhlı kabin, dönen pervaneli türbin.
 
 SÜRÜM 3.4
 Yeni araçlar: 37 Kasırga (biber gazı topu), 38 Dolu (6'lı salvo), 39 Yankı (ses yayını), 40 Set (çelik duvar). Biçimleri araclar.gd içinde, taret yerleri TARET tablosunda.

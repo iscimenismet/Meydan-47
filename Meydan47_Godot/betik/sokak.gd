@@ -48,8 +48,11 @@ func kur() -> void:
 	s.noktalar.clear()
 	for i in o.barikat.size():
 		var p := Vector2(0, o.barikat[i])
-		var d: MeshInstance3D = s._dekor(Sehir.barikat(o.tema, i), p, 0)
-		barikatlar.append({"p": p, "can": 100.0, "ates": 1.0 if i in o.get("yanan", []) else 0.0, "dugum": d, "kirik": false, "no": i})
+		var kok := Node3D.new()
+		kok.position = Vector3(p.x, 0, p.y)
+		s.add_child(kok)
+		var tur: String = o.get("tip", [])[i] if i < o.get("tip", []).size() else ("kutuk" if o.tema == "koy" else ["konteyner", "lastik", "hurda"][i % 3])
+		barikatlar.append({"p": p, "can": 100.0, "bol": [100.0, 100.0, 100.0], "sars": [0.0, 0.0, 0.0], "ates": 1.0 if i in o.get("yanan", []) else 0.0, "kok": kok, "parca": Barikat.kur(kok, tur, i), "tur": tur, "kirik": false, "no": i, "tutustu": false, "bos": 9.0, "ipucu": false})
 		s.noktalar.append({"ad": "%d. barikat" % (i + 1), "p": p, "n": o.kisi[i], "tamam": false, "bekliyor": true, "tur": 1, "turlar": 1, "sonra": 0.0})
 		for j in o.kisi[i]:
 			var a: Dictionary = s._kisi(_yer(i, j), 25.0, i)
@@ -65,6 +68,7 @@ func kur() -> void:
 	s.toplam = s.kisiler.size()
 	s.gerginlik = 58.0
 	s._merkez = Vector2(0, o.barikat[0])
+	if not aralar.is_empty(): s.bariyer_hak = 1
 
 func _yer(i: int, j: int) -> Vector2:
 	return Vector2(((j * 5) % 9 - 4) * 1.12 + randf_range(-.3, .3), o.barikat[i] - 2.4 - (j / 9) * 1.25 - randf_range(0, .7))
@@ -116,6 +120,7 @@ func _araclar() -> void:
 	for a in s.araclar:
 		if a.hava: continue
 		var f := ofset(a)
+		if a.get("koc", -1.0) >= 0: continue
 		var h := Vector2(f.x, hat + f.y)
 		a.hp = h
 		a.ha = 0.0
@@ -144,7 +149,25 @@ func _dizil() -> void:
 			e.yeni = false
 			s._diz(e, h)
 
-func _oncelik(e: Dictionary) -> int: return e.no + (0 if e.tip in Saha.KALKANLI else (200 if e.tip in ["medic", "liaison", "fire"] else 100))
+func _oncelik(e: Dictionary) -> int: return (-1000 if e.get("sok", false) else 0) + e.no + (0 if e.tip in Saha.KALKANLI else (200 if e.tip in ["medic", "liaison", "fire"] else 100))
+
+## Bariyer yalnız ara sokağa kurulur: yakınına dokununca iki bariyer girişi boydan boya kapatır.
+func bariyer_kur(p: Vector2) -> bool:
+	for a in aralar:
+		var n: Dictionary = s.noktalar[a.no]
+		if a.durum == 2 or n.p.distance_to(p) > 7: continue
+		if n.p.y < sinir() + 1:
+			s.soyle("Önce aradaki barikatı aç.")
+			return false
+		if s.duvarlar.any(func(x): return x.can > 0 and x.p.distance_to(n.p) < 4.5): continue
+		for dz in [-1.75, 1.75]: s.bariyer_koy(Vector2(a.yan * 7.8, a.z + dz), PI / 2)
+		s.bariyer_hak -= 1
+		s.soyle("%s kapatıldı. Artık ekip bırakman gerekmez." % n.ad)
+		return true
+	s.soyle("Bariyeri ara sokağın girişine koy.")
+	return false
+
+func bariyer_olur() -> bool: return s.bariyer_hak > 0 and aralar.any(func(x): return x.durum < 2)
 
 ## Etikete dokununca: barikat hatta çağırır, ara sokak seçili ekibi oraya yollar.
 func bolge(e: Dictionary, i: int) -> void:
@@ -178,7 +201,78 @@ func ilerle_dur() -> void:
 # --- Kurallar ----------------------------------------------------------------
 
 ## Barikat arkasındaki kişiye etki azalır.
-func siper(a: Dictionary) -> float: return .3 if a.nokta < barikatlar.size() and not barikatlar[a.nokta].kirik else 1.0
+## Açılan her bölüm siperi zayıflatır.
+func siper(a: Dictionary) -> float:
+	if a.nokta >= barikatlar.size() or barikatlar[a.nokta].kirik: return 1.0
+	return .3 + .15 * acik_bolum(barikatlar[a.nokta])
+
+func acik_bolum(b: Dictionary) -> int: return b.bol.filter(func(x): return x <= 0).size()
+
+## Hat barikata dayandı mı.
+func dayandi() -> bool:
+	var b = aktif()
+	return b != null and hat <= b.p.y + (TOMA_ONU if _oncu() != null else 4.2) + .35
+
+func koc_araci():
+	var a = _oncu()
+	return a if a != null and a.indi and a.get("ariza", 0.0) <= 0 else null
+
+## Öncü araç geri çekilip barikata hızla vurur. Çok yıkar ama araca da hasar verir.
+func kocla() -> void:
+	var a = koc_araci()
+	if a == null: return s.soyle("Koçlayacak araç yok.")
+	if not dayandi(): return s.soyle("Önce barikata yanaş.")
+	if a.get("koc_bek", 0.0) > 0 or a.get("koc", -1.0) >= 0: return
+	a.koc = 0.0
+	a.koc_vur = false
+	a.yol = []
+	s.soyle("%s geri çekiliyor. Koçlama!" % ("TOMA" if a.tip == 1 else Oyun.veri.arac[a.tip]))
+	Ses.telsiz()
+
+func _koc(dt: float) -> void:
+	for a in s.araclar:
+		if a.get("koc_bek", 0.0) > 0: a.koc_bek -= dt
+		if a.get("koc", -1.0) < 0: continue
+		a.koc += dt
+		var t: float = a.koc
+		var y := 0.0
+		if t < 1.5: y = 3.3 * smoothstep(0, 1.5, t)
+		elif t < 1.95: y = lerpf(3.3, -1.1, pow((t - 1.5) / .45, 1.7))
+		else: y = lerpf(-1.1, 0, smoothstep(1.95, 3.0, t))
+		a.p = Vector2(ofset(a).x, hat + y)
+		a.hp = a.p
+		var b = aktif()
+		if t >= 1.95 and not a.koc_vur:
+			a.koc_vur = true
+			if b != null:
+				var g: float = (1.0 if a.tip == 1 else .8) * Barikat.TUR[b.tur].koc * (1 - .5 * b.ates)
+				for i in 3:
+					b.bol[i] = maxf(0, b.bol[i] - (44.0 if i == Barikat.bolum(a.p.x) else 17.0) * g)
+					b.sars[i] = 3.0
+				b.bos = 0.0
+				for i in 5: s.efekt.toz(s.efekt.v3(b.p + Vector2(-3 + i * 1.5, 0), .7), Vector3(0, 1.6, -1.6), 6, Color(.62, .58, .52, .42), 2.1)
+				_topla(b)
+			a.saglam = a.get("saglam", 100.0) - 9.0
+			Ses.gurultu("silah", .5, .2, .7)
+			Ses.gurultu("cop", .16, .2, .6)
+		if t >= 3.0:
+			a.koc = -1.0
+			a.koc_bek = 14.0
+
+func sok_degis(e: Dictionary) -> void:
+	e.sok = not e.get("sok", false)
+	e.izin = true
+	if e.sok and not e.get("hatta", true): hatta_don(e)
+	s.soyle("%s ekibi %s" % [s.harf(e), "barikatı elle söküyor. Kalkanlar inik, taşa dikkat." if e.sok else "sökmeyi bıraktı."])
+
+## Görevli şu an barikattan parça çekiyor mu.
+func sokuyor(u: Dictionary, e: Dictionary) -> bool:
+	var b = aktif()
+	return e.get("sok", false) and b != null and u.yol.is_empty() and u.p.y - b.p.y < 4.0 and u.p.y > b.p.y
+
+func _topla(b: Dictionary) -> void:
+	b.can = (b.bol[0] + b.bol[1] + b.bol[2]) / 3.0
+	if b.can <= 0 and not b.kirik: _kir(b)
 
 func adim(dt: float, polis: Array) -> void:
 	_uyari -= dt
@@ -209,8 +303,10 @@ func adim(dt: float, polis: Array) -> void:
 			hat = maxf(dur, hat - v * dt)
 			yuruyor = true
 		if b != null and hat <= dur + .3: _it(b, dt, polis)
+	if b != null: _onar(b, dt)
 	s.sef = Vector2(0, hat + 6.5)
 	_araclar()
+	_koc(dt)
 	_dz -= dt
 	if _dz <= 0:
 		_dz = .25
@@ -236,28 +332,84 @@ func adim(dt: float, polis: Array) -> void:
 			s.soyle("Mahsur kalan bir kişi güvenli bölgeye alındı.")
 
 func _it(b: Dictionary, dt: float, polis: Array) -> void:
-	var g := 0.0
+	var T: Dictionary = Barikat.TUR[b.tur]
+	var yuk := [0.0, 0.0, 0.0]
+	var arac := 0.0
+	if not b.ipucu:
+		b.ipucu = true
+		s.soyle("%d. barikat · %s. %s" % [b.no + 1, T.ad, T.ipucu], 5)
 	for a in s.araclar:
-		if a.hava or not a.indi or a.get("ariza", 0.0) > 0: continue
-		if a.tip == 1 and a.p.y - b.p.y < 6.2: g += 8.0 if g == 0 else 5.0
-		elif a.tip in KOC and a.p.y - b.p.y < 6.2: g += 5.0
-	for x in polis: if x[0].p.y - b.p.y < 4.0 and x[1].izin and x[0].yol.is_empty(): g += .32
-	b.can -= g * dt * (1 - .75 * b.ates)
+		if a.hava or not a.indi or a.get("ariza", 0.0) > 0 or a.get("koc", -1.0) >= 0: continue
+		var g := 0.0
+		if a.tip == 1 and a.p.y - b.p.y < 6.2: g = 8.0 if arac == 0 else 5.0
+		elif a.tip in KOC and a.p.y - b.p.y < 6.2: g = 5.0
+		arac += g
+		yuk[Barikat.bolum(a.p.x)] += g * T.it
+	for x in polis:
+		if x[0].p.y - b.p.y >= 4.0 or not x[1].izin or not x[0].yol.is_empty(): continue
+		yuk[Barikat.bolum(x[0].p.x)] += .95 * T.el if x[1].get("sok", false) else .32 * minf(1.15, T.el)
+	var top: float = yuk[0] + yuk[1] + yuk[2]
+	if top <= 0: return
+	b.bos = 0.0
 	if b.ates > 0 and _uyari <= 0:
 		_uyari = 9.0
 		s.soyle("Barikat yanıyor. TOMA ile su sık, yoksa çok yavaş açılır.")
-	if randf() < dt * 5 and g > 0:
+	# Bölümü biten yandaki sağlam bölüme yüklenir.
+	for i in 3:
+		var kal: float = yuk[i] * 3.0 * dt * (1 - .75 * b.ates)
+		for n in 3:
+			if kal <= 0: break
+			var h := i
+			if b.bol[i] <= 0:
+				h = 1 if i != 1 and b.bol[1] > 0 else (0 if b.bol[0] >= b.bol[2] else 2)
+			if b.bol[h] <= 0: break
+			var v := minf(kal, b.bol[h])
+			b.bol[h] -= v
+			kal -= v
+			b.sars[h] = minf(2, b.sars[h] + dt * 9)
+			if b.bol[h] <= 0:
+				b.bol[h] = 0.0
+				Ses.gurultu("silah", .5, .22, .3)
+				if b.bol.any(func(q): return q > 0): s.soyle("%s açıldı." % ["Sol taraf", "Barikatın ortası", "Sağ taraf"][h], 3)
+	if randf() < dt * 5:
 		s.efekt.toz(s.efekt.v3(b.p + Vector2(randf_range(-4, 4), .8), .5), Vector3(0, .6, -.4), 3)
 		if randf() < .35: Ses.gurultu("cop", .16, .2, .3)
-	if b.can <= 0: _kir(b)
+	# Sönmüş ya da hiç yanmamış barikatı bir kez tutuşturmayı denerler.
+	if not b.tutustu and T.yan and b.can < 62 and b.ates <= 0:
+		b.tutustu = true
+		var kim: Array = s.kisiler.filter(func(a): return a.nokta == b.no and a.git == 0 and a.it <= 0)
+		if kim.size() >= 7 and not tomalar().is_empty() and randf() < .5:
+			b.fitil = 1.2
+			kim[0].at = s._zaman
+			kim[0].yon = PI
+			s._efekt.append({"tur": "at", "ne": "ates", "p": kim[0].p, "h": b.p, "t": 0.0, "sn": 1.2})
+	_topla(b)
+
+## Hat geri durursa göstericiler barikatı toparlar. Tamamen açılan bölüm geri gelmez.
+func _onar(b: Dictionary, dt: float) -> void:
+	b.bos += dt
+	if b.has("fitil"):
+		b.fitil -= dt
+		if b.fitil <= 0:
+			b.erase("fitil")
+			if not b.kirik:
+				b.ates = .75
+				s.soyle("Barikatı yeniden tutuşturdular. Su sık!", 4)
+	if b.bos < 3.0 or b.can >= 100: return
+	var n: int = s.kisiler.filter(func(a): return a.nokta == b.no and not a.gel and a.it <= 0).size()
+	if n < 4: return
+	if b.can < 97 and _uyari <= 0:
+		_uyari = 12.0
+		s.soyle("Barikatı onarıyorlar. Hattı durdurma.", 4)
+	for i in 3: if b.bol[i] > 0: b.bol[i] = minf(100, b.bol[i] + dt * minf(4.5, .35 * n))
+	b.can = (b.bol[0] + b.bol[1] + b.bol[2]) / 3.0
 
 func _kir(b: Dictionary) -> void:
 	b.kirik = true
 	b.can = 0.0
 	b.ates = 0.0
-	b.dugum.mesh = Sehir.barikat(o.tema, b.no, true)
-	b.dugum.position.z = b.p.y
-	b.dugum.rotation = Vector3.ZERO
+	b.bol = [0.0, 0.0, 0.0]
+	for e in s.ekipler: e.sok = false
 	for i in 6: s.efekt.toz(s.efekt.v3(b.p + Vector2(-5 + i * 2, 0), .6), Vector3(0, 1.4, -.8), 7, Color(.6, .57, .52, .4), 2.0)
 	Ses.gurultu("silah", .5, .25, .5)
 	s.noktalar[b.no].bekliyor = false
@@ -289,11 +441,12 @@ func _ara_sokak(dt: float, polis: Array) -> void:
 		if a.durum == 0 and hat < a.z + 15 and sinir() < a.z + 1:
 			a.durum = 1
 			a.sn = 19.0 if s.araclar.any(func(x): return x.hava) else 11.0
-			s.soyle("%s içinde hareketlilik var. Girişine ekip gönder." % a.ad, 5)
+			if s.duvarlar.any(func(d): return d.can > 0 and d.p.distance_to(n.p) < 4.5): s.soyle("%s içinde hareketlilik var. Bariyer girişi tutuyor." % a.ad, 5)
+			else: s.soyle("%s içinde hareketlilik var. Bariyer kur ya da ekip gönder." % a.ad, 5)
 			Ses.telsiz()
 		elif a.durum == 1:
 			a.sn -= dt
-			a.tut = polis.filter(func(x): return x[0].p.distance_to(n.p) < 4.5).size()
+			a.tut = polis.filter(func(x): return x[0].p.distance_to(n.p) < 4.5).size() + 2 * s.duvarlar.filter(func(d): return d.can > 0 and d.p.distance_to(n.p) < 4.5).size()
 			if a.sn > 0: continue
 			a.durum = 2
 			n.bekliyor = false
@@ -345,12 +498,10 @@ func isabet(p: Vector2, ne: String) -> void:
 
 func ciz(dt: float) -> void:
 	for b in barikatlar:
+		Barikat.ciz(b, dt, s._zaman, s.efekt)
 		if b.kirik: continue
-		var o_: float = 1 - b.can / 100
-		b.dugum.position.z = b.p.y - o_ * 1.1
-		b.dugum.rotation.x = -o_ * .14 + sin(s._zaman * 23) * .012 * float(o_ > 0 and yuruyor == false and ilerle)
 		if b.ates > 0:
-			for x in [-3.6, -.4, 2.9]: s.efekt.alev(s.efekt.v3(b.p + Vector2(x, 0), .7), .35 + .85 * b.ates, dt * .7, .7, x < 0)
+			for x in [-3.6, -.4, 2.9]: if b.bol[Barikat.bolum(x)] > 0: s.efekt.alev(s.efekt.v3(b.p + Vector2(x, 0), .7), .35 + .85 * b.ates, dt * .7, .7, x < 0)
 		elif b.no in o.get("yanan", []): s.efekt.buhar(s.efekt.v3(b.p, .8), 4, dt)
 	for t in tomalar():
 		if t.get("ariza", 0.0) > 0: s.efekt.buhar(s.efekt.v3(t.p + Vector2(0, -2.6), 1.6), 9, dt, Color(.3, .3, .32, .45))
@@ -361,7 +512,7 @@ func etiket(i: int) -> Array:
 		var b: Dictionary = barikatlar[i]
 		var k: int = s.kisiler.filter(func(a): return a.nokta == i).size()
 		if b.kirik: return ["Kalan %d" % k, Color("bf3543")] if k > 0 else []
-		return ["%d. barikat %%%d%s" % [i + 1, ceili(b.can), " · yanıyor" if b.ates > 0 else ""], Color("c2410c") if b.ates > 0 else Color("8a4a1c")]
+		return ["%d. %s %%%d%s" % [i + 1, Barikat.TUR[b.tur].ad, ceili(b.can), " · yanıyor" if b.ates > 0 else ""], Color("c2410c") if b.ates > 0 else Color("8a4a1c")]
 	var a: Dictionary = aralar[i - barikatlar.size()]
 	if a.durum == 0: return [a.ad, Color("33506b")]
 	if a.durum == 1: return ["%s · %d sn%s" % [a.ad, ceili(a.sn), " · tutuluyor" if a.get("tut", 0) >= 3 else ""], Color("0a7d5c") if a.get("tut", 0) >= 3 else Color("b7791a")]
