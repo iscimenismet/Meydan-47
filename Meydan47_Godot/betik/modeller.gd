@@ -336,6 +336,8 @@ class Kurucu:
 		for i in n:
 			var a := TAU * i / n
 			var b := TAU * (i + 1) / n
+			halka.call(a, b, r * .6, -.12, r * .97, -.15, lst.darkened(.3))
+			halka.call(a, b, 0.0, -.03, r * .6, -.12, Color("11161d"))
 			halka.call(a, b, r * .97, -.15, r, .08, lst if i % 2 else lst.darkened(.3))
 			halka.call(a, b, r, .08, r * .93, .13, lst.lightened(.06))
 			halka.call(a, b, r * .93, .13, r * .69, .135, lst.darkened(.15))
@@ -381,6 +383,8 @@ class Kurucu:
 		for i in n:
 			var a := TAU * i / n
 			var b := TAU * (i + 1) / n
+			halka.call(a, b, r * .6, -.17, r * .985, -.2, lst.darkened(.3))       # iç yanak
+			halka.call(a, b, 0.0, -.06, r * .6, -.17, Color("15181c"))
 			halka.call(a, b, r * .945, -.2, r * .945, .09, lst.darkened(.45))      # diş dibi
 			halka.call(a, b, r * .945, .09, r * .86, .14, lst.darkened(.12))
 			halka.call(a, b, r * .86, .14, r * .7, .15, lst.lightened(.05 if i % 2 else .0))
@@ -446,7 +450,7 @@ class Kurucu:
 		for i in n:
 			var a := TAU * i / n
 			var b := TAU * (i + 1) / n
-			for h in [[1.0, -.12, 1.0, .07, lst], [1.0, .07, .955, .105, lst.lightened(.05)], [.955, .105, .72, .11, lst.darkened(.08)], [.72, .115, .685, .115, jant[0].lightened(.12)], [.685, .115, .64, .02, jant[1]], [.64, .02, .3, .0, Color("33373c")], [.3, .0, 0.0, .0, Color("15181c")]]:
+			for h in [[0.0, -.02, .64, -.1, Color("14171b")], [.64, -.1, 1.0, -.12, lst.darkened(.25)], [1.0, -.12, 1.0, .07, lst], [1.0, .07, .955, .105, lst.lightened(.05)], [.955, .105, .72, .11, lst.darkened(.08)], [.72, .115, .685, .115, jant[0].lightened(.12)], [.685, .115, .64, .02, jant[1]], [.64, .02, .3, .0, Color("33373c")], [.3, .0, 0.0, .0, Color("15181c")]]:
 				dort.call([f.call(a, r * h[0], h[1]), f.call(b, r * h[0], h[1]), f.call(b, r * h[2], h[3]), f.call(a, r * h[2], h[3])], h[4])
 		if celik:
 			for i in n:
