@@ -10,24 +10,24 @@ const GUMUS := Color("dfe6ee")
 
 ## gömlek, pantolon, başlık, eşya, parçalar, vurgu rengi, sırt yazısı, kamuflaj tonları
 const BIRIM := {
-	"police": ["3f6fbe", "1f2d49", "kep", "", ["yelek", "kemer", "telsiz"], "24344f", "POLİS", []],
+	"police": ["33456b", "26324c", "kep", "", ["yelek", "kemer", "telsiz"], "24344f", "POLİS", []],
 	"shield": ["2c4474", "212e47", "cevik", "kalkan", ["zirh", "kemer", "maske"], "27344a", "ÇEVİK", []],
 	"rapid": ["2f66c4", "22314d", "cevik_acik", "kalkan", ["zirh", "kemer"], "46576d", "POLİS", []],
 	"crisis": ["17837a", "1c2a36", "cevik", "kalkan", ["zirh", "kemer", "fosforkol"], "21343f", "KRİZ", []],
-	"special": ["4a5463", "424b59", "taktik", "tufek", ["plaka", "dizlik", "kilif", "kar", "kargo", "ozel"], "1f252e", "PÖH", ["4a5463", "363f4c", "5d6878", "2c343f"]],
+	"special": ["606b7b", "566070", "taktik", "tufek", ["plaka", "dizlik", "kilif", "kar", "kargo", "ozel"], "39424f", "PÖH", ["606b7b", "454f5d", "7b8692", "363f4b"]],
 	"yunus": ["c9302c", "14181f", "motor", "", ["motor", "bot"], "f4f7fb", "YUNUS", []],
 	"traffic": ["cfe0f2", "18253f", "kasket_beyaz", "isaret", ["fosfor", "kemer_beyaz", "bot"], "d6ec2f", "TRAFİK", []],
 	"liaison": ["eef3f8", "31425a", "kulaklik", "megafon", ["yelek", "kravat"], "10a08f", "İLETİŞİM", []],
 	"soldier": ["66793a", "5c6d35", "mig", "tufek", ["plaka", "dizlik", "canta", "kilif", "kargo"], "4c5a2c", "", ["66793a", "4a5a2b", "7f8a50", "3b4524"]],
 	"gas": ["2c3a34", "20282a", "gazmaske", "gazatar", ["zirh", "kemer", "tup"], "3d5a4a", "GAZ", []],
-	"responder": ["39424e", "242c37", "cevik_acik", "gazatar", ["plaka", "dizlik", "kilif"], "e58a26", "MÜDAHALE", []],
+	"responder": ["39424e", "242c37", "cevik_acik", "gazatar", ["plaka", "dizlik", "kilif"], "4b5460", "MÜDAHALE", []],
 	"medic": ["f2f5f8", "1c2c4c", "saglik", "canta", ["saglik", "stetoskop"], "d62f3c", "112", []],
 	"warden": ["94703f", "2f2a26", "kep_kahve", "", ["ceket", "palaska", "kemer", "fosforkol"], "6d5230", "BEKÇİ", []],
 	"rescue": ["ef6a24", "2a323c", "baret", "", ["kosum", "canta", "dizlik"], "20272f", "ARAMA", []],
 	"gendarme": ["66753f", "5d6b39", "jbere", "", ["yelek", "kemer", "kargo", "telsiz", "dizlik", "ozel"], "3f4a2b", "JANDARMA", ["66753f", "46532c", "85895a", "37402a"]],
 	"jasayis": ["66753f", "5d6b39", "jcevik", "kalkan", ["zirh", "kemer", "kargo"], "38432a", "JANDARMA", ["66753f", "46532c", "85895a", "37402a"]],
 	"joh": ["837d58", "787350", "taktik_kum", "tufek", ["plaka", "dizlik", "canta", "kilif", "kar_kum", "kargo", "ozel"], "565336", "JÖH", ["837d58", "5c6140", "9c9068", "4a4a32"]],
-	"joak": ["343941", "2e333b", "taktik_siyah", "tufek", ["plaka", "dizlik", "kilif", "kar", "kargo", "ozel"], "1e2229", "JÖAK", []],
+	"joak": ["454c56", "3d444e", "taktik_siyah", "tufek", ["plaka", "dizlik", "kilif", "kar", "kargo", "ozel"], "333a43", "JÖAK", []],
 	"eod": ["5f6b45", "56613f", "eod", "canta", ["bomba"], "46512f", "BOMBA", []],
 	"civil": ["6b4a33", "2f4a78", "kisa", "", ["sivil", "telsiz"], "f0f3f6", "POLİS", []],
 	"chief": ["1a2a4c", "16213a", "sef", "", ["ceket", "kravat", "apolet", "madalya"], "ffd257", "", []],
@@ -536,7 +536,7 @@ static func _esyalar(b, tip: String, u: Array, vr: Color) -> void:
 	b.boru(Vector3(.335, .08, 0), Vector3(.335, .62, 0), Vector2(.026, .026), Vector2(.03, .03), Color("20262f"), 7, 6, 1, 6)
 	b.boru(Vector3(.335, .5, .02), Vector3(.335, .52, .12), Vector2(.02, .02), Vector2(.02, .02), Color("20262f"), 7, 0, 1, 5)
 	b.boru(Vector3(.335, .5, 0), Vector3(.335, .53, 0), Vector2(.036, .036), Vector2(.036, .036), Color("5b6675"), 7, 0, 1, 6)
-	silahlar(b, Color("6f6a48") if tip == "joh" else Color("262d37"), tip in DONANIMLI)
+	silahlar(b, Color("857d56") if tip == "joh" else Color("343c47"), tip in DONANIMLI, tip)
 	# sprey
 	# büyük boy sprey: gövde, etiket kuşağı, omuz, tetikli başlık, meme
 	b.boru(Vector3(.335, .37, 0), Vector3(.335, .6, 0), Vector2(.052, .052), Vector2(.052, .052), Color("c4331f"), 7, 6, 9, 9)
@@ -589,58 +589,190 @@ static func bas_yuz(b) -> void:
 	b.kutu(Vector3(0, 1.333, -.148), Vector3(.06, .012, .016), Color("8a4a42"), 5)
 
 ## İki elle tutulan silahlar. Kendi uzayında modellenir: kabza merkezde, namlu -z yönünde.
-static func silahlar(b, kum: Color, donanim: bool) -> void:
+static func silahlar(b, kum: Color, donanim: bool, tip := "") -> void:
 	var kt := func(x: float, y: float, z: float, w: float, h: float, l: float, r: Color, g: int, t := 0): b.kutu(Vector3(x, y, z), Vector3(w, h, l), r, 10, t, g)
 	var kr := Color("262d37")
-	# 2 piyade tüfeği: gövde, üst ray, el kundağı, namlu ve alev gizleyen, eğik şarjör, dipçik, nişangâh, kayış
-	kt.call(0, .035, -.045, .05, .085, .21, kum, 2)
-	kt.call(0, .09, -.11, .026, .018, .3, kr, 2, 6)
-	kt.call(0, .04, -.235, .052, .066, .2, kum.lightened(.1), 2)
-	for i in 3: kt.call(0, .04, -.17 - i * .055, .056, .03, .014, kr, 2)
-	b.namlu(0, .045, -.5, -.33, .013, Color("4a5563"), 10, 2)
-	b.namlu(0, .045, -.55, -.49, .021, kr, 10, 2)
-	kt.call(0, .1, -.32, .012, .045, .014, kr, 2)
-	kt.call(0, -.05, -.1, .032, .1, .06, kr, 2, 6)
-	kt.call(0, -.115, -.118, .032, .06, .055, kr, 2, 6)
-	kt.call(0, -.05, .012, .034, .1, .045, kum.darkened(.15), 2)
-	b.namlu(0, .04, .06, .16, .02, kr, 10, 2)
-	kt.call(0, .025, .19, .042, .095, .1, kum, 2)
-	kt.call(0, .015, .247, .044, .13, .018, kr, 2)
-	b.namlu(0, .128, -.14, -.01, .026, kr, 10, 2)
-	kt.call(0, .128, -.143, .034, .034, .006, Color("d8605a"), 2, 6)
-	kt.call(-.036, .06, -.27, .022, .026, .07, kr, 2)
-	# 12 tabanca
-	kt.call(0, .045, -.075, .038, .045, .19, Color("3a434f"), 12, 6)
-	kt.call(0, .015, -.055, .034, .03, .14, kr, 12)
-	kt.call(0, -.04, .008, .036, .105, .05, kr, 12)
-	b.namlu(0, .045, -.185, -.165, .011, SIYAH, 10, 12, 5)
-	kt.call(0, .074, -.15, .008, .014, .012, Color("e8edf2"), 12)
+	if tip in BALISTIK: _tufek(b, kum, tip)
+	elif tip == "": _kalas(b)
+	# 12 tabanca: çentikli sürgü, eğik kabza, tetik köprüsü, nişangâh, namlu altı fener
+	_kesit(b, [[.03, .028], [.03, .064], [-.16, .064], [-.168, .056], [-.168, .028]], .032, Color("3f4853"), 12, 6)
+	for i in 5: kt.call(0, .048, .018 - i * .009, .0335, .028, .003, SIYAH, 12)
+	_kesit(b, [[.03, .028], [-.155, .028], [-.155, .012], [-.05, .008], [-.02, -.004], [.014, -.1], [.052, -.092], [.03, -.01]], .029, kr, 12)
+	for y in [-.03, -.05, -.07]: kt.call(0, y, .018 - y * .22, .031, .006, .03, SIYAH, 12)
+	kt.call(0, -.018, -.05, .008, .005, .05, kr, 12)
+	kt.call(0, -.004, -.073, .008, .03, .006, kr, 12)
+	kt.call(0, .0, -.12, .026, .022, .06, Color("1a1f26"), 12)
+	kt.call(0, .0, -.151, .016, .014, .004, Color("dfeef5"), 12, 6)
+	kt.call(.0165, .05, -.075, .002, .016, .04, Color("99a3ad"), 12, 6)
+	b.namlu(0, .047, -.176, -.16, .009, SIYAH, 10, 12, 6)
+	kt.call(0, .069, -.155, .005, .01, .008, Color("e8edf2"), 12)
+	for s in [-1, 1]: kt.call(s * .008, .069, .02, .006, .01, .008, kr, 12)
 	if not donanim: return
 	var tr := Color("ff7d1f")
-	# 10 plastik mermi tüfeği: turuncu dipçik ve kayan el kundağı
-	kt.call(0, .035, -.05, .056, .085, .22, Color("313a46"), 10)
-	b.namlu(0, .055, -.54, -.15, .024, Color("4a5563"), 10, 10)
-	b.namlu(0, .055, -.57, -.52, .032, tr, 10, 10)
-	b.namlu(0, .005, -.46, -.15, .019, Color("3a434f"), 10, 10)
-	kt.call(0, .008, -.24, .062, .06, .15, tr, 10)
-	for i in 4: kt.call(0, .008, -.19 - i * .034, .066, .064, .01, tr.darkened(.25), 10)
-	kt.call(0, -.05, .012, .036, .1, .05, kr, 10)
-	kt.call(0, .015, .13, .046, .08, .15, tr, 10)
-	kt.call(0, .005, .212, .05, .13, .02, kr, 10)
-	kt.call(.034, .05, -.05, .01, .03, .07, Color("c9a24a"), 10, 6)
-	for i in 4: kt.call(-.036, .05, -.1 + i * .035, .018, .05, .024, Color("4f86d8"), 10)
-	kt.call(0, .082, -.05, .024, .02, .16, kr, 10)
-	# 11 gaz fırlatıcı: kalın namlu, altı gözlü tambur, ön kabza
-	b.namlu(0, .05, -.42, -.2, .046, Color("55645b"), 10, 11, 9)
-	b.namlu(0, .05, -.44, -.4, .054, Color("8fd14f"), 10, 11, 9)
-	b.namlu(0, .035, -.21, -.03, .085, Color("5f7067"), 10, 11, 6)
-	b.namlu(0, .035, -.216, -.206, .07, kr, 10, 11, 6)
-	kt.call(0, .13, -.12, .03, .025, .26, kr, 11)
-	kt.call(0, .16, -.03, .024, .045, .03, kr, 11)
-	kt.call(0, -.05, .012, .036, .1, .05, kr, 11)
-	kt.call(0, -.03, -.24, .034, .075, .036, kr, 11)
-	b.namlu(0, .035, -.03, .14, .02, kr, 10, 11)
-	kt.call(0, .02, .185, .044, .12, .05, Color("313a46"), 11)
+	# 10 plastik mermi tüfeği: pompalı gövde, turuncu dipçik ve kundak, yan fişeklik
+	_kesit(b, [[.055, .0], [.055, .055], [.03, .08], [-.16, .08], [-.16, -.004], [-.02, -.008]], .042, Color("313a46"), 10, 6)
+	b.namlu(0, .058, -.55, -.15, .019, Color("4a5563"), 10, 10, 9)
+	b.namlu(0, .058, -.57, -.535, .026, tr, 10, 10, 9)
+	b.namlu(0, .012, -.48, -.15, .017, Color("3a434f"), 10, 10, 8)
+	b.namlu(0, .012, -.495, -.475, .021, kr, 10, 10, 8)
+	kt.call(0, .036, -.44, .02, .07, .018, kr, 10)
+	b.namlu(0, .012, -.345, -.19, .034, tr, 10, 10, 8, 0)
+	for i in 6: b.namlu(0, .012, -.335 + i * .024, -.327 + i * .024, .0365, tr.darkened(.3), 10, 10, 8, 0)
+	_kesit(b, [[.012, .0], [-.03, .0], [-.008, -.105], [.044, -.1], [.036, -.03]], .034, kr, 10)
+	_kesit(b, [[.055, .058], [.21, .05], [.21, -.075], [.18, -.075], [.1, .0], [.055, .012]], .036, tr, 10)
+	kt.call(0, -.012, .222, .04, .13, .022, kr, 10)
+	kt.call(0, -.022, -.06, .008, .005, .06, kr, 10)
+	kt.call(0, -.012, -.09, .008, .025, .006, kr, 10)
+	kt.call(.022, .045, -.07, .003, .024, .07, Color("c9a24a"), 10, 6)
+	for i in 5:
+		kt.call(-.03, .042, -.115 + i * .032, .018, .05, .022, Color("4f86d8"), 10)
+		kt.call(-.03, .012, -.115 + i * .032, .019, .012, .023, Color("d8b45a"), 10, 6)
+	kt.call(0, .086, -.06, .02, .012, .17, kr, 10)
+	kt.call(0, .1, -.05, .026, .03, .035, kr, 10)
+	kt.call(0, .101, -.069, .018, .02, .003, Color("d8605a"), 10, 6)
+	# 11 gaz fırlatıcı: yivli kalın namlu, altı gözlü oluklu tambur, iskelet dipçik, ön kabza, nişangâh
+	b.namlu(0, .055, -.42, -.2, .036, Color("55645b"), 10, 11, 10)
+	for z in [-.4, -.34, -.28]: b.namlu(0, .055, z, z + .014, .042, kr, 10, 11, 10)
+	b.namlu(0, .055, -.436, -.42, .043, Color("8fd14f"), 10, 11, 10)
+	b.namlu(0, .055, -.439, -.436, .031, SIYAH, 10, 11, 10)
+	b.namlu(0, .03, -.2, -.05, .078, Color("4c5a52"), 10, 11, 12)
+	for i in 6:
+		var u := Vector2.from_angle(TAU * (i + .5) / 6)
+		b.namlu(u.x * .058, .03 + u.y * .058, -.206, -.045, .027, Color("66776d"), 10, 11, 7)
+		b.namlu(u.x * .058, .03 + u.y * .058, -.045, -.041, .019, Color("c9a24a"), 10, 11, 6)
+	b.namlu(0, .03, -.212, -.2, .066, kr, 10, 11, 12)
+	b.namlu(0, .03, -.05, -.035, .07, kr, 10, 11, 12)
+	kt.call(0, .118, -.12, .022, .014, .27, kr, 11)
+	for i in 8: kt.call(0, .127, -.235 + i * .032, .024, .006, .014, kr.lightened(.08), 11)
+	kt.call(0, .15, -.05, .03, .04, .05, kr, 11)
+	kt.call(0, .152, -.077, .022, .028, .003, Color("d8605a"), 11, 6)
+	_kesit(b, [[.02, .02], [-.034, .02], [-.012, -.105], [.044, -.1], [.036, -.02]], .036, kr, 11)
+	_kesit(b, [[-.225, .01], [-.265, .01], [-.27, -.085], [-.235, -.085]], .03, kr, 11)
+	b.namlu(0, .045, -.036, .16, .014, kr, 10, 11, 8)
+	_kesit(b, [[.09, .062], [.21, .068], [.21, -.07], [.185, -.07], [.13, .02], [.09, .025]], .034, Color("313a46"), 11)
+	kt.call(0, .0, .22, .04, .14, .02, kr, 11)
+
+## Yandan görünüşü (z, y) verilen parçayı w kalınlığında çıkarır.
+static func _kesit(b, l: Array, w: float, renk: Color, g: int, t := 0, x := 0.0) -> void:
+	var p := PackedVector2Array(l.map(func(q): return Vector2(q[0], q[1])))
+	if Geometry2D.is_polygon_clockwise(p): p.reverse()
+	var u := Geometry2D.triangulate_polygon(p)
+	for s in [-1, 1]:
+		for i in range(0, u.size(), 3):
+			var q := [0, 1, 2].map(func(m): return Vector3(x + s * w * .5, p[u[i + m]].y, p[u[i + m]].x))
+			if ((q[2] - q[0]).cross(q[1] - q[0])).x * s < 0: q.reverse()
+			b.dort(q[0], q[1], q[2], q[2], renk, 10, t, g)
+	var o := Vector2.ZERO
+	for q in p: o += q / p.size()
+	for i in p.size():
+		var a := p[i]
+		var c := p[(i + 1) % p.size()]
+		var h := w * .5
+		var q := [Vector3(x - h, a.y, a.x), Vector3(x + h, a.y, a.x), Vector3(x + h, c.y, c.x), Vector3(x - h, c.y, c.x)]
+		var dis := (c - a).orthogonal()
+		if Geometry2D.is_point_in_polygon((a + c) * .5 + dis.normalized() * .001, p): dis = -dis
+		var n: Vector3 = (q[2] - q[0]).cross(q[1] - q[0])
+		if n.z * dis.x + n.y * dis.y < 0: q.reverse()
+		b.dort(q[0], q[1], q[2], q[3], renk.lightened(.06), 10, t, g)
+
+## 2 piyade tüfeği (yerli 5,56 düzeni): iki parça gövde, boydan ray, yarıklı el kundağı, kavisli şarjör, ayarlı dipçik.
+## Birime göre donanımı değişir: PÖH susturuculu, JÖH dürbünlü, JÖAK kısa, destek birliği uzun namlulu.
+static func _tufek(b, kum: Color, tip: String) -> void:
+	var kt := func(x: float, y: float, z: float, w: float, h: float, l: float, r: Color, t := 0): b.kutu(Vector3(x, y, z), Vector3(w, h, l), r, 10, t, 2)
+	var kr := Color("262d37")
+	var uz: float = {"soldier": .07, "joak": -.05}.get(tip, 0.0)      # kundak ve namlu farkı
+	# gövde
+	_kesit(b, [[.052, .008], [.052, .052], [-.15, .052], [-.15, -.012], [-.055, -.016], [-.02, .0]], .034, kum, 2, 6)
+	_kesit(b, [[.062, .052], [.062, .088], [.045, .098], [-.152, .098], [-.152, .052]], .036, kum.lightened(.05), 2, 6)
+	kt.call(.0185, .073, -.075, .003, .02, .055, SIYAH)
+	kt.call(.0185, .062, -.075, .005, .006, .06, kum.darkened(.25))
+	kt.call(-.019, .03, -.055, .005, .02, .014, kr)
+	for s in [-1, 1]:
+		kt.call(s * .019, .024, .012, .005, .01, .022, kr)
+		kt.call(s * .018, .03, -.14, .004, .012, .012, kum.darkened(.3))
+	kt.call(0, .092, .066, .046, .01, .016, kr)
+	# el kundağı: sekizgen, yanlarda ve altta yarıklar
+	var on := -.37 - uz
+	b.namlu(0, .068, on, -.152, .031, kum.lightened(.09), 10, 2, 8, 0)
+	for i in roundi((-.17 - on) / .05):
+		var z := -.182 - i * .05
+		for s in [-1, 1]: kt.call(s * .03, .068, z, .004, .011, .03, SIYAH)
+		kt.call(0, .038, z, .011, .004, .03, SIYAH)
+	# boydan ray ve dişleri
+	kt.call(0, .101, (on + .05) * .5, .02, .008, .05 - on, kr, 6)
+	for i in roundi((.04 - on) / .02): kt.call(0, .1075, .036 - i * .02, .022, .006, .011, kr.lightened(.1), 6)
+	# namlu, gaz bloğu, alev gizleyen ya da susturucu
+	b.namlu(0, .068, on - .09, on, .0105, Color("4a5563"), 10, 2, 8)
+	if tip in ["special", "joak"]:
+		b.namlu(0, .068, on - .2, on - .04, .022, kr, 10, 2, 10)
+		for i in 3: b.namlu(0, .068, on - .19 + i * .05, on - .183 + i * .05, .0235, kr.lightened(.12), 10, 2, 10)
+	else:
+		b.namlu(0, .068, on - .145, on - .09, .016, kr, 10, 2, 8)
+		for i in 3: b.namlu(0, .068, on - .138 + i * .017, on - .132 + i * .017, .0175, Color("566272"), 10, 2, 8)
+	# şarjör: öne kavisli, kaburgalı
+	_kesit(b, [[-.052, -.01], [-.12, -.01], [-.13, -.075], [-.152, -.142], [-.098, -.16], [-.07, -.085]], .025, kum.darkened(.3) if tip != "joh" else Color("6d6748"), 2)
+	for i in 3: kt.call(0, -.05 - i * .032, -.094 - i * .011, .028, .006, .05, kr)
+	_kesit(b, [[-.094, -.158], [-.156, -.138], [-.16, -.15], [-.097, -.17]], .03, kr, 2)
+	# kabza ve tetik köprüsü
+	_kesit(b, [[.03, .008], [-.016, .008], [.004, -.092], [.052, -.086], [.042, -.03]], .03, kr, 2)
+	for i in 3: kt.call(0, -.03 - i * .02, .021 + i * .005, .032, .005, .03, SIYAH)
+	kt.call(0, -.026, -.034, .008, .005, .045, kr)
+	kt.call(0, -.008, -.028, .006, .024, .006, METAL, 6)
+	# dipçik: tüp üstünde ayarlı, altı boşaltılmış
+	b.namlu(0, .068, .06, .2, .0145, kr, 10, 2, 8)
+	_kesit(b, [[.105, .092], [.225, .092], [.235, .08], [.235, -.052], [.205, -.052], [.17, .02], [.105, .04]], .034, kum, 2)
+	_kesit(b, [[.235, .092], [.25, .085], [.25, -.055], [.235, -.06]], .036, kr, 2)
+	kt.call(0, .03, .18, .036, .012, .03, SIYAH)
+	# nişangâh
+	match tip:
+		"joh", "soldier":
+			b.namlu(0, .142, -.13, .03, .0145, kr, 10, 2, 9)
+			b.namlu(0, .142, -.18, -.125, .022, kr, 10, 2, 10)
+			b.namlu(0, .142, -.183, -.179, .018, Color("5f9fc4"), 10, 2, 10)
+			b.namlu(0, .142, .02, .055, .019, kr, 10, 2, 10)
+			kt.call(0, .162, -.05, .016, .018, .02, kr)
+			kt.call(.02, .142, -.05, .018, .016, .02, kr)
+			for z in [-.095, -.01]: kt.call(0, .12, z, .026, .026, .016, kr)
+		_:
+			kt.call(0, .118, -.08, .034, .014, .07, kr)
+			for s in [-1, 1]: kt.call(s * .017, .143, -.09, .004, .04, .045, kr)
+			kt.call(0, .164, -.09, .038, .005, .05, kr)
+			kt.call(0, .143, -.108, .03, .034, .002, Color("c9564f"), 6)
+			b.namlu(0, .14, -.035, .035, .019, kr, 10, 2, 10)
+			b.namlu(0, .14, .034, .037, .015, Color("5f9fc4"), 10, 2, 10)
+			kt.call(0, .116, 0, .02, .02, .03, kr)
+	# ön kabza, fener, lazer
+	_kesit(b, [[-.255, .04], [-.29, .04], [-.3, -.03], [-.272, -.03]], .024, kr, 2)
+	b.namlu(.04, .075, on + .01, on + .08, .013, kr, 10, 2, 8)
+	b.namlu(.04, .075, on + .006, on + .011, .011, Color("e6f2f8"), 10, 2, 8)
+	kt.call(0, .124, on + .07, .034, .024, .06, kum.darkened(.2))
+	kt.call(.008, .126, on + .039, .008, .008, .003, Color("7dff8a"), 6)
+
+## 2 şüphelinin tüfeği: ahşap kundaklı, kavisli şarjörlü eski piyade tüfeği.
+static func _kalas(b) -> void:
+	var kt := func(x: float, y: float, z: float, w: float, h: float, l: float, r: Color, t := 0): b.kutu(Vector3(x, y, z), Vector3(w, h, l), r, 10, t, 2)
+	var cl := Color("2b3038")
+	var ah := Color("8a5228")
+	_kesit(b, [[.075, .012], [.075, .06], [.06, .078], [-.13, .082], [-.15, .07], [-.15, .01]], .034, cl, 2, 6)
+	for i in 4: kt.call(0, .08, .04 - i * .04, .03, .006, .008, cl.lightened(.12), 6)
+	kt.call(.018, .058, -.04, .003, .014, .09, SIYAH)
+	kt.call(.026, .058, -.06, .02, .008, .012, METAL, 6)
+	_kesit(b, [[-.15, .008], [-.15, .052], [-.3, .05], [-.3, .02], [-.24, .004]], .042, ah, 2)
+	b.namlu(0, .078, -.3, -.155, .017, ah.lightened(.08), 10, 2, 8, 0)
+	for i in 3: kt.call(0, .078, -.19 - i * .035, .036, .006, .014, SIYAH)
+	b.namlu(0, .045, -.49, -.3, .0105, Color("4a5563"), 10, 2, 8)
+	b.namlu(0, .076, -.36, -.3, .009, cl, 10, 2, 7)
+	kt.call(0, .06, -.36, .02, .045, .022, cl, 6)
+	_kesit(b, [[-.435, .04], [-.46, .04], [-.456, .11], [-.442, .11]], .012, cl, 2)
+	b.namlu(0, .045, -.525, -.485, .015, cl, 10, 2, 7)
+	kt.call(0, .094, -.135, .02, .02, .05, cl)
+	_kesit(b, [[-.045, .01], [-.11, .01], [-.128, -.05], [-.165, -.115], [-.2, -.15], [-.16, -.178], [-.112, -.135], [-.072, -.06]], .026, Color("33383f"), 2, 6)
+	for q in [[-.1, -.045], [-.122, -.085], [-.152, -.125]]: kt.call(0, q[1], q[0], .029, .007, .04, SIYAH)
+	_kesit(b, [[.03, .012], [-.01, .012], [.014, -.085], [.056, -.078], [.044, -.03]], .03, ah.darkened(.25), 2)
+	kt.call(0, -.018, -.034, .008, .005, .05, cl)
+	kt.call(0, -.002, -.03, .006, .022, .006, METAL, 6)
+	_kesit(b, [[.075, .055], [.25, .04], [.262, -.075], [.225, -.075], [.12, .005], [.075, .015]], .034, ah, 2)
+	kt.call(0, -.02, .262, .037, .11, .01, cl)
 
 ## Çevik kalkanı: beş dilimli kavisli saydam levha, çerçeve, yazı bandı, kol kayışı.
 ## Elde tutulurken kolun ucunda yatay modellenir (dış yüz -y); silah kullanılırken sırta asılır.
