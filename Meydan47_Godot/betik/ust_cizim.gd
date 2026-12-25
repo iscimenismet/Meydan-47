@@ -43,6 +43,15 @@ func _halka(p: Vector2, r: float, c: Color, dolu := .2) -> void:
 	if dolu > 0: draw_colored_polygon(a.slice(0, 28), Color(c, dolu))
 	draw_polyline(a, c, 2, true)
 
+## Seçili görevlinin ayak önündeki yay; kişinin üstünü örtmez.
+func _yay(p: Vector2, r: float, c: Color) -> void:
+	var a := PackedVector2Array()
+	for i in 11:
+		a.append(nok(p + Vector2.from_angle(PI * (.02 + i * .096)) * r))
+		if a[i].x < -9000: return
+	if a[0].distance_to(a[10]) < 3: return
+	draw_polyline(a, c, 3, true)
+
 func _draw() -> void:
 	ekip_yer.clear()
 	nokta_yer.clear()
@@ -52,9 +61,9 @@ func _draw() -> void:
 	var e = saha.secili_ekip()
 	if e != null and saha.araba_secili == null:
 		for u in e.u:
-			if not u.yere: _halka(u.p, .6, saha.renk(e), .3)
+			if not u.yere: _yay(u.p, .55, saha.renk(e))
 		var u = saha.saglam(e)
-		if not u.is_empty() and not u[0].yol.is_empty():
+		if not u.is_empty() and not u[0].yol.is_empty() and u[0].p.distance_to(u[0].yol[-1]) > 2.5:
 			var y := PackedVector2Array([nok(u[0].p)])
 			for p in u[0].yol: y.append(nok(p))
 			for i in y.size() - 1: draw_dashed_line(y[i], y[i + 1], Color(1, 1, 1, .8), 2.5, 8)

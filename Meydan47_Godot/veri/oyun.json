@@ -44,7 +44,7 @@
    "district": 0,
    "kind": "armed",
    "icon": "alert",
-   "brief": "İki silahlı şüpheli ve bir sivil var. PÖH timini sevk et, şüphelileri teslim al ve sivili güvene çıkar.",
+   "brief": "Kuyumcuyu soyan iki silahlı şüpheli katlı otoparka kaçtı, yanlarında bir sivil var. PÖH timini sevk et.",
    "fleet": [
     9
    ],
@@ -57,7 +57,7 @@
    "district": 1,
    "kind": "armed",
    "icon": "alert",
-   "brief": "Depoda dört silahlı şüpheli tespit edildi. PÖH ve zırhlı ekip çağır. İki çalışan içeride kaldı.",
+   "brief": "Terk edilmiş fabrikada dört silahlı şüpheli var. PÖH ve zırhlı ekip çağır. İki çalışan içeride kaldı.",
    "fleet": [
     9,
     2
@@ -228,7 +228,7 @@
    "district": 0,
    "kind": "armed",
    "icon": "alert",
-   "brief": "Dört farklı noktada 24 silahlı şüpheli ve 12 sivil var. PÖH ve zırhlı birlikleri birlikte yönet.",
+   "brief": "Büyük şantiyenin dört ayrı yerinde 24 silahlı şüpheli ve 12 işçi var. PÖH ve zırhlı birlikleri birlikte yönet.",
    "fleet": [
     15,
     9,
@@ -246,10 +246,10 @@
     6
    ],
    "stages": [
-    "Pazar",
-    "Doğu mahallesi",
-    "Batı mahallesi",
-    "Kuzey meydanı"
+    "Kalıp alanı",
+    "Doğu blok",
+    "Batı blok",
+    "Vinç altı"
    ]
   },
   {
@@ -851,7 +851,7 @@
    "district": 0,
    "kind": "armed",
    "icon": "alert",
-   "brief": "Dört silahlı şüpheli şubeden çıkamadı. Teslim çağrısı yap, iki çalışanı güvene çıkar.",
+   "brief": "Dört silahlı şüpheli banka avlusunda sıkıştı. Teslim çağrısı yap, iki çalışanı güvene çıkar.",
    "fleet": [
     9
    ],
@@ -879,7 +879,7 @@
    "district": 1,
    "kind": "armed",
    "icon": "alert",
-   "brief": "Kırlangıçlar yük konvoyunu durdurdu. Altı silahlı, üç sürücü ortada kaldı.",
+   "brief": "Kırlangıçlar yük konvoyunu hurdalığa çekti. Altı silahlı, üç sürücü içeride kaldı.",
    "fleet": [
     15,
     9
@@ -1299,7 +1299,7 @@
    "district": 2,
    "kind": "armed",
    "icon": "armed",
-   "brief": "Sınır hattında silahlı kaçakçılar bir bağ evine sığındı. JÖH çevreyi sarsın.",
+   "brief": "Sınır hattında silahlı kaçakçılar bir çiftliğe sığındı. JÖH çevreyi sarsın.",
    "fleet": [
     34
    ],

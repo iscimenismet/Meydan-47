@@ -13,6 +13,8 @@ betik/modeller.gd    ortak model kurucu, sivil, bina, kişi hareketleri
 betik/araclar.gd     araç gövdeleri
 betik/zirh.gd        zırhlı araç gövdeleri: polis zırhlısı, TOMA, PÖH, JÖH, jandarma, gaz araçları
 betik/mekan.gd       görev mekânları: zemin, yapılar, kenar eşyası
+betik/op_yeri.gd     silahlı olay mekânları, siper eşyası ve bütün haritalardaki küçük ayrıntı
+betik/taktik.gd      silahlı olay taktiği: kol düzeni, zırhlıyla ilerleme, siper, çember, çatışma
 betik/sinema.gd      ihbar açılış filmi
 betik/uniforma.gd    birim üniformaları, başlıklar, silahlar (BIRIM tablosu)
 betik/ana.gd         ekranlar ve girdi
@@ -29,11 +31,20 @@ betik/ses.gd         sesler (koddan üretilir)
 KISAYOLLAR
 Boşluk anons · P durdur · Y araç yerleşimi · R döndür · 1-9 ekip seç · Esc menü · Tekerlek veya iki parmak yakınlaştırma
 
+SÜRÜM 4.3
+Özel birim (taktik.gd): arka kapıdan sırayla iner, aracın yanında kalkanlı önde kol olur. Beş kişiden çoksa ikili sıra. Zırhlı yavaş ilerler, tim yanında yürür. Şüpheliye yaklaşık 15 metre kala araç yan döner, tim burundan ve arka köşeden ateş eder.
+Araçsız inen tim (helikopter) çelik siperini kendi kurar. Baskında da araçtan aynı düzenle inilir.
+Şüpheliler siper arkasına çöker, kalkıp ateş eder, siperden sipere koşar.
+Polis ve jandarma 32 metre dışarıda çember tutar. Özel birim yoksa çatışmaya onlar girer. Destek araçları geride park eder.
+Tim seçip yere dokunmak timi aracıyla oraya götürür; şüpheliye 11 metreden fazla yaklaşmaz.
+Silahlı olaylar yeni mekânlarda (op_yeri.gd): şantiye, hurdalık, terk edilmiş fabrika, lojistik deposu, katlı otopark, çiftlik, dağ evi, banka avlusu.
+Zorluk ayarı: taktik.gd HASAR, ARA, VURUS, MENZIL.
+
 SÜRÜM 4.2
 Kaybetme koşulu (saha.gd kayip, tukendi): giren görevlilerin baskında %40'ı, sokaktaki silahlı olayda %60'ı aynı anda yerdeyse (en az 3 kişi) olay kaybedilir. Sayı ekranda yazar.
 Geri çekil: girişten sonra emir düğmesi Geri çekil olur. Tim koridora ya da çembere döner, ambulans toparlar, yeniden girilir. Bu iki görev türünde iyileşme yavaştır.
 Silahlı olay: şüpheli yer değiştirir, aynı hedefte kaldıkça daha iyi vurur. Teslim çağrısı yavaş ve güvenli, Silahla gir hızlı ve tehlikeli. Çatışma uzarsa siviller yaralanır.
-Zorluk ayarı: baskin.gd HASAR; saha.gd SILAH_HASAR, SILAH_ARA, KAYIP, KAYIP_SOKAK. Üç yıldız payı: saha.gd pay.
+Zorluk ayarı: baskin.gd HASAR; saha.gd KAYIP, KAYIP_SOKAK. Üç yıldız payı: saha.gd pay.
 
 SÜRÜM 4.1
 Mekânlar (mekan.gd): her görev kendine uyan yerde geçer (çarşı, stadyum, gar, rıhtım, konteyner sahası, sanayi, park, kavşak, benzinlik, mahalle, köy, yayla, AVM, konser alanı, meydan). Görev-mekân eşleşmesi GOREV tablosunda. Birden çok mekânı olan görevde aynı yer art arda gelmez.

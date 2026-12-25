@@ -128,10 +128,11 @@ func _sahipsiz() -> void:
 	for t in s.sahne:
 		if t.get("tut", false) or t.ey != Modeller.KELEPCE: continue
 		t.sn = maxf(t.sn, 20.0)
+		if t.has("tks") and not s.kisiler.is_empty(): continue
 		if s.kisiler.any(func(a): return a.p.distance_to(t.p) < 5.0): continue
 		var en = null
 		for e in s.ekipler:
-			if not e.tip in ALIR: continue
+			if not e.tip in ALIR or t.has("tks") and not s.giren(e): continue
 			for u in e.u:
 				if u.yere or u.tutsak != null or u.gorev != null or u.get("kap") != null: continue
 				var d: float = u.p.distance_to(t.p)

@@ -19,13 +19,21 @@ const VERI := {
 	"koy": ["8f8a80", Doga.TAS, "koy", "Köy meydanı"],
 	"yayla": ["c3ced6", Doga.CIM, "", "Yayla"],
 	"avm": ["5f6367", Doga.ASFALT, "bina", "AVM otoparkı"],
-	"sahne": ["64783f", Doga.CIM, "park", "Konser alanı"]}
+	"sahne": ["64783f", Doga.CIM, "park", "Konser alanı"],
+	"santiye": ["7d6f5a", Doga.ASFALT, "bina", "Şantiye"],
+	"hurda": ["72674f", Doga.ASFALT, "depo", "Hurdalık"],
+	"fabrika": ["7f7b74", Doga.TAS, "depo", "Terk edilmiş fabrika"],
+	"depo": ["6c7072", Doga.ASFALT, "konteyner", "Lojistik deposu"],
+	"otopark": ["63676a", Doga.ASFALT, "bina", "Katlı otopark"],
+	"ciftlik": ["6f7a45", Doga.CIM, "koy", "Çiftlik"],
+	"dagev": ["b9c3ca", Doga.CIM, "koy", "Dağ evi"],
+	"banka": ["9c9588", Doga.TAS, "bina", "Banka avlusu"]}
 
-const GOREV := {0: ["carsi"], 1: ["kavsak"], 3: ["carsi", "avm"], 4: ["sanayi"], 6: ["stadyum", "rihtim"], 8: ["park", "mahalle"], 10: ["konteyner"], 11: ["stadyum"], 12: ["kavsak"], 13: ["carsi"], 14: ["stadyum"],
-	17: ["stadyum"], 18: ["carsi", "avm"], 19: ["konteyner"], 20: ["meydan"], 21: ["park"], 22: ["avm", "carsi"], 23: ["gar"], 24: ["kavsak", "benzinlik"], 25: ["sahne"], 26: ["sanayi", "konteyner"], 28: ["rihtim"], 29: ["meydan"],
-	30: ["konteyner"], 31: ["meydan"], 32: ["konteyner"], 33: ["carsi"], 34: ["rihtim"], 36: ["park"], 37: ["mahalle"], 38: ["gar", "kavsak"], 39: ["konteyner"], 7: ["sanayi"], 40: ["benzinlik", "kavsak"], 42: ["koy"], 43: ["yayla"], 44: ["avm", "mahalle"],
-	45: ["yayla"], 46: ["benzinlik", "konteyner"], 48: ["carsi"], 49: ["rihtim"], 50: ["mahalle"], 52: ["sanayi"], 53: ["park"], 54: ["gar"], 57: ["konteyner"], 58: ["stadyum"], 59: ["stadyum"], 60: ["stadyum"], 61: ["sahne"], 62: ["konteyner"],
-	63: ["koy"], 64: ["koy"], 65: ["gar"], 66: ["rihtim"], 67: ["koy"], 68: ["yayla"], 69: ["koy", "yayla"], 70: ["yayla"],
+const GOREV := {0: ["carsi"], 1: ["kavsak"], 3: ["otopark"], 4: ["fabrika"], 6: ["stadyum", "rihtim"], 8: ["park", "mahalle"], 10: ["depo"], 11: ["stadyum"], 12: ["kavsak"], 13: ["santiye"], 14: ["stadyum"],
+	17: ["stadyum"], 18: ["carsi", "avm"], 19: ["konteyner"], 20: ["meydan"], 21: ["park"], 22: ["avm", "carsi"], 23: ["gar"], 24: ["kavsak", "benzinlik"], 25: ["sahne"], 26: ["depo"], 28: ["rihtim"], 29: ["meydan"],
+	30: ["konteyner"], 31: ["meydan"], 32: ["konteyner"], 33: ["carsi"], 34: ["rihtim"], 36: ["park"], 37: ["mahalle"], 38: ["gar", "kavsak"], 39: ["konteyner"], 7: ["sanayi"], 40: ["benzinlik", "kavsak"], 42: ["koy"], 43: ["yayla"], 44: ["banka"],
+	45: ["dagev"], 46: ["hurda"], 48: ["carsi"], 49: ["rihtim"], 50: ["mahalle"], 52: ["sanayi"], 53: ["park"], 54: ["gar"], 57: ["konteyner"], 58: ["stadyum"], 59: ["stadyum"], 60: ["stadyum"], 61: ["sahne"], 62: ["konteyner"],
+	63: ["koy"], 64: ["koy"], 65: ["gar"], 66: ["rihtim"], 67: ["koy"], 68: ["yayla"], 69: ["koy", "yayla"], 70: ["ciftlik"],
 	78: ["koy"], 79: ["mahalle"], 80: ["sanayi"], 82: ["park"], 83: ["konteyner"], 84: ["koy"], 15: ["mahalle"], 16: ["konteyner"]}
 const OP := ["stadyum", "konteyner", "park", "gar", "sanayi", "meydan", "konteyner", "koy", "stadyum", "sanayi"]
 
@@ -56,6 +64,7 @@ static func bos_ada(m: String, p: Vector2) -> bool:
 # --- Zemin -------------------------------------------------------------------
 
 static func zemin(b, m: String, bolge: int, park: bool) -> void:
+	OpYeri.detay(b, m, bolge == 2, bolge)
 	if m == "meydan" or not VERI.has(m): return Sehir.meydan(b, bolge, park)
 	var v: Array = VERI[m]
 	var a := Doga.renk(v[0], v[1])
@@ -64,6 +73,7 @@ static func zemin(b, m: String, bolge: int, park: bool) -> void:
 	var boya := Doga.renk("d8d7cd", Doga.BOYA)
 	var yer := func(x: float, z: float, w: float, l: float, y: float, r: Color): Sehir.yer(b, x, z, w, l, y, r)
 	yer.call(0, -2.2 if m != "rihtim" else 0.0, 51, 49.6 if m != "rihtim" else 45.0, .018, a)
+	if m in OpYeri.VERI: OpYeri.zemin(b, m, bolge == 2)
 	match m:
 		"carsi":
 			for i in 26: yer.call(-25 + i * 2, 0, .12, 45, .021, ko)
@@ -171,6 +181,7 @@ static func kur(s, m: String, ekle: Callable, kuzey: bool, gece: bool, kar: bool
 		s.add_child(l)
 	var bir := Vector3.ONE
 	var agac := func(i: int, p: Vector2, o := 1.0): ekle.call(Modeller.agac(true) if kar else Doga.agac(i), p, i * 1.7, bir * o)
+	if m in OpYeri.VERI: OpYeri.kur(s, m, b, ekle, yazi, gece, kar)
 	match m:
 		"carsi":
 			for sx in [-1, 1]:
