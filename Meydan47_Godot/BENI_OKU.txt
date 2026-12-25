@@ -11,7 +11,12 @@ betik/oyun.gd        kurallar, vardiya, ekonomi, görevler, kayıt (Oyun autoloa
 betik/saha.gd        saha simülasyonu ve 3B dünya
 betik/modeller.gd    ortak model kurucu, sivil, bina, kişi hareketleri
 betik/araclar.gd     araç gövdeleri
-betik/zirh.gd        zırhlı araç gövdeleri: polis zırhlısı, TOMA, PÖH, JÖH, jandarma, gaz araçları
+betik/govde.gd       araç gövde kalıbı: kesitten pahlı kabuk, kesik tekerlek yuvası, kapı, cam, panjur, far
+betik/zirhli.gd      zırhlılar: Kirpi tipi, Vuran tipi, Ejder tipi, Hızır tipi, 8x8, TOMA, polis panzeri, PÖH arazi, destek
+betik/kaporta.gd     binek, SUV, pikap ve panelvan gövdesi, trafik araçları
+betik/agir.gd        ağır araçlar: otobüs, itfaiye, kamyon, çekici, komuta, gaz pikabı
+betik/zirh.gd        araç yazıları ve ortak zırh parçaları
+betik/esya.gd        sokak eşyası: lamba, durak, büfe, çeşme, motosiklet, levha; yerleşim kuralları
 betik/mekan.gd       görev mekânları: zemin, yapılar, kenar eşyası
 betik/op_yeri.gd     silahlı olay mekânları, siper eşyası ve bütün haritalardaki küçük ayrıntı
 betik/taktik.gd      silahlı olay taktiği: kol düzeni, zırhlıyla ilerleme, siper, çember, çatışma
@@ -31,6 +36,13 @@ betik/ses.gd         sesler (koddan üretilir)
 
 KISAYOLLAR
 Boşluk anons · P durdur · Y araç yerleşimi · R döndür · 1-9 ekip seç · Esc menü · Tekerlek veya iki parmak yakınlaştırma
+
+SÜRÜM 4.7.0
+Araçlar: bütün gövdeler baştan modellendi. Yeni araç eklemek için Govde kur, kesitleri kabuk() ile ver, yuva() ile tekerlek yerini kes, parçaları (t, y) düzleminde yerleştir. t burundan arkaya metredir.
+Kamuflaj: araç gölgelendiricisinde keskin kenarlı dört renk (modeller.gd ARAC_BOYA). Asker ve jandarma tonu araç rengine göre seçilir.
+Zemin: tek gölgelendirici (doga.gd ZEMIN) köşe saydamlığından döşeme türünü okur: asfalt, çim, boya, taş, kilit taşı, plak, parke, toprak, beton. Eşya altındaki temas gölgesi Doga.dip ile pişirilir.
+Haritalar: sokak eşyası esya.gd donat, kaldirim ve avlu işlevlerinden gelir. Orta alan ve araç yolu boş bırakılır. Bina gölgelendiricisi (modeller.gd GENEL) kiremit, sıva ve cam yansıması çizer.
+Çizim yükü: eşya 72 × 66 m bölgelere ayrılır (saha.gd _serp), görünmeyen bölge çizilmez. Keskinlik ana.gd _kalite içindedir.
 
 SÜRÜM 4.6.0
 Dövüş (dovus.gd): her vuruşun bir hedefi vardır. Vuran, temas anında (Modeller.DEGDI) vuruşun boyuna göre yaklaşır; hasar, ses ve tepki o anda işlenir. Rakibi olmayan gard alır, kışkırtır ya da engele yüklenir, boşa vurmaz. Süre ve mesafeler TUR sabitinde. Kavgada iki taraf çift çift eşleşir (esle).

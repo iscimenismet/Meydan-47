@@ -62,6 +62,7 @@ func _ready() -> void:
 	kam = Camera3D.new()
 	kam.fov = 38
 	kam.far = 420
+	kam.near = .5      # üst üste binen döşeme katmanları web derinliğinde karışmasın
 	add_child(kam)
 	ust = UstCizim.new()
 	ust.kam = kam
@@ -128,7 +129,7 @@ func _kalite() -> void:
 	Doga.sade = n == 0
 	var v := get_viewport()
 	v.msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_4X][n]
-	v.scaling_3d_scale = [.7, 1.0, 1.0][n]
+	v.scaling_3d_scale = [.82, 1.0, 1.0][n]
 	Engine.max_fps = [30, 60, 0][n] if telefon else 0
 	RenderingServer.directional_shadow_atlas_set_size([1024, 2048, 4096][n], true)
 	for kok in [karakol3b, saha]:
@@ -1942,6 +1943,7 @@ func _process(dt: float) -> void:
 			var u := 52.0 if not dikey else 66.0
 			var y := .3
 			var m := Vector3(0, 3.2, 0)
+			kam.near = .5
 			kam.look_at_from_position(m + Vector3(sin(a) * u * cos(y), sin(y) * u, cos(a) * u * cos(y)), m)
 			kam.h_offset = 11.5 if not dikey else 0.0
 			kam.v_offset = 0.0 if not dikey else -11.0
@@ -1985,6 +1987,7 @@ func _process(dt: float) -> void:
 			kam.h_offset = 0
 			kam.v_offset = 0
 			var h := Vector3(hedef.x, 0, hedef.y + (4 if dikey else (5 if telefon else 2)))
+			kam.near = clampf(uzaklik * .12, .5, 8.0)
 			kam.look_at_from_position(h + Vector3(0, .8, .6) * uzaklik, h)
 			_saha_yenile()
 	Ses.kalabalik(clampf((saha.kisiler.size() + saha.taraftar.size() * .6) / 120.0 + maxf(0, saha.gerginlik) / 300.0, .05, 1) if ekran == "saha" and saha != null and not acik and not durdu and not yerlesim and saha.tur in ["fight", "op", "guard", "street"] and saha.kisiler.size() + saha.taraftar.size() > 0 else 0.0)

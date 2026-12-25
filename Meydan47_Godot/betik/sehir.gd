@@ -276,21 +276,9 @@ static func bank() -> ArrayMesh: return Esya.bank()
 
 static func cop() -> ArrayMesh: return Esya.cop()
 
-static func _konteyner(b, x: float, y: float, z: float, r: Color, aci := 0.0) -> void:
-	b.kutu(x, y + .15, z, 1.7, .95, 1.0, r, 1.08, aci)
-	b.kutu(x, y + 1.1, z, 1.86, .12, 1.12, r.darkened(.25), .96, aci)
-	b.kutu(x, y + .7, z, 1.84, .1, 1.12, r.darkened(.2), 1.0, aci)
 
 static func saksi() -> ArrayMesh: return Esya.saksi(1)
 
-static func trafik() -> ArrayMesh:
-	return _al("tr", func(b):
-		b.kutu(0, 0, 0, .14, 3.2, .14, Color("3a4854"))
-		b.kutu(0, 3.1, .06, .36, 1.0, .3, Color("222c35"))
-		b.k = 2
-		for i in 3: b.kutu(0, 3.18 + i * .31, .2, .2, .2, .06, [Color("1e5a3a"), Color("6a5618"), Color("ff4a3c")][i])
-		b.k = 0
-	)
 
 static func tezgah(i: int) -> ArrayMesh:
 	return _al("tz%d" % (i % 3), func(b):

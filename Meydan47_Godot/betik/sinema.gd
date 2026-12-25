@@ -178,6 +178,7 @@ func ilerle(dt: float) -> void:
 	var k := t / float(p.sn)
 	var y := lerpf(k, smoothstep(0.0, 1.0, k), .6)
 	kam.fov = p.fov
+	kam.near = .4
 	kam.h_offset = 0
 	kam.v_offset = 0
 	kam.look_at_from_position(p.k0.lerp(p.k1, y), p.b0.lerp(p.b1, y))
