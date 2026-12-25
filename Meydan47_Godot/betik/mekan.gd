@@ -153,7 +153,6 @@ static func zemin(b, m: String, bolge: int, park: bool) -> void:
 			for s in [-1, 1]:
 				yer.call(s * 19.5, 2, 12, 41, .021, Doga.renk("8d7d5f", Doga.TOPRAK))
 				yer.call(s * 22.4, 3, 6.4, 30, .0225, Doga.renk("6f7a45", Doga.CIM))
-			_halka(b, Vector2(0, -1), 9.2, 8.8, Color("b3aca0"))
 		"avm":
 			for z in [-19.4, -13.6]:
 				for i in 19: if absf(-25 + i * 2.8) > 5: yer.call(-25 + i * 2.8, z, .12, 4.8, .025, boya)
@@ -431,13 +430,7 @@ static func kur(s, m: String, ekle: Callable, kuzey: bool, gece: bool, kar: bool
 			for i in 3:
 				b.kutu(18 + i * 1.7, 0, -12.6, 1.5, 1.1, 1.3, Color("c9a552"))
 				if i < 2: b.kutu(18.8 + i * 1.7, 1.1, -12.6, 1.5, 1.1, 1.3, Color("bd9846"))
-			b.kutu(13.0, .5, -13.5, 1.5, .9, 3.2, Color("3f7a3a"))   # traktör
-			b.kutu(13.0, 1.4, -12.6, 1.4, 1.3, 1.3, Color("2a3a30"))
-			b.kutu(13.0, 2.7, -12.6, 1.6, .14, 1.6, Color("3f7a3a"))
-			b.kutu(12.55, 1.4, -14.6, .12, 1.0, .12, Color("22262b"))
-			for sx in [-1, 1]:
-				b.tekerlek(13.0 + sx * .85, -12.5, .75)
-				b.tekerlek(13.0 + sx * .7, -14.5, .45)
+			OpYeri.traktor(b, Vector3(13.0, 0, -13.6), Color("3f7a3a"))
 			ekle.call(Sehir.bank(), Vector2(-10.6, -9.0), 0, bir)
 			ekle.call(Sehir.bank(), Vector2(10.6, -9.0), 0, bir)
 		"yayla":

@@ -312,7 +312,8 @@ static func boya(m: ArrayMesh, eski: Color, yeni: Color) -> ArrayMesh:
 	return r
 
 ## Hazır trafik aracını başka bir ağın içine kopyalar.
-static func kopya(b, m: ArrayMesh, p: Vector3, _r: Color) -> void:
+static func kopya(b, m: ArrayMesh, p: Vector3, _r: Color, T := Basis.IDENTITY, soluk := 0.0) -> void:
+	var nt := T.inverse().transposed()
 	for i in m.get_surface_count():
 		var d := m.surface_get_arrays(i)
 		var v: PackedVector3Array = d[Mesh.ARRAY_VERTEX]
@@ -326,7 +327,7 @@ static func kopya(b, m: ArrayMesh, p: Vector3, _r: Color) -> void:
 			var q := ix[j] if ix.size() > 0 else j
 			st.set_uv(Vector2.ZERO)
 			st.set_uv2(Vector2.ZERO)
-			st.set_color(c[q])
-			st.set_normal(n[q])
-			st.add_vertex(v[q] + p)
+			st.set_color(c[q] if soluk == 0.0 else Color(c[q].lerp(Color("5c4334") if (int(v[q].x * 9.0) + int(v[q].z * 7.0)) % 3 == 0 else Color("6a5a4c"), soluk), c[q].a))
+			st.set_normal(n[q] if T == Basis.IDENTITY else (nt * n[q]).normalized())
+			st.add_vertex(T * v[q] + p)
 	b.k = 0

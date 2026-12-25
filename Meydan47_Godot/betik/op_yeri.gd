@@ -17,14 +17,14 @@ static func zemin(b, m: String, kar: bool) -> void:
 	rs.seed = m.hash()
 	match m:
 		"santiye", "hurda":
-			for i in 16: Mekan._leke(b, Vector2(rs.randf_range(-20, 20), rs.randf_range(-19, 16)), rs.randf_range(1.6, 4.2), rs.randf_range(1.2, 3.0), Doga.renk(["7f6d50", "93805e", "76664c", "8a7a62"][i % 4] if not kar else "a9b0b2", Doga.TOPRAK), .0195 + i * .0004, rs)
+			for i in 16: Mekan._leke(b, Vector2(rs.randf_range(-20, 20), rs.randf_range(-19, 16)), rs.randf_range(1.6, 4.2), rs.randf_range(1.2, 3.0), Doga.renk(["7a6a50", "83735a", "736450", "80715b"][i % 4] if not kar else "a9b0b2", Doga.TOPRAK), .0195 + i * .0004, rs)
 			for q in [[-1.0, 0.0, 1.0], [.6, 9.0, -1.0]]:      # kamyon izleri: iki teker, iki sefer
 				for s in [-1, 1]:
 					var l := []
 					for i in 24: l.append(Vector2(q[1] + q[0] + s * 1.05 + sin(i * .3 + q[1]) * 1.5 * q[2], -22 + i * 1.9))
 					Mekan._serit(b, l, .52, Doga.renk("66573f", Doga.TOPRAK), .0275)
 					Mekan._serit(b, l, .2, Doga.renk("57492f", Doga.TOPRAK), .029)
-			for i in 4: Mekan._leke(b, Vector2(rs.randf_range(-18, 18), rs.randf_range(-8, 14)), rs.randf_range(.8, 1.7), rs.randf_range(.6, 1.2), Doga.renk("5a4d3a", Doga.TOPRAK), .0265, rs)
+			for i in 4: Mekan._leke(b, Vector2(rs.randf_range(-18, 18), rs.randf_range(-8, 14)), rs.randf_range(.8, 1.7), rs.randf_range(.6, 1.2), Doga.renk("665842", Doga.TOPRAK), .0265, rs)
 		"fabrika":
 			for i in 30: Mekan._leke(b, Vector2(signf(rs.randf() - .5) * (24.5 - absf(rs.randfn(0, 6))), rs.randf_range(-21, 18)), rs.randf_range(.25, 1.1), rs.randf_range(.2, .6), Doga.renk("67753f", Doga.CIM), .024, rs)
 			for i in 6: Mekan._leke(b, Vector2(rs.randf_range(-20, 20), rs.randf_range(-16, 12)), rs.randf_range(1.0, 2.6), rs.randf_range(.8, 1.7), Doga.renk("6d6459", Doga.TOPRAK), .0225, rs)
@@ -57,8 +57,9 @@ static func zemin(b, m: String, kar: bool) -> void:
 # --- Eşya --------------------------------------------------------------------
 
 static func _varil(b, x: float, z: float, r: Color, y := 0.0) -> void:
-	for a in 2: b.kutu(x, y, z, .56, .92, .56, r if a else r.darkened(.08), 1.0, a * PI / 4)
-	for h in [.28, .62]: for a in 2: b.kutu(x, y + h, z, .6, .05, .6, r.darkened(.3), 1.0, a * PI / 4)
+	Esya.sil(b, Vector3(x, y, z), Vector3(x, y + .92, z), .3, .3, r, 12)
+	for h in [.02, .3, .6, .88]: Esya.sil(b, Vector3(x, y + h, z), Vector3(x, y + h + .035, z), .318, .318, r.darkened(.2), 12)
+	Esya.sil(b, Vector3(x + .14, y + .92, z), Vector3(x + .14, y + .95, z), .05, .05, Color("8b9196"), 6)
 
 static func _beton(b, x: float, z: float, w := 2.6, aci := 0.0) -> void:
 	b.kutu(x, 0, z, w, .28, .8, Color("a8a79f"), 1.0, aci)
@@ -66,8 +67,43 @@ static func _beton(b, x: float, z: float, w := 2.6, aci := 0.0) -> void:
 
 static func _lastik(b, x: float, z: float, n: int) -> void:
 	for y in n:
-		for a in 2: b.kutu(x, y * .26, z, .74, .25, .74, Color("1d2024") if y % 2 else Color("26292e"), .94, a * PI / 4 + y * .2)
-	b.kutu(x, n * .26, z, .36, .01, .36, Color("0d0f12"))
+		var o := Vector3(x + sin(y * 2.3 + x) * .04, y * .24, z + cos(y * 1.7) * .04)
+		var c := Color("1d2024") if y % 2 else Color("26292e")
+		Esya.sil(b, o, o + Vector3(0, .05, 0), .33, .39, c.darkened(.15), 14)
+		Esya.sil(b, o + Vector3(0, .05, 0), o + Vector3(0, .19, 0), .39, .39, c, 14)
+		Esya.sil(b, o + Vector3(0, .19, 0), o + Vector3(0, .24, 0), .39, .33, c.lightened(.06), 14)
+	Esya.sil(b, Vector3(x, n * .24 - .02, z), Vector3(x, n * .24 + .004, z), .2, .2, Color("0d0f12"), 12)
+
+## Tarla traktörü: uzun dar kaput, iri arka teker, camlı kabin, bacalı burun.
+static func traktor(b, p: Vector3, r: Color) -> void:
+	var K := func(x: float, y: float, z: float, w: float, h: float, l: float, c: Color, d := 1.0): b.kutu(p.x + x, y, p.z + z, w, h, l, c, d)
+	var siyah := Color("1a1e22")
+	K.call(0, .55, -.2, .5, .4, 2.9, siyah)
+	K.call(0, .92, -.85, .74, .56, 1.75, r, .9)
+	K.call(0, 1.46, -.85, .5, .06, 1.6, r.darkened(.12), .9)
+	K.call(0, .98, -1.74, .62, .44, .05, siyah)
+	for i in 4: K.call(0, 1.02 + i * .1, -1.78, .54, .03, .03, Color("59626a"))
+	b.k = 2
+	for s in [-1, 1]: K.call(s * .2, 1.3, -1.78, .14, .09, .03, Color("fff2cc"))
+	b.k = 0
+	Esya.sil(b, p + Vector3(.26, 1.4, -.5), p + Vector3(.26, 2.35, -.5), .04, .05, Color("4a4f54"), 8)
+	K.call(0, .9, .75, 1.1, .5, 1.2, r.darkened(.1), .95)
+	b.k = 1
+	K.call(0, 1.4, .75, 1.16, 1.02, 1.16, Color("3a5866"), .93)
+	b.k = 0
+	for sx in [-1, 1]: for sz in [-1, 1]: K.call(sx * .55, 1.4, .75 + sz * .55, .08, 1.04, .08, siyah)
+	K.call(0, 2.42, .75, 1.32, .12, 1.36, r, .94)
+	for s in [-1, 1]:
+		K.call(s * .78, 1.52, .95, .42, .07, 1.2, r)
+		K.call(s * .78, 1.3, .38, .42, .28, .07, r)
+		for q in [[.98, .74, .4, .42], [-1.2, .46, .26, .27]]:
+			var x: float = s * (.6 if q[1] > .5 else .52)
+			var o := p + Vector3(x, q[1], q[0])
+			Esya.sil(b, o, o + Vector3(s * q[2], 0, 0), q[1], q[1], siyah, 18)
+			Esya.sil(b, o + Vector3(s * q[2], 0, 0), o + Vector3(s * (q[2] + .02), 0, 0), q[3], q[3] * .9, Color("d8b23a"), 14)
+			for i in 12:
+				var a: float = TAU * i / 12
+				b.kutu(o.x + s * q[2] * .5, o.y + sin(a) * q[1] - .03, o.z + cos(a) * q[1], q[2], .06, .06, Color("111417"))
 
 static func _kasa(b, x: float, z: float, o: float, y := 0.0, aci := 0.0) -> void:
 	b.kutu(x, y, z, o, o * .8, o, Color("a07a4a"), 1.0, aci)
@@ -77,17 +113,17 @@ static func _balya(b, x: float, z: float, y := 0.0, aci := 0.0) -> void:
 	b.kutu(x, y, z, 1.25, .58, .72, Color("cfae5e") if int(x * 10 + y * 7) % 2 else Color("c29f50"), 1.0, aci)
 	for s in [-.3, .3]: b.kutu(x + s * cos(aci), y, z + s * sin(aci), .05, .6, .74, Color("8a6a34"), 1.0, aci)
 
+## Preste ezilmiş araç: gerçek gövde yassıltılıp büküldü.
 static func _ezik(b, x: float, y: float, z: float, r: Color, aci := 0.0) -> void:
-	b.kutu(x, y, z, 2.9, .34, 1.6, r.darkened(.25), 1.0, aci)
-	b.kutu(x, y + .3, z, 2.7, .3, 1.5, r, .95, aci)
-	b.kutu(x, y + .58, z, 1.6, .1, 1.3, Color("2a2f34"), .9, aci)
+	var i := absi(int(x * 7.0 + z * 3.0 + y * 5.0))
+	var T := Basis(Vector3.UP, aci + PI / 2) * Basis(Vector3.FORWARD, .05 * (i % 3 - 1)) * Basis.from_scale(Vector3(.98, .44, .72))
+	Kaporta.kopya(b, Kaporta.trafik(["sedan", "hb", "sedan", "suv"][i % 4], r, true), Vector3(x, y - .06, z), r, T, .28)
 
 static func _hurda_araba(b, x: float, z: float, r: Color) -> void:
-	b.kutu(x, .12, z, 4.0, .62, 1.7, r)
-	b.kutu(x + .2, .74, z, 2.1, .46, 1.5, Color("1b2026"), .82)
-	b.kutu(x - 1.5, .74, z, .9, .06, 1.4, Color("5b3a2a"))
-	for s in [-1.2, 1.25]: b.kutu(x + s, 0, z, .5, .4, 1.74, Color("14171b"))
-	b.kutu(x + .9, .3, z + .86, .9, .3, .03, Color("6d4630"))
+	var i := absi(int(x * 7.0 + z * 3.0))
+	var T := Basis(Vector3.UP, PI / 2 + .12 * (i % 3 - 1)) * Basis(Vector3.RIGHT, .02) * Basis.from_scale(Vector3(1, .92, .94))
+	Kaporta.kopya(b, Kaporta.trafik(["sedan", "hb", "pikap"][i % 3], r), Vector3(x, -.08, z), r, T, .34)
+	b.kutu(x + .3, 1.2, z + .2, .9, .05, .7, Color("5b3a2a"), .9, .4)
 
 ## Olay noktasındaki siperler. Mekâna göre eşya değişir, boy ve yer aynı kalır.
 static func siperler(b, m: String, o: Vector2) -> void:
@@ -300,10 +336,12 @@ static func kur(s, m: String, b, ekle: Callable, yazi: Callable, gece: bool, kar
 					b.k = 0
 			b.kutu(0, 4.4, -26, 11, 1.6, 1.6, Color("7d858b"))       # köprü ve borular
 			for i in 3: b.kutu(0, 6.1 + i * .01, -26.4 + i * .5, 11, .3, .3, Color(["a35a34", "8d9499", "6f7d4a"][i]))
-			for a in 2: b.kutu(6.6, 0, -29, 2.6, 17, 2.6, Color("8a4a36"), .68, a * PI / 4)      # baca
-			for a in 2: b.kutu(6.6, 15.4, -29, 1.95, .8, 1.95, Color("d6d2c6"), .97, a * PI / 4)
+			Esya.sil(b, Vector3(6.6, 0, -29), Vector3(6.6, 17, -29), 1.4, .95, Color("8a4a36"), 16)      # baca
+			Esya.sil(b, Vector3(6.6, 15.4, -29), Vector3(6.6, 16.2, -29), 1.06, 1.03, Color("d6d2c6"), 16)
 			for sx in ([-1, 1] if tek else []):
-				for a in 3: b.kutu(sx * 20.6, .6, -16.4, 3.5, 4.4, 3.5, Color("a8703f").lightened(.04 * a), 1.0, a * PI / 6)      # tank
+				var tk := Vector3(sx * 20.6, .6, -16.4)      # tank
+				Esya.sil(b, tk, tk + Vector3(0, 4.4, 0), 1.85, 1.85, Color("9a6b45"), 20)
+				for y in [.1, 1.5, 2.95, 4.3]: Esya.simit(b, tk + Vector3(0, y, 0), Vector3.UP, 1.86, .035, Color("6d4a30"), 20, 4)
 				b.koni(sx * 20.6, 5.0, -16.4, 2.4, .9, Color("8a5a34"), 12)
 				for q in [-1.2, 1.2]: b.kutu(sx * 20.6 + q, 0, -15.2, .25, .7, .25, Color("4a5056"))
 				for i in 9: b.kutu(sx * 18.6, .4 + i * .5, -14.9, .5, .05, .05, Color("3a3f45"))
@@ -368,11 +406,7 @@ static func kur(s, m: String, b, ekle: Callable, yazi: Callable, gece: bool, kar
 					if (i * 5 + kat * 3) % 4 and not i in [6, 7]:
 						var r := Color(["a33a34", "e4e6e8", "2f4f74", "5e6468", "c9a23a", "3f6a4a"][(i + kat * 2) % 6])
 						var cx := -22.4 + i * 3.45
-						b.kutu(cx, y + .3, -26.0, 1.75, .7, 4.0, r)
-						b.kutu(cx, y + .98, -26.2, 1.55, .55, 2.0, Color("22303c"), .85)
-						b.k = 2
-						for q in [-.6, .6]: b.kutu(cx + q, y + .55, -23.98, .3, .16, .04, Color("fff6d8"))
-						b.k = 0
+						Kaporta.kopya(b, Kaporta.trafik(["sedan", "hb", "suv"][i % 3], r, true), Vector3(cx, y, -25.8), r)
 				if kat < 3:
 					b.k = 2
 					for i in 8: b.kutu(-21 + i * 6, y + 2.6, -25.5, 1.8, .06, .2, Color("eaf4ff"))
@@ -385,14 +419,10 @@ static func kur(s, m: String, b, ekle: Callable, yazi: Callable, gece: bool, kar
 					var r := Color(["d9dcde", "394a5c", "8a2f2f"][i])
 					var cx: float = x - 2.8 + i * 2.8
 					if tek:
-						b.kutu(cx, .25, -19.4, 1.8, .7, 4.0, r)
-						b.kutu(cx, .92, -19.2, 1.6, .55, 2.0, Color("22303c"), .85)
-						b.kutu(cx, 0, -19.4, 1.86, .5, 2.9, Color("16191e"))
+						Kaporta.kopya(b, Kaporta.trafik(["hb", "sedan", "suv"][i], r), Vector3(cx, 0, -19.4), r, Basis(Vector3.UP, PI * float((i + int(x > 0)) % 2)))
 			if tek:
 				for x in [-20.4, 14.8]:
-					b.kutu(x, .25, -10.4, 1.8, .7, 4.0, Color("6a7f8c"))
-					b.kutu(x, .92, -10.6, 1.6, .55, 2.0, Color("22303c"), .85)
-					b.kutu(x, 0, -10.4, 1.86, .5, 2.9, Color("16191e"))
+					Kaporta.kopya(b, Kaporta.trafik("sedan" if x < 0 else "suv", Color("6a7f8c")), Vector3(x, 0, -10.4), Color("6a7f8c"))
 				for sx in [-1, 1]:         # alışveriş arabaları
 					for i in 5: b.kutu(sx * 12.6, .35, -14.6 + i * .38, .55, .5, .34, Color("9aa3aa"))
 					for q in [-.6, .6]: b.kutu(sx * 12.6 + q, 0, -13.9, .06, 1.1, 2.6, Color("2f7fe0"))
@@ -431,21 +461,17 @@ static func kur(s, m: String, b, ekle: Callable, yazi: Callable, gece: bool, kar
 			b.yuz(Vector3(4.0, 7.6, -24.4), Vector3(17.0, 7.6, -24.4), Vector3(17.0, 4.2, -19.9), Vector3(4.0, 4.2, -19.9), ku if kar else Color("5f666a"))
 			b.yuz(Vector3(17.0, 7.6, -24.4), Vector3(4.0, 7.6, -24.4), Vector3(4.0, 4.2, -28.9), Vector3(17.0, 4.2, -28.9), ku.darkened(.12) if kar else Color("50575b"))
 			for x in [4.6, 16.4]: for t in [1, -1]: b.yuz(Vector3(x, 7.4, -24.4), Vector3(x, 4.4, -24.4 + t * 3.7), Vector3(x, 4.4, -24.4 - t * 3.7), Vector3(x, 4.4, -24.4 - t * 3.7), ah.darkened(.1))
-			for a in 3: b.kutu(20.4, 0, -23.4, 3.0, 8.4, 3.0, Color("b9c0c4").darkened(.04 * a), 1.0, a * PI / 6)
-			for i in 8: for a in 3: b.kutu(20.4, i * 1.05, -23.4, 3.06, .08, 3.06, Color("8d969b"), 1.0, a * PI / 6)
+			Esya.sil(b, Vector3(20.4, 0, -23.4), Vector3(20.4, 8.4, -23.4), 1.6, 1.6, Color("b3babe"), 20)
+			for i in 8: Esya.simit(b, Vector3(20.4, .05 + i * 1.1, -23.4), Vector3.UP, 1.61, .035, Color("8d969b"), 20, 4)
 			b.koni(20.4, 8.4, -23.4, 2.1, 1.4, ku if kar else Color("9aa3a8"), 12)
 			# traktör, römork, kuyu, çit, balya yığını
-			b.kutu(14.5, .7, -10.2, 1.2, .9, 2.8, Color("c0392e"))
-			b.kutu(14.5, 1.5, -9.2, 1.3, 1.3, 1.2, Color("33444e"))
-			b.kutu(14.5, 2.8, -9.2, 1.5, .1, 1.5, Color("c0392e"))
-			for q in [-.85, .85]:
-				for a in 2: b.kutu(14.5 + q, 0, -8.9, .4, 1.5, 1.5 if a else 1.1, Color("16191e"), 1.0 if a else .7)
-				b.kutu(14.5 + q * .85, 0, -11.2, .3, .85, .85, Color("16191e"))
+			traktor(b, Vector3(14.5, 0, -10.2), Color("b0342a"))
 			b.kutu(14.5, .7, -5.6, 2.0, .7, 3.4, Color("5a7a8a"))
 			for q in [-.95, .95]: b.kutu(14.5 + q, 0, -5.6, .25, .8, .8, Color("16191e"))
 			for i in 9: _balya(b, -14.2 - (i % 3) * 1.3, -13.6, (i / 3) * .58, .04 * (i % 2))
 			for i in 6: _balya(b, -14.6 - (i % 3) * 1.3, -12.8, (i / 3) * .58)
-			for a in 3: b.kutu(-15.4, 0, -6.4, 1.7, .9, 1.7, Color("8d8a80"), 1.0, a * PI / 6)
+			Esya.sil(b, Vector3(-15.4, 0, -6.4), Vector3(-15.4, .9, -6.4), .95, .9, Color("8d8a80"), 14)
+			Esya.sil(b, Vector3(-15.4, .9, -6.4), Vector3(-15.4, .91, -6.4), .66, .66, Color("0f1418"), 14)
 			for q in [-.8, .8]: b.kutu(-15.4 + q, .9, -6.4, .12, 1.5, .12, Color("6a4228"))
 			b.kutu(-15.4, 2.4, -6.4, 2.3, .12, 1.7, Color("6a4228"))
 			for sx in [-1, 1]:
