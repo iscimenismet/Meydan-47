@@ -632,7 +632,7 @@ static func arac_dugum(k: int) -> MeshInstance3D:
 				pv.position = Vector3(0, .84, -.45)
 				ku.add_child(pv)
 		40:
-			for s in [-1, 1]: parca.call("Kanat%d" % s, kule(140 if s > 0 else 141), Vector3(s * 1.27, .12, -3.86)).rotation.y = -s * PI / 2
+			for s in [-1, 1]: parca.call("Kanat%d" % s, kule(140 if s > 0 else 141), Vector3(s * 1.27, .12, -3.98 if s > 0 else -4.14)).rotation.y = s * PI
 		25, 91: parca.call("Kule", kule(25), Vector3(0, 2.86, -2.3))
 		26:
 			var m = parca.call("Merdiven", merdiven(0), Vector3(0, 1.95, 2.6))
@@ -650,7 +650,7 @@ static func arac_dugum(k: int) -> MeshInstance3D:
 	var t: String = a[6]
 	# yan yazı: yükseklik, boyuna konum, ölçek
 	var y: Array = {"sedan": [.79, .12, .0046], "suv": [1.0, .1, .0048], "pikap": [1.0, -.05, .0044], "minibus": [1.42, .62, .0062], "zirh": [1.36, .12, .0058], "kama": [1.02, .0, .006], "otobus": [1.08, .1, .0062], "kamyon": [1.52, 1.1, .0072],
-		"kamyonet": [1.33, .49, .0034], "branda": [1.1, 1.1, .006], "itfaiye": [2.42, 1.1, .0068], "merdiven": [1.62, 1.2, .0001], "komuta": [1.36, .4, .0075], "cekici": [1.355, -2.42, .0032], "tanker": [1.1, -.35, .0056], "duvar": [1.28, -2.45, .005]}[t]
+		"kamyonet": [1.33, .49, .0034], "branda": [1.1, 1.1, .006], "itfaiye": [2.42, 1.1, .0068], "merdiven": [1.62, 1.2, .0001], "komuta": [1.36, .4, .0075], "cekici": [1.355, -2.42, .0032], "tanker": [1.1, -.35, .0056], "duvar": [1.35, -2.5, .0034]}[t]
 	if t == "minibus" and k in [6, 10]: y = [1.02, .5, .0042]
 	if k == 26: y = [1.36, -3.3, .0032]
 	if k == 39: y = [1.02, .5, .005]

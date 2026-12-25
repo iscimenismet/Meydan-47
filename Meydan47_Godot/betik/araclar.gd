@@ -440,6 +440,15 @@ static func taret(b, k: int) -> void:
 		140, 141:
 			var s := 1.0 if k == 140 else -1.0
 			_panel(b, s * 1.12, 2.2, 0)
+			# katlıyken öne bakan arka yüz: kuşak, kaburga, görüş yarığı, uyarı şeridi
+			b.kutu(s * 1.12, 1.05, .055, 2.14, .34, .03, Color("1557c9"))
+			for i in 4: b.kutu(s * 1.12 - .93 + i * .62, .36, .06, .07, 1.92, .07, Color("76879a"))
+			for i in 2: b.kutu(s * 1.12, .5 + i * 1.02, .055, 2.1, .06, .05, Color("76879a"))
+			for q in [-1, 1]:
+				b.kutu(s * 1.12 + q * .31, 1.66, .06, .44, .3, .03, Color("1b2736"))
+				b.kutu(s * 1.12 + q * .31, 1.7, .075, .36, .2, .02, Color("3f5a69"))
+			b.kutu(s * 1.12, .14, .055, 2.2, .2, .04, Color("1b2736"))
+			for i in 7: b.kutu(s * 1.12 - .95 + i * .31, .15, .08, .15, .17, .02, Color("ffcf3a"))
 			for y in [.5, 1.2, 1.9]: b.kutu(0, y, .02, .12, .22, .14, SIYAH)
 			b.kutu(s * 2.0, 0, .3, .1, .14, .7, SIYAH)
 

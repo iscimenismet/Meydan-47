@@ -3470,10 +3470,10 @@ func _su_topu(a: Dictionary, d: MeshInstance3D, dt: float) -> void:
 	var ic := d.get_node("Govde/Ic")
 	if a.tip in Araclar.TARET: return _taret(a, d, ic.get_node("Kule"), dt)
 	if a.tip == 40:
-		# Kanatlar yol boyunca katlıdır, araç yerleşince yanlara açılır.
+		# Kanatlar yolda ön plakanın üstüne katlıdır, araç yerleşince yanlara açılır.
 		a.g.kule = move_toward(a.g.kule, 1.0 if a.indi and a.yol.is_empty() else 0.0, dt * .55)
 		var o := smoothstep(0.0, 1.0, a.g.kule)
-		for s in [-1, 1]: ic.get_node("Kanat%d" % s).rotation.y = -s * PI / 2 * (1 - o)
+		for s in [-1, 1]: ic.get_node("Kanat%d" % s).rotation.y = s * PI * (1 - o)
 		return
 	var n: Node3D = null
 	var uc := Vector3(0, .32, -1.55)
