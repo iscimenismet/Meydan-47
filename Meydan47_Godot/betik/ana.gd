@@ -127,8 +127,8 @@ func _kalite() -> void:
 	var n: int = Oyun.k.kalite
 	Doga.sade = n == 0
 	var v := get_viewport()
-	v.msaa_3d = Viewport.MSAA_2X if n == 2 else Viewport.MSAA_DISABLED
-	v.scaling_3d_scale = [.65, .85, 1.0][n]
+	v.msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_4X][n]
+	v.scaling_3d_scale = [.7, 1.0, 1.0][n]
 	Engine.max_fps = [30, 60, 0][n] if telefon else 0
 	RenderingServer.directional_shadow_atlas_set_size([1024, 2048, 4096][n], true)
 	for kok in [karakol3b, saha]:

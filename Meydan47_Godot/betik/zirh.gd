@@ -10,7 +10,7 @@ const ZCAM := Color("28505f")
 const TEL := Color("39434e")
 
 ## Kamuflaj boyası: rengi gölgelendirici verir, saydamlık desen numarasıdır (Modeller.ARAC_BOYA).
-const KAMO := {15: .9, 33: .7}
+const KAMO := {15: .9, 34: .8, 41: .76, 33: .7, 16: .6}
 const JANT := {15: "56604e", 33: "66704c", 34: "77755c", 41: "59626b", 17: "0a5a55", 19: "aab4bd", 23: "1a2f66", 38: "39465a"}
 
 static func boya(k: int, g: Color) -> Color: return Color(.5, .5, .5, KAMO[k]) if KAMO.has(k) else g
@@ -624,33 +624,39 @@ static func yazilar(ic: Node3D, k: int, a: Array) -> void:
 	var w: float = a[1] * .5
 	var H: float = a[2]
 	var ust := Vector3(-PI / 2, 0, 0)
+	var T := func(t: float) -> float: return t - L * .5
 	if k == 1:
 		for s in [-1, 1]:
 			var yan := Vector3(0, s * PI / 2, 0)
-			_y(ic, "POLİS", MAVI, .0044, Vector3(s * (w + .03), 1.68, -L * .5 + .98), yan)
-			_y(ic, "T-47", MAVI, .0062, Vector3(s * (w + .03), 2.36, -L * .5 + 3.75), yan, false)
-			_y(ic, "POLİS İMDAT", MAVI, .0019, Vector3(s * (w + .03), 2.52, -L * .5 + 2.56), yan)
-			_y(ic, "155", MAVI, .0042, Vector3(s * (w + .03), 2.27, -L * .5 + 2.56), yan)
-		_y(ic, "POLİS", MAVI, .0026, Vector3(w * .74, 1.12, L * .5 + .04), Vector3.ZERO)
-		_y(ic, "TOMA", MAVI, .0085, Vector3(0, H + .015, L * .5 - 3.2), ust, false)
+			_y(ic, "POLİS", MAVI, .0044, Vector3(s * (w + .0), 1.75, T.call(.9)), yan)
+			_y(ic, "T-47", MAVI, .0074, Vector3(s * (w + .012), 2.56, T.call(4.72)), Vector3(-.05, s * PI / 2, 0), false)
+			_y(ic, "POLİS İMDAT", MAVI, .0021, Vector3(s * (w + .02), 2.28, T.call(3.29)), yan)
+			_y(ic, "155", MAVI, .0044, Vector3(s * (w + .02), 2.04, T.call(3.29)), yan)
+			_y(ic, "112", Color.WHITE, .0015, Vector3(s * (w + .004), 2.74, T.call(2.34)), Vector3(-.05, s * PI / 2, 0), false)
+		_y(ic, "POLİS", MAVI, .0024, Vector3(-w * .72, 1.5, L * .5 + .03), Vector3.ZERO)
+		_y(ic, "155", MAVI, .0028, Vector3(w * .72, 1.5, L * .5 + .03), Vector3.ZERO)
+		_y(ic, "TOMA", MAVI, .0085, Vector3(0, 3.225, T.call(5.05)), ust, false)
 		return
 	if a[6] == "apv":
 		var renk := MAVI if k == 2 else Color.WHITE
+		var x := w - .1
 		for s in [-1, 1]:
 			var yan := Vector3(0, s * PI / 2, 0)
-			_y(ic, "POLİS", renk, .0046, Vector3(s * (w + .035), 1.27, .262 * L), yan)
-			var eg := atan2(w * .26, H - 1.42)
-			var yn := Basis(Vector3.UP, s * PI / 2) * Basis(Vector3.RIGHT, -eg)
-			_y(ic, "Z-47" if k == 2 else "DOLU", renk, .0042, Vector3(s * (w * .925 + .035), 1.62, .425 * L), yn.get_euler(), false)
-		_y(ic, "POLİS", renk, .0044, Vector3(0, 1.46, L * .5 + .07), Vector3.ZERO)
-		_y(ic, "47-%02d" % (k + 10), renk, .0036, Vector3(0, 1.43, -.31 * L), ust, false)
+			var eg := Vector3(-.23, s * PI / 2, 0)
+			_y(ic, "POLİS", renk, .0042, Vector3(s * (x + .014), 1.21, T.call(3.3)), yan)
+			_y(ic, "Z-47" if k == 2 else "DOLU", renk, .0036, Vector3(s * (x - .02), 1.62, T.call(4.9)), eg, false)
+			_y(ic, "POLİS İMDAT", renk, .0012, Vector3(s * (x - .038), 1.58, T.call(4.1)), eg)
+			_y(ic, "155", renk, .0018, Vector3(s * (x - .015), 1.47, T.call(4.1)), eg)
+		_y(ic, "POLİS", renk, .0036, Vector3(0, 1.46, L * .5 + .05), Vector3.ZERO)
+		_y(ic, "Z-47" if k == 2 else "DOLU", renk, .0028, Vector3(.78 if k == 2 else -.78, 1.58, L * .5 + .012), Vector3.ZERO, false)
+		_y(ic, "47-%02d" % (k + 10), renk, .0034, Vector3(.0, H + .0, T.call(4.9)), ust, false)
 		return
 	var c := Color("ffd21f") if k == 15 else (Color("f2f0e4") if k in Modeller.MAT or Color(a[3]).get_luminance() < .55 else Color("123a86"))
 	# yan yazı: yükseklik, boyuna yer, dışa pay, ölçek · tavan numarası: yükseklik, boyuna yer
-	var yr: Array = {15: [1.5, .02, .1, .0044, H, .32], 34: [1.56, .03, .12, .005, H, .36], 41: [1.42, .045, .125, .0048, H, .3], 33: [1.42, .075, .07, .0036, H, .22], 17: [.98, -.06, .03, .0036, H, .07], 19: [1.44, -.36, .03, .0034, H, -.24], 23: [.98, -.135, .06, .0034, H * .9, .4]}[k]
+	var yr: Array = {15: [1.46, .02, -.095, .0042, H + .02, .24], 34: [1.52, .05, -.045, .0046, H - .05, .32], 41: [1.52, .05, -.04, .0044, H - .02, .24], 33: [1.44, .075, -.08, .0036, H + .02, .2], 16: [1.7, .1, .03, .0044, H + .02, .37], 12: [1.3, .06, .0, .0036, H + .05, .28], 9: [1.2, .0, -.03, .0036, H, .1], 17: [.98, -.06, .03, .0036, H, .07], 19: [1.44, -.36, .03, .0034, H, -.24], 23: [1.3, .03, .0, .0036, H + .02, .3]}[k]
 	for s in [-1, 1]:
 		_y(ic, a[7], c, yr[3], Vector3(s * (w + yr[2]), yr[0], yr[1] * L), Vector3(0, s * PI / 2, 0), false)
-	var tam: String = Uniforma.TAM.get({15: "special", 34: "joh", 41: "joak"}.get(k, ""), "")
+	var tam: String = Uniforma.TAM.get({15: "special", 34: "joh", 41: "joak", 9: "special"}.get(k, ""), "")
 	if tam != "":
 		# özel birim: yanda ve tavanda kısa ad, altında tam ad
 		for s in [-1, 1]: _y(ic, tam, c, .0019, Vector3(s * (w + yr[2]), yr[0] - .28, yr[1] * L), Vector3(0, s * PI / 2, 0), false)

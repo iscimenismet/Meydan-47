@@ -37,6 +37,7 @@ instance uniform float direksiyon = 0.0;
 instance uniform vec2 egim = vec2(0.0);
 instance uniform float fren = 0.0;
 instance uniform float tepe = 0.0;
+instance uniform float taban = 0.0;
 vec3 rx(vec3 p, float a){ float c = cos(a), s = sin(a); return vec3(p.x, c*p.y - s*p.z, s*p.y + c*p.z); }
 vec3 ry(vec3 p, float a){ float c = cos(a), s = sin(a); return vec3(c*p.x + s*p.z, p.y, -s*p.x + c*p.z); }
 vec3 rz(vec3 p, float a){ float c = cos(a), s = sin(a); return vec3(c*p.x - s*p.y, s*p.x + c*p.y, p.z); }
@@ -72,22 +73,52 @@ uniform vec3 yer : source_color = vec3(.2, .22, .26);
 uniform float cam = 0.0;
 varying float yuk;
 varying vec3 yp;
-// Üç renkli kamuflaj: desen gövde konumundan hesaplanır, a hangi renk takımı olduğunu söyler.
-vec3 kamo(vec3 p, float a){
- float x = p.x * .55;
- float f = sin(p.z * 1.9 + sin(p.y * 2.3 + x * 1.7) * 1.5) + sin(p.y * 2.7 - p.z * .8 + x * 2.1 + sin(p.z * 2.9) * .8);
- float h = sin(p.z * 2.4 + 2.1 + sin(p.y * 3.1 - x) * 1.2) + sin(p.y * 1.9 + p.z * 1.3 + 4.0 + x);
- vec3 r1 = vec3(.4, .46, .37), r2 = vec3(.52, .41, .31), r3 = vec3(.22, .25, .25);
- if (a < .85) { r1 = vec3(.82, .67, .43); r2 = vec3(.33, .46, .29); r3 = vec3(.17, .21, .2); }
- if (a < .75) { r1 = vec3(.45, .52, .34); r2 = vec3(.29, .38, .25); r3 = vec3(.43, .35, .25); }
- vec3 c = mix(r1, r2, smoothstep(.3, .38, f));
- return mix(c, r3, smoothstep(1.02, 1.1, h));
-}
 float ran(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5); }
 float gur(vec2 p){
  vec2 i = floor(p), f = fract(p);
  f = f * f * (3.0 - 2.0 * f);
  return mix(mix(ran(i), ran(i + vec2(1, 0)), f.x), mix(ran(i + vec2(0, 1)), ran(i + vec2(1, 1)), f.x), f.y);
+}
+// Keskin sınır: her uzaklıkta bir piksel genişliğinde yumuşar.
+float kes(float v, float e){ return clamp((v - e) / max(fwidth(v), 1e-4) + .5, 0.0, 1.0); }
+float gur2(vec2 p){ return gur(p) * .62 + gur(p * 2.07 + 11.3) * .27 + gur(p * 4.3 + 5.1) * .11; }
+// Üç renkli kamuflaj. u aracın boyunca, v yandan tavana sarılarak ilerler; desen köşede kopmaz.
+// a hangi boya takımı olduğunu söyler.
+vec3 kamo(vec3 p, float a){
+ vec2 q = vec2(p.z + p.x * .62, p.y - p.x * .8);
+ if (a > .57 && a < .65) {
+  // Köşeli kum-gri: kırık çizgilerle bölünen yamalar
+  float u = q.x * .52 + abs(fract(q.y * .42 + .2) - .5) * 1.9 - q.y * .22;
+  float h = q.x * .41 - abs(fract(q.y * .61 + .6) - .5) * 1.5 + 5.3;
+  float d = q.x * .83 + abs(fract(q.y * .77 + .1) - .5) * 1.2 + q.y * .4;
+  vec3 c = mix(vec3(.79, .73, .59), vec3(.75, .75, .74), kes(abs(fract(h) - .5), .37));
+  c = mix(c, vec3(.45, .43, .38), kes(abs(fract(u) - .5), .355));
+  return mix(c, vec3(.6, .56, .47), kes(abs(fract(d) - .5), .455));
+ }
+ // Kenarı kıvrımlandıran bükme
+ vec2 w = q + vec2(gur2(q * .95 + 3.7) - .5, gur2(q * .95 + 21.4) - .5) * vec2(1.35, .9);
+ vec3 r1, r2, r3; float f, h;
+ if (a > .74 && a < .86) {        // kum üstüne dik yeşil bantlar, aralarında küçük siyah lekeler
+  float k = a > .78 ? 0.0 : 2.3;
+  r1 = vec3(.82, .67, .44); r2 = vec3(.33, .4, .27); r3 = vec3(.16, .17, .175);
+  f = sin(w.x * 2.35 + k + sin(w.y * 1.55 + k) * .9) + (gur(q * .6 + k * 5.0) - .5) * 1.5;
+  h = gur2(w * vec2(1.15, 1.0) + vec2(17.0 + k * 3.0, 8.2)) - max(f, 0.0) * .07;
+  return mix(mix(r1, r2, kes(f, .42)), r3, kes(h, .655));
+ }
+ if (a > .86) { r1 = vec3(.32, .38, .335); r2 = vec3(.42, .285, .225); r3 = vec3(.165, .18, .18); }     // gri-yeşil, kızıl kahve, siyah
+ else { r1 = vec3(.49, .53, .38); r2 = vec3(.48, .355, .3); r3 = vec3(.18, .19, .18); }                 // açık yeşil, kızıl kahve, siyah
+ f = gur2(w * vec2(.95, .8) + 4.0);
+ h = gur2(w * vec2(1.05, .9) + 31.0);
+ return mix(mix(r1, r2, kes(f, .54)), r3, kes(h, .59));
+}
+// Tel kafes: cam yüzeyinde UV metre ölçüsündedir. x yatay-dikey tel, y türü (UV2.x).
+float tel(vec2 p, float ad, float kal){
+ vec2 w = fwidth(p) + 1e-5;
+ vec2 d = abs(fract(p / ad + .5) - .5) * ad;
+ vec2 e = clamp((kal - d) / w + .5, 0.0, 1.0);
+ vec2 uz = clamp(w / ad * 1.6 - .3, 0.0, 1.0);
+ e = mix(e, vec2(min(1.0, 2.0 * kal / ad)), uz);
+ return 1.0 - (1.0 - e.x) * (1.0 - e.y);
 }
 void fragment(){
  vec3 ham = COLOR.a < .95 ? kamo(yp, COLOR.a) * COLOR.r * 2.0 : COLOR.rgb;
@@ -105,24 +136,35 @@ void fragment(){
  float lastik = TEKER && UV.x > .5 ? .25 : 1.0;
  k *= mix(.72, 1.0, smoothstep(.15, 1.05, yuk));
  // Kullanılmış araç: etekte çamur, yanlarda akıntı izi, düz yüzeylerde ince toz. Cam temiz kalır.
- float kir = 1.0 - cam;
+ float kir = (1.0 - cam) * (COLOR.a < .95 ? .45 : .8);
  vec2 yy = vec2(yp.x + yp.z, yp.y);
  float le = gur(yy * vec2(1.7, 2.3) + yp.x) * .6 + gur(yy * vec2(5.1, 6.0)) * .4;
  float cam_ = smoothstep(1.25, .25, yuk + (le - .5) * .9) * (.35 + .65 * le);
  float iz = smoothstep(.62, .95, gur(vec2(yy.x * 9.0, yp.y * .7 + 3.0))) * smoothstep(.55, .1, abs(n.y)) * smoothstep(.5, 1.3, yuk);
  float toz = smoothstep(.55, .95, n.y) * (.25 + .5 * le);
  k = mix(k, vec3(dot(k, vec3(.3, .59, .11))), .12 * kir);
- k *= 1.0 - (iz * .2 + (1.0 - le) * .1) * kir;
+ k *= 1.0 - (iz * .1 + (1.0 - le) * .08) * kir;
  k = mix(k, vec3(.17, .135, .095), cam_ * .52 * kir);
  k = mix(k, vec3(.36, .33, .28), toz * .2 * kir);
  lastik *= 1.0 - (cam_ * .75 + toz * .5 + iz * .3) * kir;
-  ALBEDO = k * mix(.76, .86, smoothstep(.9, .3, a));
+  ALBEDO = k * mix(.6, .86, smoothstep(.9, .3, a));
  // Askeri boya mattır: kamuflajlılar ve koyu, soluk renkli zırhlılar.
  float mat = COLOR.a < .95 || UV.y < -.5 ? .12 : 1.0;
  ROUGHNESS = mix(mix(.82, .3, mat) + (cam_ + toz * .5) * .35, .06, cam); SPECULAR = mix(.42 * mat + .1, .85, cam);
  EMISSION = cev * mix((.05 + .36 * fr) * smoothstep(.0, .12, a + .03) * lastik * mat, .2 + .62 * fr, cam);
  // Gölgede kalan yüzler gökten ve yerden seken ışıkla okunur kalır.
  EMISSION += k * mix(yer * 1.6, gok, n.y * .5 + .5) * .17 * (1.0 - cam);
+ if (cam > .5 && UV2.x > .5) {
+  // 1 kum, 2 sık siyah, 3 zeytin, 4 beyaz, 5 lacivert, 6 koyu gri
+  vec3 r = UV2.x < 1.5 ? vec3(.62, .46, .26) : UV2.x < 2.5 ? vec3(.06, .063, .068) : UV2.x < 3.5 ? vec3(.2, .24, .13) : UV2.x < 4.5 ? vec3(.62, .64, .66) : UV2.x < 5.5 ? vec3(.05, .09, .3) : vec3(.1, .11, .12);
+  bool sik = UV2.x > 1.5 && UV2.x < 2.5;
+  vec2 u = sik ? vec2(UV.x + UV.y, UV.x - UV.y) * .707 : UV;
+  float t = tel(u, sik ? .026 : .052, sik ? .0045 : .0068);
+  float g = tel(u + vec2(.007, .012), sik ? .026 : .052, sik ? .0045 : .0068) * .5;
+  EMISSION *= 1.0 - g; ALBEDO *= 1.0 - g;
+  ALBEDO = mix(ALBEDO, r, t); ROUGHNESS = mix(ROUGHNESS, .7, t); SPECULAR = mix(SPECULAR, .2, t);
+  EMISSION = mix(EMISSION, r * mix(yer * 1.6, gok, n.y * .5 + .5) * .22, t);
+ }
 }"""
 static func gokyuzu(gece: bool, kar := false) -> void:
 	for t in [3, 4]:
@@ -135,7 +177,7 @@ static func malzeme(tur := 0) -> ShaderMaterial:
 		var sh := Shader.new()
 		var bas := "shader_type spatial;\n" + ("render_mode unshaded;\n" if tur == 5 else "") + "const bool TEKER = %s;\n" % ("true" if tur == 3 else "false")
 		if tur == 5: sh.code = bas + ARAC_KOSE + CAKAR + ARAC_ISIK
-		elif tur > 2: sh.code = bas + ARAC_KOSE.replace("void vertex(){", "varying float yuk;\nvarying vec3 yp;\nvoid vertex(){\n yuk = VERTEX.y; yp = VERTEX;") + ARAC_BOYA.replace("varying float yuk;\nvarying vec3 yp;", "")
+		elif tur > 2: sh.code = bas + ARAC_KOSE.replace("void vertex(){", "varying float yuk;\nvarying vec3 yp;\nvoid vertex(){\n yuk = VERTEX.y + taban; yp = VERTEX + vec3(0.0, taban, 0.0);") + ARAC_BOYA.replace("varying float yuk;\nvarying vec3 yp;", "")
 		else: sh.code = ISIK if tur == 2 else GENEL
 		var m := ShaderMaterial.new()
 		m.shader = sh
@@ -157,6 +199,10 @@ class Kurucu:
 	var sac := false      # kollu jant yerine delikli çelik jant
 	var mat := false      # mat askeri boya
 	var pah := false      # büyük kutuların kenarı kırılır, kenar boyası hafif aşınık görünür
+	var kapak := false    # arazi tekerinde düz jant kapağı
+	var uvl := []         # doluysa ucgen köşe başına bu UV'leri kullanır
+	var yum := .8         # bu kosinüsün üstündeki komşu yüzler tek yüzey gibi yumuşar
+	var agirlikli := false # dar pahlar komşu geniş yüzün normalini alır: kenar yuvarlak, yüz düz görünür
 	func _init() -> void: for s in katman: s.begin(Mesh.PRIMITIVE_TRIANGLES)
 	func yuz(a: Vector3, b: Vector3, c: Vector3, d: Vector3, renk: Color) -> void:
 		var n := (c - a).cross(b - a).normalized()
@@ -168,6 +214,17 @@ class Kurucu:
 			st.set_color(renk)
 			st.set_normal(n)
 			st.add_vertex(p)
+	func ucgen(p: Vector3, q: Vector3, r: Vector3, renk: Color) -> void:
+		var n := (r - p).cross(q - p).normalized()
+		var st: SurfaceTool = katman[k]
+		var v := [p, q, r]
+		dolu[k] = true
+		for i in 3:
+			st.set_uv(uvl[i] if uvl.size() == 3 else (Vector2(0, -1) if mat and k == 0 and uv == Vector2.ZERO else uv))
+			st.set_uv2(uv2)
+			st.set_color(renk)
+			st.set_normal(n)
+			st.add_vertex(v[i])
 	## x,z merkez; y taban. ust: üst yüzeyin daralma oranı.
 	func kutu(x: float, y: float, z: float, w: float, h: float, l: float, renk: Color, ust := 1.0, aci := 0.0) -> void:
 		if pah and k == 0 and minf(w, minf(h, l)) >= .1: return pahli(x, y, z, w, h, l, renk, ust, aci)
@@ -308,6 +365,19 @@ class Kurucu:
 				var mr := Vector3(x, r, z)
 				var kis := func(p: Vector3) -> Vector3: return Vector3(p.x, mr.y + (p.y - mr.y) * .93, mr.z + (p.z - mr.z) * .93)
 				dort.call([p2, p1, kis.call(p1), kis.call(p2)], lst.darkened(.2))
+		if kapak:
+			for i in n:
+				var a := TAU * i / n
+				var b := TAU * (i + 1) / n
+				halka.call(a, b, r * .56, .15, r * .5, .165, j1.lightened(.06))
+				halka.call(a, b, r * .5, .165, r * .1, .175, j1)
+				halka.call(a, b, r * .1, .175, 0.0, .18, j1.darkened(.3))
+			for i in 8:
+				var c: Vector3 = f.call(TAU * i / 8, r * .52, .16)
+				kutu(c.x, c.y - .01, c.z, .02, .02, .02, j1.darkened(.35))
+			uv = Vector2.ZERO
+			uv2 = Vector2.ZERO
+			return
 		for i in 10:       # jant delikleri ve bijonlar
 			var a := TAU * i / 10
 			if i % 2 == 0: dort.call([f.call(a - .13, r * .42, .058), f.call(a + .13, r * .42, .058), f.call(a + .13, r * .51, .046), f.call(a - .13, r * .51, .046)], Color("0c0f12"))
@@ -319,6 +389,45 @@ class Kurucu:
 			halka.call(a, b, r * .27, .1, r * .25, .16, j1.darkened(.1))
 			halka.call(a, b, r * .25, .16, r * .12, .19, j1.lightened(.06))
 			halka.call(a, b, r * .12, .19, 0.0, .2, Color("1a1d20"))
+		uv = Vector2.ZERO
+		uv2 = Vector2.ZERO
+	## Binek tekeri: ince yanak, beş çift kollu alaşım jant, arkada fren diski.
+	func binek_teker(x: float, z: float, r: float, on: bool, celik := false) -> void:
+		uv = Vector2(2 if on else 1, r)
+		uv2 = Vector2(x, z)
+		var s := signf(x)
+		var n := 24
+		var lst := Color("22252a")
+		var f := func(aci: float, yr: float, dx: float) -> Vector3: return Vector3(x + s * dx, r + sin(aci) * yr, z + cos(aci) * yr)
+		var dort := func(q: Array, renk: Color):
+			if s > 0: yuz(q[0], q[1], q[2], q[3], renk)
+			else: yuz(q[3], q[2], q[1], q[0], renk)
+		for i in n:
+			var a := TAU * i / n
+			var b := TAU * (i + 1) / n
+			for h in [[1.0, -.12, 1.0, .07, lst], [1.0, .07, .955, .105, lst.lightened(.05)], [.955, .105, .72, .11, lst.darkened(.08)], [.72, .115, .685, .115, jant[0].lightened(.12)], [.685, .115, .64, .02, jant[1]], [.64, .02, .3, .0, Color("33373c")], [.3, .0, 0.0, .0, Color("15181c")]]:
+				dort.call([f.call(a, r * h[0], h[1]), f.call(b, r * h[0], h[1]), f.call(b, r * h[2], h[3]), f.call(a, r * h[2], h[3])], h[4])
+		if celik:
+			for i in n:
+				var a := TAU * i / n
+				var b := TAU * (i + 1) / n
+				for h in [[.67, .09, .5, .075], [.5, .075, .3, .1], [.3, .1, 0.0, .105]]: dort.call([f.call(a, r * h[0], h[1]), f.call(b, r * h[0], h[1]), f.call(b, r * h[2], h[3]), f.call(a, r * h[2], h[3])], jant[0].darkened(.05 if h[0] > .4 else .2))
+				if i % 3 == 0: dort.call([f.call(a - .08, r * .52, .082), f.call(a + .08, r * .52, .082), f.call(a + .08, r * .62, .09), f.call(a - .08, r * .62, .09)], lst)
+		else:
+			for i in 5:
+				for e in [-1, 1]:
+					var a: float = TAU * i / 5 + e * .16
+					var u := [f.call(a - .085, r * .68, .1), f.call(a + .085, r * .68, .1), f.call(a - e * .1 + .1, r * .16, .085), f.call(a - e * .1 - .1, r * .16, .085)]
+					dort.call(u, jant[0])
+					for q in [[u[0], u[3]], [u[2], u[1]]]:
+						var g: Vector3 = Vector3(s * .035, 0, 0)
+						dort.call([q[0] - g, q[0], q[1], q[1] - g], jant[1])
+						dort.call([q[1] - g, q[1], q[0], q[0] - g], jant[1])
+			for i in 10:
+				var a := TAU * i / 10
+				var b := TAU * (i + 1) / 10
+				dort.call([f.call(a, r * .2, .08), f.call(b, r * .2, .08), f.call(b, r * .15, .1), f.call(a, r * .15, .1)], jant[0])
+				dort.call([f.call(a, r * .15, .1), f.call(b, r * .15, .1), f.call(0, 0, .1), f.call(0, 0, .1)], jant[1])
 		uv = Vector2.ZERO
 		uv2 = Vector2.ZERO
 	## Yan görünüş çizgisini genişliğe uzatır. p: Vector2(z, y), önden arkaya üstten. cam_: cam olan kenarlar.
@@ -340,6 +449,7 @@ class Kurucu:
 				yuz(u[0], u[1], u[2], u[3], renk)
 	## Birbirine yakın açılı komşu yüzlerin normalini ortalar: kaporta kavisli, köşeler keskin görünür.
 	func _yumusat(v: PackedVector3Array, n: PackedVector3Array) -> PackedVector3Array:
+		if agirlikli: return _agirlikli(v, n)
 		var grup := {}
 		for i in v.size():
 			var a := Vector3i(v[i] * 400.0)
@@ -352,6 +462,27 @@ class Kurucu:
 				var t := Vector3.ZERO
 				for j in l: if n[i].dot(n[j]) > .8: t += n[j]
 				y[i] = t.normalized()
+		return y
+	func _agirlikli(v: PackedVector3Array, n: PackedVector3Array) -> PackedVector3Array:
+		var grup := {}
+		var al := PackedFloat32Array()
+		al.resize(v.size())
+		for i in v.size():
+			if i % 3 == 0:
+				var s := (v[i + 1] - v[i]).cross(v[i + 2] - v[i]).length()
+				for j in 3: al[i + j] = s
+			var a := Vector3i(v[i] * 1000.0)
+			if grup.has(a): grup[a].append(i)
+			else: grup[a] = [i]
+		var y := n.duplicate()
+		for l in grup.values():
+			if l.size() < 2 or l.size() > 60: continue
+			for i in l:
+				var t := Vector3.ZERO
+				for j in l:
+					var d := n[i].dot(n[j])
+					if d > yum or d > .3 and al[j] > al[i] * 5.0: t += n[j] * al[j]
+				if t.length_squared() > 0.0: y[i] = t.normalized()
 		return y
 	func bitir(kay := 0) -> ArrayMesh:
 		var m := ArrayMesh.new()
@@ -367,21 +498,21 @@ class Kurucu:
 
 ## boy, en, yükseklik, gövde, kuşak 1, kuşak 2, biçim, yazı
 const ARAC := {
-	0: [4.6, 1.88, 1.46, "f4f8fc", "1557c9", "f4f8fc", "sedan", "POLİS"], 1: [7.0, 2.6, 3.15, "f4f8fc", "1557c9", "f4f8fc", "kamyon", "TOMA"], 2: [5.4, 2.3, 2.5, "f4f8fc", "1557c9", "f4f8fc", "apv", "POLİS"],
+	0: [4.6, 1.88, 1.46, "f4f8fc", "1557c9", "f4f8fc", "sedan", "POLİS"], 1: [7.4, 2.6, 3.2, "f4f8fc", "1557c9", "f4f8fc", "kamyon", "TOMA"], 2: [5.4, 2.3, 2.5, "f4f8fc", "1557c9", "f4f8fc", "apv", "POLİS"],
 	37: [7.9, 2.6, 2.75, "2c5fb5", "ff7a1c", "2c5fb5", "tanker", "BİBER GAZI"], 38: [5.5, 2.3, 2.5, "1f3a86", "f4f8fc", "1f3a86", "apv", "DOLU"],
 	39: [5.6, 2.1, 2.4, "f4f8fc", "7a4be0", "f4f8fc", "minibus", "YANKI"], 40: [6.9, 2.5, 2.5, "f4f8fc", "1557c9", "f4f8fc", "duvar", "SET"],
 	3: [6.4, 2.3, 2.3, "f4f8fc", "ffb02e", "1b2736", "kamyonet", "BARİYER"], 4: [8.2, 2.4, 2.85, "f4f8fc", "1557c9", "f4f8fc", "otobus", "POLİS"], 6: [5.2, 2.05, 2.3, "f4f8fc", "1557c9", "f4f8fc", "minibus", "POLİS"],
-	8: [4.7, 1.98, 1.82, "f4f8fc", "e3ee35", "1557c9", "suv", "TRAFİK"], 9: [5.2, 2.15, 2.05, "2c3a49", "5b7690", "2c3a49", "suv", "PÖH"], 10: [5.0, 2.0, 2.25, "f4f8fc", "12b89d", "f4f8fc", "minibus", "İLETİŞİM"],
-	11: [6.6, 2.25, 2.6, "1c56b4", "f4f8fc", "1c56b4", "otobus", "ÇEVİK"], 12: [5.9, 2.5, 2.5, "a19d7c", "", "", "kama", "DESTEK"], 13: [7.4, 2.45, 2.8, "66793a", "8a9a5c", "66793a", "branda", "DESTEK"],
-	15: [6.0, 2.55, 2.85, "2a3542", "3f8fe8", "1a2838", "zirh", "PÖH"], 16: [7.8, 2.75, 2.6, "7d8767", "", "", "kama", "DESTEK"], 17: [5.8, 2.3, 2.15, "0f827b", "7ff0c8", "0f827b", "zirh", "POYRAZ"],
+	8: [4.7, 1.98, 1.82, "f4f8fc", "e3ee35", "1557c9", "suv", "TRAFİK"], 9: [5.4, 2.2, 2.16, "4a535c", "5b7690", "2c3a49", "suv", "PÖH"], 10: [5.0, 2.0, 2.25, "f4f8fc", "12b89d", "f4f8fc", "minibus", "İLETİŞİM"],
+	11: [6.6, 2.25, 2.6, "1c56b4", "f4f8fc", "1c56b4", "otobus", "ÇEVİK"], 12: [5.9, 2.5, 2.46, "8c8b68", "", "", "kama", "DESTEK"], 13: [7.4, 2.45, 2.8, "66793a", "8a9a5c", "66793a", "branda", "DESTEK"],
+	15: [6.0, 2.6, 2.64, "2a3542", "3f8fe8", "1a2838", "zirh", "PÖH"], 16: [7.8, 2.8, 2.3, "7d8767", "", "", "kama", "DESTEK"], 17: [5.8, 2.3, 2.15, "0f827b", "7ff0c8", "0f827b", "zirh", "POYRAZ"],
 	18: [5.3, 2.0, 1.72, "252e3a", "c9a24a", "252e3a", "suv", "KORUMA"], 19: [7.0, 2.45, 2.6, "e9eef2", "0a8a80", "0a6d68", "zirh", "BORA"], 20: [5.6, 2.15, 2.35, "2557a9", "ffb02e", "2557a9", "minibus", "SİS"],
-	21: [5.4, 2.1, 2.45, "ffffff", "e8324a", "f6e23a", "minibus", "SAĞLIK"], 22: [4.7, 2.0, 1.85, "25465c", "deed27", "25465c", "suv", "BEKÇİ"], 23: [6.6, 2.55, 2.4, "24428b", "7ff0c8", "24428b", "zirh", "BULUT"],
+	21: [5.4, 2.1, 2.45, "ffffff", "e8324a", "f6e23a", "minibus", "SAĞLIK"], 22: [4.7, 2.0, 1.85, "25465c", "deed27", "25465c", "suv", "BEKÇİ"], 23: [6.6, 2.55, 2.46, "24428b", "7ff0c8", "24428b", "zirh", "BULUT"],
 	24: [5.4, 2.1, 1.95, "ff6a22", "ffffff", "ff6a22", "pikap", "KURTARMA"], 25: [7.8, 2.45, 2.95, "d8232c", "f6e23a", "d8232c", "itfaiye", "İTFAİYE"], 26: [9.0, 2.45, 2.7, "d8232c", "f4f8fc", "d8232c", "merdiven", "İTFAİYE"],
 	27: [5.8, 2.15, 2.6, "ffffff", "e8324a", "f6e23a", "minibus", "AMBULANS"], 28: [5.0, 2.05, 2.15, "f4f8fc", "1557c9", "ffb02e", "minibus", "KÖPEKLİ TİM"], 29: [8.6, 2.45, 3.0, "17324f", "53e6cc", "17324f", "komuta", "KOMUTA"],
 	31: [6.8, 2.3, 2.3, "ffb02e", "1b2736", "ffb02e", "cekici", "ÇEKİCİ"], 90: [5.8, 2.15, 2.6, "ffffff", "e8324a", "f6e23a", "minibus", "AMBULANS"], 91: [7.8, 2.45, 2.95, "d8232c", "f6e23a", "d8232c", "itfaiye", "İTFAİYE"],
-	92: [8.4, 2.4, 2.8, "10a08f", "ffffff", "10a08f", "otobus", "TAHLİYE"], 32: [4.8, 2.0, 1.9, "f4f8fc", "1d3f7a", "d8342f", "suv", "JANDARMA"], 33: [6.2, 2.4, 2.95, "5d6b45", "8fb4e6", "", "zirh", "JANDARMA"],
-	41: [6.0, 2.5, 2.45, "4b5259", "2c5fa8", "", "zirh", "JÖAK"],
-	34: [7.4, 2.6, 3.05, "7f7d62", "", "", "zirh", "JÖH"], 35: [5.9, 2.15, 2.6, "223049", "ffb02e", "1b2736", "minibus", "BOMBA İMHA"], 36: [4.5, 1.84, 1.44, "59626d", "", "", "sedan", ""], 93: [4.4, 1.82, 1.42, "d94a3f", "", "", "sedan", ""], 94: [4.3, 1.82, 1.5, "eab02c", "", "", "suv", ""], 95: [4.4, 1.82, 1.42, "4f7fae", "", "", "sedan", ""], 96: [4.8, 1.95, 2.1, "8fa3b5", "", "", "minibus", ""]}
+	92: [8.4, 2.4, 2.8, "10a08f", "ffffff", "10a08f", "otobus", "TAHLİYE"], 32: [4.8, 2.0, 1.9, "f4f8fc", "1d3f7a", "d8342f", "suv", "JANDARMA"], 33: [6.2, 2.55, 2.78, "5d6b45", "8fb4e6", "", "zirh", "JANDARMA"],
+	41: [6.0, 2.5, 2.66, "4b5259", "2c5fa8", "", "zirh", "JÖAK"],
+	34: [7.4, 2.6, 2.94, "7f7d62", "", "", "zirh", "JÖH"], 35: [5.9, 2.15, 2.6, "223049", "ffb02e", "1b2736", "minibus", "BOMBA İMHA"], 36: [4.5, 1.84, 1.44, "59626d", "", "", "sedan", ""], 93: [4.4, 1.82, 1.42, "d94a3f", "", "", "sedan", ""], 94: [4.3, 1.82, 1.5, "eab02c", "", "", "suv", ""], 95: [4.4, 1.82, 1.42, "4f7fae", "", "", "sedan", ""], 96: [4.8, 1.95, 2.1, "8fa3b5", "", "", "minibus", ""]}
 const ZIRHLI := [1, 2, 12, 15, 16, 17, 19, 23, 33, 34, 37, 38, 40, 41]      # kenarları kırık, kalın levha gövdeler
 const MAT := [12, 15, 16, 33, 34, 41]      # mat askeri boya
 ## Kuşak: polis araçlarında satranç deseni.
@@ -456,6 +587,7 @@ static func arac_dugum(k: int) -> MeshInstance3D:
 		n.name = ad
 		n.mesh = m
 		n.position = p
+		if ad == "Kule": n.set_instance_shader_parameter("taban", p.y)
 		ic.add_child(n)
 		return n
 	match k:
@@ -467,7 +599,7 @@ static func arac_dugum(k: int) -> MeshInstance3D:
 		30:
 			for x in [-1, 1]: for z in [-1, 1]:
 				parca.call("Pervane%d%d" % [x + 1, z + 1], pervane(true), Vector3(x * .66, .47, z * .66))
-		1: parca.call("Kule", kule(1), Vector3(0, 3.2, -2.18))
+		1: parca.call("Kule", kule(1), Vector3(0, 3.36, -1.55))
 		17, 19, 20, 23, 37, 38, 39, 2, 12, 15, 16, 33, 34, 41:
 			var ku = parca.call("Kule", kule(k), Araclar.taret_yeri(k))
 			if k == 37:
@@ -477,7 +609,7 @@ static func arac_dugum(k: int) -> MeshInstance3D:
 				pv.position = Vector3(0, .84, -.45)
 				ku.add_child(pv)
 		40:
-			for s in [-1, 1]: parca.call("Kanat%d" % s, kule(40 if s > 0 else 41), Vector3(s * 1.27, .12, -3.86)).rotation.y = -s * PI / 2
+			for s in [-1, 1]: parca.call("Kanat%d" % s, kule(140 if s > 0 else 141), Vector3(s * 1.27, .12, -3.86)).rotation.y = -s * PI / 2
 		25, 91: parca.call("Kule", kule(25), Vector3(0, 2.86, -2.3))
 		26:
 			var m = parca.call("Merdiven", merdiven(0), Vector3(0, 1.95, 2.6))
@@ -487,7 +619,7 @@ static func arac_dugum(k: int) -> MeshInstance3D:
 			m.add_child(u)
 	if not ARAC.has(k) or ARAC[k][7] == "": return d
 	var a: Array = ARAC[k]
-	if a[6] in ["kamyon", "apv", "zirh"]:
+	if a[6] in ["kamyon", "apv", "zirh", "kama"] or k == 9:
 		Zirh.yazilar(ic, k, a)
 		return d
 	var acik := Color(a[3]).get_luminance() > .55 and not k in MAT
@@ -542,6 +674,10 @@ static func kule(k: int) -> ArrayMesh:
 			b.pah = k in Araclar.SILAHLI
 			Araclar.taret(b, k)
 			_bellek[ad] = b.bitir(3 if k in Araclar.SILAHLI else 0)
+			return _bellek[ad]
+		if k == 1:
+			Zirhli.su_kule(b)
+			_bellek[ad] = b.bitir(3)
 			return _bellek[ad]
 		var o := 1.0 if k == 1 else .8
 		b.kutu(0, -.12, 0, .74 * o, .16, .74 * o, Color("1b2736"), .9)
