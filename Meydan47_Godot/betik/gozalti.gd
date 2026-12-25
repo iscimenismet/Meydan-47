@@ -3,8 +3,8 @@ extends RefCounted
 ## Gözaltı, tek düğme (hepsi): ekip kalabalığa ikişerli kapma timi sokar, hedefi kelepçeler, araca götürüp bindirir.
 ## Timdeki görevliler hattan eksilir; kalabalığın içine girmek darbe riski taşır.
 
-const ALIR := ["shield", "rapid", "crisis", "jasayis", "police", "warden", "gendarme", "yunus", "traffic", "soldier", "special", "joh", "k9", "civil", "responder"]
-const SIGA := {4: 24, 11: 16, 13: 12, 29: 4, 6: 8, 0: 3, 8: 3, 22: 3, 32: 3, 28: 3, 36: 3, 2: 6, 9: 4, 12: 5, 15: 6, 16: 8, 33: 8, 34: 5, 10: 4}
+const ALIR := ["shield", "rapid", "crisis", "jasayis", "police", "warden", "gendarme", "yunus", "traffic", "soldier", "special", "joh", "joak", "k9", "civil", "responder"]
+const SIGA := {4: 24, 11: 16, 13: 12, 29: 4, 6: 8, 0: 3, 8: 3, 22: 3, 32: 3, 28: 3, 36: 3, 2: 6, 9: 4, 12: 5, 15: 6, 16: 8, 33: 8, 34: 5, 41: 6, 10: 4}
 const KOSU := 5.3
 const MENZIL := 15.0
 

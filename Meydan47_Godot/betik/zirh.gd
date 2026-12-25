@@ -11,7 +11,7 @@ const TEL := Color("39434e")
 
 ## Kamuflaj boyası: rengi gölgelendirici verir, saydamlık desen numarasıdır (Modeller.ARAC_BOYA).
 const KAMO := {15: .9, 33: .7}
-const JANT := {15: "39424a", 33: "4b5638", 34: "44463a", 17: "0a5a55", 19: "aab4bd", 23: "1a2f66", 38: "39465a"}
+const JANT := {15: "39424a", 33: "4b5638", 34: "44463a", 41: "3a424c", 17: "0a5a55", 19: "aab4bd", 23: "1a2f66", 38: "39465a"}
 
 static func boya(k: int, g: Color) -> Color: return Color(.5, .5, .5, KAMO[k]) if KAMO.has(k) else g
 
@@ -481,10 +481,15 @@ static func yazilar(ic: Node3D, k: int, a: Array) -> void:
 		return
 	var c := Color("ffd21f") if k == 15 else (Color.WHITE if Color(a[3]).get_luminance() < .55 else Color("123a86"))
 	# yan yazı: yükseklik, boyuna yer, dışa pay, ölçek · tavan numarası: yükseklik, boyuna yer
-	var yr: Array = {15: [1.46, .11, .1, .0034, H, .32], 34: [1.47, .13, .07, .0044, H, .36], 33: [1.42, .075, .07, .0036, H, .22], 17: [.98, -.06, .03, .0036, H, .07], 19: [1.44, -.36, .03, .0034, H, -.24], 23: [.98, -.135, .06, .0034, H * .9, .4]}[k]
+	var yr: Array = {15: [1.5, .02, .1, .0044, H, .32], 34: [1.56, .03, .12, .005, H, .36], 41: [1.42, .045, .125, .0048, H, .3], 33: [1.42, .075, .07, .0036, H, .22], 17: [.98, -.06, .03, .0036, H, .07], 19: [1.44, -.36, .03, .0034, H, -.24], 23: [.98, -.135, .06, .0034, H * .9, .4]}[k]
 	for s in [-1, 1]:
 		_y(ic, a[7], c, yr[3], Vector3(s * (w + yr[2]), yr[0], yr[1] * L), Vector3(0, s * PI / 2, 0), false)
-	_y(ic, "47-%02d" % (k + 10), c, .0046, Vector3(0, yr[4] + .05, yr[5] * L), ust, false)
+	var tam: String = Uniforma.TAM.get({15: "special", 34: "joh", 41: "joak"}.get(k, ""), "")
+	if tam != "":
+		# özel birim: yanda ve tavanda kısa ad, altında tam ad
+		for s in [-1, 1]: _y(ic, tam, c, .0019, Vector3(s * (w + yr[2]), yr[0] - .28, yr[1] * L), Vector3(0, s * PI / 2, 0), false)
+		_y(ic, a[7], c, .0062, Vector3(0, yr[4] + .05, yr[5] * L - .42), ust, false)
+	_y(ic, "47-%02d" % (k + 10), c, .0046 if tam == "" else .0034, Vector3(0, yr[4] + .05, yr[5] * L + (0.0 if tam == "" else .12)), ust, false)
 	if KAMO.has(k):
 		for l in ic.get_children(): if l is Label3D:
 			l.outline_size = 16
@@ -641,6 +646,75 @@ static func kirpi(b, k: int, L: float, W: float, H: float, g0: Color) -> void:
 	_tekerler(b, W, [on_z, ar_z], .66, Color(JANT.get(k, "55606b")))
 	# arka tekerlek üstü köşeli davlumbaz
 	_davlumbaz(b, W, ar_z, .66, .06, 1.52, g)
+
+## Yekpare gövdeli alçak zırhlı (Jandarma Özel Asayiş): kama burun, içe yatık yan duvar, geniş yan kapı, basamaklı tavan.
+static func vuran(b, k: int, L: float, W: float, H: float, g: Color, ks: Color) -> void:
+	var g2 := g.darkened(.3)
+	var w := W * .5
+	var zb := -L * .5
+	var z := L * .5
+	var kes := func(zz: float, e: float, y0: float, ya: float, us: float, yb: float) -> Array: return [zz * L, [[w * e * .45, .6], [w * e, y0], [w * e, ya], [w * us, yb]]]
+	var bn := Araclar.orgu(b, [kes.call(-.5, .72, .86, 1.04, .6, 1.12), kes.call(-.46, .82, .9, 1.2, .66, 1.34), kes.call(-.235, .97, 1.0, 1.5, .74, 1.7)], g, g.lightened(.07))
+	var gv := Araclar.orgu(b, [kes.call(-.24, .97, 1.0, 1.52, .76, 1.7), kes.call(-.12, 1.0, 1.0, 1.58, .7, H - .06), kes.call(.4, 1.0, 1.0, 1.58, .7, H), kes.call(.5, .93, 1.04, 1.5, .66, H - .4)], g, g.lightened(.09))
+	# tek parça görünümlü iki ön cam
+	var on: Array = gv.ust[0]
+	for u in [[.03, .49], [.51, .97]]: _zcam(b, [on[0].lerp(on[3], u[0]), on[0].lerp(on[3], u[1]), on[1].lerp(on[2], u[1]), on[1].lerp(on[2], u[0])], .0, 1.0, .08, .94, g, false, false)
+	# yan: iki kapı, yatık camlar, atış delikleri
+	var alt: Array = gv.yan[1][1]
+	var us: Array = gv.yan[1][2]
+	for x in [[.015, .27], [.3, .56]]:
+		Araclar.yama(b, alt, x[0], x[1], .03, 1.0, .04, g.lightened(.05))
+		Araclar.yama(b, us, x[0], x[1], .0, .92, .04, g.lightened(.05))
+		_zcam(b, us, x[0] + .025, x[1] - .025, .14, .82, g)
+		Araclar.yama(b, alt, x[1] - .07, x[1] - .025, .62, .72, .1, SIYAH)
+		for h in [.2, .75]: Araclar.yama(b, alt, x[0] - .008, x[0] + .02, h, h + .12, .075, g2)
+	for u in [.62, .81]:
+		_zcam(b, us, u, u + .15, .3, .84, g)
+		Araclar.yama(b, alt, u + .05, u + .1, .68, .92, .05, SIYAH)
+	if ks.a > 0: Araclar.yama(b, alt, .015, .985, -.02, .06, .05, ks)
+	for i in 14: Araclar.yama(b, bn.yan[1][1], .06 + i * .066, .07 + i * .066, .86, .92, .03, g2)
+	# kaput: iki hava yarığı grubu, sis havanları
+	var kp: Array = bn.ust[1]
+	for s in [0, 1]: for i in 5: Araclar.yama(b, kp, .14 + s * .44, .42 + s * .44, .3 + i * .1, .35 + i * .1, .025, SIYAH, 0, false)
+	Araclar.yama(b, kp, .49, .51, .05, .98, .03, g2, 0, false)
+	# burun: ızgara, kısık farlar, kalın çelik tampon, vinç
+	b.kutu(0, .82, zb - .01, W * .42, .24, .06, SIYAH)
+	for i in 4: b.kutu(0, .83 + i * .055, zb - .045, W * .4, .025, .04, g2)
+	for s in [-1, 1]:
+		b.kutu(s * W * .3, .92, zb + .06, .34, .22, .2, KOYU, .94)
+		b.k = 2
+		b.kutu(s * W * .3 - .07, .98, zb - .05, .11, .1, .02, Color("fff6cf"))
+		b.kutu(s * W * .3 + .07, .98, zb - .05, .11, .1, .02, Color("f4fbff"))
+		b.k = 0
+		b.kutu(s * W * .3, 1.12, zb - .02, .26, .03, .05, Color("ff9a2e"))
+		b.kutu(s * W * .25, .5, zb - .3, .09, .17, .12, Color("8a2f2a"))
+		b.kutu(s * w * .72, .55, zb + .02, .4, .3, .3, g2, .9)
+	b.kutu(0, .46, zb - .1, W * .7, .3, .3, g2, .95)
+	b.kutu(0, .6, zb - .27, .36, .08, .06, GRI.darkened(.2))
+	for h in [.78, 1.1]: b.kutu(0, h, zb - .2, W * .62, .05, .05, SIYAH)
+	for s in [-1, 1]: b.kutu(s * W * .3, .56, zb - .2, .06, .58, .06, SIYAH)
+	Araclar.plaka(b, .36, zb - .27, -1, .44)
+	_ayna(b, w * .97, 1.86, -.2 * L)
+	_cift(b, w * .92, .56, .03 * L, .28, .3, L * .22, g2)
+	_cift(b, w + .05, .5, .03 * L, .2, .05, L * .24, SIYAH)
+	# arka: rampa kapı, camı, stepne, bidon
+	b.kutu(0, .84, z + .02, W * .46, 1.12, .08, g.lightened(.05))
+	b.kutu(.36, 1.3, z + .08, .07, .24, .06, SIYAH)
+	_stepne(b, -w * .66, 1.24, z + .06, .42, true)
+	b.kutu(w * .7, 1.02, z + .1, .26, .44, .18, KOYU)
+	b.kutu(0, .5, z + .04, W * .88, .22, .18, SIYAH)
+	Araclar.stop(b, W * .43, .78, z + .02, .12, .24)
+	# tavan: kapak halkası, korkuluk, sis havanı, projektör, anten
+	_uksk(b, H, .02 * L, g)
+	for s in [-1, 1]:
+		b.kutu(s * w * .6, H + .1, .2 * L, .045, .045, L * .34, SIYAH)
+		for i in 3: b.kutu(s * w * .6, H - .02, (.05 + i * .15) * L, .04, .13, .04, SIYAH)
+		for i in 3: b.kutu(s * (w * .38 + i * .1), H - .03, -.1 * L, .075, .2, .11, KOYU, .88)
+	b.kutu(-w * .55, H - .05, .37 * L, .03, 1.5, .03, SIYAH, .35)
+	Modeller._tepe(b, H - .04, -.075 * L, W * .4, Color("ff3247"), Color("2f8bff"))
+	_davlumbaz(b, W, -.31 * L, .62, .1, 1.36, g)
+	_davlumbaz(b, W, .3 * L, .62, .1, 1.36, g)
+	_tekerler(b, W, [-.31 * L, .3 * L], .62, Color(JANT[k]))
 
 ## Dik ve yüksek mayın korumalı araç (Jandarma): kısa kamyon burnu, kutu gövde, sıra sıra küçük cam.
 static func kale(b, k: int, L: float, W: float, H: float, g0: Color) -> void:

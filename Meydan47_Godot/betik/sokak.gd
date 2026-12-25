@@ -5,7 +5,7 @@ extends RefCounted
 ## Hat -z yönünde ilerler. "hat" TOMA'nın merkezidir.
 
 const EN := 5.6                 # görevlinin yürüyebildiği yarı genişlik
-const KOC := [40, 2, 12, 15, 16, 33, 34, 37, 38]   # TOMA yoksa barikatı iten zırhlılar
+const KOC := [40, 2, 12, 15, 16, 33, 34, 37, 38, 41]   # TOMA yoksa barikatı iten zırhlılar
 const DOLULUK := 2.0            # su harcama hızı, saniyede yüzde
 const TOMA_ONU := 4.7           # TOMA merkezinden barikata duruş mesafesi
 

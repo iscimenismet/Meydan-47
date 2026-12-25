@@ -277,6 +277,7 @@ const ARAC := {
 	27: [5.8, 2.15, 2.6, "ffffff", "e8324a", "f6e23a", "minibus", "AMBULANS"], 28: [5.0, 2.05, 2.15, "f4f8fc", "1557c9", "ffb02e", "minibus", "KÖPEKLİ TİM"], 29: [8.6, 2.45, 3.0, "17324f", "53e6cc", "17324f", "komuta", "KOMUTA"],
 	31: [6.8, 2.3, 2.3, "ffb02e", "1b2736", "ffb02e", "cekici", "ÇEKİCİ"], 90: [5.8, 2.15, 2.6, "ffffff", "e8324a", "f6e23a", "minibus", "AMBULANS"], 91: [7.8, 2.45, 2.95, "d8232c", "f6e23a", "d8232c", "itfaiye", "İTFAİYE"],
 	92: [8.4, 2.4, 2.8, "10a08f", "ffffff", "10a08f", "otobus", "TAHLİYE"], 32: [4.8, 2.0, 1.9, "f4f8fc", "1d3f7a", "d8342f", "suv", "JANDARMA"], 33: [6.2, 2.4, 2.95, "5d6b45", "8fb4e6", "", "zirh", "JANDARMA"],
+	41: [6.0, 2.5, 2.45, "2b3037", "2c5fa8", "", "zirh", "JÖAK"],
 	34: [7.2, 2.58, 2.95, "5f604c", "", "", "zirh", "JÖH"], 35: [5.9, 2.15, 2.6, "223049", "ffb02e", "1b2736", "minibus", "BOMBA İMHA"], 36: [4.5, 1.84, 1.44, "59626d", "", "", "sedan", ""], 93: [4.4, 1.82, 1.42, "d94a3f", "", "", "sedan", ""], 94: [4.3, 1.82, 1.5, "eab02c", "", "", "suv", ""], 95: [4.4, 1.82, 1.42, "4f7fae", "", "", "sedan", ""], 96: [4.8, 1.95, 2.1, "8fa3b5", "", "", "minibus", ""]}
 ## Kuşak: polis araçlarında satranç deseni.
 static func _kusak(b: Kurucu, L: float, W: float, y: float, h: float, a: Color, c: Color, z0 := 0.0) -> void:
@@ -402,6 +403,12 @@ static func arac_dugum(k: int) -> MeshInstance3D:
 			l.outline_size = 20
 			l.outline_modulate = Color(a[3])
 		ic.add_child(l)
+		if k == 9:
+			# kısa adın altında tam ad
+			var l2 := _yazi(Uniforma.TAM.special, r, .0017)
+			l2.position = l.position + Vector3(s * .004, -.24, 0)
+			l2.rotation = l.rotation
+			ic.add_child(l2)
 	if k in [0, 2, 8, 9, 15, 32, 33, 34]:
 		# havadan tanıma numarası
 		var l := _yazi("47-%02d" % (k + 10), r, .0062)
@@ -715,7 +722,7 @@ void poz(int ey, float f, int esya, float ki, out vec4 k, out vec4 d, out vec4 b
  // Barikat sökme: eğilip kavrar, geriye yaslanarak çeker.
  if (ey == 31) { float v = fract(f), c = gec(.3, .72, v) * (1.0 - gec(.86, 1.0, v)), yn = mod(floor(f), 2.0) < .5 ? 1.0 : -1.0; b.z = .56 - c*.66; k.x = 1.2 - c*.35; k.y = 1.2 - c*.35; d.x = .12 + c*1.0; d.y = .12 + c*1.0; k.z = .12; k.w = -.12; d.z = .62 - c*.1; b.x = .75 - c*.3; d.w = -.32 - c*.12; b.y = .3 + c*.4; b.w = -.14 + c*.03; g.x = yn*c*.28; g.y = -g.x*.6; y.z = .12; }
  if (ey == 23) { d.z = 1.25; d.w = 1.25; b.x = 1.35; b.y = 1.35; k.x = 1.05; k.y = 1.05; d.x = .35; d.y = .35; b.z = .3; y.z = -.2; k.z = -.1; k.w = .1; }
- if (esya == 3 && (ey == 0 || ey == 1 || ey == 3 || ey == 4 || ey == 6 || ey == 8 || ey == 24 || ey == 25 || ey == 30)) { if (ey == 4 || ey == 25 || ey == 30) { g.x = -.25; g.y = .2; k.y = .7; d.y = 1.5; } k.x = 1.0 + (ey == 3 ? 0.0 : sn*.04); d.x = .55; k.z = .02; if (ey == 0) { k.y = .3; d.y = .9; } }
+ if (esya == 3 && (ey == 0 || ey == 1 || ey == 3 || ey == 4 || ey == 6 || ey == 8 || ey == 24 || ey == 25 || ey == 30)) { if (ey == 4 || ey == 25 || ey == 30) { g.x = -.18; g.y = .16; k.y = 1.4; d.y = .1; k.w = -.12; y.y = .1; b.z = .16; } k.x = 1.0 + (ey == 3 ? 0.0 : sn*.04); d.x = .55; k.z = .02; if (ey == 0) { k.y = .3; d.y = .9; } }
  // Pankart ve meşale baş üstünde, sopa omuz hizasında sallanır.
  if ((esya == 13 || esya == 15) && (ey == 0 || ey == 1 || ey == 9 || ey == 14 || ey == 24)) { k.y = 2.25 + sin(f*.7)*.14; d.y = .55; k.w = -.12; }
  if (esya == 14 && (ey == 0 || ey == 1 || ey == 9 || ey == 14 || ey == 24)) { k.y = 1.5 + sn*.35; d.y = 1.2 - sn*.25; k.w = .1; }

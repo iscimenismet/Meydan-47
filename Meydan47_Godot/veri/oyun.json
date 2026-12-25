@@ -328,7 +328,8 @@
    "goal": "Rehine kurtarma"
   },
   {
-   "name": "Terminal baskını", "ic": "terminal",
+   "name": "Terminal baskını",
+   "ic": "terminal",
    "district": 1,
    "night": true,
    "brief": "Dört katta 48 rehine ve 48 silahlı şüpheli var. Hava desteği çağır ve her odaya ayrı emir ver.",
@@ -867,7 +868,7 @@
    "icon": "alert",
    "brief": "Aranan dört kişi dağ evinde görüldü. İki rehineleri olabilir.",
    "fleet": [
-    9,
+    41,
     6
    ],
    "count": 4,
@@ -882,7 +883,7 @@
    "brief": "Kırlangıçlar yük konvoyunu hurdalığa çekti. Altı silahlı, üç sürücü içeride kaldı.",
    "fleet": [
     15,
-    9
+    41
    ],
    "count": 6,
    "seconds": 120,
@@ -1333,7 +1334,10 @@
    "count": 10,
    "goal": "Yolu aç",
    "seconds": 105,
-   "sokak": {"tip": ["lastik"], 
+   "sokak": {
+    "tip": [
+     "lastik"
+    ],
     "tema": "cadde",
     "barikat": [
      -14
@@ -1361,7 +1365,11 @@
    "count": 24,
    "goal": "Sokağı aç",
    "seconds": 150,
-   "sokak": {"tip": ["lastik", "konteyner"], 
+   "sokak": {
+    "tip": [
+     "lastik",
+     "konteyner"
+    ],
     "tema": "carsi",
     "barikat": [
      -12,
@@ -1401,7 +1409,12 @@
    "count": 42,
    "goal": "Liman yolunu aç",
    "seconds": 195,
-   "sokak": {"tip": ["konteyner", "lastik", "hurda"], 
+   "sokak": {
+    "tip": [
+     "konteyner",
+     "lastik",
+     "hurda"
+    ],
     "tema": "liman",
     "barikat": [
      -12,
@@ -1442,7 +1455,11 @@
    "count": 22,
    "goal": "Köy yolunu aç",
    "seconds": 150,
-   "sokak": {"tip": ["kutuk", "tel"], 
+   "sokak": {
+    "tip": [
+     "kutuk",
+     "tel"
+    ],
     "tema": "koy",
     "barikat": [
      -12,
@@ -1482,7 +1499,13 @@
    "count": 80,
    "goal": "Caddeyi aç",
    "seconds": 240,
-   "sokak": {"tip": ["lastik", "tel", "hurda", "konteyner"], 
+   "sokak": {
+    "tip": [
+     "lastik",
+     "tel",
+     "hurda",
+     "konteyner"
+    ],
     "tema": "cadde",
     "barikat": [
      -12,
@@ -1539,7 +1562,11 @@
    "count": 28,
    "goal": "Antrepo yolunu aç",
    "seconds": 150,
-   "sokak": {"tip": ["lastik", "hurda"], 
+   "sokak": {
+    "tip": [
+     "lastik",
+     "hurda"
+    ],
     "tema": "liman",
     "barikat": [
      -12,
@@ -1805,9 +1832,9 @@
    "district": 0,
    "kind": "armed",
    "icon": "alert",
-   "brief": "Silahlı iki grup kliniğin iki katını tuttu. Hastalar duvar diplerinde bekliyor, keşifsiz patlatma yapma.",
+   "brief": "Silahlı iki grup kliniğin iki katını tuttu. Jandarma Özel Asayiş ve PÖH birlikte giriyor, keşifsiz patlatma yapma.",
    "fleet": [
-    34,
+    41,
     9,
     30
    ],
@@ -1950,10 +1977,10 @@
    "district": 2,
    "kind": "armed",
    "icon": "alert",
-   "brief": "Şebekenin elebaşı dört katlı konakta. 15 rehine var ve odalar kalabalık. İki JÖH timi ve PÖH birlikte girecek.",
+   "brief": "Şebekenin elebaşı dört katlı konakta. 15 rehine var ve odalar kalabalık. JÖH, Jandarma Özel Asayiş ve PÖH birlikte girecek.",
    "fleet": [
     34,
-    34,
+    41,
     15,
     30
    ],
@@ -4039,6 +4066,11 @@
    4,
    1200,
    0
+  ],
+  [
+   4,
+   1750,
+   0
   ]
  ],
  "sira": [
@@ -4074,6 +4106,7 @@
   20,
   2,
   34,
+  41,
   17,
   23,
   15,
@@ -4125,6 +4158,7 @@
   3,
   3,
   3,
+  3,
   3
  ],
  "guc": [
@@ -4168,7 +4202,8 @@
   7,
   9,
   5,
-  0
+  0,
+  12
  ],
  "arac": [
   "Polis aracı",
@@ -4211,7 +4246,8 @@
   "Kasırga",
   "Dolu",
   "Yankı",
-  "Set"
+  "Set",
+  "JÖAK zırhlısı"
  ],
  "rol": [
   "4 polis",
@@ -4223,13 +4259,13 @@
   "6 polis",
   "2 motorlu polis",
   "3 trafik polisi",
-  "Silahlı olay · 6 PÖH",
+  "Polis Özel Harekat · 6 kişi",
   "2 müzakereci",
   "8 çevik",
   "Silahlı olay · 8 destek personeli",
   "14 destek personeli",
   "Arama · 8 destek personeli",
-  "Silahlı olay · 8 PÖH",
+  "Polis Özel Harekat · 8 kişi",
   "Silahlı olay · 12 destek personeli",
   "Gaz · 2 çevik",
   "4 koruma",
@@ -4247,14 +4283,15 @@
   "Havadan arama ve izleme",
   "Kaza · 2 trafik",
   "4 jandarma",
-  "8 asayiş komando",
-  "Silahlı olay · 6 JÖH",
+  "8 jandarma çevik",
+  "Jandarma Özel Harekat · 6 kişi",
   "Şüpheli paket · 2 uzman",
   "Önlem · 3 sivil polis",
   "Biber gazı topu · 4 çevik",
   "6'lı gaz salvosu · 4 uzman",
   "Ses yayını · 2 müzakereci",
-  "Çelik duvar · yol kapatır"
+  "Çelik duvar · yol kapatır",
+  "Jandarma Özel Asayiş · 8 kişi"
  ],
  "kod": [
   [
@@ -4565,7 +4602,8 @@
   4,
   4,
   2,
-  0
+  0,
+  8
  ],
  "ekip": [
   "police",
@@ -4608,7 +4646,8 @@
   "rapid",
   "gas",
   "liaison",
-  "police"
+  "police",
+  "joak"
  ],
  "birim": {
   "gendarme": "Jandarma",
@@ -4617,7 +4656,7 @@
   "shield": "Çevik kuvvet",
   "yunus": "Yunuslar",
   "traffic": "Trafik polisi",
-  "special": "PÖH",
+  "special": "Polis Özel Harekat",
   "liaison": "Müzakere polisi",
   "rapid": "Çevik destek",
   "gas": "Gaz timi",
@@ -4628,10 +4667,11 @@
   "rescue": "Arama kurtarma",
   "fire": "İtfaiye",
   "k9": "Köpekli tim",
-  "jasayis": "Jandarma asayiş",
-  "joh": "JÖH",
+  "jasayis": "Jandarma çevik",
+  "joh": "Jandarma Özel Harekat",
   "eod": "Bomba imha",
-  "civil": "Sivil ekip"
+  "civil": "Sivil ekip",
+  "joak": "Jandarma Özel Asayiş"
  },
  "hizmet": {
   "med": [

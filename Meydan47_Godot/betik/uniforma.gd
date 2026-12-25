@@ -14,7 +14,7 @@ const BIRIM := {
 	"shield": ["2c4474", "212e47", "cevik", "kalkan", ["zirh", "kemer", "maske"], "27344a", "ÇEVİK", []],
 	"rapid": ["2f66c4", "22314d", "cevik_acik", "kalkan", ["zirh", "kemer"], "46576d", "POLİS", []],
 	"crisis": ["17837a", "1c2a36", "cevik", "kalkan", ["zirh", "kemer", "fosforkol"], "21343f", "KRİZ", []],
-	"special": ["3a444f", "2f3842", "taktik", "tufek", ["plaka", "dizlik", "canta", "kilif", "kar", "kargo"], "262e38", "PÖH", []],
+	"special": ["4a5463", "424b59", "taktik", "tufek", ["plaka", "dizlik", "kilif", "kar", "kargo", "ozel"], "1f252e", "PÖH", ["4a5463", "363f4c", "5d6878", "2c343f"]],
 	"yunus": ["c9302c", "14181f", "motor", "", ["motor", "bot"], "f4f7fb", "YUNUS", []],
 	"traffic": ["cfe0f2", "18253f", "kasket_beyaz", "isaret", ["fosfor", "kemer_beyaz", "bot"], "d6ec2f", "TRAFİK", []],
 	"liaison": ["eef3f8", "31425a", "kulaklik", "megafon", ["yelek", "kravat"], "10a08f", "İLETİŞİM", []],
@@ -24,9 +24,10 @@ const BIRIM := {
 	"medic": ["f2f5f8", "1c2c4c", "saglik", "canta", ["saglik", "stetoskop"], "d62f3c", "112", []],
 	"warden": ["94703f", "2f2a26", "kep_kahve", "", ["ceket", "palaska", "kemer", "fosforkol"], "6d5230", "BEKÇİ", []],
 	"rescue": ["ef6a24", "2a323c", "baret", "", ["kosum", "canta", "dizlik"], "20272f", "ARAMA", []],
-	"gendarme": ["86aeda", "26375a", "jkep", "", ["yelek", "pazubant", "serit", "kemer_beyaz", "kordon", "telsiz"], "2d4c7e", "JANDARMA", []],
-	"jasayis": ["56663c", "4c5a36", "jcevik", "kalkan", ["zirh", "pazubant", "kemer", "kargo"], "3d4b31", "JANDARMA", ["56663c", "414e2c", "6f7c4d", "35402a"]],
-	"joh": ["8a7a52", "7d6f4b", "taktik_kum", "tufek", ["plaka", "dizlik", "canta", "kilif", "kar_kum", "kargo"], "5c5236", "JÖH", ["8a7a52", "6a5d3c", "a59668", "57502f"]],
+	"gendarme": ["66753f", "5d6b39", "jbere", "", ["yelek", "kemer", "kargo", "telsiz", "dizlik", "ozel"], "3f4a2b", "JANDARMA", ["66753f", "46532c", "85895a", "37402a"]],
+	"jasayis": ["66753f", "5d6b39", "jcevik", "kalkan", ["zirh", "kemer", "kargo"], "38432a", "JANDARMA", ["66753f", "46532c", "85895a", "37402a"]],
+	"joh": ["837d58", "787350", "taktik_kum", "tufek", ["plaka", "dizlik", "canta", "kilif", "kar_kum", "kargo", "ozel"], "565336", "JÖH", ["837d58", "5c6140", "9c9068", "4a4a32"]],
+	"joak": ["343941", "2e333b", "taktik_siyah", "tufek", ["plaka", "dizlik", "kilif", "kar", "kargo", "ozel"], "1e2229", "JÖAK", []],
 	"eod": ["5f6b45", "56613f", "eod", "canta", ["bomba"], "46512f", "BOMBA", []],
 	"civil": ["6b4a33", "2f4a78", "kisa", "", ["sivil", "telsiz"], "f0f3f6", "POLİS", []],
 	"chief": ["1a2a4c", "16213a", "sef", "", ["ceket", "kravat", "apolet", "madalya"], "ffd257", "", []],
@@ -34,7 +35,10 @@ const BIRIM := {
 	"k9": ["35557c", "2b3440", "kep", "", ["yelek", "kemer", "bilek"], "4b5a34", "K-9", []]}
 
 ## Öncüsü balistik kalkan taşıyan birimler.
-const BALISTIK := ["special", "joh", "soldier"]
+const BALISTIK := ["special", "joh", "joak", "soldier"]
+
+## Sırtta ve araçta kısa adın altına yazılan tam ad.
+const TAM := {"special": "POLİS ÖZEL HAREKAT", "joh": "JANDARMA ÖZEL HAREKAT", "joak": "JANDARMA ÖZEL ASAYİŞ"}
 
 ## Teçhizat değiştirebilen birimler ve seçenekleri.
 const DONANIMLI := ["shield", "rapid", "crisis", "jasayis", "gas", "responder"]
@@ -104,9 +108,9 @@ static func ag(tip: String) -> ArrayMesh:
 		b.boru(Vector3(s * .14, .06, .01), Vector3(s * .14, .34 if "bot" in par else .2, .01), Vector2(.095, .1), Vector2(.1, .11) if "bot" in par else Vector2(.09, .1), bot, D)
 		b.boru(Vector3(s * .33, .85, 0), Vector3(s * .31, 1.0, 0), Vector2(.075, .08) * sis, Vector2(.09, .098) * sis, _r(g), K)
 		b.boru(Vector3(s * .31, 1.0, 0), Vector3(s * .29, 1.16, 0), Vector2(.09, .098) * sis, Vector2(.1, .11) * sis, _r(g), K)
-		b.boru(Vector3(s * .335, .65, 0), Vector3(s * .33, .89, 0), Vector2(.058, .062) * sis, Vector2(.075, .08) * sis, _r(g), E, 5 if tip in ["police", "gendarme", "traffic", "k9", "medic"] else 0)
-		el(b, s, GUMUS if tip in ["traffic", "gendarme"] else (Color("5b86b8") if tip == "medic" else Color("272e38")), 0)
-		if tip in ["police", "gendarme", "traffic", "k9", "medic"]: b.boru(Vector3(s * .331, .835, 0), Vector3(s * .328, .88, 0), Vector2(.084, .089), Vector2(.086, .091), g.darkened(.18), E)
+		b.boru(Vector3(s * .335, .65, 0), Vector3(s * .33, .89, 0), Vector2(.058, .062) * sis, Vector2(.075, .08) * sis, _r(g), E, 5 if tip in ["police", "traffic", "k9", "medic"] else 0)
+		el(b, s, GUMUS if tip == "traffic" else (Color("5b86b8") if tip == "medic" else Color("272e38")), 0)
+		if tip in ["police", "traffic", "k9", "medic"]: b.boru(Vector3(s * .331, .835, 0), Vector3(s * .328, .88, 0), Vector2(.084, .089), Vector2(.086, .091), g.darkened(.18), E)
 		else: b.boru(Vector3(s * .335, .645, 0), Vector3(s * .335, .685, 0), Vector2(.066, .07), Vector2(.067, .071), g.darkened(.22), E)
 		# omuz arması: sağ kolda bayrak, sol kolda birim arması
 		if not tip in ["chief", "civil", "liaison", "medic"]:
@@ -117,7 +121,7 @@ static func ag(tip: String) -> ArrayMesh:
 				b.kutu(Vector3(.414, 1.03, -.024), Vector3(.004, .018, .018), Color.WHITE, K)
 			else:
 				b.kutu(Vector3(-.407, 1.03, 0), Vector3(.012, .085, .08), Color("ffd257"), K)
-				b.kutu(Vector3(-.413, 1.032, 0), Vector3(.006, .06, .055), Color("1d3f8a") if not tip in ["gendarme", "jasayis", "joh"] else Color("b3242e"), K)
+				b.kutu(Vector3(-.413, 1.032, 0), Vector3(.006, .06, .055), Color("1d3f8a") if not tip in ["gendarme", "jasayis", "joh", "joak"] else Color("b3242e"), K)
 	b.boru(Vector3(0, .64, 0), Vector3(0, .8, 0), Vector2(.23, .15) * sis, Vector2(.245, .158) * sis, _r(g), 0, 0, 0, 10)
 	b.boru(Vector3(0, .8, 0), Vector3(0, .98, 0), Vector2(.245, .158) * sis, Vector2(.262, .165) * sis, _r(g), 0, 0, 0, 10)
 	b.boru(Vector3(0, .98, 0), Vector3(0, 1.19, 0), Vector2(.262, .165) * sis, Vector2(.29, .15) * sis, _r(g), 0, 0, 0, 10)
@@ -133,9 +137,10 @@ static func ag(tip: String) -> ArrayMesh:
 			b.kutu(Vector3(s * .225, 1.222, 0), Vector3(.13, .02, .085), Color("1b2a4a") if tip != "warden" else Color("4a3520"), 0)
 			for i in 2: b.kutu(Vector3(s * (.2 + i * .045), 1.236, 0), Vector3(.02, .01, .05), Color("ffd257"), 0)
 	for p in par: _parca(b, p, g, pn, vr, u, bant)
+	if "ozel" in par: _ozel(b, tip, g, vr, u)
 	_bas(b, u[2], g, vr)
 	# kişi farkları: 40 topuz, 41 gözlük, 42 sakal
-	var kapali: bool = u[2] in ["motor", "gazmaske", "eod", "taktik", "taktik_kum", "cevik", "jcevik"]
+	var kapali: bool = u[2] in ["motor", "gazmaske", "eod", "taktik", "taktik_kum", "taktik_siyah", "cevik", "jcevik"]
 	if not kapali:
 		b.boru(Vector3(0, 1.4, .17), Vector3(0, 1.5, .17), Vector2(.06, .05), Vector2(.05, .04), Color("3a2418"), 5, 0, 40, 7)
 		b.boru(Vector3(0, 1.36, .05), Vector3(0, 1.5, .05), Vector2(.165, .14), Vector2(.17, .15), Color("3a2418"), 5, 0, 40, 9)
@@ -218,7 +223,7 @@ static func _parca(b, p: String, g: Color, pn: Color, vr: Color, u: Array, bant:
 			b.kutu(Vector3(-.17, 1.06, -.24), Vector3(.03, .13, .03), Color("c9552c"), 0)
 			b.boru(Vector3(.21, .87, -.2), Vector3(.21, .96, -.2), Vector2(.03, .03), Vector2(.03, .03), Color("7f8c98"), 0, 6, 0, 6)
 			for s in [-1, 1]: b.kutu(Vector3(s * .275, .95, 0), Vector3(.03, .16, .18), vr.darkened(.2), 0)
-			if u[6] != "": _yazi(u[6], 1.1, .236 if not "canta" in u[4] else .353, .3, .085, Color.WHITE)
+			if u[6] != "": _yazi(u[6], 1.1 if not "ozel" in u[4] else 1.09, .236 if not "canta" in u[4] else .353, .36 if "ozel" in u[4] else .3, .125 if "ozel" in u[4] else .085, Color.WHITE)
 		"dizlik":
 			for s in [-1, 1]:
 				b.kutu(Vector3(s * .14, .37, -.1), Vector3(.16, .15, .08), vr.darkened(.1), 8 if s < 0 else 9)
@@ -261,7 +266,7 @@ static func _parca(b, p: String, g: Color, pn: Color, vr: Color, u: Array, bant:
 		"maske": b.boru(Vector3(0, 1.26, -.01), Vector3(0, 1.4, -.012), Vector2(.12, .13), Vector2(.17, .18), Color("10161f"), 5, 0, 0, 10)
 		"kar", "kar_kum":
 			# kar maskesi: yalnız göz çizgisi açık
-			var r := Color("141a21") if p == "kar" else Color("6a5d3e")
+			var r := Color("12161c") if p == "kar" else Color("4b4a33")
 			b.boru(Vector3(0, 1.24, -.0), Vector3(0, 1.4, -.012), Vector2(.11, .115), Vector2(.171, .181), r, 5, 0, 0, 10)
 			b.boru(Vector3(0, 1.445, -.008), Vector3(0, 1.52, 0), Vector2(.168, .178), Vector2(.162, .172), r, 5, 0, 0, 10)
 			b.boru(Vector3(0, 1.38, .03), Vector3(0, 1.46, .03), Vector2(.172, .16), Vector2(.17, .16), r, 5, 0, 0, 10)
@@ -420,8 +425,18 @@ static func _bas(b, k: String, g: Color, vr: Color) -> void:
 			b.kutu(Vector3(0, 1.5, .232), Vector3(.17, .09, .012), Color.WHITE, 5)
 			_yazi("47", 1.5, .242, .13, .07, Color("16305c") if k != "jcevik" else Color("b3242e"), 5)
 			for s in [-1, 1]: b.kutu(Vector3(s * .208, 1.45, .02), Vector3(.012, .07, .13), Color("ffd257") if k == "cevik" else (Color("2f66c4") if k == "cevik_acik" else Color("b3242e")), 5)
-		"taktik", "taktik_kum", "mig":
-			var r: Color = {"taktik": Color("3a444f"), "taktik_kum": Color("8a7a52"), "mig": Color("5c6d35")}[k]
+		"jbere":
+			# jandarma mavisi bere: yana yatık, altın arma
+			var r := Color("2c5fa8")
+			h.call(1.5, 1.545, Vector2(.177, .188), Vector2(.178, .189), Color("14233d"))
+			b.boru(Vector3(0, 1.54, .01), Vector3(.02, 1.6, .012), Vector2(.18, .19), Vector2(.2, .205), r, 5, 0, 0, 10)
+			b.boru(Vector3(.02, 1.6, .012), Vector3(.045, 1.645, .015), Vector2(.2, .205), Vector2(.12, .13), r.lightened(.08), 5, 0, 0, 10)
+			b.kutu(Vector3(.17, 1.565, -.02), Vector3(.075, .07, .2), r.darkened(.08), 5)
+			b.kutu(Vector3(-.07, 1.58, -.188), Vector3(.06, .065, .02), Color("ffd257"), 5, 6)
+			b.kutu(Vector3(-.07, 1.58, -.2), Vector3(.026, .03, .008), Color("d8232c"), 5)
+			b.boru(Vector3(0, 1.4, .04), Vector3(0, 1.505, .02), Vector2(.169, .16), Vector2(.174, .18), Color("2c211b"), 5, 0, 0, 9)
+		"taktik", "taktik_kum", "taktik_siyah", "mig":
+			var r: Color = {"taktik": Color("3b4552"), "taktik_kum": Color("77714c"), "taktik_siyah": Color("262b32"), "mig": Color("5c6d35")}[k]
 			h.call(1.47, 1.57, Vector2(.195, .21), Vector2(.19, .205), r)
 			h.call(1.57, 1.67, Vector2(.19, .205), Vector2(.09, .1), r.lightened(.06))
 			b.kutu(Vector3(0, 1.49, -.21), Vector3(.24, .03, .06), r.darkened(.2), 5)
@@ -433,7 +448,15 @@ static func _bas(b, k: String, g: Color, vr: Color) -> void:
 				b.kutu(Vector3(0, 1.3, -.1), Vector3(.2, .03, .14), SIYAH, 5)
 			else:
 				b.kutu(Vector3(0, 1.6, -.2), Vector3(.07, .08, .05), SIYAH, 5)
-				for s in [-1, 1]: b.kutu(Vector3(s * .035, 1.63, -.27), Vector3(.05, .05, .13), SIYAH, 5)
+				if k == "taktik_siyah":
+					# yuvarlak kask, alnında koruyucu gözlük ve lastiği
+					b.kutu(Vector3(0, 1.545, -.205), Vector3(.3, .085, .05), Color("0c0f13"), 5)
+					b.kutu(Vector3(0, 1.547, -.232), Vector3(.25, .055, .012), Color("5f7f8f"), 5, 6)
+					h.call(1.535, 1.56, Vector2(.196, .211), Vector2(.195, .21), Color("30363e"))
+				else: for s in [-1, 1]: b.kutu(Vector3(s * .035, 1.63, -.27), Vector3(.05, .05, .13), SIYAH, 5)
+				# kaskın yanlarında birim renginde peç, arkada kan grubu şeridi
+				for s in [-1, 1]: b.kutu(Vector3(s * .186, 1.575, .02), Vector3(.012, .04, .07), {"taktik": Color("2f6fd0"), "taktik_kum": Color("5c6140"), "taktik_siyah": Color("c62630")}[k], 5)
+				b.kutu(Vector3(0, 1.51, .212), Vector3(.1, .035, .01), Color("cfd6dd"), 5)
 				b.kutu(Vector3(0, 1.62, .17), Vector3(.12, .07, .06), SIYAH, 5)
 				b.kutu(Vector3(-.13, 1.36, -.14), Vector3(.02, .02, .12), SIYAH, 5)
 		"motor":
@@ -481,12 +504,39 @@ static func _bas(b, k: String, g: Color, vr: Color) -> void:
 					b.kutu(Vector3(s * .19, 1.42, 0), Vector3(.05, .1, .09), vr, 5)
 				b.kutu(Vector3(.13, 1.35, -.14), Vector3(.02, .02, .14), SIYAH, 5)
 
+## Muharebe donanımı: isimlik, bayrak ve birim armaları, turnike, dirseklik, hortumlu mataralık, tam ad.
+static func _ozel(b, tip: String, g: Color, vr: Color, u: Array) -> void:
+	var z := -.262 if "plaka" in u[4] else -.215
+	# göğüste bayrak ve isimlik
+	b.kutu(Vector3(.12, 1.135, z + .012), Vector3(.1, .06, .012), Color("d8232c"), 0)
+	b.kutu(Vector3(.112, 1.135, z + .004), Vector3(.03, .03, .006), Color.WHITE, 0)
+	b.kutu(Vector3(.106, 1.135, z), Vector3(.02, .02, .006), Color("d8232c"), 0)
+	b.kutu(Vector3(.142, 1.135, z + .004), Vector3(.014, .014, .006), Color.WHITE, 0)
+	b.kutu(Vector3(-.12, 1.155, z + .014), Vector3(.13, .028, .01), vr.lightened(.3), 0)
+	# yaka altında kulaklık kablosu ve bas-konuş düğmesi
+	for i in 4: b.kutu(Vector3(-.2 + i * .012, 1.2 - i * .03, -.17 - i * .015), Vector3(.012, .036, .012), SIYAH, 0)
+	b.boru(Vector3(-.155, 1.085, z + .005), Vector3(-.155, 1.085, z - .012), Vector2(.02, .02), Vector2(.018, .018), SIYAH, 0, 0, 0, 6)
+	# yanda ilk yardım çantası, arkada boş şarjör torbası
+	b.kutu(Vector3(-.29, .74, .03), Vector3(.08, .13, .14), vr.lightened(.1), 0)
+	b.kutu(Vector3(-.333, .75, .03), Vector3(.006, .06, .02), Color("d8232c"), 0)
+	b.kutu(Vector3(-.333, .75, .03), Vector3(.006, .02, .06), Color("d8232c"), 0)
+	b.kutu(Vector3(.12, .7, .19), Vector3(.15, .15, .07), vr.darkened(.12), 0)
+	for s in [-1, 1]:
+		var K: int = 3 if s < 0 else 4
+		var E: int = 6 if s < 0 else 7
+		# kol cebi, dirseklik, eldiven kabartması, pantolon paçası
+		b.kutu(Vector3(s * .385, 1.045, -.01), Vector3(.03, .12, .12), g.darkened(.15), K)
+		b.kutu(Vector3(s * .335, .86, .075), Vector3(.1, .11, .035), vr.darkened(.1), E)
+		b.boru(Vector3(s * .333, .7, 0), Vector3(s * .333, .725, 0), Vector2(.071, .075), Vector2(.071, .075), vr, E, 0, 0, 7)
+		b.boru(Vector3(s * .14, .2, 0), Vector3(s * .14, .25, 0), Vector2(.092, .102), Vector2(.094, .104), g.darkened(.2), 8 if s < 0 else 9, 0, 0, 8)
+	if TAM.has(tip): _yazi(TAM[tip], .985, .238 if not "canta" in u[4] else .355, .38 if not "canta" in u[4] else .3, .05, Color("dfe6ee"))
+
 ## Eldeki eşyalar. Kol aşağı bakarken modellenir, ön kolla birlikte döner.
 static func _esyalar(b, tip: String, u: Array, vr: Color) -> void:
 	b.boru(Vector3(.335, .08, 0), Vector3(.335, .62, 0), Vector2(.026, .026), Vector2(.03, .03), Color("20262f"), 7, 6, 1, 6)
 	b.boru(Vector3(.335, .5, .02), Vector3(.335, .52, .12), Vector2(.02, .02), Vector2(.02, .02), Color("20262f"), 7, 0, 1, 5)
 	b.boru(Vector3(.335, .5, 0), Vector3(.335, .53, 0), Vector2(.036, .036), Vector2(.036, .036), Color("5b6675"), 7, 0, 1, 6)
-	silahlar(b, Color("7d6f49") if tip == "joh" else Color("262d37"), tip in DONANIMLI)
+	silahlar(b, Color("6f6a48") if tip == "joh" else Color("262d37"), tip in DONANIMLI)
 	# sprey
 	# büyük boy sprey: gövde, etiket kuşağı, omuz, tetikli başlık, meme
 	b.boru(Vector3(.335, .37, 0), Vector3(.335, .6, 0), Vector2(.052, .052), Vector2(.052, .052), Color("c4331f"), 7, 6, 9, 9)
@@ -646,7 +696,7 @@ static func _kalkan(b, jandarma: bool) -> void:
 
 ## Balistik kalkan: siyah ya da kum rengi kalın levha, üstte cam yarık, birim adı. Yalnız timin öncüsünde görünür.
 static func _balistik(b, tip: String) -> void:
-	var r: Color = {"joh": Color("6f6343"), "soldier": Color("4d5a31")}.get(tip, Color("1c222b"))
+	var r: Color = {"joh": Color("5d5a3c"), "soldier": Color("4d5a31")}.get(tip, Color("1c222b"))
 	var n := func(u: float, v: float, d: float) -> Vector3: return Vector3(-.2 + u, .545 - (d - u * u * .5), -v)
 	var lev := func(u0: float, u1: float, v0: float, v1: float, d: float, c: Color):
 		var bol := 5 if u1 - u0 > .2 else 1
@@ -663,8 +713,12 @@ static func _balistik(b, tip: String) -> void:
 	b.cam = true
 	lev.call(-.2, .2, .24, .4, .0, Color("9cc4d6"))
 	b.cam = false
+	# sağ elde tabanca: kalkanın yanından ileri uzanır
+	b.kutu(Vector3(.335, .47, -.03), Vector3(.036, .21, .045), Color("3a434f"), 7, 6, 3)
+	b.kutu(Vector3(.335, .5, .0), Vector3(.032, .14, .03), Color("20262f"), 7, 0, 3)
+	b.kutu(Vector3(.335, .55, .045), Vector3(.034, .05, .1), Color("20262f"), 7, 0, 3)
 	for w in [[-.35, .35, .52, .56], [-.35, .35, -.64, -.6], [-.36, -.32, -.62, .55], [.32, .36, -.62, .55]]: lev.call(w[0], w[1], w[2], w[3], .014, r.darkened(.35))
-	var ad := "PÖH" if tip == "special" else ("JÖH" if tip == "joh" else "JANDARMA")
+	var ad: String = {"special": "PÖH", "joh": "JÖH", "joak": "JÖAK"}.get(tip, "JANDARMA")
 	var sut := ad.length() * 4 - 1
 	var px := minf(.44 / sut, .034)
 	for i in ad.length():

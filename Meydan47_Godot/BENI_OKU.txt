@@ -31,6 +31,12 @@ betik/ses.gd         sesler (koddan üretilir)
 KISAYOLLAR
 Boşluk anons · P durdur · Y araç yerleşimi · R döndür · 1-9 ekip seç · Esc menü · Tekerlek veya iki parmak yakınlaştırma
 
+SÜRÜM 4.4.0
+Yürüyüş: zırhlının yanındaki tim ve TOMA hattındaki ekipler artık hareketli yeri izler (saha.gd _izle, izlet). Adım o yerin hızına uyar, varıp varıp durmaz. Tim geride kaldıkça araç yavaşlar.
+Kol düzeni: balistik kalkanlı önde, elinde tabanca; arkası sıkışık tek sıra (taktik.gd sira, SIK). Sekizden kalabalık tim ikili sıra olur. Ateşte dört kişi burun köşesinde kol hâlinde kalır.
+Yeni birim: Jandarma Özel Asayiş (joak) ve zırhlısı (araç 41, zirh.gd vuran). 45, 46, 82 ve 84 numaralı ihbarlarda önerilir.
+Üniforma: PÖH koyu gri kamuflaj, JÖH arazi kamuflajı, JÖAK siyah, jandarma yeşil kamuflaj ve mavi bere. Tam adlar uniforma.gd TAM tablosunda; sırtta ve araçta kısa adın altına yazılır.
+
 SÜRÜM 4.3.1
 Özel birim (taktik.gd): arka kapıdan sırayla iner, aracın yanında kalkanlı önde kol olur. Beş kişiden çoksa ikili sıra. Zırhlı yavaş ilerler, tim yanında yürür. Şüpheliye yaklaşık 15 metre kala araç yan döner, tim burundan ve arka köşeden ateş eder.
 Ambulans timin arkasında bekler, ateş hattına girmez. Araçsız inen tim (helikopter) çelik siperini kendi kurar. Baskında da araçtan aynı düzenle inilir.
@@ -131,7 +137,7 @@ Kapıya yanaşan tim odayı dinler, dron daha uzaktan görür. Flaş bombası ve
 SÜRÜM 3.0
 Araçlar: bütün gövdeler yeniden çizildi. Zırhlılar V tabanlı ve kuleli, TOMA kepçeli, otobüs kafes camlı.
 Üniforma: 22 birimin kıyafeti, başlığı ve sırt yazısı ayrı. Kişiler gözlük, saç, sakal ve kol boyuyla ayrışır.
-Yeni birimler: jandarma devriye, jandarma asayiş, JÖH, bomba imha, sivil ekip.
+Yeni birimler: jandarma devriye, jandarma asayiş (4.4: jandarma çevik), JÖH, bomba imha, sivil ekip.
 Teçhizat: çevik ve asayiş ekipleri kalkan, cop, plastik mermi, gaz fişeği, ses bombası. Ayarlar saha.gd DONANIM ve CEPHANE.
 Önlem görevi: 7 olay (kind "guard"). Riski saha.gd risk() hesaplar, birim etkileri CAYDIRMA tablosunda.
 Bomba imha: 3 olay (kind "bomb"). Ayrıca 4 jandarma olayı.

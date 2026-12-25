@@ -1018,7 +1018,7 @@ func _park_hedef(tip: int) -> Vector2:
 	if tip in [25, 26]: return Vector2(6.5, 11) if tur == "fire" else Vector2(21, 21)
 	if tip == 24 and not tur in ["search", "crash", "fire"]: return Vector2(21, 21)
 	if tip in [1, 17, 19, 20, 23, 37, 38, 39, 40]: return Vector2(8.5, 10.5)
-	if tip in [2, 9, 12, 15, 16, 33, 34, 35]: return Vector2(12.5, 11)
+	if tip in [2, 9, 12, 15, 16, 33, 34, 35, 41]: return Vector2(12.5, 11)
 	if tip in [4, 11, 13, 29, 3, 31]: return Vector2(17, 17)
 	return Vector2(6 if op < 0 else 8, 10.5)
 
@@ -1384,7 +1384,7 @@ func _plastik_ates(dt: float) -> void:
 func harf(e: Dictionary) -> String: return HARFLER[e.no % 26] + ("" if e.no < 26 else "2")
 func renk(e: Dictionary) -> Color: return Color(RENKLER[e.no % RENKLER.size()])
 func saglam(e: Dictionary) -> Array: return e.u.filter(func(u): return not u.yere)
-func ekip_adi(e: Dictionary) -> String: return Oyun.veri.birim[e.tip]
+func ekip_adi(e: Dictionary) -> String: return Uniforma.BIRIM[e.tip][6] if Uniforma.TAM.has(e.tip) else Oyun.veri.birim[e.tip]
 
 ## Dizilişteki sütun sayısı.
 func _sutun(e: Dictionary) -> int:
@@ -1867,7 +1867,7 @@ func adimla(dt: float) -> void:
 		e.gaz = maxf(0, e.gaz - dt)
 		e.degis = maxf(0, e.degis - dt)
 		e.itis = maxf(0, e.itis - dt)
-		var h: float = 5.2 if e.tip in ["yunus", "responder", "medic", "warden", "rescue", "k9", "fire", "civil"] else (3.4 if _kalkanli(e) or e.tip in ["special", "eod"] else 4.2)
+		var h: float = 5.2 if e.tip in ["yunus", "responder", "medic", "warden", "rescue", "k9", "fire", "civil"] else (3.4 if _kalkanli(e) or e.tip in ["special", "joh", "joak", "eod"] else 4.2)
 		for u in e.u:
 			u.koru = maxf(0, u.koru - dt)
 			if u.salla > 0:
@@ -2043,7 +2043,7 @@ func _arac_adimi(a: Dictionary, dt: float) -> void:
 	if secili_ekip() == null: secili = e.no
 	Ses.telsiz()
 	if tur in ["armed", "bina"] and not a.hava and giren(e): _sirayla_in(e, a)
-	if tur == "bina" and joh == null and tip in ["joh", "special"]: flas_hak += 2
+	if tur == "bina" and joh == null and tip in ["joh", "joak", "special"]: flas_hak += 2
 	if geride(e):
 		# İtfaiye ve arama ekibi kendi aracının yanında bekler, kalabalığa ya da çatışmaya girmez.
 		e.hatta = false
@@ -2073,7 +2073,7 @@ func _arac_adimi(a: Dictionary, dt: float) -> void:
 
 func _vur(u: Dictionary, e: Dictionary, n: float) -> void:
 	if u.yere or u.koru > 0 or Oyun.hile("zirh"): return
-	var k: float = (.82 if e.tip in ["soldier", "special", "joh"] else 1.0) * ((.6 if e.tip == "eod" else (.76 if _kalkanli(e) else (.92 if e.don != "" else 1.0)))) * (1 - Oyun.etki("depo"))
+	var k: float = (.82 if e.tip in ["soldier", "special", "joh", "joak"] else 1.0) * ((.6 if e.tip == "eod" else (.76 if _kalkanli(e) else (.92 if e.don != "" else 1.0)))) * (1 - Oyun.etki("depo"))
 	for a in araclar: if a.hava and a.destek and a.p.distance_to(u.p) < 11: k *= .75; break
 	for a in araclar: if a.tip == 40 and a.indi and a.p.distance_to(u.p) < 9: k *= .7; break
 	if e.get("sok", false): k *= 1.2
@@ -2849,7 +2849,7 @@ func _operasyon(dt: float, polis: Array) -> void:
 			if d < m:
 				m = d
 				en = a
-		if en != null: en.can -= dt * (1.46 if x[1].tip in ["soldier", "special", "joh"] else 1.12) * (1.3 if x[0].p.distance_to(sef) < 5 else 1.0) * (1 + Oyun.etki("egitim"))
+		if en != null: en.can -= dt * (1.46 if x[1].tip in ["soldier", "special", "joh", "joak"] else 1.12) * (1.3 if x[0].p.distance_to(sef) < 5 else 1.0) * (1 + Oyun.etki("egitim"))
 	_duvarlar(dt, polis)
 	for h in araclar:
 		if h.hava and h.destek: for a in kisiler: if a.p.distance_to(h.p) < 8: a.can -= .17 * dt; a.blok = maxf(a.blok, .04)
@@ -3012,7 +3012,7 @@ func _kisi_eylem(a: Dictionary) -> Array:
 func _dizde(e: Dictionary, u: Dictionary) -> bool: return not u.hareket and u.yol.is_empty() and e.u.size() > 3 and u.no < mini(_sutun(e), e.u.size() / 2)
 
 ## Silahlı olayda içeri girebilen birimler. Gerisi çevreyi tutar.
-const SALDIRI := ["special", "joh", "soldier"]
+const SALDIRI := ["special", "joh", "joak", "soldier"]
 const GERIDE := ["fire", "rescue"]          # yangın ve arama dışında olaya karışmayan birimler
 
 func _saldiri_var() -> bool:
@@ -3070,7 +3070,7 @@ func tutulan_yan() -> int: return taktik.tutulan()
 func silahli_ipucu() -> String: return taktik.ipucu()
 
 const MENZIL_BAK := 27.0
-const UZUN_SILAH := ["special", "soldier", "joh", "gendarme", "jasayis", "shield", "rapid", "responder"]
+const UZUN_SILAH := ["special", "soldier", "joh", "joak", "gendarme", "jasayis", "shield", "rapid", "responder"]
 func _ekip_eylem(e: Dictionary, u: Dictionary) -> Array:
 	var f: float = _zaman * 5 + u.no * 1.9
 	var esya: String = Uniforma.BIRIM[e.tip][3] if e.don == "" else DONANIM[e.don][3]
@@ -3095,6 +3095,7 @@ func _ekip_eylem(e: Dictionary, u: Dictionary) -> Array:
 	if u.at < .8 and u.atis == "itis": return [Modeller.KALKAN, 2.6 + u.at * .1, "kalkan"]
 	if u.hareket and uzun and u.hd < 17: return [Modeller.NISAN_YURU, 0.0, esya]
 	if taktik != null and e.get("cevre", false): return [Modeller.YURU if u.hareket else Modeller.DUR, f * .3, "tabanca" if u.no == 1 else ""]
+	if kalkan and tur in ["armed", "bina"] and not oncu(e, u): return [Modeller.YURU, 0.0, esya] if u.hareket else [Modeller.KALKAN if u.hd < 15 else Modeller.DUR, f, esya]
 	if u.hareket and tur in ["armed", "bina"] and u.hd < (MENZIL_BAK if taktik != null else 16.0) and e.tip != "medic": return [Modeller.NISAN_YURU, 0.0, esya if kalkan else ("tufek" if e.tip in UZUN_SILAH else "tabanca")]
 	if u.hareket: return [Modeller.YURU, 0.0, "cop" if yontem == "baton" and kavga and esya == "" else esya]
 	match tur:
@@ -3122,7 +3123,7 @@ func _ekip_eylem(e: Dictionary, u: Dictionary) -> Array:
 			if e.don in ["plastik", "gazatar"] and u.hd < 15: return [(Modeller.DIZ_NISAN if _dizde(e, u) else Modeller.NISAN) if e.ates or u.hd < 11 else Modeller.DUR, f, esya]
 			if u.hd < 7.5:
 				if e.tip == "liaison": return [Modeller.ANONS, f, esya]
-				if e.tip in ["medic", "soldier", "special", "joh"]: return [Modeller.NISAN if e.tip != "medic" else Modeller.DUR, f, esya]
+				if e.tip in ["medic", "soldier", "special", "joh", "joak"]: return [Modeller.NISAN if e.tip != "medic" else Modeller.DUR, f, esya]
 				if tur == "op" and u.hd < 2.4 and (not kalkan or u.no % 2):
 					var z: float = _zaman / .95 + u.no * .37
 					return [Modeller.COP, fposmod(z, 2.0), "kalkan" if kalkan else "cop"]

@@ -857,6 +857,7 @@ static func yap(b, k: int) -> void:
 			match k:
 				33: return Zirh.kale(b, k, L, W, H, g)
 				34: return Zirh.kirpi(b, k, L, W, H, g)
+				41: return Zirh.vuran(b, k, L, W, H, g, ks)
 				17: return Zirh.kasali(b, L, W, H, g, ks)
 				19: return Zirh.platform(b, L, W, H, g, ks)
 				23: return kama(b, L, W, H, g, [-.34 * L, .07 * L, .33 * L], .56, false, false)
@@ -884,7 +885,7 @@ static func yap(b, k: int) -> void:
 		o.cam = [[.03, .22]] if k in [20, 28, 39] else [[.03, .22], [.3, .5]]
 		o.arka_cam = k in [21, 27, 90]
 	if k in [10]: o.cam = [[.03, .22], [.55, .95]]
-	if k in [9, 18, 34]: o.tampon = SIYAH
+	if k in [9, 18]: o.tampon = SIYAH
 	var kutulu := k in [21, 27, 90, 35]
 	if kutulu:
 		# kabin kasadan dar ve alçak; ambulans türleri burun boyuyla ayrılır

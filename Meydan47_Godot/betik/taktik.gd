@@ -8,6 +8,7 @@ extends RefCounted
 const MENZIL := 25.0
 const HASAR := 60.0             # şüphelinin isabetli atışı
 const ARA := 1.4                # şüphelinin atış aralığı
+const KALKAN := .78             # şüphelinin kalkanlıya ateş etme payı: sıkı kolda arkadakileri kalkan örter
 const VURUS := 2.3              # timin isabetli atışı
 const HIZ := 2.2                # zırhlının siper hızı
 const KORDON := [Vector2(-32, 5), Vector2(32, 5), Vector2(0, -33)]
@@ -78,7 +79,7 @@ static func yaya(p: Vector2, j: int, ates: bool) -> Vector2:
 
 func _arac(e: Dictionary):
 	var a = e.get("kaynak")
-	return null if a == null or a.hava or not a.tip in [0, 2, 9, 12, 15, 16, 17, 32, 33, 34] else a
+	return null if a == null or a.hava or not a.tip in [0, 2, 9, 12, 15, 16, 17, 32, 33, 34, 41] else a
 
 ## Ateş hattındaki yerler. Kenar noktada ekipler içe doğru açılır.
 func _hat() -> Array:
@@ -310,7 +311,7 @@ func catis(dt: float, polis: Array) -> void:
 		for x in yakin: if is_same(x[0], a.get("hd_u")): v = x
 		if v == null:
 			var on := yakin.filter(func(x): return s.oncu(x[1], x[0]))
-			v = on.pick_random() if not on.is_empty() and randf() < .5 else yakin.pick_random()
+			v = on.pick_random() if not on.is_empty() and randf() < KALKAN else yakin.pick_random()
 			a.hd_u = v[0]
 			a.kilit = 0
 		a.kilit += 1
