@@ -36,6 +36,7 @@ const BIRIM := {
 
 ## Öncüsü balistik kalkan taşıyan birimler.
 const BALISTIK := ["special", "joh", "joak", "soldier"]
+const UZUN_SILAH := ["special", "soldier", "joh", "joak", "gendarme", "jasayis", "shield", "rapid", "responder"]     # tüfek taşıyan birimler
 
 ## Sırtta ve araçta kısa adın altına yazılan tam ad.
 const TAM := {"special": "POLİS ÖZEL HAREKAT", "joh": "JANDARMA ÖZEL HAREKAT", "joak": "JANDARMA ÖZEL ASAYİŞ"}
@@ -592,7 +593,7 @@ static func bas_yuz(b) -> void:
 static func silahlar(b, kum: Color, donanim: bool, tip := "") -> void:
 	var kt := func(x: float, y: float, z: float, w: float, h: float, l: float, r: Color, g: int, t := 0): b.kutu(Vector3(x, y, z), Vector3(w, h, l), r, 10, t, g)
 	var kr := Color("262d37")
-	if tip in Saha.UZUN_SILAH: _tufek(b, kum, tip)
+	if tip in UZUN_SILAH: _tufek(b, kum, tip)
 	elif tip == "": _kalas(b)
 	# 12 tabanca: çentikli sürgü, eğik kabza, tetik köprüsü, nişangâh, namlu altı fener
 	_kesit(b, [[.03, .028], [.03, .064], [-.16, .064], [-.168, .056], [-.168, .028]], .032, Color("3f4853"), 12, 6)

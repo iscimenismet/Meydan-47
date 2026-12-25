@@ -3219,7 +3219,7 @@ func tutulan_yan() -> int: return taktik.tutulan()
 func silahli_ipucu() -> String: return taktik.ipucu()
 
 const MENZIL_BAK := 27.0
-const UZUN_SILAH := ["special", "soldier", "joh", "joak", "gendarme", "jasayis", "shield", "rapid", "responder"]
+const UZUN_SILAH := Uniforma.UZUN_SILAH
 func _ekip_eylem(e: Dictionary, u: Dictionary) -> Array:
 	var f: float = _zaman * 5 + u.no * 1.9
 	var esya: String = Uniforma.BIRIM[e.tip][3] if e.don == "" else DONANIM[e.don][3]
