@@ -231,6 +231,13 @@ func hat_kur() -> void:
 		e.nokta = -1
 		e.p = Vector2(0, 60)
 	l.sort_custom(func(a, b): return s.saglam(a).size() * (1.5 if a.tip in Saha.KALKANLI else 1.0) > s.saglam(b).size() * (1.5 if b.tip in Saha.KALKANLI else 1.0))
+	# Kapıya sızan varsa en yakın ekip önce kapıyı temizler.
+	var sizan: Array = s.kisiler.filter(func(x): return x.git == 0 and not x.has("bekle") and x.p.distance_to(KAPI) < 15)
+	if not sizan.is_empty() and not l.is_empty():
+		var en: Dictionary = l[0]
+		for e in l: if s.saglam(e)[0].p.distance_to(KAPI) < s.saglam(en)[0].p.distance_to(KAPI): en = e
+		s.ekip_yuru(en, cek(sizan[0].p + Vector2(0, .8)))
+		if l.size() > 1: l.erase(en)
 	for e in l: tut(e, _nokta(_az_yuk(t, true)))
 	# Kapalı kalan sokağa, boşta duran ya da ikinci olan TOMA kaydırılır.
 	for h in t:
@@ -390,7 +397,7 @@ func yuru(a: Dictionary, dt: float) -> void:
 		a.yol.pop_front()
 		return
 	var hz: float = a.h * a.get("kos", 1.0)
-	if a.it > 0: hz = -1.9
+	if a.it > 0: hz = -.55
 	elif a.blok > 0: hz = 0.0
 	a.hareket = absf(hz) > .1
 	a.p = cek(a.p + f / d * hz * dt, .6)
@@ -534,6 +541,10 @@ func su(a: Dictionary, dt: float) -> bool:
 		if a.depo > 45: a.dolum = false
 		return true
 	a.su_kim = h
+	# Aralıklı atış: su kesilince kalabalık yeniden yüklenir.
+	a.vur = a.get("vur", 0.0) + dt
+	if a.vur > 7.0: a.vur = 0.0
+	if a.vur > 3.8: return true
 	a.su_sn = .5
 	if a.get("su_hiz", not a.has("g")):
 		a.depo -= dt * 5.0
@@ -547,11 +558,11 @@ func su(a: Dictionary, dt: float) -> bool:
 			var d := f.length()
 			if d > 24 or absf(y.angle_to(f)) > .1 + 1.1 / maxf(d, 3.0): continue
 			x.can -= dt * 4.2 / (1.0 + d * .02)
-			x.it = maxf(x.it, .7)
+			x.it = maxf(x.it, .45)
 			x.et = "su"
 			x.et_sn = .9
 			x.itme = (x.itme + y * dt * 3.0).limit_length(1.4)
-			x.p = cek(x.p + y * dt * 1.35, .6)
+			x.p = cek(x.p + y * dt * 1.0, .6)
 		a.bek -= dt
 		if a.bek <= 0:
 			a.bek = 2.2

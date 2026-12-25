@@ -2088,7 +2088,7 @@
     11,
     3
    ],
-   "count": 106,
+   "count": 124,
    "goal": "Belediyeyi koru",
    "seconds": 330,
    "savun": {
@@ -2098,15 +2098,15 @@
     "dalga": [
      {
       "yol": "A",
-      "n": 26
+      "n": 28
      },
      {
       "yol": "AC",
-      "n": 36
+      "n": 42
      },
      {
       "yol": "AC",
-      "n": 44,
+      "n": 54,
       "zayif": true
      }
     ]
@@ -2126,7 +2126,7 @@
     11,
     2
    ],
-   "count": 80,
+   "count": 98,
    "goal": "Adliyeyi koru",
    "seconds": 260,
    "savun": {
@@ -2136,15 +2136,15 @@
     "dalga": [
      {
       "yol": "B",
-      "n": 20
+      "n": 22
      },
      {
       "yol": "BD",
-      "n": 28
+      "n": 34
      },
      {
       "yol": "BD",
-      "n": 32,
+      "n": 42,
       "zayif": true
      }
     ]
@@ -2164,7 +2164,7 @@
     11,
     20
    ],
-   "count": 96,
+   "count": 110,
    "goal": "Hastaneyi koru",
    "seconds": 280,
    "savun": {
@@ -2174,15 +2174,15 @@
     "dalga": [
      {
       "yol": "C",
-      "n": 24
+      "n": 26
      },
      {
       "yol": "CD",
-      "n": 34
+      "n": 38
      },
      {
       "yol": "CD",
-      "n": 38,
+      "n": 46,
       "zayif": true
      }
     ]
@@ -2202,7 +2202,7 @@
     1,
     32
    ],
-   "count": 72,
+   "count": 87,
    "goal": "Kaymakamlığı koru",
    "seconds": 240,
    "savun": {
@@ -2212,15 +2212,15 @@
     "dalga": [
      {
       "yol": "A",
-      "n": 18
+      "n": 20
      },
      {
       "yol": "AB",
-      "n": 26
+      "n": 31
      },
      {
       "yol": "AB",
-      "n": 28,
+      "n": 36,
       "zayif": true
      }
     ]
@@ -2245,7 +2245,7 @@
     37,
     3
    ],
-   "count": 216,
+   "count": 244,
    "goal": "Kuşatmayı kır",
    "seconds": 480,
    "savun": {
@@ -2255,20 +2255,20 @@
     "dalga": [
      {
       "yol": "AB",
-      "n": 40
+      "n": 44
      },
      {
       "yol": "CD",
-      "n": 48
+      "n": 54
      },
      {
       "yol": "ABC",
-      "n": 58,
+      "n": 66,
       "zayif": true
      },
      {
       "yol": "ABCD",
-      "n": 70,
+      "n": 80,
       "zayif": true
      }
     ]

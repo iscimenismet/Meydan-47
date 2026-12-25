@@ -7,10 +7,10 @@ extends RefCounted
 
 const YAYIL := [Vector2(-3.0, -2.5), Vector2(-3.0, 2.7), Vector2(-1.5, 1.2), Vector2(-1.7, -1.0), Vector2(-.2, 2.8), Vector2(-3.1, .9), Vector2(-.3, .5), Vector2(1.0, 2.0)]
 const SIPER := [Vector2(3.4, -2.6), Vector2(3.4, 2.4), Vector2(1.2, -2.8), Vector2(1.4, 2.6), Vector2(3.5, 0), Vector2(.4, -1.4), Vector2(2.2, .9)]
-const HASAR := 80.0            # şüphelinin isabetli atışı
+const HASAR := 96.0            # şüphelinin isabetli atışı
 const HAZIR := .45              # kapıda son nefes
 const BAK := 9.0                # kapıdan en çok bu kadar çatışılır, sonra girilir
-const PERVAZ := .5              # pervazdan bakanın vurulma payı
+const PERVAZ := .6              # pervazdan bakanın vurulma payı
 const BEKLE := 5.0              # geciken tim bu kadar beklenir
 
 var s                           # Saha
