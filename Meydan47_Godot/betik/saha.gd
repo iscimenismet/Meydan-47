@@ -3461,7 +3461,7 @@ func cakar_isigi(bak: Vector2) -> void:
 		_vuru.append(l)
 	var s := _cakarli.filter(func(x): return is_instance_valid(x[0].dugum) and x[0].dugum.visible)
 	s.sort_custom(func(x, y): return x[0].p.distance_squared_to(bak) < y[0].p.distance_squared_to(bak))
-	var z := Time.get_ticks_msec() * .001
+	var z: float = Oyun.cakar_saat
 	for i in 2:
 		var var_ := i < s.size()
 		for y in 2:

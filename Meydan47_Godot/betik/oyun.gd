@@ -64,8 +64,11 @@ func _ready() -> void:
 	_yukle()
 
 
-## Açık sürümde kasa hiç eksilmez.
-func _process(_dt: float) -> void: if acik: k.para = SINIRSIZ
+## Çakar gölgelendiricisinin TIME değeriyle aynı akan saat.
+var cakar_saat := 0.0
+func _process(dt: float) -> void:
+	cakar_saat = fmod(cakar_saat + dt, 3600.0)
+	if acik: k.para = SINIRSIZ     # açık sürümde kasa hiç eksilmez
 
 ## JSON bütün sayıları ondalık okur; tam olanları tamsayıya çevirir.
 func _tamsayi(x):
