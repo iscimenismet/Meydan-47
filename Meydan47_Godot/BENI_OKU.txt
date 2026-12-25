@@ -31,6 +31,9 @@ betik/ses.gd         sesler (koddan üretilir)
 KISAYOLLAR
 Boşluk anons · P durdur · Y araç yerleşimi · R döndür · 1-9 ekip seç · Esc menü · Tekerlek veya iki parmak yakınlaştırma
 
+SÜRÜM 4.4.2
+Dokunma: sahnede başlayan parmak ana.gd _input içinde izlenir (_parmak). iPhone her dokunuşa yeni numara verdiği için pencere açılırken unutulan parmak kaydırmayı kilitliyordu. İki parmak gezdirir ve yakınlaştırır. Listeler düğmenin üstünden de kayar.
+
 SÜRÜM 4.4.1
 iPhone: "WebAcik" ön ayarı her şeyi açık web sürümünü verir. index.wasm gzip ile motor.bin, index.pck oyun.bin olur; açılış sayfası web_iphone/index.html bunları açar. index.html içindeki MOTOR ve PAKET boyutlarını yeni çıktıya göre güncelle.
 Kilitlenen görevler: noktasını temizleyen ekip 5 sn sonra başında ekip olmayan kavgaya kendi geçer (saha.gd _bostakiler, BOS_BEKLE). Elle yürütülen veya bekletilen ekibe dokunmaz. Derbi gecesinin yıldız süresi 94 sn'den 122 sn'ye çıktı.

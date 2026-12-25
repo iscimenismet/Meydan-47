@@ -78,6 +78,7 @@ static func dugme(yazi: String, is_: Callable, tur := "") -> Button:
 	b.text = yazi
 	b.custom_minimum_size.y = 42
 	b.pressed.connect(is_)
+	b.mouse_filter = Control.MOUSE_FILTER_PASS      # listede düğmenin üstünden tutunca liste kaysın
 	match tur:
 		"ana": boya(b, Color("ffc42e"), Color("17263a"))
 		"iyi": boya(b, TURKUAZ, Color("062637"))

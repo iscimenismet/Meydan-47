@@ -1976,6 +1976,32 @@ func _yer(p: Vector2) -> Vector2:
 	var v := o + y * (-o.y / y.y)
 	return Vector2(v.x, v.z)
 
+var _ilk := Vector2.ZERO
+
+## Sahnede başlayan parmak burada izlenir. Düğmenin üstünden geçse de, bu sırada pencere açılsa da izi kaybolmaz.
+## iPhone her dokunuşa yeni numara verir; kalkışı kaçan parmak bir daha silinmez ve kaydırmayı kilitler.
+func _input(e: InputEvent) -> void:
+	if e is InputEventScreenTouch and not e.pressed:
+		_parmak.erase(e.index)
+		_kistir = 0.0
+	elif e is InputEventScreenDrag and _parmak.has(e.index):
+		var eski: Vector2 = _parmak[e.index]
+		_parmak[e.index] = e.position
+		if ekran != "saha" or saha == null or sinema != null or pencere_acik() or not _tut_ilk.is_empty(): return
+		if _parmak.size() == 1:
+			if not _surukle and e.position.distance_to(_ilk) <= 9: return
+			if not _surukle: eski = _ilk
+			_surukle = true
+			_gezdir(eski, e.position)
+		else:
+			# İki parmak: ortası gezdirir, arası yakınlaştırır.
+			_surukle = true
+			var v := _parmak.values()
+			var d: float = v[0].distance_to(v[1])
+			if d > 5 and _kistir > 5: uzaklik = clampf(uzaklik * _kistir / d, 18, 190)
+			_kistir = d
+			_gezdir(e.position - (e.position - eski) * .5, e.position)
+
 func _unhandled_input(e: InputEvent) -> void:
 	if sinema != null:
 		if e is InputEventKey and e.pressed and not e.echo and e.keycode in [KEY_ESCAPE, KEY_SPACE, KEY_ENTER]: sinema.bitir()
@@ -1999,22 +2025,18 @@ func _unhandled_input(e: InputEvent) -> void:
 		return
 	if ekran != "saha" or saha == null or pencere_acik(): return
 	if e is InputEventScreenTouch:
-		if e.pressed: _parmak[e.index] = e.position
-		else: _parmak.erase(e.index)
-		if _parmak.size() == 2: _kistir = _parmak.values()[0].distance_to(_parmak.values()[1])
-	elif e is InputEventScreenDrag:
-		_parmak[e.index] = e.position
-		if _parmak.size() == 2:
-			var d: float = _parmak.values()[0].distance_to(_parmak.values()[1])
-			if d > 5 and _kistir > 5: uzaklik = clampf(uzaklik * _kistir / d, 18, 190)
-			_kistir = d
-			_surukle = true
+		if e.pressed:
+			if _parmak.is_empty(): _ilk = e.position
+			_parmak[e.index] = e.position
+			_kistir = 0.0
 	elif e is InputEventMagnifyGesture: uzaklik = clampf(uzaklik / e.factor, 18, 190)
 	elif e is InputEventMouseButton:
 		if e.button_index == MOUSE_BUTTON_WHEEL_UP: uzaklik = maxf(18, uzaklik * .92)
 		elif e.button_index == MOUSE_BUTTON_WHEEL_DOWN: uzaklik = minf(190, uzaklik * 1.08)
 		elif e.button_index == MOUSE_BUTTON_LEFT:
 			if e.pressed:
+				# Dokunuştan üretilen basış yalnız ilk parmakta gelir: geride unutulmuş parmak varsa silinir.
+				if e.device == InputEvent.DEVICE_ID_EMULATION: _parmak.clear()
 				_bas = e.position
 				_surukle = false
 				if yerlesim and not bariyer_mod and _parmak.size() < 2:
@@ -2036,12 +2058,15 @@ func _unhandled_input(e: InputEvent) -> void:
 					_tut_ilk = []
 				elif not _surukle: _dokun(e.position)
 				_bas = null
-	elif e is InputEventMouseMotion and _bas != null and _parmak.size() < 2:
+	elif e is InputEventMouseMotion and _bas != null and (_parmak.is_empty() or _parmak.size() < 2 and not _tut_ilk.is_empty()):
 		if e.position.distance_to(_bas) > 9: _surukle = true
 		if _surukle and not _tut_ilk.is_empty(): _tut.hp = _yer(e.position) + _tut_fark
 		elif _surukle:
-			izle = false
-			hedef = (hedef + _yer(e.position - e.relative) - _yer(e.position)).clamp(Vector2(-115, -150), Vector2(115, 70))
+			_gezdir(e.position - e.relative, e.position)
+
+func _gezdir(eski: Vector2, yeni: Vector2) -> void:
+	izle = false
+	hedef = (hedef + _yer(eski) - _yer(yeni)).clamp(Vector2(-115, -150), Vector2(115, 70))
 
 func _dokun(p: Vector2) -> void:
 	if bariyer_mod:
@@ -2095,6 +2120,7 @@ func _is_penceresi(j: Dictionary) -> void:
 	pencere(j.yer + " · " + t[0], {"med": "Ambulans ulaşınca ilk yardım başlar.", "fire": "İtfaiye ulaşınca söndürme başlar.", "bus": "Seçili ekip otobüse eşlik eder, en az iki kişi gerekir.", "post": "Seçili ekip geçişi korur, en az iki kişi gerekir.", "air": "Helikopter alanın üzerinde arama yapar."}[j.tur] + "\nKalan süre %d sn. Tamamlanınca kontrol 10 artar." % maxi(0, ceili(j.limit - (saha.saat - j.bas))), [[t[1], func(): saha.ise_gonder(j), "ana"], ["Konuma bak", func(): hedef = j.p, ""], ["Kapat", kapat_pencere, ""]])
 
 func _notification(w: int) -> void:
+	if w in [NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_WM_WINDOW_FOCUS_OUT]: _parmak.clear()
 	if w in [NOTIFICATION_WM_CLOSE_REQUEST, NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_WM_GO_BACK_REQUEST]: Oyun.kaydet()
 	if w == NOTIFICATION_APPLICATION_PAUSED and ekran == "saha": durdu = true
 	if w == NOTIFICATION_WM_GO_BACK_REQUEST: _geri()
