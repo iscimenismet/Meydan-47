@@ -592,7 +592,7 @@ static func bas_yuz(b) -> void:
 static func silahlar(b, kum: Color, donanim: bool, tip := "") -> void:
 	var kt := func(x: float, y: float, z: float, w: float, h: float, l: float, r: Color, g: int, t := 0): b.kutu(Vector3(x, y, z), Vector3(w, h, l), r, 10, t, g)
 	var kr := Color("262d37")
-	if tip in BALISTIK: _tufek(b, kum, tip)
+	if tip in Saha.UZUN_SILAH: _tufek(b, kum, tip)
 	elif tip == "": _kalas(b)
 	# 12 tabanca: çentikli sürgü, eğik kabza, tetik köprüsü, nişangâh, namlu altı fener
 	_kesit(b, [[.03, .028], [.03, .064], [-.16, .064], [-.168, .056], [-.168, .028]], .032, Color("3f4853"), 12, 6)
@@ -680,6 +680,7 @@ static func _kesit(b, l: Array, w: float, renk: Color, g: int, t := 0, x := 0.0)
 static func _tufek(b, kum: Color, tip: String) -> void:
 	var kt := func(x: float, y: float, z: float, w: float, h: float, l: float, r: Color, t := 0): b.kutu(Vector3(x, y, z), Vector3(w, h, l), r, 10, t, 2)
 	var kr := Color("262d37")
+	var ince: bool = tip in BALISTIK      # öbür birimler tüfeği seyrek taşır, ağı hafif kalır
 	var uz: float = {"soldier": .07, "joak": -.05}.get(tip, 0.0)      # kundak ve namlu farkı
 	# gövde
 	_kesit(b, [[.052, .008], [.052, .052], [-.15, .052], [-.15, -.012], [-.055, -.016], [-.02, .0]], .034, kum, 2, 6)
@@ -694,13 +695,13 @@ static func _tufek(b, kum: Color, tip: String) -> void:
 	# el kundağı: sekizgen, yanlarda ve altta yarıklar
 	var on := -.37 - uz
 	b.namlu(0, .068, on, -.152, .031, kum.lightened(.09), 10, 2, 8, 0)
-	for i in roundi((-.17 - on) / .05):
+	if ince: for i in roundi((-.17 - on) / .05):
 		var z := -.182 - i * .05
 		for s in [-1, 1]: kt.call(s * .03, .068, z, .004, .011, .03, SIYAH)
 		kt.call(0, .038, z, .011, .004, .03, SIYAH)
 	# boydan ray ve dişleri
 	kt.call(0, .101, (on + .05) * .5, .02, .008, .05 - on, kr, 6)
-	for i in roundi((.04 - on) / .02): kt.call(0, .1075, .036 - i * .02, .022, .006, .011, kr.lightened(.1), 6)
+	if ince: for i in roundi((.04 - on) / .02): kt.call(0, .1075, .036 - i * .02, .022, .006, .011, kr.lightened(.1), 6)
 	# namlu, gaz bloğu, alev gizleyen ya da susturucu
 	b.namlu(0, .068, on - .09, on, .0105, Color("4a5563"), 10, 2, 8)
 	if tip in ["special", "joak"]:
@@ -711,11 +712,11 @@ static func _tufek(b, kum: Color, tip: String) -> void:
 		for i in 3: b.namlu(0, .068, on - .138 + i * .017, on - .132 + i * .017, .0175, Color("566272"), 10, 2, 8)
 	# şarjör: öne kavisli, kaburgalı
 	_kesit(b, [[-.052, -.01], [-.12, -.01], [-.13, -.075], [-.152, -.142], [-.098, -.16], [-.07, -.085]], .025, kum.darkened(.3) if tip != "joh" else Color("6d6748"), 2)
-	for i in 3: kt.call(0, -.05 - i * .032, -.094 - i * .011, .028, .006, .05, kr)
+	if ince: for i in 3: kt.call(0, -.05 - i * .032, -.094 - i * .011, .028, .006, .05, kr)
 	_kesit(b, [[-.094, -.158], [-.156, -.138], [-.16, -.15], [-.097, -.17]], .03, kr, 2)
 	# kabza ve tetik köprüsü
 	_kesit(b, [[.03, .008], [-.016, .008], [.004, -.092], [.052, -.086], [.042, -.03]], .03, kr, 2)
-	for i in 3: kt.call(0, -.03 - i * .02, .021 + i * .005, .032, .005, .03, SIYAH)
+	if ince: for i in 3: kt.call(0, -.03 - i * .02, .021 + i * .005, .032, .005, .03, SIYAH)
 	kt.call(0, -.026, -.034, .008, .005, .045, kr)
 	kt.call(0, -.008, -.028, .006, .024, .006, METAL, 6)
 	# dipçik: tüp üstünde ayarlı, altı boşaltılmış
@@ -741,6 +742,7 @@ static func _tufek(b, kum: Color, tip: String) -> void:
 			b.namlu(0, .14, -.035, .035, .019, kr, 10, 2, 10)
 			b.namlu(0, .14, .034, .037, .015, Color("5f9fc4"), 10, 2, 10)
 			kt.call(0, .116, 0, .02, .02, .03, kr)
+	if not ince: return
 	# ön kabza, fener, lazer
 	_kesit(b, [[-.255, .04], [-.29, .04], [-.3, -.03], [-.272, -.03]], .024, kr, 2)
 	b.namlu(.04, .075, on + .01, on + .08, .013, kr, 10, 2, 8)

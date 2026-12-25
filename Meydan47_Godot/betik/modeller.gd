@@ -1008,7 +1008,7 @@ void fragment(){
  ALBEDO = renk; ROUGHNESS = mix(.8, .32, parlak); SPECULAR = mix(.2, .6, parlak);
  // Gölgede kalan yüz gökten ve yerden seken ışıkla okunur kalır.
  vec3 dn = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
- EMISSION = renk * (.05 + .15 * mix(vec3(.5, .47, .42), vec3(.75, .88, 1.0), dn.y * .5 + .5)) + vec3(.07, .09, .12) * ke * ke * ke + renk * isi * 2.2;
+ EMISSION = renk * (.05 + .38 * mix(vec3(.5, .47, .42), vec3(.75, .88, 1.0), dn.y * .5 + .5)) + vec3(.07, .09, .12) * ke * ke * ke + renk * isi * 2.2;
  /*CAM*/
 }"""
 
