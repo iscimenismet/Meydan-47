@@ -271,66 +271,20 @@ static func koyevi(i: int, gece := false, derin := false) -> ArrayMesh:
 		b.kutu(1.9, 4.4, -.7, .7, 1.7, .7, Color("7d766c"))
 	)
 
-static func lamba(gece := false) -> ArrayMesh:
-	return _al("lm%d" % int(gece), func(b):
-		var d := Color("3a4854")
-		b.kutu(0, 0, 0, .34, .3, .34, d)
-		b.kutu(0, .3, 0, .13, 4.6, .13, d)
-		b.kutu(0, 4.85, .55, .1, .1, 1.2, d)
-		b.kutu(0, 4.72, 1.05, .34, .16, .6, d)
-		b.k = 2 if gece else 0
-		b.kutu(0, 4.66, 1.05, .26, .07, .5, Color("ffe2a8") if gece else Color("e8e6da"))
-		b.k = 0
-	)
+static func lamba(gece := false) -> ArrayMesh: return Esya.lamba(gece)
 
-## Sade park aracı; uzakta ve kalabalık yerlerde kullanılır.
-static func araba(i: int) -> ArrayMesh:
-	return _al("ar%d" % (i % 5), func(b):
-		var r: Color = [Color("b5443c"), Color("c99a34"), Color("47719c"), Color("8a98a4"), Color("d5d8d8")][i % 5]
-		b.kutu(0, .3, 0, 1.76, .55, 4.2, r, .97)
-		b.k = 1
-		b.kutu(0, .85, .15, 1.6, .5, 2.2, CAM, .82)
-		b.k = 0
-		b.kutu(0, 1.33, .15, 1.32, .06, 1.8, r)
-		for z in [-1.35, 1.35]: b.kutu(0, 0, z, 1.8, .6, .62, Color("1c232a"))
-		for x in [-.6, .6]:
-			b.kutu(x, .58, -2.1, .35, .14, .06, Color("e8e4d0"))
-			b.kutu(x, .58, 2.1, .35, .14, .06, Color("a8302c"))
-	)
+static func durak() -> ArrayMesh: return Esya.durak()
 
-static func durak() -> ArrayMesh:
-	return _al("dr", func(b):
-		var d := Color("4a5a66")
-		for x in [-1.5, 1.5]: for z in [-.5, .5]: b.kutu(x, 0, z, .08, 2.2, .08, d)
-		b.kutu(0, 2.2, 0, 3.4, .12, 1.5, Color("55748c"))
-		b.k = 1
-		b.kutu(0, .4, -.52, 2.9, 1.6, .05, CAM2)
-		b.k = 0
-		b.kutu(1.52, .3, 0, .08, 1.7, .9, Color("d8a23a"))
-		b.kutu(-.2, .45, -.25, 2.2, .1, .45, Color("8a5a38"))
-	)
+static func bank() -> ArrayMesh: return Esya.bank()
 
-static func bank() -> ArrayMesh:
-	return _al("bn", func(b):
-		for i in 3: b.kutu(0, .42, -.16 + i * .16, 1.6, .06, .13, Color("8a5a38"))
-		for i in 2: b.kutu(0, .62 + i * .2, -.27, 1.6, .13, .05, Color("8a5a38"))
-		for x in [-.65, .65]: b.kutu(x, 0, 0, .09, .45, .5, Color("3a4854"))
-	)
-
-static func cop() -> ArrayMesh:
-	return _al("cp", func(b): _konteyner(b, 0, 0, 0, Color("2f7a55")))
+static func cop() -> ArrayMesh: return Esya.cop()
 
 static func _konteyner(b, x: float, y: float, z: float, r: Color, aci := 0.0) -> void:
 	b.kutu(x, y + .15, z, 1.7, .95, 1.0, r, 1.08, aci)
 	b.kutu(x, y + 1.1, z, 1.86, .12, 1.12, r.darkened(.25), .96, aci)
 	b.kutu(x, y + .7, z, 1.84, .1, 1.12, r.darkened(.2), 1.0, aci)
 
-static func saksi() -> ArrayMesh:
-	return _al("sk", func(b):
-		b.kutu(0, 0, 0, 1.5, .55, .8, Color("a39b8c"), 1.06)
-		for i in 5: b.koni(-.55 + i * .28, .5, (i % 2) * .2 - .1, .24, .5, Color("4f8a3c") if i % 2 else Color("6fa544"), 5)
-		for i in 4: b.kutu(-.45 + i * .3, .82, .12 - (i % 2) * .2, .12, .12, .12, [Color("d8483f"), Color("e6b33c"), Color("d77aa0"), Color("e8e0d0")][i])
-	)
+static func saksi() -> ArrayMesh: return Esya.saksi(1)
 
 static func trafik() -> ArrayMesh:
 	return _al("tr", func(b):
@@ -391,33 +345,32 @@ void fragment(){ float d = max(0.0, 1.0 - length(UV - .5) * 2.0); ALBEDO = vec3(
 	return _b.hv
 
 ## Barikat: 11 metre. asama 0 sağlam, 1 kırık parçalar (yol ortası açık).
-## Meydan zemini: taş döşeme, halka desen, kaldırım taşı.
+## Meydan zemini: granit plak alan, koyu bordürler, ortada halkalı küp taş göbek.
 static func meydan(b, bolge: int, park: bool) -> void:
-	var a: Color = [Color("a39a8b"), Color("8a979c"), Color("a5b4bf")][bolge]
-	var c: Color = [Color("9b9283"), Color("838f95"), Color("9fafba")][bolge]
-	a = [Color("9a9184"), Color("868d90"), Color("a3adb4")][bolge]
-	c = a.darkened(.06)
-	a.a = Doga.TAS
-	yer(b, 0, 0, 51, 45, .018, a)
-	# koyu taş şeritler meydanı bölümlere ayırır
-	for i in 5: yer(b, -20 + i * 10, 0, .6, 45, .022, Color(a.darkened(.25), Doga.TAS))
-	for j in 5: yer(b, 0, -18 + j * 9, 51, .6, .021, Color(a.darkened(.25), Doga.TAS))
-	var m := Vector3(0, .03, -2)
-	for h in [[9.6, 9.2, c.darkened(.28)], [8.0, 7.8, c.darkened(.16)], [4.7, 4.1, Color("6b7780")]]:
-		for i in 32:
-			var u := Vector3(cos(i * TAU / 32), 0, sin(i * TAU / 32))
-			var w := Vector3(cos((i + 1) * TAU / 32), 0, sin((i + 1) * TAU / 32))
-			b.yuz(m + u * h[0], m + w * h[0], m + w * h[1], m + u * h[1], h[2])
+	var a: Color = [Color("a8a093"), Color("9aa0a1"), Color("a3adb4")][bolge]
+	yer(b, 0, 0, 51, 45, .018, Color(a, Doga.PLAK))
+	var ko := Color(a.darkened(.36), Doga.TAS)
+	var kr := Color(a.lerp(Color("8a5a48"), .45), Doga.KILIT)
+	for i in 5: yer(b, -20 + i * 10, 0, .9, 45, .022, ko)
+	for j in 5: yer(b, 0, -18 + j * 9, 51, .9, .021, ko)
+	for s in [-1, 1]: for z in [-13.5, 13.5]: yer(b, s * 15, z, 9.1, 8.1, .0205, kr)
+	var m := Vector2(0, -2)
+	Mekan._daire(b, m, 9.8, ko, .026)
+	Mekan._daire(b, m, 9.3, Color(a.lightened(.1), Doga.TAS), .029)
+	Mekan._daire(b, m, 7.9, ko, .032)
+	Mekan._daire(b, m, 7.6, Color(a.darkened(.12), Doga.PARKE), .035)
+	Mekan._daire(b, m, 3.3, ko, .038)
+	Mekan._daire(b, m, 2.9, Color(a.lerp(Color("8a5a48"), .55), Doga.PARKE), .041)
 	for i in 16:
 		var u := Vector2.from_angle(i * TAU / 16)
-		if i % 2: b.kutu(u.x * 6.3, .02, -2 + u.y * 6.3, .22, .015, 2.6, c.darkened(.22), 1.0, u.angle() + PI / 2)
+		b.kutu(m.x + u.x * 5.45, .025, m.y + u.y * 5.45, .26, .0155, 4.3, ko, 1.0, u.angle() + PI / 2)
 	if bolge != 2: for s in [-1, 1]: for z in [-5.3, 5.3]: Doga.ada(b, s * 17.4, z, 12.4, 2.1)
 	if park:
 		for s in [-1, 1]:
 			for z in [10, 19]: for x in 6: b.kutu(s * (7.2 + x * 3.4), .03, z, .1, .01, 6, Doga.renk("d6d5cb", Doga.BOYA))
 	for s in [-1, 1]:
-		b.kutu(s * 25.6, 0, 0, .35, .14, 46, Color("c9cdd0"))
-		for i in 2: b.kutu(s * 15.8, 0, -23.7 + i * 47.4, 19.4, .14, .35, Color("c9cdd0"))
+		b.kutu(s * 25.6, 0, 0, .35, .14, 46, Color("c2c2bc"))
+		for i in 2: b.kutu(s * 15.8, 0, -23.7 + i * 47.4, 19.4, .14, .35, Color("c2c2bc"))
 
 ## Baskın binasının dışı. [ön kat, arka kat, duvar, söve, çatı]. Arka blok alçaktır, arkadaki ekip görünür.
 const DIS := {"otel": [4, 1, "d2bd92", "f0e6d0", "7a4a3c"], "terminal": [2, 1, "aeb9c0", "e6ecef", "56646e"], "ev": [1, 1, "9c6a44", "e2d6c0", "7a3f30"], "banka": [2, 1, "c2baa8", "efe9dc", "5e6870"],

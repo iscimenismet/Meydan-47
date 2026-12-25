@@ -6,28 +6,28 @@ class_name Mekan
 ## taban rengi, zemin türü, çevre adaların türü ("" ilçenin kendi dokusu), görünen ad
 const VERI := {
 	"meydan": ["9a9184", Doga.TAS, "", "Kent meydanı"],
-	"carsi": ["a5876a", Doga.TAS, "bina", "Kapalı çarşı önü"],
-	"stadyum": ["5d6266", Doga.ASFALT, "", "Stadyum önü"],
-	"gar": ["a7a39a", Doga.TAS, "bina", "Gar önü"],
-	"rihtim": ["8b8f8d", Doga.TAS, "", "Rıhtım"],
-	"konteyner": ["777b7c", Doga.ASFALT, "konteyner", "Konteyner sahası"],
-	"sanayi": ["7f7a72", Doga.ASFALT, "depo", "Sanayi sitesi"],
+	"carsi": ["a8947c", Doga.PLAK, "bina", "Kapalı çarşı önü"],
+	"stadyum": ["737577", Doga.ASFALT, "", "Stadyum önü"],
+	"gar": ["aaa69d", Doga.PLAK, "bina", "Gar önü"],
+	"rihtim": ["96999a", Doga.BETON, "", "Rıhtım"],
+	"konteyner": ["8b8f90", Doga.BETON, "konteyner", "Konteyner sahası"],
+	"sanayi": ["8f8a81", Doga.BETON, "depo", "Sanayi sitesi"],
 	"park": ["6a7f42", Doga.CIM, "park", "Şehir parkı"],
-	"kavsak": ["5b5e61", Doga.ASFALT, "", "Kavşak"],
-	"benzinlik": ["696b6c", Doga.ASFALT, "", "Akaryakıt istasyonu"],
-	"mahalle": ["8d8577", Doga.TAS, "bina", "Mahalle arası"],
-	"koy": ["8f8a80", Doga.TAS, "koy", "Köy meydanı"],
+	"kavsak": ["74767a", Doga.ASFALT, "", "Kavşak"],
+	"benzinlik": ["74767a", Doga.ASFALT, "", "Akaryakıt istasyonu"],
+	"mahalle": ["9a8d7c", Doga.KILIT, "bina", "Mahalle arası"],
+	"koy": ["97907f", Doga.PARKE, "koy", "Köy meydanı"],
 	"yayla": ["c3ced6", Doga.CIM, "", "Yayla"],
-	"avm": ["5f6367", Doga.ASFALT, "bina", "AVM otoparkı"],
+	"avm": ["72757a", Doga.ASFALT, "bina", "AVM otoparkı"],
 	"sahne": ["64783f", Doga.CIM, "park", "Konser alanı"],
-	"santiye": ["7d6f5a", Doga.ASFALT, "bina", "Şantiye"],
-	"hurda": ["72674f", Doga.ASFALT, "depo", "Hurdalık"],
-	"fabrika": ["7f7b74", Doga.TAS, "depo", "Terk edilmiş fabrika"],
-	"depo": ["6c7072", Doga.ASFALT, "konteyner", "Lojistik deposu"],
-	"otopark": ["63676a", Doga.ASFALT, "bina", "Katlı otopark"],
+	"santiye": ["8a7a60", Doga.TOPRAK, "bina", "Şantiye"],
+	"hurda": ["7c7058", Doga.TOPRAK, "depo", "Hurdalık"],
+	"fabrika": ["8a867e", Doga.BETON, "depo", "Terk edilmiş fabrika"],
+	"depo": ["888c8d", Doga.BETON, "konteyner", "Lojistik deposu"],
+	"otopark": ["72757a", Doga.ASFALT, "bina", "Katlı otopark"],
 	"ciftlik": ["6f7a45", Doga.CIM, "koy", "Çiftlik"],
 	"dagev": ["b9c3ca", Doga.CIM, "koy", "Dağ evi"],
-	"banka": ["9c9588", Doga.TAS, "bina", "Banka avlusu"]}
+	"banka": ["a39c8f", Doga.PLAK, "bina", "Banka avlusu"]}
 
 const GOREV := {0: ["carsi"], 1: ["kavsak"], 3: ["otopark"], 4: ["fabrika"], 6: ["stadyum", "rihtim"], 8: ["park", "mahalle"], 10: ["depo"], 11: ["stadyum"], 12: ["kavsak"], 13: ["santiye"], 14: ["stadyum"],
 	17: ["stadyum"], 18: ["carsi", "avm"], 19: ["konteyner"], 20: ["meydan"], 21: ["park"], 22: ["avm", "carsi"], 23: ["gar"], 24: ["kavsak", "benzinlik"], 25: ["sahne"], 26: ["depo"], 28: ["rihtim"], 29: ["meydan"],
@@ -76,10 +76,12 @@ static func zemin(b, m: String, bolge: int, park: bool) -> void:
 	if m in OpYeri.VERI: OpYeri.zemin(b, m, bolge == 2)
 	match m:
 		"carsi":
-			for i in 26: yer.call(-25 + i * 2, 0, .12, 45, .021, ko)
-			for j in 11: yer.call(0, -21 + j * 4.2, 51, .12, .022, ko)
-			yer.call(0, -2, 7, 41, .024, Doga.renk("8a6a50", Doga.TAS))
-			for s in [-1, 1]: yer.call(s * 3.6, -2, .3, 41, .026, Doga.renk("d2c3a4", Doga.TAS))
+			for i in 6: yer.call(-25 + i * 10, 0, .5, 45, .021, Color(ko, Doga.TAS))
+			for j in 6: yer.call(0, -21 + j * 8.4, 51, .5, .022, Color(ko, Doga.TAS))
+			yer.call(0, -2, 7, 41, .024, Doga.renk("8f7560", Doga.PARKE))
+			for s in [-1, 1]:
+				yer.call(s * 3.6, -2, .4, 41, .026, Doga.renk("cbbda0", Doga.TAS))
+				yer.call(s * 17.6, -14.6, 15.6, 9.6, .0235, Doga.renk("9c7a62", Doga.KILIT))
 		"stadyum":
 			for s in [-1, 1]:
 				for i in 9: yer.call(s * (8 + i * 2.1), -17, .12, 5.2, .024, boya)
@@ -88,15 +90,17 @@ static func zemin(b, m: String, bolge: int, park: bool) -> void:
 			_halka(b, Vector2(0, 0), 8.4, 8.1, Color("d8d7cd"))
 			yer.call(0, 0, 16.2, .16, .024, boya)
 		"gar":
-			for i in 11: yer.call(-25 + i * 5, 0, .2, 45, .021, ko)
-			for j in 10: yer.call(0, -22 + j * 5, 51, .2, .022, ko)
+			for i in 6: yer.call(-25 + i * 10, 0, .5, 45, .021, Color(ko, Doga.TAS))
+			for j in 5: yer.call(0, -22 + j * 10, 51, .5, .022, Color(ko, Doga.TAS))
+			for s in [-1, 1]: yer.call(s * 15, 3, 9.4, 9.4, .0205, Doga.renk("8f8578", Doga.KILIT))
 			for s in [-1, 1]:   # tramvay rayları
 				yer.call(0, -13.5 + s * 1.9, 51, 2.6, .024, Doga.renk("6f6d69", Doga.ASFALT))
 				for r in [-.75, .75]: yer.call(0, -13.5 + s * 1.9 + r, 51, .14, .03, Color("9aa3aa"))
 			yer.call(0, -10.1, 51, .35, .028, Color("e0b83a"))
 		"rihtim":
-			for i in 14: yer.call(0, -21.6 + i * 3.4, 51, .1, .021, ko)
-			yer.call(0, -21.7, 260, 2.4, .05, Doga.renk("a3a19a", Doga.TAS))
+			yer.call(0, -18.4, 51, 4.6, .021, Doga.renk("8d8778", Doga.PARKE))
+			yer.call(0, -12.6, 51, .4, .024, Doga.renk("c9c4b6", Doga.TAS))
+			yer.call(0, -21.7, 260, 2.4, .05, Doga.renk("a9a69c", Doga.TAS))
 			yer.call(0, -20.2, 260, .3, .055, Color("e0b83a"))
 			for r in [-17.6, -15.4]: yer.call(0, r, 51, .16, .026, Color("7d858b"))
 		"konteyner":
@@ -105,11 +109,10 @@ static func zemin(b, m: String, bolge: int, park: bool) -> void:
 				yer.call(s * 9, 0, .22, 44, .024, Doga.renk("e0b83a", Doga.BOYA))
 			for i in 9: yer.call(-8 + i * 2, -9.2, 1.0, .5, .025, Doga.renk("e0b83a" if i % 2 else "2a2f34", Doga.BOYA))
 		"sanayi":
-			for i in 6: yer.call(-22 + i * 8.7, -4, 7.6, 34, .0195, Color(a.lightened(.05 if i % 2 else .0), v[1]))
+			yer.call(0, 14.6, 51, 15.4, .0195, Doga.renk("74767a", Doga.ASFALT))
 			for s in [-1, 1]: for i in 3: yer.call(s * (9.4 + i * 5.4), -20.5, 3.4, .3, .026, Doga.renk("e0b83a", Doga.BOYA))
-			for p in [[-6, 3, 3.2, 2.2], [9, -6, 2.6, 3.4], [-15, -12, 4, 2.4], [17, 1, 2.2, 2.0]]: yer.call(p[0], p[1], p[2], p[3], .024, Doga.renk("4c4a47", Doga.ASFALT))
 		"park", "sahne":
-			var t := Doga.renk("b7a584", Doga.TAS)
+			var t := Doga.renk("b5a68a", Doga.KILIT)
 			yer.call(0, 0, 5.4, 45, .024, t)
 			if m == "park":
 				yer.call(0, 0, 51, 4.2, .0245, t)
@@ -130,21 +133,26 @@ static func zemin(b, m: String, bolge: int, park: bool) -> void:
 				yer.call(s * 3.0, s * 10.6, 5.6, .4, .027, boya)
 				yer.call(s * 10.6, -s * 3.0, .4, 5.6, .027, boya)
 			for sx in [-1, 1]:   # köşe adaları
-				b.kutu(sx * 18.2, 0, -17.0, 13.6, .13, 10.6, Doga.renk("a19c92", Doga.TAS))
+				b.kutu(sx * 18.2, 0, -17.0, 13.9, .12, 10.9, Color("c2c2bc"))
+				b.kutu(sx * 18.2, 0, -17.0, 13.6, .13, 10.6, Doga.renk("a19c92", Doga.KILIT))
 				b.kutu(sx * 18.4, .03, -17.2, 11.4, .14, 8.4, Doga.renk("66753f", Doga.CIM))
 		"benzinlik":
 			for i in 3: yer.call(-16.4, -20 + i * 4.6, 13, .16, .025, Doga.renk("e0b83a", Doga.BOYA))
-			yer.call(-16.4, -14.5, 15.5, 12.5, .0215, Doga.renk("8f9394", Doga.TAS))
+			yer.call(-16.4, -14.5, 15.5, 12.5, .0215, Doga.renk("9b9d9c", Doga.BETON))
 			for s in [-1, 1]: for i in 5: yer.call(16.5 + s * 0, -21 + i * 2.8, 5.2, .13, .025, boya)
 			for i in 10: yer.call(0, -21 + i * 4.6, .16, 2.4, .025, boya)
 		"mahalle":
-			for i in 17: yer.call(-24 + i * 3, 0, .1, 45, .021, ko)
-			for j in 15: yer.call(0, -21 + j * 3, 51, .1, .022, ko)
-			for s in [-1, 1]: yer.call(s * 18.5, -15.5, 12.6, 11.5, .026, Doga.renk("6b7d44", Doga.CIM) if s < 0 else Doga.renk("b2583f", Doga.TAS))
+			yer.call(0, 0, 8.6, 45, .021, Doga.renk("7f7568", Doga.PARKE))   # orta yol, iki yanı oluk taşı
+			for s in [-1, 1]: yer.call(s * 4.45, 0, .34, 45, .024, Doga.renk("b9b2a4", Doga.TAS))
+			yer.call(0, 14.8, 51, 15, .0225, Doga.renk("74767a", Doga.ASFALT))
+			for s in [-1, 1]: yer.call(s * 18.5, -15.5, 12.6, 11.5, .026, Doga.renk("6b7d44", Doga.CIM) if s < 0 else Doga.renk("9c5642", Doga.ASFALT))
 			_halka(b, Vector2(18.5, -15.5), 2.2, 2.0, Color("e9e4d8"))
 			yer.call(18.5, -15.5, .14, 11.2, .032, Color("e9e4d8"))
 		"koy":
-			for p in [[0, 0, 13, 44], [-14, -3, 12, 9], [14, -8, 11, 8]]: yer.call(p[0], p[1], p[2], p[3], .022, Doga.renk("8c7d68", Doga.TAS))
+			yer.call(0, 0, 11, 44, .022, Doga.renk("8c8270", Doga.TAS))
+			for s in [-1, 1]:
+				yer.call(s * 19.5, 2, 12, 41, .021, Doga.renk("8d7d5f", Doga.TOPRAK))
+				yer.call(s * 22.4, 3, 6.4, 30, .0225, Doga.renk("6f7a45", Doga.CIM))
 			_halka(b, Vector2(0, -1), 9.2, 8.8, Color("b3aca0"))
 		"avm":
 			for z in [-19.4, -13.6]:
@@ -156,8 +164,8 @@ static func zemin(b, m: String, bolge: int, park: bool) -> void:
 	if m in ["stadyum", "gar", "carsi", "avm", "kavsak", "mahalle", "park"] and bolge != 2 and m != "kavsak":
 		for s in [-1, 1]: for z in ([-5.3, 5.3] if m in ["stadyum", "avm", "carsi", "gar"] else [5.3]): Doga.ada(b, s * 17.4, z, 12.4, 2.1)
 
-static func _halka(b, o: Vector2, r1: float, r0: float, r: Color) -> void:
-	var m := Vector3(o.x, .031, o.y)
+static func _halka(b, o: Vector2, r1: float, r0: float, r: Color, y := .031) -> void:
+	var m := Vector3(o.x, y, o.y)
 	for i in 36:
 		var u := Vector3(cos(i * TAU / 36), 0, sin(i * TAU / 36))
 		var w := Vector3(cos((i + 1) * TAU / 36), 0, sin((i + 1) * TAU / 36))
@@ -173,8 +181,11 @@ static func _daire(b, o: Vector2, r: float, c: Color, y: float) -> void:
 
 ## ekle(ağ, yer, açı, ölçek): sahanın toplu çizim listesi. kuzey: önlem görevinde kapı yapısı sahadan gelir.
 static func kur(s, m: String, ekle: Callable, kuzey: bool, gece: bool, kar: bool) -> void:
+	Esya.donat(m if VERI.has(m) else "meydan", ekle, gece, kar)
 	if m == "meydan" or not VERI.has(m): return
 	var b := Modeller.Kurucu.new()
+	b.izle = true
+	s.ayak_izi = b.iz
 	var yazi := func(t: String, p: Vector3, boy: float, r := Color.WHITE):
 		var l := Modeller._yazi(t, r, boy)
 		l.position = p
@@ -477,11 +488,7 @@ static func _kont(b, p: Vector3, i: int) -> void:
 	b.kutu(p.x, p.y, p.z, 5.4, 2.2, 2.4, r)
 	for j in 9: b.kutu(p.x - 2.4 + j * .6, p.y + .1, p.z, .12, 2.0, 2.5, r.darkened(.18))
 
-static func _araba(b, p: Vector3, r: Color) -> void:
-	b.kutu(p.x, p.y + .25, p.z, 4.2, .7, 1.8, r)
-	b.kutu(p.x + .2, p.y + .95, p.z, 2.2, .6, 1.6, Color("22303c"), .85)
-	for x in [-1.3, 1.3]: b.kutu(p.x + x, p.y, p.z, .65, .6, 1.86, Color("16191e"))
-
+static func _araba(b, p: Vector3, r: Color) -> void: Kaporta.kopya(b, Doga.trafikte(int(absf(p.x * 3.0 + p.z)) % 13), p, r)
 static func _tramvay(b, p: Vector2, r: Color) -> void:
 	b.kutu(p.x, .35, p.y, 13.5, 1.0, 2.3, r)
 	b.kutu(p.x, 1.35, p.y, 13.5, 1.3, 2.3, Color("eef1f3"))

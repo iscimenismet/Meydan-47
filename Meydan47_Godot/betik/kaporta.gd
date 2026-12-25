@@ -8,7 +8,7 @@ const CAM := Color("22343f")
 
 static func _yum(u: float) -> float: return u * u * (3.0 - 2.0 * u)
 
-static func binek(b, L: float, W: float, H: float, g: Color, o: Dictionary, k: int) -> Govde:
+static func binek(b, L: float, W: float, H: float, g: Color, o: Dictionary, k: int, sade := false) -> Govde:
 	b.agirlikli = true
 	b.yum = .8
 	var v := Govde.new(b, L, g)
@@ -34,15 +34,18 @@ static func binek(b, L: float, W: float, H: float, g: Color, o: Dictionary, k: i
 	for t in [t1, t2]:
 		var y := []
 		var R := r + .055
-		for i in 13:
-			var a := PI - PI * i / 12.0
-			y.append(Vector2(t + cos(a) * R, r + maxf(sin(a) * R, alt - r - .04 if i in [0, 12] else 0.0)))
+		var ny := 12 if not sade else (8 if not _uzak else 4)
+		for i in ny + 1:
+			var a := PI - PI * i / ny
+			y.append(Vector2(t + cos(a) * R, r + maxf(sin(a) * R, alt - r - .04 if i in [0, ny] else 0.0)))
 		y[0].y = alt + .06
-		y[12].y = alt + .06
+		y[ny].y = alt + .06
 		v.yuva(y, .035 if arazi else .012, .07 if arazi else .035, PLASTIK if arazi else g, .4)
 	# boyuna örnekler
 	var ts := [0.0, .025, .07, .14, .24, .36, .5, L - .42, L - .28, L - .17, L - .09, L - .035, L, tA, tA + .05, tB, tB + .05, tC, tD]
-	var n := int(L / .17)
+	if sade: ts = [0.0, .05, .16, .36, L - .36, L - .14, L - .04, L, tA, tB, tC, tD]
+	if _uzak: ts = [0.0, .1, .4, L - .3, L, tA, tB, tC, tD]
+	var n := int(L / (.17 if not sade else (.5 if not _uzak else 1.6)))
 	for i in range(1, n): ts.append(L * i / n)
 	var ca := []
 	var q0 := lerpf(tA, tB, .12)
@@ -114,6 +117,7 @@ static func binek(b, L: float, W: float, H: float, g: Color, o: Dictionary, k: i
 	for u in [[0, Vector3.FORWARD], [kum.size() - 1, Vector3.BACK]]:
 		for j in 8: v.dort(v._ay(P.call(u[0], j)), P.call(u[0], j), P.call(u[0], j + 1), v._ay(P.call(u[0], j + 1)), g if j > 0 else PLASTIK, u[1])
 	b.kutu(0, alt + .02, 0, W * .74, .16, L * .9, SIYAH)
+	if sade: return _sade_yuz(v, b, L, w, r, g, [t1, t2], arka if tD < L - .3 else bel, k0 - (.2 if not kisa else .26), alt, on, kisa, kes.call(lerpf(tA, tB, .34))[1][4][1] + .05, lerpf(tA, tB, .34))
 	v.camurluk_bas()
 	# cam çevresi: siyah fitil, orta direk; ön cam silecekleri
 	for c in ca:
@@ -226,3 +230,103 @@ static func kusak(v: Govde, y: float, h: float, a: Color, c: Color, t0: float, t
 			var r := a if (i + sat) % 2 == 0 else c
 			if r == v.renk: continue
 			v.kapla(Govde.dik(lerpf(t0, t1, float(i) / n), y + sat * h * .5, lerpf(t0, t1, float(i + 1) / n), y + (sat + 1) * h * .5), .007, r, 0, .1)
+
+## Trafikteki araç: aynı kaporta, seyrek kesit, düz lastik, sade ışıklar.
+static func _sade_yuz(v: Govde, b, L: float, w: float, r: float, g: Color, ts: Array, ty: float, yn: float, alt: float, on: float, kisa: bool, ay: float, ta: float) -> Govde:
+	var L2 := L * .5
+	for t in ts:
+		for s in [-1.0, 1.0]:
+			var m := Vector3(s * (w - .13), r, v.z(t))
+			Esya.sil(b, m - Vector3(s * .1, 0, 0), m + Vector3(s * .1, 0, 0), r, r, Color("191b1d"), 14 if not _uzak else 8)
+			if _uzak: continue
+			var j := m + Vector3(s * .108, 0, 0)
+			for i in 14:
+				var u := Vector3(0, cos(TAU * i / 14), sin(TAU * i / 14)) * r
+				var q := Vector3(0, cos(TAU * (i + 1) / 14), sin(TAU * (i + 1) / 14)) * r
+				Esya.dort(b, j + u * .68, j + q * .68, j + q * .6, j + u * .6, Color("aeb6bd"), Vector3(s, 0, 0))
+				if i % 14 in [0, 3, 6, 9, 12]: Esya.dort(b, j + u * .62, j + q * .62, j + q * .12, j + u * .12, Color("aeb6bd"), Vector3(s, 0, 0))
+	var en: float = w * (1.0 - on) - .03
+	b.kutu(0, yn - .2, -L2 - .005, en * 1.5, .15, .03, Color("1b1f23"))
+	b.kutu(0, alt + .08, -L2 - .005, en * 1.8, .12, .03, Color("1b1f23"))
+	b.kutu(0, alt + .2, -L2 - .02, .46, .1, .02, Color("e6e7e2"))
+	b.kutu(0, ty - .3, L2 + .01, .46, .1, .02, Color("e6e7e2"))
+	b.kutu(0, alt + .06, L2, w * 1.6, .12, .03, Color("1b1f23"))
+	var fy := yn - .03
+	var fu := .44 if not kisa else .32
+	v.kapla([[.01, fy - .14], [fu * .6, fy - .12], [fu, fy + .03], [.01, fy - .02]], .012, Color("e9e7da"), 0, .2)
+	for s in [-1.0, 1.0]:
+		b.kutu(s * (w * .8 - .16), ty - .2, L2 + .004, .3, .13, .03, Color("8f1a1c"))
+		b.pahli(s * (v.x(ta, ay - .05) + .13), ay, v.z(ta), .2, .14, .13, g if not kisa else PLASTIK, .92, 0.0)
+	v.kapla([[L - .22, ty - .06], [L - .02, ty - .06], [L - .02, ty - .19], [L - .16, ty - .19]], .014, Color("8f1a1c"), 0, .2)
+	return v
+
+static var _tr := {}
+static var _uzak := false     # uzaktaki trafik: seyrek kesit, sade teker
+static func trafik(tur: String, renk: Color, uzak := false) -> ArrayMesh:
+	var isaret := Color(.25, .5, .75)
+	var ad := tur + str(uzak)
+	_uzak = uzak
+	if not _tr.has(ad):
+		var b := Modeller.Kurucu.new()
+		b.uv2 = Vector2.ZERO
+		var t: String = {"hb": "sedan", "panel": "minibus", "kasa": "minibus"}.get(tur, tur)
+		var o: Dictionary = Araclar.BINEK[t].duplicate()
+		match tur:
+			"sedan": binek(b, 4.5, 1.8, 1.44, isaret, o, 93, true)
+			"hb":
+				o.merge({"z": [-.23, -.05, .38, .495], "cam": [[.05, .38], [.41, .72]], "burun": .88, "kaput": 1.02, "bel": 1.05, "alt": .24}, true)
+				binek(b, 4.05, 1.76, 1.5, isaret, o, 94, true)
+			"suv": binek(b, 4.5, 1.86, 1.68, isaret, o, 95, true)
+			"pikap":
+				binek(b, 5.1, 1.88, 1.78, isaret, o, 96, true)
+				b.kutu(0, 1.1, 1.6, 1.5, .03, 1.7, Color("22262a"))
+			"panel":
+				o.merge({"burun": 1.0, "kaput": 1.16, "z": [-.38, -.24, .485, .5], "cam": [[.03, .24], [.28, .5]]}, true)
+				binek(b, 4.9, 1.9, 2.0, isaret, o, 96, true)
+			"kasa":
+				o.merge({"burun": 1.02, "kaput": 1.18, "bel": 1.24, "z": [-.36, -.24, .3, .32], "arka_cam": false, "cam": [[.03, .3]]}, true)
+				binek(b, 6.0, 1.96, 2.1, isaret, o, 96, true)
+				b.agirlikli = false
+				b.kutu(0, .72, .98, 2.16, 2.1, 3.95, isaret)
+				b.kutu(0, .56, .98, 2.0, .18, 3.9, Color("2a2e32"))
+				for s in [-1, 1]:
+					b.kutu(s * 1.085, .8, .98, .02, .08, 3.8, Color("8b9196"))
+					b.kutu(s * .52, .82, 2.97, 1.0, 1.9, .03, isaret)
+					b.kutu(s * .1, 1.2, 3.0, .04, 1.1, .03, Color("5a6066"))
+		_tr[ad] = b.bitir(3)
+	_uzak = false
+	return boya(_tr[ad], isaret, renk)
+
+## Ağın işaret renkli köşelerini yeni renge çevirir.
+static func boya(m: ArrayMesh, eski: Color, yeni: Color) -> ArrayMesh:
+	var r := ArrayMesh.new()
+	for i in m.get_surface_count():
+		var d := m.surface_get_arrays(i)
+		var c: PackedColorArray = d[Mesh.ARRAY_COLOR]
+		for j in c.size():
+			var q := c[j]
+			if absf(q.r - eski.r) < .02 and absf(q.g - eski.g) < .02 and absf(q.b - eski.b) < .02: c[j] = Color(yeni, q.a)
+		d[Mesh.ARRAY_COLOR] = c
+		r.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, d)
+		r.surface_set_material(i, m.surface_get_material(i))
+	return r
+
+## Hazır trafik aracını başka bir ağın içine kopyalar.
+static func kopya(b, m: ArrayMesh, p: Vector3, _r: Color) -> void:
+	for i in m.get_surface_count():
+		var d := m.surface_get_arrays(i)
+		var v: PackedVector3Array = d[Mesh.ARRAY_VERTEX]
+		var n: PackedVector3Array = d[Mesh.ARRAY_NORMAL]
+		var c: PackedColorArray = d[Mesh.ARRAY_COLOR]
+		var ix: PackedInt32Array = d[Mesh.ARRAY_INDEX] if d[Mesh.ARRAY_INDEX] != null else PackedInt32Array()
+		b.k = 1 if m.surface_get_material(i) == Modeller.malzeme(4) else 0
+		b.dolu[b.k] = true
+		var st: SurfaceTool = b.katman[b.k]
+		for j in (ix.size() if ix.size() > 0 else v.size()):
+			var q := ix[j] if ix.size() > 0 else j
+			st.set_uv(Vector2.ZERO)
+			st.set_uv2(Vector2.ZERO)
+			st.set_color(c[q])
+			st.set_normal(n[q])
+			st.add_vertex(v[q] + p)
+	b.k = 0

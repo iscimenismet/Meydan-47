@@ -225,7 +225,7 @@ func _karakol_kur() -> void:
 	karakol3b.add_child(g)
 	var b := Modeller.Kurucu.new()
 	b.kutu(0, -.2, 0, 400, .2, 300, Doga.renk("6c7c42", Doga.CIM))
-	b.kutu(0, 0, 2.5, 30, .04, 22, Doga.renk("aca89e", Doga.TAS))
+	b.kutu(0, 0, 2.5, 30, .04, 22, Doga.renk("aca89e", Doga.PLAK))
 	b.kutu(0, 0, 19, 400, .05, 10, Doga.renk("696b6d", Doga.ASFALT))
 	b.kutu(0, .05, 13.7, 400, .06, .5, Color("bdbbb4"))
 	for i in range(-20, 21): b.kutu(i * 5, .06, 19, 2.4, .02, .25, Doga.renk("d8d7cd", Doga.BOYA))

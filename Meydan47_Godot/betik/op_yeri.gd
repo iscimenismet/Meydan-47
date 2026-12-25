@@ -505,42 +505,23 @@ static func detay(b, m: String, kar: bool, tohum: int) -> void:
 	rs.seed = tohum * 31 + m.hash()
 	var toprak := m in ["santiye", "hurda", "ciftlik", "dagev", "yayla", "park", "sahne"]
 	if not toprak:
-		for i in 7:
-			var p := Vector2(rs.randf_range(-22, 22), rs.randf_range(-18, 19))
-			Mekan._daire(b, p, .42, Color("4a4d50"), .034)
-			Mekan._halka(b, p, .46, .38, Color("33363a"))
-			for q in 3: _yaz(b, p.x, p.y - .2 + q * .2, .5, .05, .037, Color("33363a"))
-		for s in [-1, 1]: for i in 5: for q in 5: _yaz(b, s * 24.2, -16 + i * 8 + q * .16, .7, .07, .034, Color("2a2d30"))
-		for i in 10: _yaz(b, rs.randf_range(-23, 23), rs.randf_range(-20, 20), rs.randf_range(.8, 2.6), rs.randf_range(.6, 1.6), .0285, Doga.renk("55585b" if i % 2 else "6d6f6f", Doga.ASFALT))
-		for i in 9:
-			var p := Vector2(rs.randf_range(-22, 22), rs.randf_range(-18, 18))
-			var a := rs.randf() * TAU
-			for q in 6:
-				b.kutu(p.x, .028, p.y, .5, .003, .035, Color("3a3c3e"), 1.0, a)
-				p += Vector2.from_angle(a) * .45
-				a += rs.randf_range(-.6, .6)
-	if not kar:
-		for i in 90:
-			var p := Vector2(rs.randf_range(-25, 25), rs.randf_range(-22, 21))
-			b.kutu(p.x, .032, p.y, rs.randf_range(.07, .16), .004, .06, Color(["a5813a", "8a5a2c", "6f7a35", "c9c5b8", "d8d7cd"][i % 5]), 1.0, rs.randf() * TAU)
-		for i in 4: Mekan._daire(b, Vector2(rs.randf_range(-20, 20), rs.randf_range(-14, 16)), rs.randf_range(.5, 1.1), Color("4a545b") if not toprak else Color("5a5547"), .0325)
-	if m in ["santiye", "hurda", "ciftlik", "dagev", "yayla", "rihtim"]: return
-	# Kenar eşyaları: doğu ve batı kaldırım sınırında, ekiplerin yolunun dışında
-	for s in [-1, 1]:
-		var x: float = s * 24.4
-		b.kutu(x, 0, 12.4, .7, 1.25, 1.6, Color("5f7466"))                 # trafo kutusu
-		b.kutu(x, 1.25, 12.4, .8, .08, 1.7, Color("4a5c50"))
-		b.kutu(x - s * .37, .5, 12.4, .03, .5, .5, Color("e0b83a"))
-		b.kutu(x, 0, 15.8, .5, .95, .5, Color("d8a32a"))                   # posta kutusu
-		b.kutu(x, .95, 15.8, .54, .14, .54, Color("b9861e"))
-		for q in [-.95, .95]: b.kutu(x, 0, 18.6 + q, .1, 2.6, .1, Color("4a5056"))      # ilan panosu
-		b.kutu(x, 1.0, 18.6, .14, 1.6, 2.1, Color("e9edf0"))
-		b.kutu(x - s * .08, 1.1, 18.6, .02, 1.4, 1.9, Color("2f7fe0") if s > 0 else Color("d8622f"))
-		b.kutu(x - s * .1, 1.6, 18.6, .02, .3, 1.4, Color("f4f7fb"))
-		for i in 3:        # bisiklet askısı ve bisikletler
-			var z := 7.4 + i * .8
-			b.kutu(x, 0, z, .8, .75, .05, Color("9aa3aa"))
-			if i < 2:
-				for q in [-.5, .5]: b.kutu(x + q, .02, z + .2, .6, .6, .04, Color("16191e"), .8)
-				b.kutu(x, .5, z + .2, 1.0, .06, .05, Color("d8342f") if i else Color("2f7fe0"))
-				b.kutu(x + .4, .55, z + .2, .05, .45, .4, Color("33383d"))
+		# Rögar: beton bilezik, döküm kapak, kabartma çizgileri
+		for p in [Vector2(-9.2, 8.4), Vector2(8.8, -7.4), Vector2(-3.2, -17.2), Vector2(12.4, 14.8)]:
+			Mekan._daire(b, p, .5, Doga.renk("a3a199", Doga.BETON), .0425)
+			Mekan._daire(b, p, .37, Color("41464a"), .044)
+			Mekan._halka(b, p, .33, .3, Color("5e646a"), .0455)
+			for q in 5: _yaz(b, p.x, p.y - .2 + q * .1, .44 - absf(q - 2) * .07, .03, .0455, Color("646a70"))
+		# Kenar ızgaraları
+		for s in [-1, 1]: for i in 4:
+			_yaz(b, s * 24.95, -15.6 + i * 9, .34, .95, .0425, Color("2a2e31"))
+			for q in 7: _yaz(b, s * 24.95, -16.02 + i * 9 + q * .14, .3, .05, .044, Color("6a7075"))
+	if kar: return
+	# Yaprak ve kâğıt: kenarlarda ve ağaç altında birikir
+	for i in 170:
+		var p := Vector2(rs.randf_range(-25, 25), rs.randf_range(-22, 21))
+		if i % 3: p = Vector2(signf(p.x) * (25.0 - absf(rs.randfn(0, 2.2))), p.y) if i % 2 else Vector2(signf(p.x) * rs.randf_range(11.4, 23.4), (5.3 if p.y > 0 else -5.3) + rs.randfn(0, 1.3))
+		var a := Vector2.from_angle(rs.randf() * TAU) * rs.randf_range(.04, .085)
+		var d := a.orthogonal() * rs.randf_range(.4, .8)
+		var c := Color(["a5813a", "8a5a2c", "6f7a35", "b8923f", "c9c5b8"][i % 5])
+		b.yuz(Vector3(p.x - a.x, .047, p.y - a.y), Vector3(p.x + d.x, .05, p.y + d.y), Vector3(p.x + a.x, .047, p.y + a.y), Vector3(p.x - d.x, .05, p.y - d.y), c)
+

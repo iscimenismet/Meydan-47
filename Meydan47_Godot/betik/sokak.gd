@@ -559,11 +559,11 @@ func zemin(b) -> void:
 	var tema: String = o.tema
 	var kar := tema == "koy"
 	var yol_ := Doga.renk("696b6d" if not kar else "8b969e", Doga.ASFALT)
-	var kal := Doga.renk("a0988a" if tema == "carsi" else ("9c9890" if not kar else "c3d0d9"), Doga.TAS)
+	var kal := Doga.renk("a0988a" if tema == "carsi" else ("a09a90" if not kar else "c3d0d9"), Doga.KILIT)
 	b.kutu(0, -.25, -40, 260, .2, 380, Doga.renk("77775a", Doga.CIM) if not kar else Color("b9c8d2"))
 	Sehir.yer(b, 0, -20, 13, 300, -.02, yol_)
 	if tema == "carsi":
-		Sehir.yer(b, 0, -34, 13, 126, -.01, Doga.renk("8b8172", Doga.TAS))
+		Sehir.yer(b, 0, -34, 13, 126, -.01, Doga.renk("8f8574", Doga.PARKE))
 		for x in [-4.4, 0, 4.4]: Sehir.yer(b, x, -34, .5, 126, -.006, Doga.renk("6b6358", Doga.TAS))
 	else:
 		for z in range(-160, 128, 6):

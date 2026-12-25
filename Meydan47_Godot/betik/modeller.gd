@@ -202,6 +202,8 @@ class Kurucu:
 	var kapak := false    # arazi tekerinde düz jant kapağı
 	var uvl := []         # doluysa ucgen köşe başına bu UV'leri kullanır
 	var yum := .8         # bu kosinüsün üstündeki komşu yüzler tek yüzey gibi yumuşar
+	var izle := false     # yere oturan kutuların izini toplar (temas gölgesi)
+	var iz := []
 	var agirlikli := false # dar pahlar komşu geniş yüzün normalini alır: kenar yuvarlak, yüz düz görünür
 	func _init() -> void: for s in katman: s.begin(Mesh.PRIMITIVE_TRIANGLES)
 	func yuz(a: Vector3, b: Vector3, c: Vector3, d: Vector3, renk: Color) -> void:
@@ -227,6 +229,7 @@ class Kurucu:
 			st.add_vertex(v[i])
 	## x,z merkez; y taban. ust: üst yüzeyin daralma oranı.
 	func kutu(x: float, y: float, z: float, w: float, h: float, l: float, renk: Color, ust := 1.0, aci := 0.0) -> void:
+		if izle and y < .3 and h > .3: iz.append([x, z, w, l, aci])
 		if pah and k == 0 and minf(w, minf(h, l)) >= .1: return pahli(x, y, z, w, h, l, renk, ust, aci)
 		var t := []
 		for i in 2:
@@ -484,11 +487,11 @@ class Kurucu:
 					if d > yum or d > .3 and al[j] > al[i] * 5.0: t += n[j] * al[j]
 				if t.length_squared() > 0.0: y[i] = t.normalized()
 		return y
-	func bitir(kay := 0) -> ArrayMesh:
+	func bitir(kay := 0, yumusak := false) -> ArrayMesh:
 		var m := ArrayMesh.new()
 		for i in 3:
 			if not dolu[i]: continue
-			if kay > 0 and i < 2:
+			if (kay > 0 or yumusak) and i < 2:
 				var d: Array = katman[i].commit_to_arrays()
 				d[Mesh.ARRAY_NORMAL] = _yumusat(d[Mesh.ARRAY_VERTEX], d[Mesh.ARRAY_NORMAL])
 				m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, d)

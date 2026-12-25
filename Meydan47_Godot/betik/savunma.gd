@@ -581,7 +581,7 @@ func su(a: Dictionary, dt: float) -> bool:
 
 func zemin(b, kar: bool) -> void:
 	var yol := Doga.renk("6a6c6e", Doga.ASFALT) if not kar else Doga.renk("8b969e", Doga.ASFALT)
-	var kal := Doga.renk("a19c92" if not kar else "cfdbe3", Doga.TAS)
+	var kal := Doga.renk("a19c92" if not kar else "cfdbe3", Doga.KILIT)
 	var boya := Doga.renk("d8d7cd", Doga.BOYA)
 	b.kutu(0, -.3, -20, 330, .2, 380, Doga.renk("77775a", Doga.CIM) if not kar else Color("b9c8d2"))
 	b.kutu(0, -.12, -20, 236, .1, 300, kal)
@@ -606,7 +606,7 @@ func zemin(b, kar: bool) -> void:
 				var v := p + (Vector2(0, k * 4.75) if yatay else Vector2(k * 4.75, 0))
 				b.kutu(v.x, -.004, v.y, 5.0 if yatay else .18, .03, .18 if yatay else 5.0, Color("c9cdd0"))
 	# meydan taşları
-	var t0 := Doga.renk("9a9184" if not kar else "bcc7ce", Doga.TAS)
+	var t0 := Doga.renk("a39b8e" if not kar else "bcc7ce", Doga.PLAK)
 	var t1 := Doga.renk("7f776b" if not kar else "a5b1b9", Doga.TAS)
 	Sehir.yer(b, 0, 0, 68, 52, .004, t0)
 	for i in 12: Sehir.yer(b, -33 + i * 6, 0, .22, 52, .008, t1)

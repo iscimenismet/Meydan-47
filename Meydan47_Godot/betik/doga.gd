@@ -9,7 +9,12 @@ static var sade := false      # "Hızlı" kalitede her yerde hafif bitki
 const ASFALT := .9
 const CIM := .8
 const BOYA := .7
-const TAS := .6
+const TAS := .6        # şaşırtmalı kesme taş
+const KILIT := .5      # balıksırtı kilit parke
+const PLAK := .4       # büyük kare granit
+const PARKE := .3      # arnavut kaldırımı
+const TOPRAK := .2
+const BETON := .1      # derzli beton pano
 
 static func renk(r: String, tur: float) -> Color:
 	var c := Color(r)
@@ -45,45 +50,162 @@ static func doku() -> ImageTexture:
 
 const ZEMIN := """shader_type spatial;
 uniform sampler2D doku : repeat_enable, filter_linear_mipmap;
+uniform sampler2D dip : repeat_disable, filter_linear, hint_default_black;
+uniform sampler2D dip2 : repeat_disable, filter_linear, hint_default_black;
+uniform vec4 alan = vec4(-64.0, -64.0, 128.0, 128.0);
 uniform float kar = 0.0;
 varying vec3 wp;
-void vertex(){ wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
-float rast(vec2 p){ return fract(sin(dot(p, vec2(12.99, 78.23))) * 4375.5); }
+varying float ust;
+void vertex(){ wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; ust = step(.6, (MODEL_MATRIX * vec4(NORMAL, 0.0)).y); }
+float rast(vec2 p){ vec3 q = fract(p.xyx * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
+// çizginin piksele düşen payı: uzakta titremez, yakında keskin kalır
+float ciz(float d, float g, float px){ return (clamp(d + px * .5, -g, g) - clamp(d - px * .5, -g, g)) / px; }
+void hucre(vec2 q, vec2 b, out float d, out vec2 y){
+ vec2 m = (q - .5) * b, e = b * .5 - abs(m);
+ d = min(e.x, e.y); y = e.x < e.y ? vec2(sign(m.x), 0.0) : vec2(0.0, sign(m.y));
+}
 void fragment(){
  vec2 u = wp.xz;
- float t = COLOR.a;
+ float t = COLOR.a, px = max(.5 * (fwidth(u.x) + fwidth(u.y)), .0004);
  vec3 k = pow(COLOR.rgb, vec3(1.75));
- vec4 a = texture(doku, u * .21), b = texture(doku, u * .017 + .31);
- float ince = a.r - .5, leke = b.g - .5, orta = a.a - .5;
- float pur = .92;
+ vec4 a = texture(doku, u * .21), b = texture(doku, u * .013 + .31), c = texture(doku, u * .87 + .17);
+ float ince = (a.r - .5) * .55 + (c.r - .5) * .75, leke = b.g - .5, orta = a.a - .5;
+ float pur = .9, par = .22, d = 1.0;
+ vec2 eg = vec2(0.0), y = vec2(0.0), h = vec2(0.0);
+ float derz = 0.0, boy = 0.0, pah = .02, ton = .2, ara = .007;
  if (t > .85 && t < .95) {
-  // Asfalt: agrega, yağ lekesi, yama ve ince çatlak
-  float cat = texture(doku, u * .045).b;
-  k *= 1.0 + ince * .5 + leke * .75 + orta * .22;
-  k *= mix(.68, 1.0, smoothstep(.0, .05, cat + b.a * .12 - .03));
-  vec2 y = floor(u / vec2(7.0, 11.0)); float r = rast(y);
-  vec2 yk = fract(u / vec2(7.0, 11.0));
-  if (r > .86) k *= mix(1.0, .8, step(.12, yk.x) * step(yk.x, .72) * step(.2, yk.y) * step(yk.y, .62));
+  // Asfalt: açık koyu agrega, bitümle kapatılmış çatlak, kesilip yamanmış kareler
+  k *= 1.0 + (c.r - .5) * .75 + (a.r - .5) * .4 + leke * .34 + orta * .12;
+  k += .035 * smoothstep(.7, .86, c.r);
+  float cat = texture(doku, u * .11 + .2).b, yer = smoothstep(.6, .72, texture(doku, u * .021).a);
+  k *= 1.0 - .4 * yer * (1.0 - smoothstep(.004, .022, cat));
+  vec2 yh = floor(u / vec2(9.0, 13.0)), yk = (fract(u / vec2(9.0, 13.0)) - .5) * vec2(9.0, 13.0);
+  float r = rast(yh);
+  vec2 yb = vec2(.9 + 1.7 * fract(r * 7.0), .7 + 1.9 * fract(r * 13.0));
+  vec2 ye = yb - abs(yk - vec2(1.5, -1.0) * (r - .5)); float yd = min(ye.x, ye.y);
+  if (r > .66) { k *= mix(1.0, r > .84 ? .8 : 1.13, step(0.0, yd)); k *= 1.0 - .45 * ciz(yd, .025, px); }
+  eg = vec2(c.r - .5, c.a - .5) * .16; pur = .84; par = .3;
  } else if (t > .75 && t < .85) {
-  // Çim: tutam tutam açık ve kuru yerler
-  k *= 1.0 + ince * .9 + orta * .8 + leke * .6;
-  k = mix(k, k * vec3(1.2, 1.06, .85), smoothstep(.05, .3, leke + orta * .3));
+  // Çim: tutam tutam, seyrek kuru yerler
+  k *= 1.0 + (c.r - .5) * 1.0 + (a.r - .5) * .5 + orta * .55 + leke * .4;
+  k = mix(k, k * vec3(1.22, 1.07, .84), smoothstep(.05, .3, leke + orta * .3));
+  eg = vec2(c.r - .5, a.r - .5) * .7;
  } else if (t > .65 && t < .75) {
-  // Yol boyası: aşınmış
-  float as = smoothstep(-.12, .1, ince + orta * .7 + leke * .5);
-  k = mix(k * .5, k * .92, as);
- } else if (t < .65) {
-  // Döşeme taşı: şaşırtmalı sıra, her taş ayrı tonda, derzler koyu
-  vec2 q = u / vec2(.9, .45); q.x += .5 * mod(floor(q.y), 2.0);
-  vec2 h = floor(q), f = abs(fract(q) - .5) * 2.0;
-  float w = clamp(max(fwidth(q.x), fwidth(q.y)) * 1.6, 0.0, 1.0);
-  float derz = max(smoothstep(.94, .97, f.x), smoothstep(.88, .94, f.y));
-  k *= 1.0 + mix((rast(h) - .5) * .3, 0.0, w) + leke * .7 + orta * .2 + ince * .22;
-  k *= 1.0 - .42 * mix(derz, .16, w);
- } else k *= 1.0 + ince * .25 + leke * .4 + orta * .16;
- k = mix(k, vec3(.72, .79, .86) * (1.0 + leke * .3), kar * smoothstep(-.1, .16, leke + orta * .5));
- ALBEDO = k; ROUGHNESS = pur; SPECULAR = .2;
+  // Yol boyası: aşınan yerde alttaki asfalt görünür
+  float as = smoothstep(-.3, -.1, ince * .8 + orta * .5 + leke * .5);
+  k = mix(vec3(.15, .152, .155), k * (.92 + ince * .3), as);
+ } else if (t > .55 && t < .65) {
+  vec2 bo = vec2(.72, .36), q = u / bo; q.x += .5 * mod(floor(q.y), 2.0);
+  h = floor(q); hucre(fract(q), bo, d, y); boy = .36;
+ } else if (t > .45 && t < .55) {
+  // Balıksırtı: 1x2 parke, komşusu dik döner
+  float w = .15; vec2 q = u / w, f = floor(q); float m = mod(f.x - f.y, 4.0);
+  vec2 l;
+  if (m < 1.5) { h = vec2(f.x - m, f.y); l = vec2(q.x - h.x, fract(q.y)); hucre(l * vec2(.5, 1.0), vec2(2.0 * w, w), d, y); }
+  else { h = vec2(f.x, f.y - (3.0 - m)); l = vec2(fract(q.x), q.y - h.y); hucre(l * vec2(1.0, .5), vec2(w, 2.0 * w), d, y); h += .5; }
+  boy = .17; ton = .26; pah = .016; ara = .006;
+ } else if (t > .35 && t < .45) {
+  vec2 q = u / .9; h = floor(q); hucre(fract(q), vec2(.9), d, y); boy = .9; ton = .15; pah = .012; ara = .006;
+  k *= 1.0 + (c.r - .5) * .16; pur = .62; par = .42;
+ } else if (t > .25 && t < .35) {
+  // Yelpaze dizili küçük küp taş
+  vec2 q = u / .19; float s = mod(q.x, 14.0) - 7.0; q.y += s * s * .085;
+  h = floor(q); hucre(fract(q), vec2(.19), d, y); boy = .19; ton = .42; pah = .04; ara = .014;
+ } else if (t > .15 && t < .25) {
+  // Toprak: çakıl, kuru ve nemli yerler
+  k *= 1.0 + (c.r - .5) * .7 + (a.r - .5) * .55 + orta * .4 + leke * .5;
+  k = mix(k, k * vec3(.72, .68, .64), smoothstep(.02, .3, orta + leke));
+  k += .07 * smoothstep(.74, .8, a.r) * vec3(1.0, .95, .88);
+  eg = vec2(c.r - .5, a.r - .5) * .5;
+ } else if (t < .15) {
+  vec2 q = u / 4.2; h = floor(q); hucre(fract(q), vec2(4.2), d, y); boy = 4.2; ton = .09; ara = .016; pah = .03;
+  float cat = texture(doku, u * .05 + .7).b, yer = smoothstep(.58, .7, texture(doku, u * .019 + .5).a);
+  k *= 1.0 - .4 * yer * (1.0 - smoothstep(.01, .026, cat));
+  k *= 1.0 - .22 * smoothstep(.1, .3, orta + leke * .6);
+ } else k *= 1.0 + ince * .22 + leke * .25 + orta * .1;
+ if (boy > 0.0) {
+  float uz = smoothstep(.22, .7, px / boy), r = rast(h), r2 = rast(h + 17.3), n = 1.0 - uz;
+  k *= 1.0 + ((r - .5) * ton + step(.955, r2) * (.5 - r) * ton * 1.6) * n;
+  k *= mix(vec3(1.0), vec3(1.0 + (r2 - .5) * .09, 1.0, 1.0 - (r2 - .5) * .09), n);
+  k *= 1.0 + ince * .24 + leke * .26 + orta * .16;
+  derz = ciz(d, ara, px);
+  k *= 1.0 - .62 * derz;
+  k = mix(k, k * vec3(.8, .98, .62), derz * smoothstep(.08, .3, orta + leke * .5));
+  eg = ((vec2(r, r2) - .5) * .075 + y * smoothstep(pah, 0.0, d) * .34 + vec2(c.r - .5, c.a - .5) * .07) * n;
+  // ezilmiş sakız ve damla lekeleri
+  vec2 sh = floor(u / .85), sk = (fract(u / .85) - .2 - .6 * vec2(rast(sh), rast(sh + 5.1))) * .85;
+  float sr = rast(sh + 9.7);
+  k *= 1.0 - .3 * step(.45, sr) * (1.0 - smoothstep(0.0, px + .006, length(sk) - .014 - .022 * sr)) * clamp(.05 / px, 0.0, 1.0);
+ }
+ // eşya ve duvar dibi: temas gölgesi, toz
+ vec2 gu = (u - alan.xy) / alan.zw;
+ float dar = texture(dip, gu).r, gen = texture(dip2, gu).r;
+ k = mix(k, k * vec3(.8, .76, .7), gen * .7);
+ k *= (1.0 - .5 * dar) * (1.0 - .42 * gen);
+ if (kar > 0.0) {
+  float ort = smoothstep(-.05, .07, leke + orta * .42 + ince * .1 - derz * .05 + dar * .15);
+  vec3 kr = vec3(.7, .77, .85) * (1.0 + leke * .22 + (c.r - .5) * .1);
+  k = mix(k * mix(vec3(1.0), vec3(.72, .76, .8), kar), kr, kar * ort);
+  eg = mix(eg, vec2(a.a - .5, b.a - .5) * .35 + vec2(c.r - .5, c.a - .5) * .1, ort);
+ }
+ if (ust > .5) NORMAL = normalize((VIEW_MATRIX * vec4(eg.x, 1.0, eg.y, 0.0)).xyz);
+ ALBEDO = max(k, vec3(.004)); ROUGHNESS = pur; SPECULAR = par;
 }"""
+
+## Temas gölgesi: yerdeki her nesnenin ayak izinden iki yumuşaklıkta harita. Sahne kurulurken bir kez çizilir.
+static func dip(liste: Dictionary, iz: Array, alan: Rect2, kar: bool) -> void:
+	var n := 512
+	var im := Image.create(n, n, false, Image.FORMAT_L8)
+	var o := Vector2(n, n) / alan.size
+	var kare := func(p: Vector2, x: Vector2, z: Vector2):
+		# x ve z yarım kenar vektörleri; eğik duranlar satır satır doldurulur
+		var d := (x.abs() + z.abs()) * o
+		var m := (p - alan.position) * o
+		var r := Rect2i(Vector2i((m - d).floor()), Vector2i((d * 2).ceil()) + Vector2i.ONE).intersection(Rect2i(0, 0, n, n))
+		if r.size.x <= 0 or r.size.y <= 0: return
+		if absf(x.x * x.y) < .02 and absf(z.x * z.y) < .02: im.fill_rect(r, Color.WHITE)
+		else:
+			var lx := x.length_squared()
+			var lz := z.length_squared()
+			for i in r.size.y: for j in r.size.x:
+				var q := (Vector2(r.position + Vector2i(j, i)) + Vector2(.5, .5)) / o + alan.position - p
+				if absf(q.dot(x)) <= lx and absf(q.dot(z)) <= lz: im.set_pixel(r.position.x + j, r.position.y + i, Color.WHITE)
+	for m in liste:
+		var a := _ayak(m)
+		if a.size.x <= 0: continue
+		var c := a.get_center()
+		for t in liste[m]:
+			var p: Vector3 = t * Vector3(c.x, 0, c.y)
+			var x: Vector3 = t.basis.x * a.size.x * .5
+			var z: Vector3 = t.basis.z * a.size.y * .5
+			kare.call(Vector2(p.x, p.z), Vector2(x.x, x.z), Vector2(z.x, z.z))
+	for q in iz: kare.call(Vector2(q[0], q[1]), Vector2(q[2] * .5, 0).rotated(q[4]), Vector2(0, q[3] * .5).rotated(q[4]))
+	im.resize(n / 2, n / 2, Image.INTERPOLATE_BILINEAR)
+	var g := im.duplicate() as Image
+	g.resize(n / 4, n / 4, Image.INTERPOLATE_BILINEAR)
+	g.resize(n / 8, n / 8, Image.INTERPOLATE_BILINEAR)
+	var m2 := zemin_mat(kar)
+	m2.set_shader_parameter("dip", ImageTexture.create_from_image(im))
+	m2.set_shader_parameter("dip2", ImageTexture.create_from_image(g))
+	m2.set_shader_parameter("alan", Vector4(alan.position.x, alan.position.y, alan.size.x, alan.size.y))
+
+## Ağın yerden yarım metre içindeki ayak izi.
+static func _ayak(m: Mesh) -> Rect2:
+	if not _b.has("ayak"): _b.ayak = {}
+	if _b.ayak.has(m): return _b.ayak[m]
+	var r := Rect2()
+	var ilk := true
+	if m.get_aabb().size.y > .3:
+		for i in m.get_surface_count():
+			var v: PackedVector3Array = m.surface_get_arrays(i)[Mesh.ARRAY_VERTEX]
+			for j in range(0, v.size(), 2 if v.size() < 6000 else 5):
+				if v[j].y > .5: continue
+				var q := Vector2(v[j].x, v[j].z)
+				if ilk: r = Rect2(q, Vector2.ZERO)
+				else: r = r.expand(q)
+				ilk = false
+	_b.ayak[m] = r
+	return r
 
 static func zemin_mat(kar := false) -> ShaderMaterial:
 	var ad := "z%d" % int(kar)
@@ -264,49 +386,11 @@ static func isik_direk() -> ArrayMesh:
 
 const ARABA := ["3a3f45", "c9ccca", "24344e", "7d8287", "6b2a26", "e2e0d8", "8a7a5c", "1d2023", "4c5b52", "b8a23a"]
 ## Trafikteki araçlar: 0-9 otomobil, 10-12 SUV, 13-15 kapalı kasa kamyonet.
-static func trafikte(i: int) -> ArrayMesh:
+static func trafikte(i: int, uzak := false) -> ArrayMesh:
 	i = posmod(i, 16)
-	var ad := "t%d" % i
+	var ad := "t%d%d" % [i, int(uzak)]
 	if _b.has(ad): return _b[ad]
-	var b := Modeller.Kurucu.new()
-	var r := Color(ARABA[i % 10])
-	var tek := func(z: Array, w: float):
-		for q in z:
-			b.kutu(0, 0, q, w, .62, .64, Color("16191c"), .98)
-			for s in [-1, 1]: b.kutu(s * (w / 2 + .005), .17, q, .02, .28, .28, Color("8d9398"))
-	if i < 13:
-		var suv := i >= 10
-		var h := .2 if suv else 0.0
-		b.kutu(0, .28, 0, 1.74, .34, 4.35, r.darkened(.15), 1.02)
-		b.kutu(0, .6, 0, 1.78, .28 + h, 4.35, r, .96)
-		b.k = 1
-		b.kutu(0, .86 + h, .25, 1.6, .5, 2.5, Color("1f2a33"), .8)
-		b.k = 0
-		b.kutu(0, 1.34 + h, .25, 1.3, .06, 2.02, r)
-		for s in [-1, 1]:
-			b.kutu(s * .96, .86 + h, -.72, .2, .14, .12, r.darkened(.2))
-			b.kutu(s * .62, .62, -2.13, .4, .15, .08, Color("e9e7da"))
-			b.kutu(s * .62, .62, 2.13, .4, .15, .08, Color("8f2420"))
-		b.kutu(0, .4, -2.17, 1.0, .18, .04, Color("202428"))
-		b.kutu(0, .5, 2.18, .5, .12, .03, Color("dcdcd4"))
-		tek.call([-1.38, 1.35], 1.8)
-	else:
-		var bz := Color(["c3bba8", "d9d6cc", "a9aba8"][i - 13])
-		b.kutu(0, .3, 0, 1.95, .3, 5.9, Color("2c3034"))
-		b.kutu(0, .55, .95, 2.15, 2.15, 3.95, bz)
-		b.kutu(0, 2.7, .95, 2.05, .05, 3.8, bz.lightened(.12))
-		b.kutu(0, .55, -1.95, 2.0, 1.0, 1.7, bz.darkened(.06), .98)
-		b.k = 1
-		b.kutu(0, 1.5, -1.75, 1.85, .7, 1.3, Color("1f2a33"), .86)
-		b.k = 0
-		b.kutu(0, 2.18, -1.65, 1.62, .06, 1.1, bz)
-		for s in [-1, 1]:
-			b.kutu(s * .72, .75, -2.82, .32, .2, .06, Color("e9e7da"))
-			b.kutu(s * .9, .7, 2.94, .2, .28, .05, Color("8f2420"))
-			b.kutu(s * 1.1, 1.35, -2.2, .12, .34, .16, Color("202428"))
-		b.kutu(0, .75, 2.94, .05, 1.8, .04, bz.darkened(.3))
-		tek.call([-1.9, 1.75], 2.0)
-	_b[ad] = b.bitir()
+	_b[ad] = Kaporta.trafik(["sedan", "hb", "suv", "sedan", "panel", "hb", "sedan", "suv", "hb", "sedan", "suv", "pikap", "hb", "kasa", "kasa", "kasa"][i], Color(ARABA[i % 10]) if i < 13 else Color(["c3bba8", "d9d6cc", "a9aba8"][i - 13]), uzak)
 	return _b[ad]
 
 ## Yola yapışık ok: 0 düz, 1 sola.

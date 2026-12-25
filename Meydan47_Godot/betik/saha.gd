@@ -545,6 +545,8 @@ func _hedef_sure() -> float:
 
 # --- Dünya -------------------------------------------------------------------
 
+var ayak_izi := []   # mekân yapılarının yere oturduğu dikdörtgenler
+
 func _dunya(bolge: int, gece: bool) -> void:
 	for x in CADDE.size():
 		for z in range(-8, 8): _astar.add_point(x * 100 + z + 50, Vector2(CADDE[x], z * 18))
@@ -596,7 +598,7 @@ func _dunya(bolge: int, gece: bool) -> void:
 		b.kutu(1.6, .03, 4, .7, .02, 5, Color("ffd257"))
 		b.kutu(0, .03, 4, 3, .02, .7, Color("ffd257"))
 	else:
-		var yol := Doga.renk("6a6c6e", Doga.ASFALT) if not kar else Doga.renk("8b969e", Doga.ASFALT)
+		var yol := Doga.renk("76787a", Doga.ASFALT) if not kar else Doga.renk("8b969e", Doga.ASFALT)
 		b.kutu(0, -.2, -10, 250, .2, 320, yol)
 		var serit := Doga.renk("d8d7cd", Doga.BOYA)
 		for x in CADDE:
@@ -619,14 +621,14 @@ func _dunya(bolge: int, gece: bool) -> void:
 				var m := Vector2((x0 + CADDE[xi + 1]) / 2, z * 18 + 9)
 				if absf(m.x) < 20 and absf(m.y) < 24 or tur != "bina" and Mekan.deniz(mekan) and m.y < -20: continue
 				var en: float = CADDE[xi + 1] - x0 - 12.0
-				b.kutu(m.x, 0, m.y, en, .1, 9.0, Doga.renk("a19c92" if not kar else "cfdbe3", Doga.TAS))
+				b.kutu(m.x, 0, m.y, en, .1, 9.0, Doga.renk("a39c91" if not kar else "cfdbe3", Doga.KILIT))
 				b.kutu(m.x, 0, m.y, en + .24, .085, 9.24, Color("b9b7b0"))
 				# Yol kenarında çim şeridi; park bloklarında bütün ada çimdir.
 				var c := (xi * 7 + z * 5 + 40) % 7
 				if Mekan.ada(mekan, m) != "": c = 3 if Mekan.ada(mekan, m) == "park" else 1
 				if c == 3 or c == 6:
 					b.kutu(m.x, .02, m.y, en - 1.2, .11, 7.8, Doga.renk("6a7a42", Doga.CIM))
-					b.kutu(m.x, .03, m.y, en - 1.2, .115, 1.5, Doga.renk("a89d86", Doga.TAS))
+					b.kutu(m.x, .03, m.y, en - 1.2, .115, 1.5, Doga.renk("a89d86", Doga.PARKE))
 				else: for s in [-1, 1]: b.kutu(m.x, .02, m.y + s * 3.8, en - 2.6, .11, .95, Doga.renk("66753f", Doga.CIM))
 				for s in [-1, 1]:
 					if absf(m.x + s * (en / 2 + 1.2)) < 100: for i in 5: b.kutu(m.x + s * (en / 2 + 1.6), 0, m.y - 2.4 + i * 1.2, 1.8, .024, .6, serit)
@@ -706,7 +708,7 @@ func _dunya(bolge: int, gece: bool) -> void:
 				if (xi + z) % 2 == 0: ekle.call(Sehir.cop(), m + Vector2(-9.2, 2.3), 0, Vector3.ONE)
 				else: ekle.call(Sehir.saksi(), m + Vector2(0, 2.6), 0, Vector3.ONE)
 				if op < 0: for i in 3:
-					if (c + i + absi(z)) % 3 != 1: ekle.call(Doga.trafikte(c * 3 + i * 5 + absi(z)), m + Vector2(-6.5 + i * 6.3, 5.75), PI / 2, Vector3.ONE)
+					if (c + i + absi(z)) % 3 != 1: ekle.call(Doga.trafikte(c * 3 + i * 5 + absi(z), uzak), m + Vector2(-6.5 + i * 6.3, 5.75), PI / 2, Vector3.ONE)
 		for s in [-1, 1]:
 			for z in [-5.3, 5.3]:
 				if tur == "bina" or mekan in OpYeri.VERI or mekan in ["rihtim", "konteyner", "sanayi", "kavsak", "benzinlik", "koy", "sahne"] or z < 0 and mekan in ["park", "mahalle"]: continue
@@ -720,6 +722,7 @@ func _dunya(bolge: int, gece: bool) -> void:
 				if tur != "bina": ekle.call(Doga.isik_direk(), Vector2(s * 7.2, z * 1.12), 0.0 if s < 0 else PI, Vector3.ONE)
 	if sokak == null and savunma == null and tur != "bina": Mekan.kur(self, mekan, ekle, tur != "guard", gece, kar)
 	_serp(liste)
+	Doga.dip(liste, ayak_izi, Rect2(-40, -152, 80, 212) if sokak != null else Rect2(-64, -72, 128, 128), kar)
 	_coklu("kopek", Modeller.kopek(), 12)
 	var sb := Modeller.Kurucu.new()
 	sb.kutu(0, .5, 0, .66, .08, 2.1, Color("ffb02e"))
@@ -729,17 +732,23 @@ func _dunya(bolge: int, gece: bool) -> void:
 	_isik = Node3D.new()
 	add_child(_isik)
 
-## Aynı ağın bütün örneklerini tek çizimde toplar.
+## Aynı ağın örneklerini bölge bölge tek çizimde toplar; kadraj dışındaki bölge hiç çizilmez.
 func _serp(liste: Dictionary) -> void:
 	for m in liste:
-		var mm := MultiMesh.new()
-		mm.transform_format = MultiMesh.TRANSFORM_3D
-		mm.mesh = m
-		mm.instance_count = liste[m].size()
-		for i in liste[m].size(): mm.set_instance_transform(i, liste[m][i] if m != Sehir.lamba_havuzu() else liste[m][i].translated(Vector3(0, .12, 0)))
-		var n := MultiMeshInstance3D.new()
-		n.multimesh = mm
-		add_child(n)
+		var bol := {}
+		for t in liste[m]:
+			var h := Vector2i(clampi(roundi(t.origin.x / 72.0), -1, 1), roundi((t.origin.z + 3.0) / 66.0))
+			if not bol.has(h): bol[h] = []
+			bol[h].append(t if m != Sehir.lamba_havuzu() else t.translated(Vector3(0, .12, 0)))
+		for l in bol.values():
+			var mm := MultiMesh.new()
+			mm.transform_format = MultiMesh.TRANSFORM_3D
+			mm.mesh = m
+			mm.instance_count = l.size()
+			for i in l.size(): mm.set_instance_transform(i, l[i])
+			var n := MultiMeshInstance3D.new()
+			n.multimesh = mm
+			add_child(n)
 
 ## Olay yüzünden kesilen trafik: çevre caddelerde kuyruk. Tek noktalı olaylarda, geliş yolu dışında kurulur.
 func _trafik() -> void:
@@ -757,7 +766,7 @@ func _trafik() -> void:
 				z -= boy * .5
 				var p := Vector2(c[0] + s + rs.randf_range(-.14, .14), z)
 				if (taktik == null or c[0] != 0 and z < -32) and (not Mekan.deniz(mekan) or z > 24) and rs.randf() < (c[3] if gel else .2) and not noktalar.any(func(n): return n.p.distance_to(p) < 16) and not isaretler.any(func(n): return n.p.distance_to(p) < 12):
-					var m := Doga.trafikte(no)
+					var m := Doga.trafikte(no, absf(z) > 48)
 					if not liste.has(m): liste[m] = []
 					liste[m].append(Transform3D(Basis(Vector3.UP, (PI if s < 0 else 0.0) + rs.randf_range(-.03, .03)), Vector3(p.x, 0, p.y)))
 				z -= boy * .5 + rs.randf_range(.7, 1.8)
