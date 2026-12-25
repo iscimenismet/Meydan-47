@@ -444,9 +444,29 @@ static func lamba_havuzu() -> Mesh:
 		var sh := Shader.new()
 		sh.code = """shader_type spatial;
 render_mode unshaded, blend_add, depth_draw_never, shadows_disabled;
-void fragment(){ float d = max(0.0, 1.0 - length(UV - .5) * 2.0); ALBEDO = vec3(1.0, .72, .36) * d * d * .55; }"""
+uniform sampler2D doku : repeat_enable, filter_linear_mipmap;
+uniform float islak = 0.0;
+varying vec3 wp;
+varying vec3 orta_;
+void vertex(){ wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; orta_ = MODEL_MATRIX[3].xyz; }
+void fragment(){
+ float d = max(0.0, 1.0 - length(UV - .5) * 2.0);
+ vec3 k = vec3(1.0, .72, .36) * d * d * .6;
+ if (islak > 0.0) {
+  // Lambanın ıslak zemindeki aynası: yansıyan bakış lamba yüksekliğinde nereye varıyor
+  vec3 r = reflect(normalize(wp - CAMERA_POSITION_WORLD), vec3(0.0, 1.0, 0.0));
+  vec2 v = wp.xz + r.xz / max(r.y, .05) * 4.6 - orta_.xz;
+  float a = texture(doku, wp.xz * .017 + .31).g - .5 + (texture(doku, wp.xz * .013 + .31).g - .5) * .5;
+  float su = mix(.25, 1.0, smoothstep(.07, .16, a));
+  float u = length(v * vec2(1.0, .55));
+  k += vec3(1.0, .74, .4) * (exp(-u * u * 9.0) * su * 1.7 + exp(-u * 1.5) * .13) * islak * smoothstep(0.0, .25, d);
+ }
+ ALBEDO = k;
+}"""
 		var m := ShaderMaterial.new()
 		m.shader = sh
+		m.set_shader_parameter("doku", Doga.doku())
+		m.set_shader_parameter("islak", 1.0)
 		p.material = m
 		_b.hv = p
 	return _b.hv

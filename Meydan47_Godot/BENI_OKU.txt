@@ -38,6 +38,12 @@ betik/ses.gd         sesler (koddan üretilir)
 KISAYOLLAR
 Boşluk anons · P durdur · Y araç yerleşimi · R döndür · 1-9 ekip seç · Esc menü · Tekerlek veya iki parmak yakınlaştırma
 
+SÜRÜM 5.1
+Işık: betik/isik.gd gök, yönlü ortam ışığı, ton eğrisi, parlama ve gölge mesafesini kurar. Sahne ruh hâlleri saha.gd _dunya içindedir.
+Çakar: modeller.gd CAKAR deseni tek yerdedir. LED tepe lambası, parıltı, ıslak zeminde yansıma aynı deseni okur; her araç ayrı fazda çalışır.
+Geceleri bakılan yere en yakın iki aracın çakarı çevreyi gerçekten aydınlatır (saha.gd cakar_isigi).
+Görüntü ayarı "Hızlı" iken parlama ve çevre aydınlatması kapanır.
+
 SÜRÜM 5.0.0
 - Final: altıncı bölüm kapanınca gece töreni, havai fişek ve kariyer dökümü oynar.
 - Yeni sezon: hikâye baştan başlar, kasa 2.000 liraya iner, ihbarlar sıkışır, ödenek artar. Rütbe, filo, kadro ve madalyalar kalır.

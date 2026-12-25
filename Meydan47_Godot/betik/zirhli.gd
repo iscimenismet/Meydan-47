@@ -924,11 +924,7 @@ static func panzer(b, L: float, W: float, H: float, g: Color, dolu: bool) -> voi
 		for j in 4: v.boru(Vector3(.3 + i * .27, 2.62 + j * .05, v.z(3.6)), Vector3(.5 + i * .27, 2.62 + j * .05, v.z(3.6)), .006, Color("e8ecef"), 4)
 	for s in [-1.0, 1.0]:
 		var o := Vector3(s * .62, 2.4, v.z(2.5))
-		b.k = 2
-		b.uv = Vector2(0.0 if s < 0 else 1.0, 1)
-		b.kutu(o.x, o.y + .05, o.z, .15, .16, .15, Color("2f6bff"), .8)
-		b.uv = Vector2.ZERO
-		b.k = 0
+		Modeller._tek(b, o + Vector3(0, .05, 0), .15, .16, Color("2f6bff"), 0.0 if s < 0 else 1.0)
 		_kafes(v, o, .13, .26, Color("dfe4e8") if not dolu else g.lightened(.1))
 	var dir := Vector3(w - .3, 2.44, v.z(L - .24))
 	v.boru(dir, dir + Vector3(0, .5, 0), .055, Color("dfe4e8") if not dolu else g, 8)

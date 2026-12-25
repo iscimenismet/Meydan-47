@@ -554,6 +554,8 @@ func _hedef_sure() -> float:
 
 var ayak_izi := []   # mekân yapılarının yere oturduğu dikdörtgenler
 
+var gunes: DirectionalLight3D
+var kar_ := false
 func _dunya(bolge: int, gece: bool) -> void:
 	for x in CADDE.size():
 		for z in range(-8, 8): _astar.add_point(x * 100 + z + 50, Vector2(CADDE[x], z * 18))
@@ -563,40 +565,40 @@ func _dunya(bolge: int, gece: bool) -> void:
 			if x < CADDE.size() - 1: _astar.connect_points(x * 100 + z + 50, (x + 1) * 100 + z + 50)
 	var kar := bolge == 2
 	_gece = gece
+	kar_ = kar
 	Modeller.gokyuzu(gece, kar)
 	efekt = Efekt.new()
 	add_child(efekt)
 	efekt.kur(gece, kar)
 	var ortam := WorldEnvironment.new()
 	var e := Environment.new()
-	e.background_mode = Environment.BG_COLOR
-	e.background_color = Color("1c2744") if gece else (Color("d3dee6") if kar else Color("b9cad6"))
-	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	e.ambient_light_color = Color("6f86d0") if gece else Color("bccbdf")
-	e.ambient_light_energy = .62 if gece else .58
-	# Gündüz görevleri günün rastgele bir saatinde geçer.
-	var gun: Array = [] if gece or kar else [["b9cad6", "bccbdf", .68, -47, -42, "ffe9c8", 1.05], ["cfc4b8", "c6bfd0", .66, -27, -62, "ffd09a", 1.1], ["d9b8a2", "b9aecb", .64, -22, 48, "ffb27a", 1.05], ["aeb7bd", "c3cbd3", .84, -62, -20, "e3e8ee", .5], ["a9cbe2", "bfd2ea", .66, -64, 25, "fff3dc", 1.15]].pick_random()
-	if not gun.is_empty():
-		e.background_color = Color(gun[0])
-		e.ambient_light_color = Color(gun[1])
-		e.ambient_light_energy = gun[2]
+	# Arka plan · gök, ufuk, yer ışığı · ortam gücü · güneş yönü, rengi, gücü · pozlama
+	var h: Array = ["141a2c", "5468a0", "424c6c", "403d4a", .82, -47, -42, "b9c8f5", .6, 1.05]
+	if kar: h = ["2a3557", "5470bd", "56689c", "4d5674", .85, -44, -42, "b4c8ff", .55, 1.1] if gece else ["c9d7e2", "8fb0d6", "c9d5e2", "9fb0c4", .62, -40, -48, "ffedd2", .95, .95]
+	elif not gece:    # günün rastgele bir saati: sabah, ikindi, gün batımı, kapalı, öğle
+		h = [["b9cad6", "7fa6d8", "c3cbd2", "8a8070", .78, -46, -42, "ffe2b4", 1.6, 1.05], ["cfc4b8", "8196cf", "cfbfb4", "8d7a68", .74, -32, -62, "ffcf92", 1.75, 1.05],
+			["d9b8a2", "8a86cc", "d8b0a0", "84685c", .8, -26, 48, "ffb477", 1.7, 1.05], ["aeb7bd", "b4c4d4", "c0c8ce", "7d7c78", 1.05, -62, -20, "f0f0ee", .7, 1.08],
+			["a9cbe2", "6f9fe0", "bccbd8", "8c8474", .76, -60, 25, "fff0d2", 1.75, 1.0]].pick_random()
+	e.background_color = Color(h[0])
+	Isik.ortam(e, Color(h[1]), Color(h[2]), Color(h[3]), h[4], gece)
+	Isik.ton(e, gece, Oyun.k.kalite, h[9])
 	ortam.environment = e
 	add_child(ortam)
 	var g := DirectionalLight3D.new()
-	g.rotation_degrees = Vector3(-47, -42, 0)
-	g.light_color = Color("b9c8ff") if gece else (Color("fff3e2") if kar else Color("ffe9c8"))
-	g.light_energy = .5 if gece else (.72 if kar else 1.05)
-	if not gun.is_empty():
-		g.rotation_degrees = Vector3(gun[3], gun[4], 0)
-		g.light_color = Color(gun[5])
-		g.light_energy = gun[6]
-	g.shadow_blur = 1.4
+	g.rotation_degrees = Vector3(h[5], h[6], 0)
+	g.light_color = Color(h[7])
+	g.light_energy = h[8]
+	g.shadow_blur = 1.0
 	g.shadow_enabled = true
 	g.directional_shadow_max_distance = 130
 	g.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
+	gunes = g
+	Doga.islat(1.0 if gece and not kar and tur != "bina" else 0.0)
 	add_child(g)
 	var b := Modeller.Kurucu.new()
-	if sokak != null: sokak.zemin(b)
+	if sokak != null:
+		sokak.zemin(b)
+		if sokak.o.tema == "liman": Mekan._su(self, Vector2(90, -30), Vector2(131, 330), gece, -.03, true)
 	elif savunma != null: savunma.zemin(b, kar)
 	elif _alp:
 		b.kutu(0, -.2, -30, 320, .2, 320, Color("c3ced6"))
@@ -3442,6 +3444,35 @@ func ciz() -> void:
 	for a in araclar + ([ambulans] if ambulans != null else []) + isler.filter(func(j): return j.arac != null).map(func(j): return j.arac): _arac_ciz(a, _cdt)
 	if _cdt > 0: _efekt_ciz(_cdt)
 
+var _cakarli := []          # [araç, lamba renkleri, faz]
+var _vuru: Array[OmniLight3D] = []
+## Çakarın insanlara ve duvarlara vuran ışığı: görüşe en yakın iki araçta birer kırmızı mavi lamba.
+func cakar_isigi(bak: Vector2) -> void:
+	if not _gece or Oyun.k.kalite == 0 or _cakarli.is_empty():
+		for l in _vuru: l.visible = false
+		return
+	while _vuru.size() < 4:
+		var l := OmniLight3D.new()
+		l.omni_range = 17.0
+		l.omni_attenuation = 1.2
+		l.light_specular = .4
+		l.shadow_enabled = false
+		add_child(l)
+		_vuru.append(l)
+	var s := _cakarli.filter(func(x): return is_instance_valid(x[0].dugum) and x[0].dugum.visible)
+	s.sort_custom(func(x, y): return x[0].p.distance_squared_to(bak) < y[0].p.distance_squared_to(bak))
+	var z := Time.get_ticks_msec() * .001
+	for i in 2:
+		var var_ := i < s.size()
+		for y in 2:
+			var l := _vuru[i * 2 + y]
+			l.visible = var_
+			if not var_: continue
+			var d: Node3D = s[i][0].dugum
+			l.position = d.position + d.basis * Vector3(-2.2 if y == 0 else 2.2, s[i][1][2] + .7, 0)
+			l.light_color = s[i][1][y]
+			l.light_energy = 3.2 * pow(maxf(0.0, sin(TAU * (fposmod((z + s[i][2]) * 1.25, 1.0) + y * .5))), .7)
+
 ## Araç duruşu: yön arka aksın izinden, yatma ivmeden, tekerlek dönüşü gidilen yoldan hesaplanır.
 func _arac_ciz(a: Dictionary, dt: float) -> void:
 	var d: MeshInstance3D = a.dugum
@@ -3453,10 +3484,25 @@ func _arac_ciz(a: Dictionary, dt: float) -> void:
 		d.rotation.y = a.g.yon
 		if not hava:
 			var h := Modeller.isik_havuzu(L)
+			var ic_: Node3D = d.get_node("Govde")
 			Modeller.deger(h, "tepe", 1.0)
 			Modeller.deger(h, "far", .34 if _gece else 0.0)
-			Modeller.deger(h, "guc", .55 if _gece else .16)
-			if a.tip in [3, 13, 31, 29]: for x in ["r1", "r2"]: Modeller.deger(h, x, Vector3(1, .5, .05))
+			var fz := fposmod(a.p.x * .37 + a.p.y * .61 + a.tip * .23, 9.0)
+			var lr := Modeller.lamba_rengi(a.tip)
+			if lr.is_empty(): Modeller.deger(h, "tepe", 0.0)
+			else:
+				Modeller.deger(h, "guc", .85 if _gece else .3)
+				Modeller.deger(h, "islak", 1.3 if _gece and not kar_ else 0.0)
+				Modeller.deger(h, "yuk", lr[2])
+				for x in 2: Modeller.deger(h, "r%d" % (x + 1), Vector3(pow(lr[x].r, 1.7), pow(lr[x].g, 1.7), pow(lr[x].b, 1.7)))
+				var pr := Modeller.parilti(a.tip)
+				Modeller.deger(pr, "boy", 3.4 if _gece else 1.7)
+				Modeller.deger(pr, "faz", fz)
+				pr.position = -ic_.position
+				ic_.add_child(pr)
+				_cakarli.append([a, lr, fz])
+			Modeller.deger(h, "faz", fz)
+			Modeller.deger(d, "faz", fz)
 			d.add_child(h)
 		Modeller.deger(d, "tepe", 1.0)
 	var g: Dictionary = a.g

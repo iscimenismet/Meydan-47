@@ -137,6 +137,7 @@ func _kalite() -> void:
 	RenderingServer.directional_shadow_atlas_set_size([1024, 2048, 4096][n], true)
 	for kok in [karakol3b, saha]:
 		if kok == null: continue
+		Isik.kalite(kok, n)
 		for g in kok.find_children("*", "DirectionalLight3D", true, false): g.shadow_enabled = n > 0
 
 func bosalt(n: Node) -> void:
@@ -223,16 +224,8 @@ func _karakol_kur() -> void:
 	add_child(karakol3b)
 	var we := WorldEnvironment.new()
 	var e := Environment.new()
-	var gk := ProceduralSkyMaterial.new()
-	gk.sky_top_color = Color("4f86b4")
-	gk.sky_horizon_color = Color("cfdfe8")
-	gk.ground_horizon_color = Color("cfdfe8")
-	gk.ground_bottom_color = Color("8d9a86")
-	gk.sun_angle_max = 0.0
-	e.background_mode = Environment.BG_SKY
-	e.sky = Sky.new()
-	e.sky.sky_material = gk
-	e.sky.radiance_size = Sky.RADIANCE_SIZE_32
+	e.background_color = Color("cfdfe8")
+	Isik.ortam(e, Color("86abd8"), Color("c6d2dc"), Color("8c8474"), .74)
 	e.fog_enabled = true
 	e.fog_light_color = Color("c3d5e0")
 	e.fog_mode = Environment.FOG_MODE_DEPTH
@@ -242,15 +235,13 @@ func _karakol_kur() -> void:
 	e.fog_depth_curve = .8
 	e.fog_sky_affect = 0.0
 	Modeller.gokyuzu(false)
-	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	e.ambient_light_color = Color("cfe2f5")
-	e.ambient_light_energy = .42
+	Isik.ton(e, false, Oyun.k.kalite, 1.0)
 	we.environment = e
 	karakol3b.add_child(we)
 	var g := DirectionalLight3D.new()
 	g.rotation_degrees = Vector3(-42, -40, 0)
-	g.light_energy = .85
-	g.shadow_blur = 1.4
+	g.light_energy = 1.5
+	g.shadow_blur = 1.0
 	g.light_color = Color("ffe9c8")
 	g.shadow_enabled = true
 	g.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
@@ -275,6 +266,7 @@ func _karakol_kur() -> void:
 	avlu.reverse()
 	for i in avlu.size():
 		var d := Modeller.arac_dugum(avlu[i])
+		d.set_meta("arac", avlu[i])
 		d.position = Vector3((-1 if i % 2 else 1) * (4.6 + (i / 2) * 2.7), 0, minf(7.4, 11.0 + d.mesh.get_aabb().position.z))
 		d.rotation.y = PI
 		karakol3b.add_child(d)
@@ -2088,6 +2080,8 @@ func _process(dt: float) -> void:
 			kam.v_offset = 0
 			var h := Vector3(hedef.x, 0, hedef.y + (4 if dikey else (5 if telefon else 2)))
 			kam.near = clampf(uzaklik * .12, .5, 8.0)
+			Isik.golge(saha.gunes, uzaklik)
+			saha.cakar_isigi(hedef)
 			kam.look_at_from_position(h + Vector3(0, .8, .6) * uzaklik, h)
 			_saha_yenile()
 	Ses.kalabalik(clampf((saha.kisiler.size() + saha.taraftar.size() * .6) / 120.0 + maxf(0, saha.gerginlik) / 300.0, .05, 1) if ekran == "saha" and saha != null and not acik and not durdu and not yerlesim and saha.tur in ["fight", "op", "guard", "street"] and saha.kisiler.size() + saha.taraftar.size() > 0 else 0.0)

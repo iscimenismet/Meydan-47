@@ -584,30 +584,33 @@ static func _cami(b, p: Vector2, kar: bool) -> void:
 	b.koni(p.x - 6.2, 13.4, p.y + 2.6, .85, 2.8, ku, 8)
 
 ## Hareketli deniz yüzeyi.
-static func _su(s, p: Vector2, o: Vector2, gece: bool) -> void:
+static func _su(s, p: Vector2, o: Vector2, gece: bool, y := .06, dik := false) -> void:
 	var m := PlaneMesh.new()
 	m.size = o
 	var sh := Shader.new()
 	sh.code = """shader_type spatial;
 uniform sampler2D doku : repeat_enable, filter_linear_mipmap;
 uniform vec3 renk;
+uniform bool dik = false;
 varying vec3 wp;
 void vertex(){ wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
 void fragment(){
  float a = texture(doku, wp.xz * .035 + TIME * vec2(.006, .004)).a, b = texture(doku, wp.xz * .06 - TIME * vec2(.005, .008)).a;
  float d = a + b - 1.0;
- float kiyi = smoothstep(-27.5, -23.3, wp.z + d * 2.0);
- ALBEDO = renk * (1.0 + d * 1.1) + vec3(.35) * smoothstep(.17, .27, d) * .35 + vec3(.3) * kiyi * step(.03, d);
- ROUGHNESS = .25; SPECULAR = .5;
- NORMAL = normalize(NORMAL + vec3(a - .5, b - .5, 0.0) * .35);
+ float kiyi = dik ? 1.0 - smoothstep(24.8, 28.5, wp.x + d * 2.0) : smoothstep(-27.5, -23.3, wp.z + d * 2.0);
+ ALBEDO = renk * (1.0 + d * .4) + renk * smoothstep(.0, .5, d) * .45 + vec3(.32) * kiyi * smoothstep(.0, .16, d);
+ ROUGHNESS = .14; SPECULAR = .6;
+ float c = texture(doku, wp.xz * .21 + TIME * vec2(.02, -.013)).a - .5;
+ NORMAL = normalize((VIEW_MATRIX * vec4((a - .5) * .16 + c * .1, 1.0, (b - .5) * .16 - c * .08, 0.0)).xyz);
 }"""
 	var mt := ShaderMaterial.new()
 	mt.shader = sh
 	mt.set_shader_parameter("doku", Doga.doku())
+	mt.set_shader_parameter("dik", dik)
 	mt.set_shader_parameter("renk", Vector3(.02, .055, .1) if gece else Vector3(.05, .17, .22))
 	m.material = mt
 	var n := MeshInstance3D.new()
 	n.mesh = m
-	n.position = Vector3(p.x, .06, p.y)
+	n.position = Vector3(p.x, y, p.y)
 	n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	s.add_child(n)

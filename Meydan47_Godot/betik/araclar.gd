@@ -741,11 +741,7 @@ static func yap(b, k: int) -> void:
 	if k == 36:
 		# sivil ekip: tavana mıknatıslı tek tepe lambası
 		b.kutu(-.3, H, -.02 * L, .24, .04, .24, SIYAH)
-		b.k = 2
-		b.uv = Vector2(1, 1)
-		b.kutu(-.3, H + .04, -.02 * L, .17, .13, .17, Color("2f8bff"), .8)
-		b.uv = Vector2.ZERO
-		b.k = 0
+		Modeller._tek(b, Vector3(-.3, H + .04, -.02 * L), .17, .13, Color("2f8bff"), 1.0)
 	else:
 		var kir := k in [21, 24]
 		Modeller._tepe(b, H + .01 - (.3 if kutulu and k != 21 else .2 if kutulu else 0.0), tz * L, W * .62, Color("ff3247"), Color("ff3247") if kir else Color("2f8bff"))

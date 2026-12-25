@@ -583,9 +583,6 @@ func zemin(b) -> void:
 	if tema == "liman":
 		b.kutu(17.5, -.2, -30, 13, .25, 330, Color("8e979b"))
 		b.kutu(24.4, -.4, -30, .9, .75, 330, Color("d0a03a"))
-		b.k = 1
-		Sehir.yer(b, 90, -30, 131, 330, -.03, Color("7fa6b4"))
-		b.k = 0
 
 func aralar_z(yan: int) -> Array:
 	var y := []

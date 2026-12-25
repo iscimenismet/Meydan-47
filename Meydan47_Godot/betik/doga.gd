@@ -49,11 +49,17 @@ static func doku() -> ImageTexture:
 	return _b.doku
 
 const ZEMIN := """shader_type spatial;
+render_mode ambient_light_disabled;
+uniform vec3 h_tepe = vec3(.3);
+uniform vec3 h_ufuk = vec3(.3);
+uniform vec3 h_yer = vec3(.2);
+vec3 gokten(float y){ return y > 0.0 ? mix(h_ufuk, h_tepe, sqrt(y)) : mix(h_ufuk, h_yer, .6 + .4 * sqrt(-y)); }
 uniform sampler2D doku : repeat_enable, filter_linear_mipmap;
 uniform sampler2D dip : repeat_disable, filter_linear, hint_default_black;
 uniform sampler2D dip2 : repeat_disable, filter_linear, hint_default_black;
 uniform vec4 alan = vec4(-64.0, -64.0, 128.0, 128.0);
 uniform float kar = 0.0;
+uniform float islak = 0.0;
 varying vec3 wp;
 varying float ust;
 void vertex(){ wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; ust = step(.6, (MODEL_MATRIX * vec4(NORMAL, 0.0)).y); }
@@ -148,8 +154,22 @@ void fragment(){
   k = mix(k * mix(vec3(1.0), vec3(.72, .76, .8), kar), kr, kar * ort);
   eg = mix(eg, vec2(a.a - .5, b.a - .5) * .35 + vec2(c.r - .5, c.a - .5) * .1, ort);
  }
+ if (islak > 0.0 && t < .95) {
+  // Yağmur sonrası: zemin koyulaşır, çukurlarda su birikir
+  float su = smoothstep(.06, .24, texture(doku, u * .017 + .31).g - .5 + leke * .5 + derz * .02) * step(.5, ust) * islak;
+  if (t > .75 && t < .85) su = 0.0;
+  if (t > .45 && t < .65) su *= .45;   // parke suyu derzden çeker
+  k *= mix(1.0, .84, islak) * mix(1.0, .62, su);
+  pur = mix(mix(pur, .5, islak), .1, su); par = mix(par + .1 * islak, .6, su);
+  eg *= 1.0 - .93 * su;
+ }
  if (ust > .5) NORMAL = normalize((VIEW_MATRIX * vec4(eg.x, 1.0, eg.y, 0.0)).xyz);
  ALBEDO = max(k, vec3(.004)); ROUGHNESS = pur; SPECULAR = par;
+ EMISSION = k * gokten(ust > .5 ? .85 : 0.0);
+ if (islak > 0.0 && ust > .5) {   // ıslak yüzeyde göğün aynası
+  vec3 v = normalize((INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz);
+  EMISSION += gokten(v.y) * (.02 + .5 * pow(1.0 - v.y, 5.0)) * (1.0 - pur) * 1.6;
+ }
 }"""
 
 ## Temas gölgesi: yerdeki her nesnenin ayak izinden iki yumuşaklıkta harita. Sahne kurulurken bir kez çizilir.
@@ -210,6 +230,10 @@ static func _ayak(m: Mesh) -> Rect2:
 				ilk = false
 	_b.ayak[m] = r
 	return r
+
+## Gece görevlerinde ıslak zemin.
+static func islat(v: float) -> void:
+	zemin_mat(false).set_shader_parameter("islak", v)
 
 ## ek: karakol ekranının zemini saha zeminiyle aynı gölge haritasını paylaşmasın diye ayrı tutulur.
 static func zemin_mat(kar := false, ek := "") -> ShaderMaterial:

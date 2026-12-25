@@ -75,17 +75,22 @@ func _gece() -> void:
 	Modeller.gokyuzu(true)
 	for w in kok.find_children("*", "WorldEnvironment", true, false):
 		var e: Environment = w.environment
-		var g := e.sky.sky_material as ProceduralSkyMaterial
-		g.sky_top_color = Color("0a1230")
-		g.sky_horizon_color = Color("33406e")
-		g.ground_horizon_color = Color("33406e")
-		g.ground_bottom_color = Color("10162a")
+		Isik.ortam(e, Color("6f84c4"), Color("55608c"), Color("4a4656"), 1.15, true)
+		Isik.ton(e, true, Oyun.k.kalite, 1.15)
 		e.fog_light_color = Color("263157")
-		e.ambient_light_color = Color("8fa4dc")
-		e.ambient_light_energy = .34
 	for l in kok.find_children("*", "DirectionalLight3D", true, false):
 		l.light_color = Color("a9bcf0")
-		l.light_energy = .42
+		l.light_energy = .85
+	# Avludaki araçlar çakarlarını yakar.
+	for d in kok.get_children():
+		if not d.has_meta("arac"): continue
+		var pr := Modeller.parilti(d.get_meta("arac"))
+		Modeller.deger(d, "tepe", 1.0)
+		Modeller.deger(d, "faz", d.position.x * .7)
+		if pr == null: continue
+		Modeller.deger(pr, "boy", 2.6)
+		Modeller.deger(pr, "faz", d.position.x * .7)
+		d.add_child(pr)
 	# Törenin üstüne düşen sıcak projektörler.
 	for x in [[Vector3(-11, 8.5, 26), Vector3(-4, 0, 15)], [Vector3(11, 8.5, 26), Vector3(4, 0, 15)], [Vector3(0, 9, 8), Vector3(0, 0, 33)]]:
 		var s := SpotLight3D.new()

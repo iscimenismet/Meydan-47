@@ -5,6 +5,11 @@ static var _bellek := {}
 static var _mat := {}
 
 const GENEL := """shader_type spatial;
+render_mode ambient_light_disabled;
+uniform vec3 h_tepe = vec3(.3);
+uniform vec3 h_ufuk = vec3(.3);
+uniform vec3 h_yer = vec3(.2);
+vec3 gokten(float y){ return y > 0.0 ? mix(h_ufuk, h_tepe, sqrt(y)) : mix(h_ufuk, h_yer, .6 + .4 * sqrt(-y)); }
 uniform float puruz = .8;
 uniform float parlak = .25;
 uniform sampler2D doku : repeat_enable, filter_linear_mipmap;
@@ -40,6 +45,7 @@ void fragment(){
   k *= mix(1.0, .66, smoothstep(.45, .95, max(k.r, max(k.g, k.b))));   // beyaz yüzey güneşte patlamasın
  }
  ALBEDO = k; ROUGHNESS = puruz; SPECULAR = parlak;
+ EMISSION = k * gokten(normalize(wn).y * .8);
 }"""
 const ISIK := """shader_type spatial;
 render_mode unshaded;
@@ -74,13 +80,28 @@ void vertex(){
 }
 """
 ## Çakar düzeni: her yan üç kısa çakış yapar, sonra karşıya geçer.
+## t: lambanın soldan sağa yeri (0-1). Sağ sol üçlü çakma ile ortadan dışa akan desen sırayla döner; faz araca özeldir.
 const CAKAR := """
-float cakar(float yan){ float f = fract(TIME * 1.55 + yan * .5) * 2.0; return f < 1.0 ? step(.5, fract(f * 3.0 + .5)) : 0.0; }
+uniform float faz = 0.0;
+float cakar(float t){
+ float z = TIME + faz, f = fract(z * 1.25);
+ if (mod(floor(z * .3125), 3.0) > 1.5) return exp(-fract(z * 2.1 - abs(t - .5) * 1.5) * 3.6);
+ float acik = (t < .5) == (f < .5) ? 1.0 : 0.0;
+ return acik * exp(-fract(fract(f * 2.0) * 3.0) * 2.4);
+}
+// Çevreye düşen ışık hızlı çakmaz, sağ sol dalgalanır (göz yormasın).
+float vuran(float yan){ return pow(max(0.0, sin(6.2832 * (fract((TIME + faz) * 1.25) + yan * .5))), .7); }
 """
 const ARAC_ISIK := """
 void fragment(){
  vec3 k = pow(COLOR.rgb, vec3(1.75));
- if (UV.y > .5) ALBEDO = k * mix(.4, .3 + 1.7 * cakar(UV.x), tepe) + vec3(.16) * tepe * cakar(UV.x);
+ if (UV.y > .5) {
+  // Mercek: sıra sıra LED, yakında tek tek seçilir
+  float c = cakar(UV.x) * tepe, w = fwidth(yi.x) + fwidth(yi.y) + fwidth(yi.z);
+  vec2 g = fract(vec2(yi.x * 24.0, (yi.y + yi.z) * 24.0)) - .5;
+  float led = mix(smoothstep(.46, .12, length(g)), .55, clamp(w * 30.0, 0.0, 1.0));
+  ALBEDO = k * (.3 + .25 * led) + c * (k * (1.2 + 2.6 * led) + vec3(.55) * led * led);
+ }
  else if (UV.x > 4.5) ALBEDO = k * mix(.55, 2.2, fren) + vec3(.25, .04, .04) * fren;
  else ALBEDO = k * 1.15;
 }"""
@@ -214,7 +235,7 @@ static func malzeme(tur := 0) -> ShaderMaterial:
 	if not _mat.has(tur):
 		var sh := Shader.new()
 		var bas := "shader_type spatial;\n" + ("render_mode unshaded;\n" if tur == 5 else "") + "const bool TEKER = %s;\n" % ("true" if tur == 3 else "false")
-		if tur == 5: sh.code = bas + ARAC_KOSE + CAKAR + ARAC_ISIK
+		if tur == 5: sh.code = bas + ARAC_KOSE.replace("void vertex(){", "varying vec3 yi;\nvoid vertex(){\n yi = VERTEX;") + CAKAR + ARAC_ISIK
 		elif tur > 2: sh.code = bas + ARAC_KOSE.replace("void vertex(){", "varying float yuk;\nvarying vec3 yp;\nvoid vertex(){\n yuk = VERTEX.y + taban; yp = VERTEX + vec3(0.0, taban, 0.0);") + ARAC_BOYA.replace("varying float yuk;\nvarying vec3 yp;", "")
 		else: sh.code = ISIK if tur == 2 else GENEL
 		var m := ShaderMaterial.new()
@@ -580,26 +601,94 @@ static func _kusak(b: Kurucu, L: float, W: float, y: float, h: float, a: Color, 
 				if s > 0: q.reverse()
 				b.yuz(q[0], q[1], q[2], q[3], r)
 
-## Tepe lambası: ayaklı alçak gövde, dört modül, ortada beyaz projektör.
+static var _lamba := []       # kurulan araçtaki lambalar: [yer, renk, sağ sol yeri]
+static var _lambalar := {}
+
+## Tepe lambası: koyu kızak, pahlı uç kapakları, yanda dörder LED modül, ortada beyaz arama ışığı ve megafon ızgarası.
 static func _tepe(b: Kurucu, y: float, z: float, w: float, r1: Color, r2: Color) -> void:
-	for s in [-1, 1]: b.kutu(s * w * .4, y - .02, z, .07, .07, .2, Color("1b2736"))
-	b.kutu(0, y + .035, z, w, .05, .34, Color("1b2736"), .97)
+	var koyu := Color("151c26")
+	for s in [-1, 1]: b.kutu(s * w * .4, y - .02, z, .08, .07, .22, koyu)
+	b.kutu(0, y + .035, z, w * 1.02, .045, .37, koyu, .95)
 	for s in [-1, 1]:
-		b.k = 2
-		b.uv = Vector2(0.0 if s < 0 else 1.0, 1)
 		var r := r1 if s < 0 else r2
-		b.kutu(s * w * .2, y + .085, z, w * .16, .12, .28, r, .9)
-		b.kutu(s * w * .385, y + .085, z, w * .19, .12, .3, r.lightened(.08), .86)
-		b.uv = Vector2.ZERO
-		b.k = 0
-		b.kutu(s * w * .285, y + .08, z, .02, .13, .3, Color("1b2736"))
-	b.kutu(0, y + .08, z, w * .22, .11, .27, Color("2c3a4c"), .94)
+		for i in 4:
+			var u := .155 + i * .1
+			b.k = 2
+			b.uv = Vector2(.5 + s * u, 1)
+			b.kutu(s * w * u, y + .08, z, w * .09, .105 - (.02 if i == 3 else 0.0), .33 - (.05 if i == 3 else 0.0), r.lightened(.07 * (i % 2)), .86)
+			b.uv = Vector2.ZERO
+			b.k = 0
+			b.kutu(s * w * (u + .05), y + .078, z, .016, .1 - (.02 if i > 1 else 0.0), .31 - (.05 if i > 1 else 0.0), koyu, .9)
+		_lamba.append([Vector3(s * w * .3, y + .15, z), r, .5 + s * .3])
+	b.kutu(0, y + .08, z, w * .21, .1, .32, Color("232e3c"), .9)
+	for i in 4: b.kutu(0, y + .182, z - .09 + i * .06, w * .15, .006, .025, koyu)
 	b.k = 2
-	b.kutu(0, y + .1, z - .14, w * .17, .06, .02, Color("fff6cf"))
+	b.kutu(0, y + .1, z - .165, w * .17, .055, .02, Color("fff6cf"))
 	b.k = 0
+
+## Tek mıknatıslı ya da kafesli lamba.
+static func _tek(b: Kurucu, o: Vector3, en: float, boy: float, r: Color, t: float) -> void:
+	b.k = 2
+	b.uv = Vector2(t, 1)
+	b.kutu(o.x, o.y, o.z, en, boy, en, r, .8)
+	b.uv = Vector2.ZERO
+	b.k = 0
+	_lamba.append([o + Vector3(0, boy * .6, 0), r, t])
+
+const PARILTI := """shader_type spatial;
+render_mode unshaded, blend_add, depth_draw_never, cull_disabled, shadows_disabled, skip_vertex_transform;
+uniform float boy = 1.0;
+""" + CAKAR + """
+varying vec3 r;
+void vertex(){
+ float c = cakar(UV2.x);
+ vec3 g = (MODELVIEW_MATRIX * vec4(VERTEX, 1.0)).xyz;
+ g += normalize(-g) * 2.4;
+ g.xy += (UV - .5) * boy * (.55 + .45 * c) * vec2(1.35, 1.0);
+ VERTEX = g; r = pow(COLOR.rgb, vec3(1.4)) * c;
+}
+void fragment(){
+ vec2 p = (UV - .5) * 2.0;
+ float d = length(p), h = max(0.0, 1.0 - d);
+ float cizgi = max(0.0, 1.0 - abs(p.y) * 14.0) * max(0.0, 1.0 - abs(p.x));
+ ALBEDO = r * (h * h * .55 + cizgi * cizgi * .5) + vec3(1.0) * dot(r, vec3(.5)) * pow(h, 9.0) * .9;
+}"""
+
+## Lambaların önünde kameraya dönük parıltı. Bütün lambalar tek ağdadır.
+static func parilti(k: int) -> MeshInstance3D:
+	var l: Array = _lambalar.get(k, [])
+	if l.is_empty(): return null
+	if not _mat.has("parilti"):
+		var sh := Shader.new()
+		sh.code = PARILTI
+		_mat.parilti = ShaderMaterial.new()
+		_mat.parilti.shader = sh
+		_mat.parilti.render_priority = 5
+	var ad := "pr%d" % k
+	if not _bellek.has(ad):
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		for x in l: for q in [[0, 0], [1, 0], [1, 1], [0, 0], [1, 1], [0, 1]]:
+			st.set_uv(Vector2(q[0], q[1]))
+			st.set_uv2(Vector2(x[2], 0))
+			st.set_color(x[1])
+			st.add_vertex(x[0])
+		st.set_material(_mat.parilti)
+		_bellek[ad] = st.commit()
+	var d := MeshInstance3D.new()
+	d.mesh = _bellek[ad]
+	d.extra_cull_margin = 3.0
+	d.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	d.name = "Parilti"
+	return d
+
+static func lamba_rengi(k: int) -> Array:
+	var l: Array = _lambalar.get(k, [])
+	return [l[0][1], l[-1][1], l[0][0].y] if not l.is_empty() else []
 
 static func arac(k: int) -> ArrayMesh:
 	if _bellek.has(k): return _bellek[k]
+	_lamba = []
 	var b := Kurucu.new()
 	var koyu := Color("1b2736")
 	var gri := Color("8fa3b5")
@@ -618,6 +707,7 @@ static func arac(k: int) -> ArrayMesh:
 		b.mat = k in MAT
 		Araclar.yap(b, k)
 	_bellek[k] = b.bitir(3)
+	_lambalar[k] = _lamba
 	return _bellek[k]
 
 ## Araç düğümü: gövde ağı, "Govde" altında yazılar ve taret, merdiven, pervane gibi hareketli parçalar.
@@ -784,26 +874,48 @@ uniform float tepe = 0.0;
 uniform float far = 0.0;
 uniform float guc = .2;
 uniform float boy = 5.0;
+uniform float yuk = 2.2;
+uniform float islak = 0.0;
 uniform vec3 r1 = vec3(1.0, .08, .1);
 uniform vec3 r2 = vec3(.1, .3, 1.0);
+uniform sampler2D doku : repeat_enable, filter_linear_mipmap;
 varying vec2 y;
+varying vec3 wp;
+varying vec3 l1;
+varying vec3 l2;
 """ + CAKAR + """
-void vertex(){ y = VERTEX.xz; }
+void vertex(){
+ y = VERTEX.xz; wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+ l1 = (MODEL_MATRIX * vec4(-.5, yuk, 0.0, 1.0)).xyz; l2 = (MODEL_MATRIX * vec4(.5, yuk, 0.0, 1.0)).xyz;
+}
+// Çatıdan yana açılan yelpaze: aracın dibi gölgede, ışık bir iki metre öteden başlar
+float yelpaze(vec2 p){
+ float d = length(p), u = max(0.0, 1.0 - d / 11.0);
+ return u * u * smoothstep(.6, 3.2, d) * (.35 + .65 * smoothstep(-.2, .8, p.x / max(d, .01)));
+}
 void fragment(){
- float a = max(0.0, 1.0 - length((y - vec2(-1.6, 0.0)) / vec2(6.0, 7.0)));
- float b = max(0.0, 1.0 - length((y - vec2(1.6, 0.0)) / vec2(6.0, 7.0)));
- vec3 c = (r1 * a * a * cakar(0.0) + r2 * b * b * cakar(1.0)) * tepe * guc;
+ float v1 = vuran(0.0), v2 = vuran(1.0);
+ vec3 c = (r1 * yelpaze(vec2(-y.x, y.y)) * v1 + r2 * yelpaze(y) * v2) * tepe * guc;
+ if (islak > 0.0) {
+  // Lambaların ıslak zemindeki aynası
+  vec3 r = reflect(normalize(wp - CAMERA_POSITION_WORLD), vec3(0.0, 1.0, 0.0));
+  vec2 h = wp.xz + r.xz / max(r.y, .05) * yuk + (texture(doku, wp.xz * .21).rg - .5) * .9;
+  float s = .45 + .55 * smoothstep(.06, .24, texture(doku, wp.xz * .017 + .31).g - .5);
+  c += (r1 * exp(-length((h - l1.xz) * vec2(1.3, .5)) * 1.5) * v1 + r2 * exp(-length((h - l2.xz) * vec2(1.3, .5)) * 1.5) * v2) * s * tepe * islak;
+ }
  float ileri = -y.y - boy * .5;
  float en = .55 + ileri * .2;
  float h = smoothstep(0.0, .6, ileri) * exp(-ileri * .22) * (exp(-pow((y.x - .6) / en, 2.0)) + exp(-pow((y.x + .6) / en, 2.0)));
- ALBEDO = c + vec3(1.0, .93, .74) * h * far;
+ float ken = smoothstep(11.0, 9.0, abs(y.x)) * smoothstep(15.0, 12.0, abs(y.y));
+ ALBEDO = c * ken + vec3(1.0, .93, .74) * h * far * ken;
 }"""
 		var m := ShaderMaterial.new()
 		m.shader = sh
+		m.set_shader_parameter("doku", Doga.doku())
 		_mat.havuz = m
 	var d := MeshInstance3D.new()
 	var p := PlaneMesh.new()
-	p.size = Vector2(16, 30)
+	p.size = Vector2(22, 30)
 	p.material = _mat.havuz
 	d.mesh = p
 	d.position.y = .075
