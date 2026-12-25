@@ -1356,6 +1356,7 @@ func _pad_yenile() -> void:
 	im += "%s%s%s%d%s" % [yerlesim, bariyer_mod, _tut.sira if _tut != null else "-", s.bariyer_hak, s.hazirlik > 0]
 	for a in s.araclar: if s.kumandali(a): im += "%s%s%s%d%d%s;" % [a.tip, a.su, a.destek, ceili(a.gaz), int(a.get("depo", 100.0) / 5), a.get("dolum", false)]
 	im += "%s%d" % [s.flas_acik, s.flas_hak]
+	if s.satir != null: im += "%s%s" % [s.satir.yontem, s.asama]
 	im += str(s.gozalti.kalabalik())
 	for e in s.ekipler: im += "g" if e.get("goz", false) else "-"
 	if s.kusatma != null: im += str(s.kusatma.dis, s.kusatma.tutulan())
