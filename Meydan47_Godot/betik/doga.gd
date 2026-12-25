@@ -143,7 +143,7 @@ void fragment(){
  k = mix(k, k * vec3(.8, .76, .7), gen * .7);
  k *= (1.0 - .5 * dar) * (1.0 - .42 * gen);
  if (kar > 0.0) {
-  float ort = smoothstep(-.05, .07, leke + orta * .42 + ince * .1 - derz * .05 + dar * .15);
+  float ort = mix(.35, 1.0, smoothstep(-.34, .1, leke + orta * .22 + ince * .05 - derz * .04 + dar * .1));
   vec3 kr = vec3(.7, .77, .85) * (1.0 + leke * .22 + (c.r - .5) * .1);
   k = mix(k * mix(vec3(1.0), vec3(.72, .76, .8), kar), kr, kar * ort);
   eg = mix(eg, vec2(a.a - .5, b.a - .5) * .35 + vec2(c.r - .5, c.a - .5) * .1, ort);

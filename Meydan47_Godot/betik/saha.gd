@@ -297,7 +297,14 @@ func _yangin_kur() -> void:
 	_merkez = n.p
 	if q.get("arac", false):
 		for i in n.n: _arac_dekor(93 + i, n.p + Vector2(-2.4 + i * 4.8, -2.6), .3 + i * .5)
-	elif not _alp: _dekor(Modeller.bina(asama_no * 3 + 5), n.p + Vector2(0, -8.2), 0)
+	elif not _alp:
+		var ad: String = q.name + (n.ad if noktalar.size() > 1 else "")
+		var tur := 3 if ad.containsn("otel") else 2 if ad.containsn("antrepo") or ad.containsn("depo") else 1 if ad.containsn("apartman") else 0
+		var ev := _dekor(Sehir.yanan(tur), n.p + Vector2(0, -8.2), 0)
+		if tur in [0, 3]:
+			var ya := Modeller._yazi("OTEL" if tur == 3 else "MOBİLYA", Color("f4ead2"), .0056)
+			ya.position = Vector3(0, 2.23, 2.56)
+			ev.add_child(ya)
 	for i in n.n: _alev_ekle(i, n)
 	for i in q.get("insan", 0):
 		var s := _isaret(n.p + Vector2((i - (q.insan - 1) / 2.0) * 1.7, -2.4))

@@ -1460,25 +1460,6 @@ static func dag() -> ArrayMesh:
 		_bellek.d = b.bitir()
 	return _bellek.d
 
-static func bina(tur: int) -> ArrayMesh:
-	var ad := "b%d" % tur
-	if _bellek.has(ad): return _bellek[ad]
-	var b := Kurucu.new()
-	var renk: Color = [Color("f1a93c"), Color("f4f1ea"), Color("4d9ad1"), Color("e4775c"), Color("7fb8a4")][tur % 5]
-	var kat: int = [2, 2, 5, 3, 3][tur % 5]
-	var h := kat * 1.6 + .4
-	b.kutu(0, 0, 0, 8.2, h, 4.4, renk)
-	b.kutu(0, h, 0, 8.5, .25, 4.7, Color("dcebf7"))
-	b.kutu(-2, h + .25, 0, 2, .6, 1.6, Color("9db2c6"))
-	for i in kat:
-		for x in 5:
-			b.kutu(-3.2 + x * 1.6, .55 + i * 1.6, 0, 1.1, .95, 4.46, Color("2b5f86") if (i + x) % 3 else Color("7cc4e4"))
-		b.kutu(0, .95 + i * 1.6, 0, 8.26, .12, 3.2, Color("2b5f86"))
-	if tur % 5 == 1:
-		for x in 8: b.kutu(-3.5 + x, 1.5, 2.6, 1.0, .1, 1.0, Color("e5484d") if x % 2 else Color("ffffff"))
-	_bellek[ad] = b.bitir()
-	return _bellek[ad]
-
 static func konteyner(i: int) -> ArrayMesh:
 	var ad := "c%d" % i
 	if not _bellek.has(ad):

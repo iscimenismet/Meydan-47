@@ -218,6 +218,128 @@ static func bina(tur: int, gece := false, kar := false, derin := false, uzak := 
 			b.kutu(3.6, h + 1.6, -on + .6, .9, .05, .05, Color("6a7680"))
 	)
 
+## Yanan bina: pencereler alev noktalarıyla aynı hizadadır (x 1,75 m, y 1,9 m aralık; saha.gd _alev_ekle).
+## tur: 0 dükkânlı ev, 1 apartman, 2 antrepo, 3 otel
+static func yanan(tur: int) -> ArrayMesh:
+	return _al("yanan%d" % tur, func(b):
+		var a: Array = [["b98a5e", "ded4bf", 2], ["a9b0a2", "dcd8cc", 3], ["8f5a45", "b9aa95", 2], ["cdb58c", "efe6d2", 4]][tur]
+		var renk := Color(a[0])
+		var sove := Color(a[1])
+		var kat: int = a[2]
+		var W := 10.6
+		var D := 8.4
+		var on := 2.3
+		var oz := on - D / 2
+		var h := 2.15 + (kat - 1) * 1.9 + .25
+		var kara := Color("15130f")
+		var taban := renk.lerp(Color("8d877c"), .55)
+		b.kutu(0, 0, oz, W, h, D, renk)
+		b.kutu(0, 0, oz, W + .1, .4, D + .1, taban.darkened(.35))
+		b.kutu(0, .4, oz, W + .06, 1.6, D + .06, taban)
+		for i in 4: b.kutu(0, .72 + i * .36, oz, W + .08, .03, D + .08, taban.darkened(.3))
+		for i in range(1, kat): b.kutu(0, .1 + i * 1.9, oz, W + .2, .16, D + .2, sove)
+		for s in [-1, 1]:
+			for i in int((h - 2.1) / .5): b.kutu(s * (W / 2 - .06), 2.2 + i * .5, on - .04, .54 if i % 2 else .36, .42, .14, sove.darkened(.05 * (i % 2)))
+		for i in kat:
+			for j in 5:
+				var x := (j - 2) * 1.75
+				var y := .5 + i * 1.9
+				var no := i * 5 + j
+				var yanik := no * 7 % 5 != 2
+				if i == 0 and tur != 1:
+					# zemin: vitrin, antrepoda kepenk
+					if tur == 2:
+						b.kutu(x, .12, on + .02, 1.5, 1.72, .1, Color("5d6a70"))
+						for q in 8: b.kutu(x, .2 + q * .2, on + .08, 1.44, .04, .03, Color("414c52"))
+						b.kutu(x, .12, on + .09, 1.0 if j % 2 else .7, .5 + .4 * (j % 3), .03, kara)
+					else:
+						b.kutu(x, .1, on + .02, 1.6, 1.8, .12, Color("2b2f33"))
+						b.k = 1
+						b.kutu(x, .34 if j != 2 else .1, on + .06, 1.36, 1.44 if j != 2 else 1.7, .08, Color("1c2329"))
+						b.k = 0
+						b.kutu(x, 1.05, on + .12, 1.4, .05, .04, Color("3a4046"))
+						if j == 2: b.kutu(x, .1, on + .12, .06, 1.7, .05, Color("4a5157"))
+				else:
+					b.kutu(x, y - .02, on + .02, 1.24, 1.36, .1, sove)
+					b.k = 1
+					b.kutu(x, y + .05, on + .05, 1.04, 1.22, .08, Color("141619") if yanik else CAM)
+					b.k = 0
+					b.kutu(x, y - .1, on + .1, 1.4, .1, .24, sove.darkened(.1))
+					if yanik:
+						# kırık çerçeve ve içerideki kor
+						b.kutu(x - .2, y + .05, on + .1, .05, 1.22, .05, Color("241c16"))
+						b.kutu(x + .22, y + .7, on + .1, .6, .05, .05, Color("241c16"), 1.0, .2)
+						b.k = 2
+						b.kutu(x + .1 * (no % 3 - 1), y + .1, on + .07, .7, .14 + .05 * (no % 3), .06, Color("c8481c"))
+						b.k = 0
+					else:
+						b.kutu(x, y + .05, on + .1, .05, 1.22, .05, sove)
+						b.kutu(x, y + .78, on + .1, 1.04, .05, .05, sove)
+						_on(b, x - .36, y + .08, on + .1, .3, 1.16, 1, Color(PERDE[no % 6]))
+				if yanik:
+					# pencere üstünde is: yukarı doğru daralan üç kat
+					var ty := y + 1.3 if i > 0 or tur == 1 else 1.95
+					for q in 3:
+						var w := 1.3 - q * .22
+						var yk: float = .16 + q * .22 + .1 * (no % 3)
+						var tepe := minf(ty + yk, h - .02)
+						if tepe > ty: _on(b, x + .05 * (no % 3 - 1), ty, on + .062 - q * .012 + (.05 if i < kat - 1 else 0.0), w, tepe - ty, 1, renk.lerp(kara, .82 - q * .22))
+		# yan cephe pencereleri
+		for s in [-1, 1]:
+			for i in range(1, kat):
+				for j in 3: _pen_yan(b, s * W / 2, .55 + i * 1.9, oz - 2.4 + j * 2.4, 1.0, 1.2, s, false, sove)
+		if tur == 0 or tur == 3:
+			b.kutu(0, 1.98, on + .16, W - .5, .5, .16, Color("6d2f2a") if tur == 0 else Color("23415c"))
+			for s in [-1, 1]:
+				for q in 5: b.kutu(s * 3.6 - 1.2 + q * .6, 1.86, on + .62, .6, .07, .95, Color("e9e2d2") if q % 2 else (Color("9c3f3c") if tur == 0 else Color("3f648c")), 1.0)
+		if tur == 1:
+			b.kutu(0, .06, on + .08, 1.5, 1.9, .16, Color("4a3426"))
+			b.kutu(0, 1.96, on + .5, 2.2, .14, 1.1, sove)
+			for i in range(1, kat):
+				for s in [-1, 1]:
+					b.kutu(s * 3.5, .28 + i * 1.9, on + .5, 1.7, .12, 1.0, sove.darkened(.1))
+					for q in 8: b.kutu(s * 3.5 - .77 + q * .22, .4 + i * 1.9, on + .96, .03, .6, .03, Color("2f353b"))
+					b.kutu(s * 3.5, 1.0 + i * 1.9, on + .96, 1.7, .05, .06, Color("2f353b"))
+		# yangın merdiveni
+		for i in range(1, kat):
+			b.kutu(W / 2 + .6, .1 + i * 1.9, oz + .4, 1.2, .08, 3.0, Color("4b4f52"))
+			for q in 6: b.kutu(W / 2 + 1.18, .18 + i * 1.9, oz - 1.0 + q * .56, .04, .8, .04, Color("3c4144"))
+			b.kutu(W / 2 + 1.18, .95 + i * 1.9, oz + .4, .05, .05, 3.0, Color("3c4144"))
+			for q in 7: b.kutu(W / 2 + .7, .2 + (i - 1) * 1.9 + q * .27, oz - 1.0 + q * .4, .8, .05, .26, Color("5a5f62"))
+		# çatı
+		if tur == 2:
+			var r := Color(Color("8f5743"), .9)
+			b.yuz(Vector3(-W / 2 - .3, h + 1.7, oz), Vector3(W / 2 + .3, h + 1.7, oz), Vector3(W / 2 + .3, h - .1, on + .4), Vector3(-W / 2 - .3, h - .1, on + .4), r)
+			b.yuz(Vector3(W / 2 + .3, h + 1.7, oz), Vector3(-W / 2 - .3, h + 1.7, oz), Vector3(-W / 2 - .3, h - .1, on - D - .4), Vector3(W / 2 + .3, h - .1, on - D - .4), r.darkened(.15))
+			for s in [-1, 1]: b.yuz(Vector3(s * W / 2, h + 1.6, oz), Vector3(s * W / 2, h + 1.6, oz), Vector3(s * W / 2, h - .1, oz + s * D / 2), Vector3(s * W / 2, h - .1, oz - s * D / 2), renk)
+			# çöken bölüm ve kömürleşmiş mertekler
+			var e := func(x: float, t: float, y := .03) -> Vector3: return Vector3(x, lerpf(h + 1.7, h - .1, t) + y, lerpf(oz, on + .4, t))
+			b.yuz(e.call(-2.6, .16), e.call(.9, .1), e.call(1.7, .74), e.call(-3.1, .82), kara)
+			for q in 5: b.yuz(e.call(-2.7 + q * .95, .12, .1), e.call(-2.55 + q * .95, .12, .1), e.call(-2.6 + q * 1.0, .84, .1), e.call(-2.75 + q * 1.0, .84, .1), Color("3a2a1e"))
+		else:
+			var cy := h + .02
+			b.kutu(0, h - .06, oz, W + .5, .2, D + .5, sove)
+			b.kutu(0, h + .14, oz, W + .1, .02, D + .1, Color("77736a"))
+			for s in [-1, 1]:
+				b.kutu(s * (W / 2 - .02), h + .1, oz, .24, .45, D + .26, sove.darkened(.06))
+				b.kutu(0, h + .1, oz + s * (D / 2 + .02), W + .2, .45, .24, sove.darkened(.06))
+			b.kutu(-3.4, cy, oz - 2.2, 2.0, 1.5, 1.8, renk.darkened(.08))
+			b.kutu(-3.4, cy + 1.5, oz - 2.2, 2.3, .14, 2.1, sove.darkened(.1))
+			b.kutu(-3.4, cy, oz - 1.28, .7, 1.2, .05, Color("5a3b2c"))
+			for q in 3:
+				b.kutu(3.6, cy + .12, oz - 2.6 + q * 1.4, 1.0, .62, .8, Color("a9adab"))
+				b.koni(3.6, cy + .74, oz - 2.6 + q * 1.4, .3, .04, Color("4b5053"), 10)
+			for q in 2: b.kutu(.4 + q * 1.1, cy, oz - 3.0, .55, 1.1 + q * .2, .55, Color("8f5743"))
+			# yanık örtü ve delik
+			b.kutu(-.7, h + .15, oz + 1.9, 4.6, .015, 3.0, Color("38332c"), 1.0, .12)
+			b.kutu(-.5, h + .16, oz + 2.0, 2.7, .02, 1.8, kara, 1.0, -.2)
+			for q in 4: b.kutu(-1.4 + q * .6, h + .18, oz + 2.0, .1, .07, 2.1, Color("3a2a1e"), 1.0, .08 * (q - 1.5))
+		# önüne düşen moloz
+		for q in 9:
+			var m := (q * 37 % 100) / 100.0
+			b.kutu(-4.6 + q * 1.15, 0, on + .5 + m * .7, .2 + m * .25, .08 + m * .1, .16 + m * .2, [kara, Color("4a4038"), taban][q % 3], .8, m * 3.0)
+	)
+
 ## Liman deposu: beşik çatı, kepenk.
 static func depo(i: int, derin := false) -> ArrayMesh:
 	return _al("dp%d%d" % [i % 3, int(derin)], func(b):
