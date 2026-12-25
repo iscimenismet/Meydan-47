@@ -19,7 +19,6 @@ var ilerle := false
 var yuruyor := false
 var son := 0.0
 var _sut := 4
-var _dz := 0.0
 var _uyari := 0.0
 
 func _init(saha, q: Dictionary) -> void:
@@ -135,7 +134,7 @@ func ofset(a: Dictionary) -> Vector2:
 	if on: return Vector2(x, 12.0 + (k / 2) * 10.0)
 	return Vector2(x, maxf(geri - hat, 14.0 + 10.0 * ceili(s.araclar.filter(func(y): return hatta(y) and not l.any(func(z): return is_same(y, z))).size() / 2.0)) + (k / 2) * 10.0)
 
-func _araclar() -> void:
+func _araclar(dt: float) -> void:
 	for a in s.araclar:
 		if a.hava: continue
 		var f := ofset(a)
@@ -147,6 +146,11 @@ func _araclar() -> void:
 			if not a.yol.is_empty(): a.yol[-1] = h
 		elif a.yol.is_empty() and h.y - a.p.y > 1.2: a.yol = [Vector2(h.x, a.p.y + 2.5), h]      # geri vites
 		elif not a.yol.is_empty() and a.yol[-1].y > a.p.y + .4: a.yol[-1] = h
+		elif a.yol.is_empty() and absf(a.p.x - h.x) < .5 and a.p.y - h.y < 2.5:
+			# Hatla birlikte kesintisiz yürür.
+			a.hz = clampf((a.p.y - h.y) * 2.5, 0.0, 2.3)
+			a.p = Vector2(lerpf(a.p.x, h.x, minf(1, a.hz * dt)), a.p.y - a.hz * dt)
+			a.hareket = a.hz > .05
 		elif a.p.y - h.y > .35 or absf(a.p.x - h.x) > .5: a.yol = [Vector2(h.x, minf(h.y, a.p.y - .3))]
 	if s.ambulans != null:
 		s.ambulans.bek = 5.0
@@ -174,9 +178,8 @@ func _dizil() -> void:
 		var e: Dictionary = l[i]
 		var h := Vector2(-x if i % 2 == 0 else x, hat - 2.4 + (i / 2) * 4.0)
 		if l.size() == 1 and not oncu: h.x = 0
-		if e.p.distance_to(h) > .55 or e.get("yeni", true) or s.saglam(e).any(func(u): return u.yol.is_empty() and u.tutsak == null and u.get("kap") == null and u.gorev == null and u.p.distance_to(h) > 7):
-			e.yeni = false
-			s._diz(e, h)
+		e.yeni = false
+		s._diz(e, h, true)
 
 func _oncelik(e: Dictionary) -> int: return e.no + (0 if e.tip in Saha.KALKANLI else (200 if e.tip in ["medic", "liaison", "fire"] else 100))
 
@@ -340,12 +343,9 @@ func adim(dt: float, polis: Array) -> void:
 		if b != null and hat <= dur + .3: _it(b, dt, polis)
 	if b != null: _onar(b, dt)
 	s.sef = Vector2(0, hat + 6.5)
-	_araclar()
+	_araclar(dt)
 	_koc(dt)
-	_dz -= dt
-	if _dz <= 0:
-		_dz = .25
-		_dizil()
+	_dizil()
 	for e in s.ekipler: if not e.get("hatta", true) and e.get("ara", -1) >= 0 and s.noktalar[e.ara].tamam: hatta_don(e)
 	_ara_sokak(dt, polis)
 	# Yandan çıkan grup hattın peşini bırakmaz.

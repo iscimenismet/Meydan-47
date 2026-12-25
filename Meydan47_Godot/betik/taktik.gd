@@ -9,7 +9,7 @@ const MENZIL := 25.0
 const HASAR := 60.0             # şüphelinin isabetli atışı
 const ARA := 1.4                # şüphelinin atış aralığı
 const VURUS := 2.3              # timin isabetli atışı
-const HIZ := 2.7                # zırhlının siper hızı
+const HIZ := 2.2                # zırhlının siper hızı
 const KORDON := [Vector2(-32, 5), Vector2(32, 5), Vector2(0, -33)]
 const GERI := [Vector2(-9, 20.5), Vector2(9, 20.5), Vector2(-15, 21), Vector2(15, 21)]
 const KAY := [5.6, -5.6, 12.6, -12.6, 0.0]
@@ -49,30 +49,32 @@ func tutulan() -> int:
 
 # --- Kol düzeni --------------------------------------------------------------
 
-## Aracın yanındaki kol yeri. Kalkanlı burnun önünde, gerisi yan gövde boyunca; beş kişiden çoksa ikili sıra.
+const SIK := .74                # koldaki iki kişinin arası
+
+## Tek sıra kol: kalkanlı önde, arkası omuz omuza. Namlular önündekinin yanından çıksın diye hafif şaşırtmalı.
+static func sira(j: int) -> Vector2: return Vector2(0 if j == 0 else (.17 if j % 2 else -.1), j * SIK)
+
+## Aracın yanındaki kol yeri. Kalkanlı burun hizasında, gerisi yan gövdeye yaslı; sekizden çok kişi ikili sıra olur.
 static func kol(p: Vector2, ha: float, boy: float, en: float, yan: float, j: int, n: int) -> Vector2:
 	var f := Vector2(-sin(ha), -cos(ha))
 	var r := Vector2(cos(ha), -sin(ha)) * yan
-	var ic := en * .5 + .85
-	if j == 0: return p + f * (boy * .5 + .9) + r * (ic - .3)
-	var iki := n > 5
-	var sira := (j - 1) / 2 if iki else j - 1
-	return p + f * (boy * .5 - .3 - sira * 1.1) + r * (ic + (.85 if iki and j % 2 == 0 else 0.0))
+	var iki := n > 8
+	var k := (j + 1) / 2 if iki else j
+	var o := sira(k)
+	return p + f * (boy * .5 + .55 - o.y) + r * (en * .5 + .8 + o.x + (.75 if iki and j > 0 and j % 2 == 0 else 0.0))
 
-## Ateş yeri: burun ve arka köşeden nişan alırlar, son ikisi gövdenin arkasında yedek bekler.
+## Ateş yeri: kalkanlı burnun köşesinde, üç kişi arkasında kol hâlinde şüpheliye dönük; ikisi arka köşede, gerisi yedekte.
 static func siper(p: Vector2, ha: float, boy: float, en: float, yan: float, j: int) -> Vector2:
 	var f := Vector2(-sin(ha), -cos(ha))
 	var r := Vector2(cos(ha), -sin(ha)) * yan
-	var y: Array = [[boy * .5 + 1.0, .1], [boy * .5 + .8, 1.15], [-boy * .5 - .7, .2], [-boy * .5 - .8, 1.3], [boy * .5 + .4, 2.2], [-boy * .5 - .3, 2.4]]
-	if j < y.size(): return p + f * y[j][0] + r * y[j][1]
-	return p + f * ((j - y.size()) * 1.2 - .8) + r * (en * .5 + .9)
+	if j < 4: return p + f * (boy * .5 + .6) + r * (en * .5 + .2) + Vector2([0.0, .3, -.1, .32][j], j * SIK)
+	if j < 6: return p - f * (boy * .5 + .75) + r * (.2 + (j - 4) * 1.0)
+	return p + f * (((j - 6) % 3) * .9 - 1.4) + r * (en * .5 + .85 + ((j - 6) / 3) * .8)
 
-## Araçsız tim: kalkanlı önde, iki sıra; ateşte beton siperin arkasına açılır.
+## Araçsız tim: tek sıra ilerler; ateşte beton siperin arkasında iki kola ayrılır.
 static func yaya(p: Vector2, j: int, ates: bool) -> Vector2:
-	if not ates: return p + (Vector2(0, -.4) if j == 0 else Vector2(.45 if j % 2 else -.45, .6 + ((j - 1) / 2) * .95))
-	if j == 0: return p + Vector2(0, -.3)
-	var x := ((j + 1) / 2) * .95 * (1 if j % 2 else -1)
-	return p + Vector2(x, .7) if j < 5 else p + Vector2(((j - 5) - 1.0) * 1.1, 1.8)
+	if not ates: return p + sira(j)
+	return p + Vector2(-.65 if j < 4 else .65, .1) + sira(j % 4) + Vector2(1.3 * (j / 8), 0)
 
 func _arac(e: Dictionary):
 	var a = e.get("kaynak")
@@ -145,6 +147,7 @@ func adim(dt: float) -> void:
 		if not s.giren(e): continue
 		var a = _arac(e)
 		if a != null and a.has("ka"): _arac_yurut(a, e, dt)
+		if e.has("hx"): _tim(e, dt)
 	_tik -= dt
 	if _tik > 0: return
 	_tik = .2
@@ -155,7 +158,6 @@ func adim(dt: float) -> void:
 		if e.get("cevre", false): _yolla(e.u, func(j): return KORDON[e.kor] + (Vector2(0, (j - 1) * 1.3) if e.kor < 2 else Vector2((j - 1) * 1.3, 0)))
 		elif s.giren(e):
 			_yer_ver(e)
-			_tim(e)
 		elif not e.tip in ["medic", "fire", "rescue"]:
 			var gp: Vector2 = GERI[g % 4]
 			_yolla(e.u, func(j): return gp + Vector2((j % 4 - 1.5) * 1.05, (j / 4) * 1.1))
@@ -174,7 +176,7 @@ func _akis(dt: float) -> void:
 		return
 	match faz:
 		"dizil":
-			var hazir: bool = t.all(func(e): return s.saglam(e).all(func(u): return u.yol.is_empty() and not u.get("ic", false)))
+			var hazir: bool = t.all(func(e): return s.saglam(e).all(func(u): return u.yol.is_empty() and not u.get("ic", false) and u.p.distance_to(u.get("izle", u.p)) < .7))
 			if _sn > 2.5 and (tutulan() == 3 and hazir or _sn > 11):
 				_faz("ilerle")
 				s.soyle("Çember kapandı. Kalkanlı önde, tim aracın siperinde ilerliyor.", 4)
@@ -199,10 +201,12 @@ func _arac_yurut(a: Dictionary, e: Dictionary, dt: float) -> void:
 		if faz == "ilerle": e.varis = true
 		a.khz = 0.0
 		return
-	# Tim geride kaldıysa araç bekler.
+	# Tim geride kaldıkça araç yavaşlar; birden durup kalkmaz.
 	var l: Array = s.saglam(e).filter(func(u): return u.tutsak == null and u.gorev == null)
-	var kopuk: bool = l.any(func(u): return u.p.distance_to(a.p) > 7.5)
-	a.khz = move_toward(a.get("khz", 0.0), 0.0 if kopuk and not geri else minf(HIZ, .5 + d * 1.1), dt * 2.2)
+	var geride := 0.0
+	for u in l: geride = maxf(geride, u.p.distance_to(u.get("izle", u.p)))
+	var uy := 1.0 if geri else clampf(1.0 - (geride - 1.4) / 2.6, 0.0, 1.0)
+	a.khz = move_toward(a.get("khz", 0.0), minf(HIZ, .5 + d * 1.1) * uy, dt * 1.6)
 	var yp: Vector2 = a.p + f / d * minf(d, a.khz * dt)
 	# Önünde araç varsa yanından dolanır; sıkışırsa beş saniye sonra yine de geçer.
 	var iz_: PackedVector2Array = s._iz(yp, a.ha, s._olcu(a.tip), .25)
@@ -225,7 +229,7 @@ func _arac_yurut(a: Dictionary, e: Dictionary, dt: float) -> void:
 	var yon: float = a.ha if geri else (a.ka if d < 3.0 or absf(wrapf(s._yone(f) - a.ka, -PI, PI)) < .3 else s._yone(f))
 	a.ha = rotate_toward(a.ha, yon, a.khz / HIZ * dt * .75)
 
-func _tim(e: Dictionary) -> void:
+func _tim(e: Dictionary, dt: float) -> void:
 	var a = _arac(e)
 	var l: Array = e.u.filter(func(u): return not u.yere and u.tutsak == null and u.gorev == null and u.get("kap") == null)
 	var ates := faz in ["ates", "temiz"]
@@ -233,14 +237,14 @@ func _tim(e: Dictionary) -> void:
 	if a != null:
 		var o: Vector2 = s._olcu(a.tip)
 		e.p = kol(a.p, a.ha, o.y, o.x, e.yan, 0, n)
-		_yolla(l, func(j): return siper(a.p, a.ha, o.y, o.x, e.yan, j) if ates else kol(a.p, a.ha, o.y, o.x, e.yan, j, n))
+		_izlet(l, a.ha, func(j): return siper(a.p, a.ha, o.y, o.x, e.yan, j) if ates else kol(a.p, a.ha, o.y, o.x, e.yan, j, n))
 	else:
 		if not e.has("yp"): e.yp = e.p
 		var hd: Vector2 = e.hx if faz in ["ilerle", "ates", "temiz"] else Vector2(e.hx.x, e.hx.y + 8.5)
-		e.yp = e.yp.move_toward(hd, HIZ * .2)
+		e.yp = e.yp.move_toward(hd, HIZ * dt)
 		e.p = e.yp
 		if faz == "ilerle" and e.yp.distance_to(hd) < .3: e.varis = true
-		_yolla(l, func(j): return yaya(e.yp, j, ates))
+		_izlet(l, 0.0, func(j): return yaya(e.yp, j, ates))
 		# Araçsız tim siperini kendi taşır.
 		if ates and not is_instance_valid(e.get("panel")):
 			e.panel = s._dekor(Modeller.celik_panel(), e.yp + Vector2(0, -1.0), 0)
@@ -249,7 +253,11 @@ func _tim(e: Dictionary) -> void:
 			e.panel = null
 	for j in l.size():
 		l[j].sira = j
-		l[j].diz = ates and j in [1, 3, 6, 7]
+		l[j].diz = ates and j in [4, 6, 7]
+
+## Kol yürürken herkes aracın yanındaki yerini kesintisiz izler, namlu ileride.
+func _izlet(l: Array, yon: float, yer: Callable) -> void:
+	for j in l.size(): if not l[j].get("ic", false): s.izlet(l[j], yer.call(j), yon)
 
 func _yolla(l: Array, yer: Callable) -> void:
 	for j in l.size():

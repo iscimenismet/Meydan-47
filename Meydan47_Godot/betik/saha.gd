@@ -894,6 +894,37 @@ func _yuru(a: Dictionary, hiz: float, dt: float) -> void:
 			kalan = 0
 
 
+## Yürüyen bir yeri izler (zırhlının yanı, TOMA'nın hattı): adımını o yerin hızına uydurur, varıp varıp durmaz.
+func _izle(u: Dictionary, vmax: float, dt: float) -> void:
+	var h: Vector2 = u.izle
+	var hv: Vector2 = (h - u.get("iz_o", h)) / dt
+	u.iz_o = h
+	u.iz_v = u.get("iz_v", Vector2.ZERO).lerp(hv if hv.length() < 6 else Vector2.ZERO, minf(1, dt * 6))
+	var f: Vector2 = h - u.p
+	var d := f.length()
+	var akan: bool = u.iz_v.length() > .15
+	u.hareket = akan or d > (.07 if u.hareket else .45)
+	if not u.hareket: return
+	var v: Vector2 = u.iz_v + f * 1.7
+	if not akan: v = f / maxf(d, .01) * clampf(d * 1.7, .6, vmax)
+	u.p += (v.limit_length(vmax) * dt).limit_length(maxf(d, u.iz_v.length() * dt))
+	u.yon = _yone(v) if d > 1.3 else u.get("iz_yon", 0.0)
+
+## Görevliye izleyeceği yeri verir. Uzaktaysa önce yoldan yürür, yaklaşınca izlemeye geçer.
+func izlet(u: Dictionary, h: Vector2, yon: float) -> void:
+	u.izle = h
+	u.iz_yon = yon
+	var d: float = u.p.distance_to(h)
+	if d < 2.2:
+		if not u.yol.is_empty() and u.get("iz_yol", false): u.yol = []
+		u.iz_yol = false
+	elif u.yol.is_empty() and d > 3.6 or u.get("iz_yol", false) and not u.yol.is_empty() and u.yol[-1].distance_to(h) > 1.5:
+		u.yol = yol(u.p, h)
+		u.iz_yol = true
+
+func izler(e: Dictionary, u: Dictionary) -> bool:
+	return u.has("izle") and u.yol.is_empty() and u.gorev == null and u.tutsak == null and u.get("kap") == null and (taktik != null or sokak != null and e.get("hatta", true))
+
 ## Yerdeki araçların gövdesi: [merkez, ileri, yan, yarı boy, yarı en]. Kimse aracın içinden geçmez.
 var _govde := []
 func _govde_kur() -> void:
@@ -1361,7 +1392,7 @@ func _sutun(e: Dictionary) -> int:
 	var sut: int = maxi(1, mini(6, ceili(n / (2.0 if n > 6 else 1.0))))
 	return sut if sokak == null else mini(sut, sokak._sut)
 
-func _diz(e: Dictionary, p: Vector2) -> void:
+func _diz(e: Dictionary, p: Vector2, izle := false) -> void:
 	e.p = p
 	var a := saglam(e)
 	var sut := _sutun(e)
@@ -1373,6 +1404,11 @@ func _diz(e: Dictionary, p: Vector2) -> void:
 		if tur == "bina": kay = Vector2(((i % 3) - 1) * .8, (i / 3) * .8)
 		if tur in ["armed", "bina"] and e.tip in SALDIRI:   # kalkanlı önde, arkası ikili kol
 			kay = Vector2.ZERO if i == 0 else Vector2(.42 if i % 2 else -.42, .8 + ((i - 1) / 2) * .85)
+			if a.size() <= 8: kay = Taktik.sira(i)
+		if izle:
+			izlet(a[i], yola_cek(p + kay), 0.0)
+			continue
+		a[i].erase("izle")
 		a[i].yol = yol(a[i].p, yola_cek(p + kay))
 
 func _hedefe(e: Dictionary, p: Vector2) -> void:
@@ -1846,7 +1882,8 @@ func adimla(dt: float) -> void:
 				if u.gec <= 0: u.ic = false
 				u.hareket = false
 				continue
-			_yuru(u, (4.2 if u.gorev.has("bek") else 3.0) if u.gorev != null else (4.9 if tur == "bina" and (e.kapi >= 0 or e.nokta >= 0) else 2.3 if sokak != null and e.get("hatta", true) and u.tutsak == null and u.get("kap") == null and not u.yol.is_empty() and u.p.distance_to(u.yol[-1]) < 1.6 else (h if u.get("kap") == null else Gozalti.KOSU)), dt)
+			if izler(e, u): _izle(u, 3.4, dt)
+			else: _yuru(u, (4.2 if u.gorev.has("bek") else 3.0) if u.gorev != null else (4.9 if tur == "bina" and (e.kapi >= 0 or e.nokta >= 0) else 2.3 if sokak != null and e.get("hatta", true) and u.tutsak == null and u.get("kap") == null and not u.yol.is_empty() and u.p.distance_to(u.yol[-1]) < 1.6 else (h if u.get("kap") == null else Gozalti.KOSU)), dt)
 			if u.gorev != null and tur == "bina" and not u.gorev.has("bek"): u.gorev.p = u.gorev.p.lerp(u.p - Vector2(sin(u.yon), cos(u.yon)) * -.75, minf(1, dt * 8))
 			_arac_disi(u, dt)
 	if ambulans != null: _saglik(dt)
