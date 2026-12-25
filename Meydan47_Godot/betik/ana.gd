@@ -1254,29 +1254,47 @@ func _saha_ekrani() -> void:
 		yan.add_child(b)
 	arka.add_child(yan)
 	var pn := PanelContainer.new()
-	pn.add_theme_stylebox_override("panel", A.kutu(Color("0e2a48f4"), 16, Color("5f9ac4"), 9))
-	pn.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-	pn.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	pn.offset_bottom = -10 - _pay().w if not telefon else -5 - _pay().w
-	pn.offset_top = pn.offset_bottom
-	var kn := 8.0 if dikey else (40.0 + _pay().x if telefon else 230.0)
-	pn.offset_left = kn
-	pn.offset_right = -kn
-	_u.mesaj = A.baslik("", 17)
+	pn.add_theme_stylebox_override("panel", A.kutu(Color("0e2a48e6"), 13, Color("5f9ac4"), 5))
+	var kn := 8.0 if dikey else (12.0 + _pay().x if telefon else 160.0)
+	_u.mesaj = A.baslik("", 16)
 	_u.mesaj.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_u.mesaj.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	var k := ScrollContainer.new()
 	k.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	k.custom_minimum_size.y = 50 if telefon and not dikey else 56
+	k.custom_minimum_size.y = KART
 	_u.kartlar = HBoxContainer.new()
 	_u.kartkap = k
 	k.visible = not yerlesim
 	k.add_child(_u.kartlar)
 	_u.isler = HFlowContainer.new()
-	var pv := A.kutudaki([_u.mesaj, k, _u.isler])
-	if telefon: pv.add_theme_constant_override("separation", 4)
-	pn.add_child(pv)
-	arka.add_child(pn)
+	_u.kartlar.add_theme_constant_override("separation", 4)
+	for c in ["h_separation", "v_separation"]: _u.isler.add_theme_constant_override(c, 4)
+	# Kartlar ve emirler sığarsa tek satırda, sığmazsa iki satırda durur.
+	_u.satir = HFlowContainer.new()
+	for c in ["h_separation", "v_separation"]: _u.satir.add_theme_constant_override(c, 6 if c[0] == "h" else 4)
+	_u.satir.add_child(k)
+	_u.satir.add_child(A.esnek(_u.isler))
+	pn.add_child(_u.satir)
+	# Mesaj panelin içinde yer tutmaz, üstünde ince bir şerit olarak durur.
+	_u.mesaj.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_u.serit = PanelContainer.new()
+	_u.serit.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_u.serit.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	var sk := A.kutu(Color("0a1c30b0"), 10, Color.TRANSPARENT, 3)
+	sk.content_margin_left = 12
+	sk.content_margin_right = 12
+	_u.serit.add_theme_stylebox_override("panel", sk)
+	_u.serit.add_child(_u.mesaj)
+	var alt := A.kutudaki([_u.serit, pn])
+	alt.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	alt.add_theme_constant_override("separation", 4)
+	alt.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	alt.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	alt.offset_bottom = -8 - _pay().w if not telefon else -4 - _pay().w
+	alt.offset_top = alt.offset_bottom
+	alt.offset_left = kn
+	alt.offset_right = -kn
+	_u.pano = alt
+	arka.add_child(alt)
 	_pad_yenile()
 
 func _odakla() -> void:
@@ -1349,6 +1367,8 @@ func _telsiz_penceresi() -> void:
 		g.add_child(A.esnek(b))
 	pencere("Merkez dinlemede", "Boştaki araçlardan destek seç." if g.get_child_count() else "Boşta araç kalmadı.", [["Kapat", kapat_pencere, "ana"]], g)
 
+const KART := 42.0      # alt panelde kart ve düğme yüksekliği
+
 func _pad_yenile() -> void:
 	var s := saha
 	var im := "%d/%s/%d/%s/%s/%s/%s/" % [s.secili, s.araba_secili.no if s.araba_secili else "-", ceili(s.anons), s.asama, s.ambulans != null, s.yarali, Oyun.saha_ihbari.yontem if Oyun.saha_ihbari else ""]
@@ -1373,6 +1393,11 @@ func _pad_yenile() -> void:
 	for j in s.isler: im += "%s%s%s" % [j.bas >= 0, j.tamam, j.arac == null and j.ekip == null]
 	if im == _pad_imza: return
 	_pad_imza = im
+	_pad_doldur()
+	_pad_sigdir()
+
+func _pad_doldur() -> void:
+	var s := saha
 	bosalt(_u.kartlar)
 	bosalt(_u.isler)
 	for e in s.ekipler:
@@ -1383,23 +1408,23 @@ func _pad_yenile() -> void:
 			s.secili = e.no
 			s.araba_secili = null
 			Ses.tik(), "secili" if s.secili == e.no and s.araba_secili == null else "")
-		b.custom_minimum_size = Vector2(112, 52)
+		b.custom_minimum_size = Vector2(78, KART)
 		b.focus_mode = Control.FOCUS_NONE
-		_u.kartlar.add_child(b)
+		_u.kartlar.add_child(_alcak(b))
 	for a in s.araclar:
 		if not s.kumandali(a): continue
 		var b := A.ikili(("Dron %d" if a.tip == 30 else ("Heli %d" if a.hava else ("TOMA %d" if a.tip == 1 else Oyun.veri.arac[a.tip] + " %d"))) % (s.araclar.filter(func(o): return o.tip == a.tip or (a.hava and o.hava)).find(a) + 1), ("İzliyor" if a.destek else "Havada") if a.hava else _taret_yazi(a) if a.tip != 1 else (("Onarımda" if a.get("ariza", 0.0) > 0 else "%s · %%%d" % ["Su açık" if a.su else "Su", int(a.get("depo", 100.0) / 5) * 5]) if s.sokak != null else "Su açık" if a.su else "Su kapalı"), func():
 			s.araba_secili = a
 			Ses.tik(), "secili" if is_same(s.araba_secili, a) else "")
-		b.custom_minimum_size = Vector2(104, 52)
+		b.custom_minimum_size = Vector2(82, KART)
 		b.focus_mode = Control.FOCUS_NONE
-		_u.kartlar.add_child(b)
+		_u.kartlar.add_child(_alcak(b))
 	for j in s.isler:
 		if j.bas < 0 or j.tamam: continue
 		var b := A.ikili(j.yer, Oyun.veri.hizmet[j.tur][0], func(): _is_penceresi(j), "tehlike" if j.arac == null and j.ekip == null else "yesil")
-		b.custom_minimum_size = Vector2(118, 52)
+		b.custom_minimum_size = Vector2(104, KART)
 		b.focus_mode = Control.FOCUS_NONE
-		_u.kartlar.add_child(b)
+		_u.kartlar.add_child(_alcak(b))
 	var ek := func(t: String, f: Callable, tur := ""):
 		var b := A.dugme(t, f, tur)
 		if tur == "": A.boya(b, Color("1d4066"))
@@ -1469,6 +1494,26 @@ func _pad_yenile() -> void:
 	if Oyun.acik: ek.call("Hile", _hile)
 	if s.ambulans == null and (s.tur == "crash" or s.yarali > 0): ek.call("Ambulans", s.ambulans_cagir, "tehlike")
 	if s.tur in ["fight", "op", "guard", "street"]: ek.call("%d sn" % ceili(s.anons) if s.anons > 0 else "Anons", s.anons_yap, "ana")
+
+## İki satırlı düğmeyi alçak karta çevirir, yazı kartın dışına taşmaz.
+func _alcak(b: Button) -> Button:
+	var l := b.find_children("*", "Label", true, false)
+	for i in l.size():
+		l[i].add_theme_font_size_override("font_size", [16, 12][mini(i, 1)])
+		b.custom_minimum_size.x = maxf(b.custom_minimum_size.x, l[i].get_minimum_size().x + 14)
+	if l.size() > 1: l[0].get_parent().add_theme_constant_override("separation", -5)
+	return b
+
+func _pad_sigdir() -> void:
+	var en: float = size.x + _u.pano.offset_right - _u.pano.offset_left - 12
+	var kart := 0.0
+	for b in _u.kartlar.get_children(): if not b.is_queued_for_deletion(): kart += b.get_combined_minimum_size().x + 4
+	var emir := 0.0
+	for b in _u.isler.get_children(): if not b.is_queued_for_deletion(): emir += b.get_combined_minimum_size().x + 4
+	var tek := kart + emir + 8 <= en
+	_u.kartkap.custom_minimum_size.x = minf(kart, en) if tek else en
+	_u.kartkap.visible = not yerlesim and kart > 0
+	_u.isler.custom_minimum_size.x = minf(emir, en) if tek or emir <= en else en
 
 ## Bütün ekiplere tek dokunuşla emir. Aynı düğmeye yeniden basmak durdurur.
 func _yontem(m: String) -> void:
@@ -1600,6 +1645,12 @@ func _saha_yenile() -> void:
 	_u.dur.text = "▶" if durdu else "Ⅱ"
 	_u.sahahiz.text = "½×" if hiz == .5 else "%d×" % hiz
 	_u.mesaj.text = (("Ara sokağın girişine dokun." if s.sokak != null else ("Yan bulvara koy, en çok orada işe yarar. Koyduğuna dokununca döner." if s.op >= 0 else "Bariyeri koyacağın yere dokun. Koyduğuna dokununca döner.")) if bariyer_mod else "Aracı sürükle. Seçip Döndür’e dokun. Kırmızı yer uygun değil.") if yerlesim or bariyer_mod else "Zaman durdu. Emir verip ▶ ile devam et." if durdu else (s.mesaj if s._mesaj_sn > 0 else _ipucu())
+	# Uzun mesaj dar ekranda ikinci satıra iner, kısa olan yazısı kadar yer kaplar.
+	var mw: float = _u.mesaj.get_theme_font("font").get_string_size(_u.mesaj.text, HORIZONTAL_ALIGNMENT_LEFT, -1, _u.mesaj.get_theme_font_size("font_size")).x + 8
+	var men: float = size.x + _u.pano.offset_right - _u.pano.offset_left - 26
+	_u.mesaj.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if mw > men else TextServer.AUTOWRAP_OFF
+	_u.mesaj.custom_minimum_size.x = men if mw > men else 0.0
+	_u.serit.visible = _u.mesaj.text != ""
 	if _u.has("sehir"):
 		var n: int = Oyun.satirlar().filter(func(r): return r.birim.is_empty() or Oyun.izin_ister(r)).size()
 		_u.sehir.text = "Şehir · %d" % n if n else "Şehir"

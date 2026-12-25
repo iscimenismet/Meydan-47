@@ -528,7 +528,7 @@ func _hedef_sure() -> float:
 	if tur == "bomb": return 45.0 + q.count * 24
 	var parca: int = q.parts.size() if q.has("parts") else 1
 	if tur == "fight":
-		if noktalar.size() > 1: return roundf(limit * (.5 if noktalar[0].turlar > 1 else .27))
+		if noktalar.size() > 1: return roundf(limit * (.5 if noktalar[0].turlar > 1 else .35))
 		return roundf(30 + q.count * .9)
 	if tur == "armed": return roundf(parca * 60 + q.count * 1.6)
 	if tur == "search": return roundf(26 + q.count * 11)
@@ -1412,6 +1412,7 @@ func _diz(e: Dictionary, p: Vector2, izle := false) -> void:
 		a[i].yol = yol(a[i].p, yola_cek(p + kay))
 
 func _hedefe(e: Dictionary, p: Vector2) -> void:
+	e.erase("bosta")
 	e.mod = ""
 	e.kapi = -1
 	_diz(e, yola_cek(p))
@@ -1449,6 +1450,21 @@ func dagit() -> void:
 		acik.sort_custom(func(a, b): return _yuk(a) < _yuk(b))
 		bolgeye(e, acik[0])
 	soyle("Ekipler bölgelere dağıldı.")
+
+const BOS_BEKLE := 5.0
+## Noktasını temizleyen ekip, başında kimse olmayan kavgaya kendi geçer; yoksa olay orada kilitlenir.
+## Oyuncunun elle yürüttüğü veya beklettiği ekibe dokunmaz.
+func _bostakiler() -> void:
+	if sokak != null or noktalar.size() < 2 or satir.yontem in ["", "wait"]: return
+	for e in ekipler:
+		if e.nokta >= 0 or not e.has("bosta") or saat - e.bosta < BOS_BEKLE or e.mod == "bekle" or geride(e) or saglam(e).is_empty(): continue
+		var acik := range(noktalar.size()).filter(func(i): return not noktalar[i].tamam and kisiler.any(func(a): return a.nokta == i))
+		if acik.is_empty(): return
+		# Önce sahipsiz nokta, sonra kişi başına en az ekip düşen, sonra yakın olan.
+		var puan := func(i: int) -> float: return _yuk(i) * 60 + e.p.distance_to(noktalar[i].p) * .1
+		acik.sort_custom(func(a, b): return puan.call(a) < puan.call(b))
+		bolgeye(e, acik[0])
+		soyle("%s ekibi kendiliğinden geçiyor: %s." % [harf(e), noktalar[acik[0]].ad], 4)
 
 func _yuk(i: int) -> float:
 	var n := .01
@@ -2350,7 +2366,10 @@ func _kavga(dt: float, polis: Array) -> void:
 			continue
 		n.tamam = true
 		if noktalar.size() > 1: soyle(n.ad + " güvenli.")
-		for e in ekipler: if e.nokta == i: e.nokta = -1
+		for e in ekipler: if e.nokta == i:
+			e.nokta = -1
+			e.bosta = saat
+	_bostakiler()
 	# Görevli ekip bölgede uzakta kalanlara yaklaşır.
 	for e in ekipler:
 		if e.nokta < 0 or e.mod == "bekle" or not e.izin or sokak != null and not noktalar[e.nokta].get("bekliyor", false) and kisiler.is_empty(): continue

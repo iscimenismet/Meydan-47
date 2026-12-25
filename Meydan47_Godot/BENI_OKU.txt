@@ -31,6 +31,10 @@ betik/ses.gd         sesler (koddan üretilir)
 KISAYOLLAR
 Boşluk anons · P durdur · Y araç yerleşimi · R döndür · 1-9 ekip seç · Esc menü · Tekerlek veya iki parmak yakınlaştırma
 
+SÜRÜM 4.4.1
+Kilitlenen görevler: noktasını temizleyen ekip 5 sn sonra başında ekip olmayan kavgaya kendi geçer (saha.gd _bostakiler, BOS_BEKLE). Elle yürütülen veya bekletilen ekibe dokunmaz. Derbi gecesinin yıldız süresi 94 sn'den 122 sn'ye çıktı.
+Alt panel: kartlar ve emirler sığarsa tek satır (ana.gd _pad_sigdir, KART). Mesaj panelden çıkıp üstünde ince şerit oldu.
+
 SÜRÜM 4.4.0
 Yürüyüş: zırhlının yanındaki tim ve TOMA hattındaki ekipler artık hareketli yeri izler (saha.gd _izle, izlet). Adım o yerin hızına uyar, varıp varıp durmaz. Tim geride kaldıkça araç yavaşlar.
 Kol düzeni: balistik kalkanlı önde, elinde tabanca; arkası sıkışık tek sıra (taktik.gd sira, SIK). Sekizden kalabalık tim ikili sıra olur. Ateşte dört kişi burun köşesinde kol hâlinde kalır.
