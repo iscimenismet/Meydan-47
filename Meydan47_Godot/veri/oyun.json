@@ -2073,6 +2073,209 @@
    "kademe": 6,
    "night": true,
    "major": true
+  },
+  {
+   "name": "Belediye binasına saldırı",
+   "district": 0,
+   "kind": "fight",
+   "icon": "guard",
+   "brief": "Kalabalık belediyeye yürüyor. Sokaklara barikat kur, TOMA'ları arkasına al, çevik hattını dizip binaya kimseyi yaklaştırma.",
+   "fleet": [
+    1,
+    1,
+    4,
+    4,
+    11,
+    3
+   ],
+   "count": 106,
+   "goal": "Belediyeyi koru",
+   "seconds": 330,
+   "savun": {
+    "yapi": "belediye",
+    "hazirlik": 50,
+    "barikat": 4,
+    "dalga": [
+     {
+      "yol": "A",
+      "n": 26
+     },
+     {
+      "yol": "AC",
+      "n": 36
+     },
+     {
+      "yol": "AC",
+      "n": 44,
+      "zayif": true
+     }
+    ]
+   },
+   "major": true,
+   "kademe": 3
+  },
+  {
+   "name": "Adliye önünde karar günü",
+   "district": 0,
+   "kind": "fight",
+   "icon": "guard",
+   "brief": "Dava bugün bitiyor. İki taraf da iki ayrı sokaktan geliyor. Adliyenin önünde buluşmalarına izin verme.",
+   "fleet": [
+    1,
+    4,
+    11,
+    2
+   ],
+   "count": 80,
+   "goal": "Adliyeyi koru",
+   "seconds": 260,
+   "savun": {
+    "yapi": "adliye",
+    "hazirlik": 45,
+    "barikat": 3,
+    "dalga": [
+     {
+      "yol": "B",
+      "n": 20
+     },
+     {
+      "yol": "BD",
+      "n": 28
+     },
+     {
+      "yol": "BD",
+      "n": 32,
+      "zayif": true
+     }
+    ]
+   },
+   "kademe": 2
+  },
+  {
+   "name": "Hastane yolu kapanmasın",
+   "district": 1,
+   "kind": "fight",
+   "icon": "guard",
+   "brief": "Liman çıkışındaki kalabalık hastaneye yöneldi. Acil girişine kimse ulaşmasın, bulvarları tut.",
+   "fleet": [
+    1,
+    1,
+    4,
+    11,
+    20
+   ],
+   "count": 96,
+   "goal": "Hastaneyi koru",
+   "seconds": 280,
+   "savun": {
+    "yapi": "hastane",
+    "hazirlik": 45,
+    "barikat": 3,
+    "dalga": [
+     {
+      "yol": "C",
+      "n": 24
+     },
+     {
+      "yol": "CD",
+      "n": 34
+     },
+     {
+      "yol": "CD",
+      "n": 38,
+      "zayif": true
+     }
+    ]
+   },
+   "night": true,
+   "kademe": 3
+  },
+  {
+   "name": "Kaymakamlığa yürüyüş",
+   "district": 2,
+   "kind": "fight",
+   "icon": "guard",
+   "brief": "Köy yolları kapandı, kalabalık kaymakamlığa iniyor. Asayiş komando iki caddeyi tutsun.",
+   "fleet": [
+    33,
+    33,
+    1,
+    32
+   ],
+   "count": 72,
+   "goal": "Kaymakamlığı koru",
+   "seconds": 240,
+   "savun": {
+    "yapi": "kaymakam",
+    "hazirlik": 45,
+    "barikat": 3,
+    "dalga": [
+     {
+      "yol": "A",
+      "n": 18
+     },
+     {
+      "yol": "AB",
+      "n": 26
+     },
+     {
+      "yol": "AB",
+      "n": 28,
+      "zayif": true
+     }
+    ]
+   },
+   "kademe": 3
+  },
+  {
+   "name": "Belediye kuşatması",
+   "district": 0,
+   "kind": "fight",
+   "icon": "guard",
+   "brief": "Dört sokaktan birden geliyorlar. Üç TOMA'yı doğru sokaklara dağıt, dalga arasında gücünü kaydır, binayı sabaha kadar tut.",
+   "fleet": [
+    1,
+    1,
+    1,
+    4,
+    4,
+    4,
+    11,
+    11,
+    37,
+    3
+   ],
+   "count": 216,
+   "goal": "Kuşatmayı kır",
+   "seconds": 480,
+   "savun": {
+    "yapi": "belediye",
+    "hazirlik": 60,
+    "barikat": 6,
+    "dalga": [
+     {
+      "yol": "AB",
+      "n": 40
+     },
+     {
+      "yol": "CD",
+      "n": 48
+     },
+     {
+      "yol": "ABC",
+      "n": 58,
+      "zayif": true
+     },
+     {
+      "yol": "ABCD",
+      "n": 70,
+      "zayif": true
+     }
+    ]
+   },
+   "night": true,
+   "major": true,
+   "kademe": 5
   }
  ],
  "operasyon": [

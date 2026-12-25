@@ -83,6 +83,12 @@ vec3 kamo(vec3 p, float a){
  vec3 c = mix(r1, r2, smoothstep(.3, .38, f));
  return mix(c, r3, smoothstep(1.02, 1.1, h));
 }
+float ran(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5); }
+float gur(vec2 p){
+ vec2 i = floor(p), f = fract(p);
+ f = f * f * (3.0 - 2.0 * f);
+ return mix(mix(ran(i), ran(i + vec2(1, 0)), f.x), mix(ran(i + vec2(0, 1)), ran(i + vec2(1, 1)), f.x), f.y);
+}
 void fragment(){
  vec3 ham = COLOR.a < .95 ? kamo(yp, COLOR.a) * COLOR.r * 2.0 : COLOR.rgb;
  vec3 k = pow(ham * .97 + .03, vec3(1.7));
@@ -98,9 +104,21 @@ void fragment(){
  float a = max(k.r, max(k.g, k.b));
  float lastik = TEKER && UV.x > .5 ? .25 : 1.0;
  k *= mix(.72, 1.0, smoothstep(.15, 1.05, yuk));
+ // Kullanılmış araç: etekte çamur, yanlarda akıntı izi, düz yüzeylerde ince toz. Cam temiz kalır.
+ float kir = 1.0 - cam;
+ vec2 yy = vec2(yp.x + yp.z, yp.y);
+ float le = gur(yy * vec2(1.7, 2.3) + yp.x) * .6 + gur(yy * vec2(5.1, 6.0)) * .4;
+ float cam_ = smoothstep(1.25, .25, yuk + (le - .5) * .9) * (.35 + .65 * le);
+ float iz = smoothstep(.62, .95, gur(vec2(yy.x * 9.0, yp.y * .7 + 3.0))) * smoothstep(.55, .1, abs(n.y)) * smoothstep(.5, 1.3, yuk);
+ float toz = smoothstep(.55, .95, n.y) * (.25 + .5 * le);
+ k = mix(k, vec3(dot(k, vec3(.3, .59, .11))), .12 * kir);
+ k *= 1.0 - (iz * .2 + (1.0 - le) * .1) * kir;
+ k = mix(k, vec3(.17, .135, .095), cam_ * .52 * kir);
+ k = mix(k, vec3(.36, .33, .28), toz * .2 * kir);
+ lastik *= 1.0 - (cam_ * .75 + toz * .5 + iz * .3) * kir;
   ALBEDO = k * mix(.76, .86, smoothstep(.9, .3, a));
  float mat = COLOR.a < .95 ? .45 : 1.0;   // askeri boya mattır
- ROUGHNESS = mix(mix(.62, .3, mat), .06, cam); SPECULAR = mix(.42 * mat + .1, .85, cam);
+ ROUGHNESS = mix(mix(.62, .3, mat) + (cam_ + toz * .5) * .35, .06, cam); SPECULAR = mix(.42 * mat + .1, .85, cam);
  EMISSION = cev * mix((.05 + .36 * fr) * smoothstep(.0, .12, a + .03) * lastik * mat, .2 + .62 * fr, cam);
 }"""
 static func gokyuzu(gece: bool, kar := false) -> void:
@@ -269,8 +287,8 @@ const ARAC := {
 	39: [5.6, 2.1, 2.4, "f4f8fc", "7a4be0", "f4f8fc", "minibus", "YANKI"], 40: [6.9, 2.5, 2.5, "f4f8fc", "1557c9", "f4f8fc", "duvar", "SET"],
 	3: [6.4, 2.3, 2.3, "f4f8fc", "ffb02e", "1b2736", "kamyonet", "BARİYER"], 4: [8.2, 2.4, 2.85, "f4f8fc", "1557c9", "f4f8fc", "otobus", "POLİS"], 6: [5.2, 2.05, 2.3, "f4f8fc", "1557c9", "f4f8fc", "minibus", "POLİS"],
 	8: [4.7, 1.98, 1.82, "f4f8fc", "e3ee35", "1557c9", "suv", "TRAFİK"], 9: [5.2, 2.15, 2.05, "2c3a49", "5b7690", "2c3a49", "suv", "PÖH"], 10: [5.0, 2.0, 2.25, "f4f8fc", "12b89d", "f4f8fc", "minibus", "İLETİŞİM"],
-	11: [6.6, 2.25, 2.6, "1c56b4", "f4f8fc", "1c56b4", "otobus", "ÇEVİK"], 12: [5.9, 2.5, 2.35, "66793a", "", "", "kama", "DESTEK"], 13: [7.4, 2.45, 2.8, "66793a", "8a9a5c", "66793a", "branda", "DESTEK"],
-	15: [6.0, 2.55, 2.85, "2a3542", "3f8fe8", "1a2838", "zirh", "PÖH"], 16: [7.8, 2.75, 2.5, "5d7036", "", "", "kama", "DESTEK"], 17: [5.8, 2.3, 2.15, "0f827b", "7ff0c8", "0f827b", "zirh", "POYRAZ"],
+	11: [6.6, 2.25, 2.6, "1c56b4", "f4f8fc", "1c56b4", "otobus", "ÇEVİK"], 12: [5.9, 2.5, 2.5, "8b8a69", "", "", "kama", "DESTEK"], 13: [7.4, 2.45, 2.8, "66793a", "8a9a5c", "66793a", "branda", "DESTEK"],
+	15: [6.0, 2.55, 2.85, "2a3542", "3f8fe8", "1a2838", "zirh", "PÖH"], 16: [7.8, 2.75, 2.6, "717c5e", "", "", "kama", "DESTEK"], 17: [5.8, 2.3, 2.15, "0f827b", "7ff0c8", "0f827b", "zirh", "POYRAZ"],
 	18: [5.3, 2.0, 1.72, "252e3a", "c9a24a", "252e3a", "suv", "KORUMA"], 19: [7.0, 2.45, 2.6, "e9eef2", "0a8a80", "0a6d68", "zirh", "BORA"], 20: [5.6, 2.15, 2.35, "2557a9", "ffb02e", "2557a9", "minibus", "SİS"],
 	21: [5.4, 2.1, 2.45, "ffffff", "e8324a", "f6e23a", "minibus", "SAĞLIK"], 22: [4.7, 2.0, 1.85, "25465c", "deed27", "25465c", "suv", "BEKÇİ"], 23: [6.6, 2.55, 2.4, "24428b", "7ff0c8", "24428b", "zirh", "BULUT"],
 	24: [5.4, 2.1, 1.95, "ff6a22", "ffffff", "ff6a22", "pikap", "KURTARMA"], 25: [7.8, 2.45, 2.95, "d8232c", "f6e23a", "d8232c", "itfaiye", "İTFAİYE"], 26: [9.0, 2.45, 2.7, "d8232c", "f4f8fc", "d8232c", "merdiven", "İTFAİYE"],
@@ -360,8 +378,8 @@ static func arac_dugum(k: int) -> MeshInstance3D:
 			for x in [-1, 1]: for z in [-1, 1]:
 				parca.call("Pervane%d%d" % [x + 1, z + 1], pervane(true), Vector3(x * .66, .47, z * .66))
 		1: parca.call("Kule", kule(1), Vector3(0, 3.2, -2.18))
-		17, 19, 20, 23, 37, 38, 39: 
-			var ku = parca.call("Kule", kule(k), Araclar.TARET[k][0])
+		17, 19, 20, 23, 37, 38, 39, 2, 12, 15, 16, 33, 34, 41:
+			var ku = parca.call("Kule", kule(k), Araclar.taret_yeri(k))
 			if k == 37:
 				var pv := MeshInstance3D.new()
 				pv.name = "Fan"
@@ -393,7 +411,8 @@ static func arac_dugum(k: int) -> MeshInstance3D:
 	if k == 39: y = [1.02, .5, .005]
 	if k == 35: y = [1.1, .5, .0046]
 	if k == 28: y = [1.12, .55, .0042]
-	if k == 16: y = [1.4, -.1, .0042]   # çamurlukların üstünde kalsın
+	if k == 16: y = [1.98, 1.5, .0036]   # yan kafesin üstünde kalsın
+	if k == 12: y = [1.3, .12, .0044]
 	for s in [-1, 1]:
 		var l := _yazi(a[7], r if t != "itfaiye" else Color("b11a1a"), y[2])
 		l.position = Vector3(s * (a[1] * .5 + (.085 if t == "zirh" else .045)), y[0], y[1])
@@ -430,7 +449,7 @@ static func kule(k: int) -> ArrayMesh:
 		var b := Kurucu.new()
 		if k != 1 and k != 25:
 			Araclar.taret(b, k)
-			_bellek[ad] = b.bitir()
+			_bellek[ad] = b.bitir(3 if k in Araclar.SILAHLI else 0)
 			return _bellek[ad]
 		var o := 1.0 if k == 1 else .8
 		b.kutu(0, -.12, 0, .74 * o, .16, .74 * o, Color("1b2736"), .9)

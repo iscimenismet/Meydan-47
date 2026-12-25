@@ -40,7 +40,7 @@ const OP := ["stadyum", "konteyner", "park", "gar", "sanayi", "meydan", "konteyn
 ## Görevin mekânı. Satırda saklanır, sahaya geri dönünce aynı yer kurulur.
 static func sec(s) -> String:
 	if s.op >= 0: return OP[s.op % OP.size()]
-	if s.sokak != null: return ""
+	if s.sokak != null or s.savunma != null: return ""
 	if s.satir.has("mekan"): return s.satir.mekan
 	var l: Array = GOREV.get(s.satir.id, ["meydan"])
 	var son: String = Oyun.k.get("mekan_son", "")

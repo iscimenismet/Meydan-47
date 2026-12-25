@@ -245,7 +245,16 @@ const TURUNCU := Color("ff7a1c")
 const TARET := {
 	17: [Vector3(0, 1.36, 1.75), Vector3(0, .62, -.85)], 19: [Vector3(0, 1.42, 1.72), Vector3(0, .62, -.85)], 23: [Vector3(0, 2.2, .7), Vector3(0, .7, -.85)],
 	20: [Vector3(0, 2.42, .78), Vector3(0, .5, -.7)], 38: [Vector3(0, 2.58, .55), Vector3(0, .85, -.9)],
-	37: [Vector3(0, 2.52, -.92), Vector3(0, .84, -1.2)], 39: [Vector3(0, 2.48, .78), Vector3(0, .85, -.35)]}
+	37: [Vector3(0, 2.52, -.92), Vector3(0, .84, -1.2)], 39: [Vector3(0, 2.48, .78), Vector3(0, .85, -.35)],
+	2: [Vector3(0, 2.96, .11), Vector3(0, .34, -.95)], 12: [Vector3(0, 1, .07), Vector3(0, .35, -1.1)], 16: [Vector3(0, 1, .04), Vector3(0, .26, -2.65)],
+	15: [Vector3(0, 1, .1), Vector3(0, .48, -1.4)], 33: [Vector3(0, 1, .02), Vector3(0, .48, -1.4)], 34: [Vector3(0, 1, .06), Vector3(0, .45, -1.55)], 41: [Vector3(0, 1, .02), Vector3(0, .45, -1.55)]}
+## Uzaktan kumandalı silah kulesi taşıyanlar. Toplumsal olayda boya topu, silahlı olayda destek ateşi atar.
+const SILAHLI := [2, 12, 15, 16, 33, 34, 41]
+
+## Taretin araçtaki yeri. Silahlı kulelerde y ve z, aracın yüksekliğine ve boyuna orandır.
+static func taret_yeri(k: int) -> Vector3:
+	var p: Vector3 = TARET[k][0]
+	return p if k == 2 or not k in SILAHLI else Vector3(0, p.y * Modeller.ARAC[k][2], p.z * Modeller.ARAC[k][0])
 
 ## Yatay silindir: z0'dan z1'e, uçları bombeli.
 static func silindir(b, x: float, y: float, z0: float, z1: float, r: float, c: Color, n := 12) -> void:
@@ -406,7 +415,34 @@ static func _panel(b, x: float, en: float, z: float, yazi := true) -> void:
 
 ## Dönen taretler: gaz bataryaları, biber gazı topu, ses paneli, duvar kanatları. Namlu -z yönünde.
 static func taret(b, k: int) -> void:
+	var gv := Zirh.boya(k, Color(Modeller.ARAC[k][3])) if k in SILAHLI else Color.WHITE
 	match k:
+		2:
+			# küçük kule: döner tabla, siperlik, top atan namlu
+			b.koni(0, -.02, 0, .36, .09, KOYU, 12)
+			b.kutu(0, .06, .04, .4, .2, .5, gv, .9)
+			for s in [-1, 1]: _dort(b, [Vector3(s * .1, .1, -.3), Vector3(s * .4, .1, -.2), Vector3(s * .36, .56, -.14), Vector3(s * .1, .56, -.24)], gv, 1, Vector3(s * .2, 0, -1))
+			b.kutu(0, .24, -.1, .17, .2, .5, SIYAH)
+			b.kutu(0, .29, -.6, .1, .1, .66, SIYAH)
+			b.kutu(0, .275, -.9, .14, .13, .14, KOYU)
+			b.koni(.02, .44, .06, .16, .2, Color("e8792b"), 10)
+		12: _kulp(b, 0, 0, gv)
+		16:
+			b.koni(0, -.03, 0, .92, .12, KOYU, 14)
+			orgu(b, [[-1.0, [[.3, .08], [.36, .22], [.26, .34]]], [-.3, [[.72, .06], [.86, .26], [.58, .56]]], [.55, [[.74, .06], [.84, .26], [.58, .54]]], [1.0, [[.56, .1], [.62, .26], [.44, .46]]]], gv, gv.lightened(.05))
+			b.kutu(0, .15, -1.05, .3, .24, .3, gv.darkened(.15), .9)
+			silindir(b, 0, .26, -2.3, -1.1, .055, KOYU, 10)
+			silindir(b, 0, .26, -1.6, -1.15, .085, Color("3a434b"), 10)
+			silindir(b, 0, .26, -2.62, -2.36, .085, SIYAH, 10)
+			b.kutu(.32, .54, .1, .42, .1, .42, KOYU)
+			b.kutu(-.38, .5, -.1, .22, .26, .26, SIYAH)
+			b.k = 1
+			b.kutu(-.38, .56, -.24, .15, .14, .02, Color("4f9cc4"))
+			b.k = 0
+			for s in [-1, 1]: for i in 3: b.kutu(s * .84, .2 + i * .09, .32 - i * .06, .09, .075, .24, KOYU)
+			b.kutu(0, .12, 1.08, .9, .3, .22, gv.darkened(.2))
+		15, 33: Zirh._nisanci(b, 0, 0, gv, k)
+		34, 41: Zirh._uksk(b, 0, 0, gv)
 		17, 19, 20, 23:
 			var n: Vector2i = {17: Vector2i(3, 2), 19: Vector2i(5, 2), 23: Vector2i(4, 3), 20: Vector2i(4, 1)}[k]
 			var g: Color = {17: Color("0d6f69"), 19: Color("dfe6ec"), 20: Color("2557a9"), 23: Color("1e3874")}[k]
@@ -540,14 +576,8 @@ static func kama(b, L: float, W: float, H: float, g: Color, tekerlek: Array, r: 
 	for i in 5: b.kutu(-w * .5, H2 + .11, .3 * L - .3 + i * .15, .8, .02, .06, SIYAH)
 	teker(b, W, tekerlek, r, true, g2)
 	if top:
-		# iki kişilik kule ve top
-		b.koni(0, H2 - .03, -.02 * L, .92, .12, KOYU, 12)
-		orgu(b, [[-.02 * L - 1.0, [[.3, H2 + .08], [.36, H2 + .22], [.26, H2 + .34]]], [-.02 * L - .3, [[.72, H2 + .06], [.82, H2 + .26], [.56, H2 + .56]]], [-.02 * L + .8, [[.7, H2 + .06], [.78, H2 + .26], [.54, H2 + .52]]]], g.lightened(.05))
-		b.kutu(0, H2 + .2, -.02 * L - 1.7, .11, .11, 1.6, KOYU)
-		b.kutu(0, H2 + .17, -.02 * L - 2.5, .16, .16, .24, SIYAH)
-		b.kutu(.3, H2 + .52, -.02 * L, .42, .1, .42, KOYU)
-		b.kutu(-.35, H2 + .5, -.02 * L - .1, .22, .26, .26, SIYAH)
-	elif nisanci: _kulp(b, H2, .02 * L, g)
+		b.koni(0, H2 - .04, -.02 * L, 1.02, .06, KOYU, 14)   # kule yatağı; kule ayrı parçadır
+	elif nisanci: b.koni(0, H2 - .03, .02 * L, .74, .06, KOYU, 12)
 	else: b.koni(0, H2 - .02, .1 * L, .72, .12, KOYU, 12)
 	Modeller._tepe(b, H2 - .02, -.17 * L, W * .4, Color("ff3247"), Color("2f8bff"))
 
@@ -863,7 +893,9 @@ static func yap(b, k: int) -> void:
 				23: return kama(b, L, W, H, g, [-.34 * L, .07 * L, .33 * L], .56, false, false)
 			return Zirh.agir(b, k, L, W, H, g, ks)
 		"apv": return Zirh.polis(b, L, W, H, g, k == 38)
-		"kama": return kama(b, L, W, H, g, [-.31 * L, .3 * L] if k == 12 else [-.35 * L, -.13 * L, .12 * L, .34 * L], .56 if k == 12 else .54, k == 16)
+		"kama":
+			if k == 12: return Zirh.kobra(b, L, W, H, g)
+			return Zirh.sekiz(b, L, W, H, g)
 		"otobus":
 			otobus(b, k, L, W, H, g)
 			if ks.a > 0: Modeller._kusak(b, L * .97, W, .6, .36, ks, k2)

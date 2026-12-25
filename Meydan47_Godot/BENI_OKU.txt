@@ -21,6 +21,7 @@ betik/ana.gd         ekranlar ve girdi
 betik/harita.gd      şehir haritası
 betik/sehir.gd       bina, depo, köy evi, meydan, kat planı ve sokak eşyası modelleri
 betik/sokak.gd       sokak açma kuralları: barikat, TOMA, hat, ara sokak
+betik/savunma.gd     bina savunması: büyük şehir haritası, dalgalar, sokak hatları, kapı
 betik/barikat.gd     barikat türleri, parça modelleri, devrilme
 betik/joh.gd         rehine kurtarma taktikleri: şüphe, nişancı, duvar patlatma, müzakere, teçhizat paketi
 betik/efekt.gd       3B efektler: gaz, sprey, su, alev, duman, zemin izi
@@ -30,6 +31,12 @@ betik/ses.gd         sesler (koddan üretilir)
 
 KISAYOLLAR
 Boşluk anons · P durdur · Y araç yerleşimi · R döndür · 1-9 ekip seç · Esc menü · Tekerlek veya iki parmak yakınlaştırma
+
+SÜRÜM 4.5.0
+Bina savunması (oyun.json "savun"): dört sokaklı şehir haritası, beş görev (85-89). Hazırlıkta araçlar sokaklara yerleştirilir, barikat hatları kurulur, "Hattı kur" ekipleri paylaştırır; sonra dalgalar gelir. "zayif" dalga en az tutulan sokağı seçer. Kapı kırılırsa görev kaybedilir. Harita sınırları savunma.gd YOLLAR, sokaklar SOKAK sabitinde.
+Oda girişi (baskin.gd yayil, girisler): iki kişi pervazdan uzanıp ateş eder, tehdit bitince ikisi girer; ikisi kapıda, kalanlar koridorda bekler. Denge: BAK, PERVAZ, HASAR.
+Taretler: silahlı kuleler ayrı parçadır (araclar.gd TARET, SILAHLI). Toplumsal olayda boya topu (saha.gd _boya_topu), silahlı olayda destek ateşi (taktik.gd _kule_ates).
+Araçlar: destek zırhlıları yeniden çizildi (zirh.gd kobra, sekiz); çamur, toz ve akıntı izi gölgelendiricide (modeller.gd ARAC_BOYA).
 
 SÜRÜM 4.4.2
 Dokunma: sahnede başlayan parmak ana.gd _input içinde izlenir (_parmak). iPhone her dokunuşa yeni numara verdiği için pencere açılırken unutulan parmak kaydırmayı kilitliyordu. İki parmak gezdirir ve yakınlaştırır. Listeler düğmenin üstünden de kayar.

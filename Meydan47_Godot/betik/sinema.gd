@@ -110,6 +110,7 @@ func _konvoy_adi() -> String:
 func _odak() -> Vector2:
 	if s.tur == "search": return Vector2(0, -6)
 	if s.sokak != null: return s.sokak.barikatlar[0].p
+	if s.savunma != null: return Vector2(0, -6)
 	if s.tur == "bina" or s.op >= 0: return Vector2(0, -2)
 	return s.noktalar[0].p if not s.noktalar.is_empty() else Vector2(0, -3)
 
@@ -124,6 +125,14 @@ func _planla(kisa: bool) -> void:
 			# Dışarıdan: önce cephe boyunca, sonra arka çıkışın üstünden.
 			planlar[0] = {"sn": 3.4, "k0": Vector3(16, 13, 34) * u, "k1": Vector3(7, 7, 24) * u, "b0": Vector3(0, 4, -4), "b1": Vector3(0, 4, -4), "fov": 44.0}
 			planlar.append({"sn": 3.0, "k0": Vector3(-26, 11, -31) * u, "k1": Vector3(-14, 9, -33) * u, "b0": Vector3(0, 2, -11), "b1": Vector3(0, 2, -11), "fov": 42.0})
+		elif s.savunma != null:
+			# Önce binanın önü, sonra sokağın başında toplanan kalabalık.
+			var sk: Dictionary = Savunma.SOKAK[s.savunma.o.dalga[0].yol[0]]
+			var c := Vector3(sk.yol[0].x, 0, sk.yol[0].y)
+			var y := Vector3(sk.yon.x, 0, sk.yon.y)
+			var q := Vector3(-y.z, 0, y.x)
+			planlar[0] = {"sn": 3.6, "k0": Vector3(22, 30, 46) * u, "k1": Vector3(5, 13, 25) * u, "b0": Vector3(0, 2, -14), "b1": Vector3(0, 3.5, -16), "fov": 44.0}
+			planlar.append({"sn": 3.6, "k0": c - y * 11 + q * 3.4 + Vector3(0, 2.0, 0), "k1": c - y * 8 - q * 2.6 + Vector3(0, 2.6, 0), "b0": c + y * 4 + Vector3(0, 1.4, 0), "b1": c + y * 4 + Vector3(0, 1.4, 0), "fov": 44.0 * (1.25 if dikey else 1.0)})
 		elif s.tur == "bina" or s.tur == "search": planlar.append({"sn": 3.0, "k0": m + Vector3(-9, 9, 13) * u, "k1": m + Vector3(7, 8, 13) * u, "b0": m, "b1": m, "fov": 38.0})
 		elif s.op >= 0: planlar.append({"sn": 3.0, "k0": Vector3(-7, 1.9, -3), "k1": Vector3(5, 2.1, -4), "b0": Vector3(-2, 1.2, 5), "b1": Vector3(2, 1.2, 5), "fov": 40.0 * (1.25 if dikey else 1.0)})
 		else:

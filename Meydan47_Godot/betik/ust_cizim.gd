@@ -141,6 +141,11 @@ func _draw() -> void:
 						draw_rect(Rect2(kr.position, Vector2(g * o, 6)), Color("f08a24") if o > .4 else Color("ffd257"))
 			if i >= saha.sokak.barikatlar.size() and saha.sokak.aralar[i - saha.sokak.barikatlar.size()].durum == 1: _halka(n.p, 4.4, Color("ffd257"), .12)
 			continue
+		if saha.savunma != null:
+			var g: Array = saha.savunma.etiket(i)
+			nokta_yer.append([etiket(nok(g[0], 2.6), g[1], g[2], 17), i])
+			if yerlesim or saha.savunma.hazirlik > 0: _halka(n.p, 6.6, g[2].lightened(.3), .08)
+			continue
 		if saha.noktalar.size() == 1: break
 		var kalan: int = saha.kisiler.filter(func(a): return a.nokta == i).size()
 		var y: String = n.ad + (" ✓" if n.tamam else " · %d" % kalan)
@@ -172,6 +177,11 @@ func _draw() -> void:
 		var c := Color("ff4a4a", .85) if j.nis_sn <= 0 else Color("ffd257", .45)
 		draw_dashed_line(nok(j.nis_p, 1.2), nok(saha.noktalar[j.nisanci].p, .9), c, 2.0, 9)
 		etiket(nok(j.nis_p, 2.6), "Nişancı" + (" %d sn" % ceili(j.nis_sn) if j.nis_sn > 0 else ""), Color("5c4a1e"), 14)
+	if saha.savunma != null:
+		var sv: Savunma = saha.savunma
+		var kr := etiket(nok(Vector2(0, -9), 9.5), "%s · %%%d" % [sv.ad(), ceili(sv.kapi)], Color("0a7d5c") if sv.kapi > 60 else (Color("b7791a") if sv.kapi > 30 else Color("bf3543")), 16)
+		draw_rect(Rect2(kr.position + Vector2(2, kr.size.y + 2), Vector2(kr.size.x - 4, 5)), Color("0b2140"))
+		draw_rect(Rect2(kr.position + Vector2(2, kr.size.y + 2), Vector2((kr.size.x - 4) * sv.kapi / 100.0, 5)), Color("49d17a") if sv.kapi > 40 else Color("ff5a52"))
 	if saha.vip != null and not saha.vip.tamam: etiket(nok(saha.vip.p, 2.7), "Konuk", Color("6a3fd0"), 15)
 	etiket(nok(saha.sef, 2.5), "Şef", Color("a86a00"), 14)
 	for a in saha.araclar:

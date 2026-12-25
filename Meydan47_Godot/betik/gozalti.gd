@@ -17,7 +17,7 @@ var _cagri := 0.0
 
 func _init(saha) -> void: s = saha
 
-func olur() -> bool: return s.tur in ["fight", "guard", "street", "op"]
+func olur() -> bool: return s.tur in ["fight", "guard", "street", "op", "savun"]
 ## Alınacak biri var mı: önlem görevinde kalabalık gelene kadar düğme çıkmaz.
 func kalabalik() -> bool: return s.kisiler.any(func(a): return a.git == 0)
 func uygun(e) -> bool: return e != null and olur() and e.tip in ALIR

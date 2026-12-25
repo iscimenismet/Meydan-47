@@ -280,6 +280,8 @@ func _siper_sec(a: Dictionary) -> void:
 	a.gel = true
 	a.giz = false
 
+const KULE_MENZIL := 32.0
+
 func catis(dt: float, polis: Array) -> void:
 	if s.tukendi(): return
 	var ic := polis.filter(func(x): return s.giren(x[1]) and not x[0].get("ic", false))
@@ -323,6 +325,7 @@ func catis(dt: float, polis: Array) -> void:
 		a.ates_an = s._zaman
 		if isabet: s._vur(v[0], v[1], HASAR / z)
 		a.bek = ARA * randf_range(.75, 1.25) * z * (1.0 if gun else 1.6)
+	if var_: _kule_ates(dt, gun)
 	s._rehin(dt, var_ and faz == "ates")
 	if s.asama == "son" or s.kisiler.is_empty(): return
 	for x in ic:
@@ -354,6 +357,33 @@ func catis(dt: float, polis: Array) -> void:
 		if isb:
 			a.can -= VURUS * (1.0 if n > 1 else .6) * s.beceri()
 			a.vurul = s._zaman
+
+## Zırhlının kulesi ekibe destek verir: siperdekini bastırır, açıktakini vurur.
+func _kule_ates(dt: float, gun: bool) -> void:
+	for a in s.araclar:
+		if not a.tip in Araclar.SILAHLI or not a.get("indi", false) or not a.yol.is_empty(): continue
+		var h = null
+		for x in s.kisiler:
+			var d: float = x.p.distance_to(a.p) + (5.0 if x.get("giz", false) else 0.0)
+			if x.can > 0 and x.p.distance_to(a.p) < KULE_MENZIL and (h == null or d < h[1]): h = [x, d]
+		if h == null: continue
+		var k: Dictionary = h[0]
+		a.nisan = k.p
+		a.bek -= dt
+		if a.bek > 0 or not s.nisanda(a, k.p): continue
+		a.bek = randf_range(1.9, 2.7) * (1.0 if gun else 2.0)
+		if a.has("g"): a.g.tep = .5
+		var giz: bool = k.get("giz", false)
+		var isb := not giz and randf() < .42
+		var c: Vector2 = k.p if isb else k.p + Vector2(randf_range(-.8, .8), 1.2)
+		for i in 4: s._seri.append([s._zaman + i * .09, a.p, c + Vector2(randf_range(-.3, .3), randf_range(-.3, .3)), false, s.namlu(a)])
+		Ses.gurultu("silah", .3, .45, .45)
+		if isb:
+			k.can -= VURUS * .8 * s.beceri()
+			k.vurul = s._zaman
+		else:
+			s.efekt.toz(s.efekt.v3(c, .7), Vector3(0, .9, 1.0), 6, Color(.72, .68, .6, .55), 1.0)
+			if giz: k.giz_sn += .5
 
 func ipucu() -> String:
 	if s.kisiler.is_empty() and s.yarali > 0 and s.ambulans == null: return "Yaralı görevli var. Olay ambulans gelmeden kapanmaz, ambulans çağır."

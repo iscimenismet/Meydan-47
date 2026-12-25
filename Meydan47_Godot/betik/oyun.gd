@@ -17,7 +17,7 @@ const GEREK := {"armed": [9, 34, 41, 15, 2, 12, 16], "fire": ITFAIYE, "bomb": [3
 const HAVA := [5, 14, 30]
 const GAZLI := [17, 19, 20, 23, 38]
 ## Sahada seçilip elle kullanılan araçlar: TOMA, biber gazı topu, gaz bataryaları, ses yayını.
-const KUMANDALI := [1, 37, 39, 17, 19, 20, 23, 38]
+const KUMANDALI := [1, 37, 39, 17, 19, 20, 23, 38, 2, 12, 15, 16, 33, 34, 41]
 const YONTEM := {"calm": "Ayır ve sakinleştir", "baton": "Cop", "plastic": "Plastik mermi", "gas": "Gaz", "gun": "Silah", "wait": "Bekle"}
 const SON_OPLAR := [5, 7, 8, 9]
 const ODEME := [0, 115, 165, 225, 295, 375, 465, 560]

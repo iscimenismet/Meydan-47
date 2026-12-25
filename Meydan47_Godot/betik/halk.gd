@@ -47,6 +47,7 @@ func kur() -> void:
 			var yan := -1.0 if i % 2 else 1.0
 			gezen.append(_kisi(Vector2(yan * randf_range(9.0, 10.1), randf_range(30, 62)), {"yan": yan}))
 		return
+	if s.savunma != null: return
 	for xi in s.CADDE.size() - 1:
 		for z in range(-8, 7):
 			var c := Vector2((s.CADDE[xi] + s.CADDE[xi + 1]) / 2, z * 18 + 9)

@@ -727,10 +727,10 @@ func _s_serbest() -> void:
 		g.add_child(A.esnek(b))
 	_ek(A.esnek(g))
 	var l := range(Oyun.veri.ihbar.size()).filter(func(i): return _tur_adi(Oyun.veri.ihbar[i]) == _tur)
-	if _tur == "isyan": l = l.filter(func(i): return Oyun.veri.ihbar[i].has("sokak")) + l.filter(func(i): return not Oyun.veri.ihbar[i].has("sokak"))
+	if _tur == "isyan": l = l.filter(func(i): return Oyun.veri.ihbar[i].has("savun")) + l.filter(func(i): return Oyun.veri.ihbar[i].has("sokak")) + l.filter(func(i): return not Oyun.veri.ihbar[i].has("sokak") and not Oyun.veri.ihbar[i].has("savun"))
 	for i in l:
 		var q: Dictionary = Oyun.veri.ihbar[i]
-		var ek: String = "Sokak açma · " if q.has("sokak") else ""
+		var ek: String = "Sokak açma · " if q.has("sokak") else "Bina savunması · " if q.has("savun") else ""
 		var b := A.ikili(q.name, ek + Oyun.veri.bolge[int(q.district)] + (" · Gece" if q.get("night", false) else ""), func(): _serbest_plan(i))
 		b.disabled = Oyun.v.acik
 		if b.disabled: b.modulate.a = .6
@@ -747,7 +747,7 @@ func _serbest_plan(i: int) -> void:
 		var r := Oyun.yeni_satir(i)
 		r.birim = f
 		r.serbest = true
-		if q.kind == "fight": r.yontem = "calm"
+		if q.kind == "fight": r.yontem = "calm" if not q.has("savun") else "baton"
 		_saha_ac(r), "ana"], ["Vazgeç", kapat_pencere, ""]], _filo_secici(plan, func(a): return Oyun.kapasite(a)))
 
 func _serbest_sonu(s: Dictionary, r: Dictionary) -> void:
@@ -763,7 +763,7 @@ func _serbest_sonu(s: Dictionary, r: Dictionary) -> void:
 		_saha_ac(y)
 	var t := "Süre doldu, olay kapanmadı."
 	if s.ok:
-		t = _yildizlar(s.stars) + _madde(true, "Olay kapandı") + _madde(s.temiz, "Kimse yaralanmadı" if s.injuries == 0 and s.dead == 0 else "%d yaralı%s" % [s.injuries, " · %d ölü" % s.dead if s.dead else ""]) + _madde(s.hizli, "%d sn sürdü" % s.sure) + _ek_satirlar(s)
+		t = _yildizlar(s.stars) + _madde(true, "Olay kapandı") + _madde(s.temiz, "Kimse yaralanmadı" if s.injuries == 0 and s.dead == 0 else "%d yaralı%s" % [s.injuries, " · %d ölü" % s.dead if s.dead else ""]) + _madde(s.hizli, "%d sn sürdü" % s.sure if saha.savunma == null else "Bina korundu, kapı %%%d" % ceili(saha.savunma.kapi)) + _ek_satirlar(s)
 		Ses.zafer()
 	else: Ses.ton(260, 95, .4)
 	pencere("Olay çözüldü" if s.ok else "Başarısız", t, [["Tekrar oyna", tek, "ana"], ["Başka olay seç", ev, ""]])
@@ -1143,9 +1143,9 @@ func _saha_ac(r, op := -1, filo := []) -> void:
 		saha.kur_op(op, filo)
 		_son_op = op
 	ust.saha = saha
-	hedef = Vector2(0, 8) if saha.sokak != null else Vector2(0, -6) if saha.tur == "guard" else (Vector2(0, -2.5) if saha.tur == "armed" else Vector2(0, 3) if saha.tur != "bina" else Vector2(0, -2))
+	hedef = Vector2(0, 8) if saha.sokak != null else Vector2(0, -6) if saha.savunma != null else Vector2(0, -6) if saha.tur == "guard" else (Vector2(0, -2.5) if saha.tur == "armed" else Vector2(0, 3) if saha.tur != "bina" else Vector2(0, -2))
 	izle = true
-	uzaklik = (58.0 if dikey else 40.0) if saha.sokak != null else 62.0 if saha.tur == "op" else ((84.0 if dikey else 54.0) if saha.tur == "guard" else (50.0 if dikey else 44.0))
+	uzaklik = (58.0 if dikey else 40.0) if saha.sokak != null else (96.0 if dikey else 66.0) if saha.savunma != null else 62.0 if saha.tur == "op" else ((84.0 if dikey else 54.0) if saha.tur == "guard" else (50.0 if dikey else 44.0))
 	hiz = 1.0
 	durdu = false
 	yerlesim = false
@@ -1308,8 +1308,8 @@ func _yerlesim_ac(ac: bool) -> void:
 	if saha.sokak != null: return saha.soyle("Sokakta araçlar hatla birlikte ilerler.")
 	if ac and not yerlesim:
 		_gorus = [hedef, uzaklik]
-		hedef = Vector2(0, 18)
-		uzaklik = 74.0 if dikey else 48.0
+		hedef = Vector2(0, 18) if saha.savunma == null else Vector2(0, -2)
+		uzaklik = (74.0 if dikey else 48.0) if saha.savunma == null else (118.0 if dikey else 82.0)
 	elif not ac and yerlesim:
 		hedef = _gorus[0]
 		uzaklik = _gorus[1]
@@ -1373,6 +1373,7 @@ func _pad_yenile() -> void:
 	var s := saha
 	var im := "%d/%s/%d/%s/%s/%s/%s/" % [s.secili, s.araba_secili.no if s.araba_secili else "-", ceili(s.anons), s.asama, s.ambulans != null, s.yarali, Oyun.saha_ihbari.yontem if Oyun.saha_ihbari else ""]
 	for e in s.ekipler: im += "%d%d%d%s%d%s%s%s%s," % [s.saglam(e).size(), e.nokta, ceili(e.gaz), e.mod, e.kapi, e.don, e.ates, ceili(e.degis), e.mermi if e.no == s.secili else ""]
+	if s.savunma != null: im += str(s.savunma.hazirlik > 0)
 	im += "%s%s%s%d%s" % [yerlesim, bariyer_mod, _tut.sira if _tut != null else "-", s.bariyer_hak, s.hazirlik > 0]
 	for a in s.araclar: if s.kumandali(a): im += "%s%s%s%d%d%s;" % [a.tip, a.su, a.destek, ceili(a.gaz), int(a.get("depo", 100.0) / 5), a.get("dolum", false)]
 	im += "%s%d" % [s.flas_acik, s.flas_hak]
@@ -1439,13 +1440,14 @@ func _pad_doldur() -> void:
 	if yerlesim:
 		ek.call("Döndür", _tutulani_dondur)
 		ek.call("Otomatik yerleştir", s.otomatik_yerles)
-		if s.tur == "guard": ek.call("Bariyer · %d" % s.bariyer_hak, func(): bariyer_mod = not bariyer_mod, "yesil" if bariyer_mod else "")
+		if s.tur in ["guard", "savun"]: ek.call(("Bariyer · %d" if s.tur == "guard" else "Barikat · %d") % s.bariyer_hak, func(): bariyer_mod = not bariyer_mod, "yesil" if bariyer_mod else "")
 		ek.call("Tamam", func(): _yerlesim_ac(false), "ana")
 		return
 	if s.araba_secili != null:
 		if s.araba_secili.hava: ek.call("Beklet" if s.araba_secili.destek else "Kalabalığı izle", s.hava_modu, "yesil")
 		elif s.araba_secili.tip in Oyun.GAZLI: ek.call("%d sn" % ceili(s.araba_secili.gaz) if s.araba_secili.gaz > 0 else "Gaz at", s.arac_gaz, "tehlike")
 		elif s.araba_secili.tip == 37: ek.call("Biberi kes" if s.araba_secili.su else "Biber sık", s.su_ac, "tehlike")
+		elif s.araba_secili.tip in Araclar.SILAHLI: ek.call("Atışı kes" if s.araba_secili.su else "Boya topu at", s.su_ac, "tehlike")
 		elif s.araba_secili.tip == 39: ek.call("Yayını kes" if s.araba_secili.su else "Ses yayını", s.su_ac, "yesil")
 		else: ek.call("Suyu kapat" if s.araba_secili.su else "Su sık", s.su_ac, "yesil")
 		if s.sokak != null and not s.araba_secili.hava: ek.call("Geri çek" if s.sokak.hatta(s.araba_secili) else "Hatta al", func(): s.sokak.hat_degis(s.araba_secili))
@@ -1468,6 +1470,10 @@ func _pad_doldur() -> void:
 				if ko != null and not tel: ek.call("%d sn" % ceili(ko.koc_bek) if ko.get("koc_bek", 0.0) > 0 else ("Vuruyor" if ko.get("koc", -1.0) >= 0 else "Koçla"), s.sokak.kocla, "" if ko.get("koc_bek", 0.0) > 0 else "tehlike")
 				if se != null and (tel or ko == null): ek.call("Sökme" if se.get("sok", false) else "Sök", func(): s.sokak.sok_degis(se), "yesil" if se.get("sok", false) else "")
 			if s.sokak.bariyer_olur() and s.sokak.aralar.any(func(a): return a.durum == 1): ek.call("Bariyer · %d" % s.bariyer_hak, func(): bariyer_mod = not bariyer_mod, "yesil" if bariyer_mod else "")
+		elif s.savunma != null:
+			if s.savunma.hazirlik > 0: ek.call("Hazırım", s.savunma.hazirim, "ana")
+			ek.call("Hattı kur", s.savunma.hat_kur, "yesil")
+			if s.bariyer_hak > 0: ek.call("Barikat · %d" % s.bariyer_hak, func(): bariyer_mod = not bariyer_mod, "yesil" if bariyer_mod else "")
 		elif s.op >= 0:
 			ek.call("Hattı kur", s.hat_kur, "yesil")
 			if s.bariyer_hak > 0: ek.call("Bariyer · %d" % s.bariyer_hak, func(): bariyer_mod = not bariyer_mod, "yesil" if bariyer_mod else "")
@@ -1482,7 +1488,7 @@ func _pad_doldur() -> void:
 			for x in [["calm", "Teslim çağrısı"], ["gun", "Silahla gir"]]: ek.call("Geri çekil" if r.yontem == x[0] and s.asama == "sahada" else x[1], _yontem.bind(x[0]), "yesil" if r.yontem == x[0] else "")
 		if s.gozalti.olur() and (kalabalik or s.gozalti.hep): ek.call("Gözaltını durdur" if s.gozalti.hep else "Gözaltı", s.gozalti.hepsi, "yesil" if s.gozalti.hep else "ana")
 		var e = s.secili_ekip()
-		if s.tur in ["fight", "op", "guard", "street"] and e != null and kalabalik:
+		if s.tur in ["fight", "op", "guard", "street", "savun"] and e != null and kalabalik:
 			if e.don in ["plastik", "ses"]:
 				var x: Array = Saha.DONANIM[e.don]
 				var yazi: String = ("Ateşi kes" if e.ates else x[1]) + (" · %d" % e.mermi[x[4]] if x[4] != "" else "")
@@ -1493,7 +1499,7 @@ func _pad_doldur() -> void:
 	if s.tur != "bina": ek.call("Diğer", _diger)
 	if Oyun.acik: ek.call("Hile", _hile)
 	if s.ambulans == null and (s.tur == "crash" or s.yarali > 0): ek.call("Ambulans", s.ambulans_cagir, "tehlike")
-	if s.tur in ["fight", "op", "guard", "street"]: ek.call("%d sn" % ceili(s.anons) if s.anons > 0 else "Anons", s.anons_yap, "ana")
+	if s.tur in ["fight", "op", "guard", "street", "savun"]: ek.call("%d sn" % ceili(s.anons) if s.anons > 0 else "Anons", s.anons_yap, "ana")
 
 ## İki satırlı düğmeyi alçak karta çevirir, yazı kartın dışına taşmaz.
 func _alcak(b: Button) -> Button:
@@ -1607,6 +1613,7 @@ func _hat_araclari() -> void:
 func _taret_yazi(a: Dictionary) -> String:
 	if a.tip == 37: return ("Doluyor" if a.get("dolum", false) else "Biber") + " · %%%d" % (int(a.get("depo", 100.0) / 5) * 5)
 	if a.tip == 39: return "Yayında" if a.su else "Ses kapalı"
+	if a.tip in Araclar.SILAHLI: return "Kule atışta" if a.su else "Kule kapalı"
 	return "%d sn" % ceili(a.gaz) if a.gaz > 0 else "Gaz hazır"
 
 func _saha_yenile() -> void:
@@ -1630,6 +1637,11 @@ func _saha_yenile() -> void:
 			else: _u.durum.text = "%s%d kişi yolda · %s" % [s.skor + " · " if s.skor != "" and not dikey else "", s.taraftar.size(), "%d kişi kavgada" % s.kisiler.size() if not s.kisiler.is_empty() else ("%d kavga çıktı" % s.kavga_say if s.kavga_say else "olay yok")]
 		elif s.kusatma != null and s.kusatma.dis: _u.durum.text = "Çevre %d / 4 · %d misafir çıktı" % [s.kusatma.tutulan(), s.kusatma.tahliye]
 		elif s.tur == "bina": _u.durum.text = "%d. kat · %d rehine kurtuldu%s" % [s.asama_no + 1, s.isaretler.filter(func(x): return x.tamam).size(), " · Alarm %d sn" % maxi(0, ceili(s.q.alarm - s.alarm)) if s.alarm >= 0 and s.q.has("alarm") and not s.kisiler.is_empty() else ""]
+		elif s.savunma != null:
+			var sv: Savunma = s.savunma
+			_u.sure.value = sv.hazirlik / sv.o.get("hazirlik", 45) if sv.hazirlik > 0 else sv.kapi / 100.0
+			_u.surey.text = "Hazırlık %d sn" % ceili(sv.hazirlik) if sv.hazirlik > 0 else "Bina %%%d" % ceili(sv.kapi)
+			_u.durum.text = sv.durum()
 		elif s.sokak != null: _u.durum.text = "Barikat %d / %d · %d kişi" % [s.sokak.kirilan(), s.sokak.barikatlar.size(), s.kisiler.size()]
 		else: _u.durum.text = "%s · %d kişi kaldı" % [s.q.goal, s.kisiler.size()]
 		if s.gozalti.alinan > 0 and s.gozalti.olur(): _u.durum.text += " · %d gözaltı" % s.gozalti.alinan
@@ -1644,7 +1656,7 @@ func _saha_yenile() -> void:
 		_u.isi.modulate = Color(1, .6, .6) if s.gerginlik > 70 and fmod(s.saat, .8) < .4 else Color.WHITE
 	_u.dur.text = "▶" if durdu else "Ⅱ"
 	_u.sahahiz.text = "½×" if hiz == .5 else "%d×" % hiz
-	_u.mesaj.text = (("Ara sokağın girişine dokun." if s.sokak != null else ("Yan bulvara koy, en çok orada işe yarar. Koyduğuna dokununca döner." if s.op >= 0 else "Bariyeri koyacağın yere dokun. Koyduğuna dokununca döner.")) if bariyer_mod else "Aracı sürükle. Seçip Döndür’e dokun. Kırmızı yer uygun değil.") if yerlesim or bariyer_mod else "Zaman durdu. Emir verip ▶ ile devam et." if durdu else (s.mesaj if s._mesaj_sn > 0 else _ipucu())
+	_u.mesaj.text = (("Ara sokağın girişine dokun." if s.sokak != null else "Sokağa dokun, barikat boydan boya kurulur." if s.savunma != null else ("Yan bulvara koy, en çok orada işe yarar. Koyduğuna dokununca döner." if s.op >= 0 else "Bariyeri koyacağın yere dokun. Koyduğuna dokununca döner.")) if bariyer_mod else "Aracı sürükle. Seçip Döndür’e dokun. Kırmızı yer uygun değil.") if yerlesim or bariyer_mod else "Zaman durdu. Emir verip ▶ ile devam et." if durdu else (s.mesaj if s._mesaj_sn > 0 else _ipucu())
 	# Uzun mesaj dar ekranda ikinci satıra iner, kısa olan yazısı kadar yer kaplar.
 	var mw: float = _u.mesaj.get_theme_font("font").get_string_size(_u.mesaj.text, HORIZONTAL_ALIGNMENT_LEFT, -1, _u.mesaj.get_theme_font_size("font_size")).x + 8
 	var men: float = size.x + _u.pano.offset_right - _u.pano.offset_left - 26
@@ -1675,6 +1687,7 @@ func _ipucu() -> String:
 			if s.sokak.aralar.any(func(a): return a.durum == 1 and a.get("tut", 0) < 3): return "Bariyer’e basıp ara sokağa dokun ya da ekip yolla. En az üç görevli tutsun."
 			return ("TOMA önde, ekipler yanında ilerliyor." if not s.sokak.tomalar().is_empty() else "Zırhlı önde, ekipler yanında ilerliyor." if s.sokak._oncu() != null else "Ekipler yan yana ilerliyor.") if s.sokak.ilerle else "Hat duruyor. Hazır olunca İlerle."
 		"bina": return s.baskin.ipucu()
+		"savun": return "Araçları sokaklara yerleştir, önlerine barikat kur. Ekibi seçip sokak adına dokun." if s.savunma.hazirlik > 0 else "Zayıf kalan sokağa ekip ve TOMA kaydır. Kapıya kimse ulaşmasın."
 	return "Mavi çizgiyi koru. İhbar etiketine dokunup yardım gönder."
 
 func _saha_sonu(s: Dictionary) -> void:
@@ -1707,13 +1720,13 @@ func _saha_sonu(s: Dictionary) -> void:
 			saha = null
 			Oyun.saha_ihbari = null
 			goster("sehir"), ""]])
-	if s.dead > 0 and saha.tur in ["fight", "guard", "street"]: r.ceza = 300 + s.dead * 60
+	if s.dead > 0 and saha.tur in ["fight", "guard", "street", "savun"]: r.ceza = 300 + s.dead * 60
 	var pay := saha.pay()
 	var hdf := saha.hedef
 	var g := Oyun.kapat(r, s)
 	if not Oyun.v.acik: return
 	if Oyun.k.rehber == 4: Oyun.k.rehber = 5
-	var t := _yildizlar(s.stars) + _madde(true, "Olay kapandı") + _madde(s.temiz, "Kimse yaralanmadı" if s.injuries == 0 and s.dead == 0 else "%d yaralı%s%s" % [s.injuries, " · sınır %d" % pay if pay else "", " · %d ölü" % s.dead if s.dead else ""]) + _madde(s.hizli, ("Hiç kavga çıkmadı" if s.kavga == 0 else "%d kavga çıktı" % s.kavga) if saha.tur == "guard" else "Hedef %d sn · %d sn sürdü" % [hdf, s.sure])
+	var t := _yildizlar(s.stars) + _madde(true, "Olay kapandı") + _madde(s.temiz, "Kimse yaralanmadı" if s.injuries == 0 and s.dead == 0 else "%d yaralı%s%s" % [s.injuries, " · sınır %d" % pay if pay else "", " · %d ölü" % s.dead if s.dead else ""]) + _madde(s.hizli, ("Hiç kavga çıkmadı" if s.kavga == 0 else "%d kavga çıktı" % s.kavga) if saha.tur == "guard" else "Bina korundu, kapı %%%d" % ceili(saha.savunma.kapi) if saha.savunma != null else "Hedef %d sn · %d sn sürdü" % [hdf, s.sure])
 	t += _ek_satirlar(s)
 	if s.rehine > 0: t += "\n[color=#ffb3ad]%d rehine yaralandı[/color]" % s.rehine
 	if s.sivil > 0: t += "\n[color=#ffb3ad]Plastik mermiyle %d ağır yaralı[/color]" % s.sivil
@@ -1917,7 +1930,7 @@ func _process(dt: float) -> void:
 		saha.canlandir(dt)
 		sinema.ilerle(dt)
 		saha.ciz()
-		Ses.kalabalik(clampf(saha.kisiler.size() / 90.0, .08, .8) if not saha.kisiler.is_empty() and saha.tur in ["fight", "op", "guard", "street"] else 0.0)
+		Ses.kalabalik(clampf(saha.kisiler.size() / 90.0, .08, .8) if not saha.kisiler.is_empty() and saha.tur in ["fight", "op", "guard", "street", "savun"] else 0.0)
 		return
 	_hiz_bekcisi(dt)
 	if not _kuyruk.is_empty() and not pencere_acik(): _kuyruk.pop_front().call()
@@ -1961,6 +1974,14 @@ func _process(dt: float) -> void:
 				hedef = Vector2(0, 1 if _dis_evre else -2)
 				uzaklik = (72.0 if dikey else 58.0) if _dis_evre else (50.0 if dikey else 44.0)
 			if saha.sokak != null and izle: hedef = hedef.lerp(Vector2(0, saha.sokak.hat - 6), minf(1, dt * 2.5))
+			# Araç ekranın kenarına sürüklenince harita o yana kayar.
+			if yerlesim and _surukle and not _tut_ilk.is_empty():
+				var fp := get_viewport().get_mouse_position()
+				var it := Vector2(int(fp.x > size.x - 44) - int(fp.x < 44), int(fp.y > size.y - 90) - int(fp.y < 80))
+				if it != Vector2.ZERO:
+					_gezdir(Vector2.ZERO, Vector2.ZERO)
+					hedef = (hedef + it * dt * uzaklik * .45).clamp(Vector2(-115, -150), Vector2(115, 70))
+					_tut.hp += it * dt * uzaklik * .45
 			kam.h_offset = 0
 			kam.v_offset = 0
 			var h := Vector3(hedef.x, 0, hedef.y + (4 if dikey else (5 if telefon else 2)))
@@ -2050,6 +2071,12 @@ func _unhandled_input(e: InputEvent) -> void:
 			elif _bas != null:
 				if not _tut_ilk.is_empty() and _tut != null:
 					if _surukle:
+						if saha.savunma != null:
+							# Şehir haritasında araç sokağa kendisi döner ve en yakın boş yere oturur.
+							var yr: Array = saha.savunma.birakilan(_tut.tip, _tut.hp, _tut)
+							if not yr.is_empty():
+								_tut.hp = yr[0]
+								_tut.ha = yr[1]
 						if saha.yer_uygun(_tut.tip, _tut.hp, _tut.ha, _tut, false): saha.yerlestir(_tut, _tut.hp, _tut.ha)
 						else:
 							_tut.hp = _tut_ilk[0]
@@ -2071,6 +2098,10 @@ func _gezdir(eski: Vector2, yeni: Vector2) -> void:
 func _dokun(p: Vector2) -> void:
 	if bariyer_mod:
 		var b := _yer(p)
+		if saha.savunma != null:
+			if not saha.savunma.bariyer_kur(b): return Ses.hata()
+			bariyer_mod = saha.bariyer_hak > 0
+			return Ses.tik()
 		if saha.sokak == null:
 			for d in saha.duvarlar:
 				if d.can > 0 and d.p.distance_to(b) < 1.8:
@@ -2085,6 +2116,14 @@ func _dokun(p: Vector2) -> void:
 		saha.bariyer_koy(b, 0.0)
 		if saha.bariyer_hak == 0: bariyer_mod = false
 		return Ses.tik()
+	if saha.savunma != null and (yerlesim or saha.araba_secili != null):
+		# Seçili araç, sokak adına dokununca o sokaktaki hattın arkasına geçer.
+		for x in ust.nokta_yer:
+			if x[0].grow(6).has_point(p):
+				var ar = _tut if yerlesim else saha.araba_secili
+				if ar == null: return saha.soyle("Önce bir araca dokun.")
+				saha.savunma.arac_yolla(ar, x[1])
+				return Ses.tik()
 	if yerlesim: return
 	for x in ust.is_yer: if x[0].has_point(p): return _is_penceresi(x[1])
 	for x in ust.ekip_yer:
