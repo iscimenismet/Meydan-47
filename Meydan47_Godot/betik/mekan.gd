@@ -118,7 +118,7 @@ static func zemin(b, m: String, bolge: int, park: bool) -> void:
 				yer.call(0, 0, 51, 4.2, .0245, t)
 				_daire(b, Vector2(0, 0), 8.6, t, .026)
 				_halka(b, Vector2(0, 0), 8.6, 8.2, Color("8a7a5e"))
-				for s in [-1, 1]: for i in 7: yer.call(s * (7 + i * 1.5), -7.0 - i * 1.9, 2.6, 2.4, .0235, t)
+				for s in [-1, 1]: _serit(b, [Vector2(s * 5, -5), Vector2(s * 8.2, -8.2), Vector2(s * 11.4, -13.4), Vector2(s * 15.4, -18.0), Vector2(s * 18, -22.4)], 2.5, t, .0235)
 			else:
 				yer.call(0, -13, 26, 16, .0235, Doga.renk("8b7c56", Doga.CIM))
 				for s in [-1, 1]: yer.call(s * 9.5, 8, 3.2, 28, .024, t)
@@ -170,6 +170,24 @@ static func _halka(b, o: Vector2, r1: float, r0: float, r: Color, y := .031) -> 
 		var u := Vector3(cos(i * TAU / 36), 0, sin(i * TAU / 36))
 		var w := Vector3(cos((i + 1) * TAU / 36), 0, sin((i + 1) * TAU / 36))
 		b.yuz(m + u * r1, m + w * r1, m + w * r0, m + u * r0, r)
+## Kenarı düzensiz leke: çamur, kuru ot, dökülmüş toprak.
+static func _leke(b, o: Vector2, rx: float, rz: float, c: Color, y: float, rs: RandomNumberGenerator) -> void:
+	var p := []
+	var f := rs.randf() * TAU
+	for i in 18:
+		var a := TAU * i / 18
+		var k := 1.0 + .16 * sin(a * 3 + f) + .1 * sin(a * 5 + f * 2.0) + rs.randf_range(-.06, .06)
+		p.append(Vector3(o.x + cos(a) * rx * k, y, o.y + sin(a) * rz * k))
+	for i in 18: b.yuz(Vector3(o.x, y, o.y), p[i], p[(i + 1) % 18], p[(i + 1) % 18], c)
+## Nokta dizisini izleyen şerit: patika, lastik izi.
+static func _serit(b, l: Array, w: float, c: Color, y: float) -> void:
+	var on := []
+	for i in l.size():
+		var d: Vector2 = (l[mini(i + 1, l.size() - 1)] - l[maxi(i - 1, 0)]).normalized().orthogonal() * w * .5
+		on.append([Vector3(l[i].x + d.x, y, l[i].y + d.y), Vector3(l[i].x - d.x, y, l[i].y - d.y)])
+	for i in on.size() - 1:
+		if (on[i + 1][0] - on[i][1]).cross(on[i][0] - on[i][1]).y > 0: b.yuz(on[i][1], on[i][0], on[i + 1][0], on[i + 1][1], c)
+		else: b.yuz(on[i][0], on[i][1], on[i + 1][1], on[i + 1][0], c)
 static func _daire(b, o: Vector2, r: float, c: Color, y: float) -> void:
 	var m := Vector3(o.x, y, o.y)
 	for i in 28:
@@ -355,7 +373,9 @@ static func kur(s, m: String, ekle: Callable, kuzey: bool, gece: bool, kar: bool
 					yazi.call(p[1], Vector3(p[0], 6.85, -23.45), .013)
 		"benzinlik":
 			var kz := Color("d8342f")
-			b.kutu(-16.4, 4.6, -14.6, 14.5, .9, 9.6, Color("eef1f3"))
+			b.kutu(-16.4, 4.6, -14.6, 14.5, .9, 9.6, Color("dfe3e5"))
+			for i in 5: b.kutu(-22.2 + i * 2.9, 5.49, -14.6, .07, .03, 9.4, Color("a9b0b4"))
+			b.kutu(-19.2, 5.5, -16.0, 1.6, .5, 1.2, Color("9aa2a7"))
 			b.kutu(-16.4, 4.75, -9.75, 14.6, .5, .12, kz)
 			b.kutu(-9.1, 4.75, -14.6, .12, .5, 9.6, kz)
 			b.k = 2

@@ -289,8 +289,14 @@ static func _tanker(b, L: float, W: float, H: float, g: Color, ks: Color) -> voi
 	b.kutu(0, .52, 0, W * .46, .3, L * .94, SIYAH)
 	# kabin: kırık burun, eğik zırh cam, dar tavan
 	var kes := func(z: float, e: float, y1: float, y2: float, us: float) -> Array: return [z, [[w * e * .84, .62], [w * e, .96], [w * e, y1], [w * us, y2]]]
-	var kb := orgu(b, [kes.call(on, .8, 1.24, 1.42, .68), kes.call(on + .3, .97, 1.42, 1.66, .84), kes.call(on + .98, 1.0, 1.56, 2.56, .76), kes.call(on + 1.2, 1.0, 1.58, 2.62, .75), kes.call(on + 2.15, 1.0, 1.58, 2.62, .75)], g, ak)
-	var oc: Array = kb.ust[1]
+	b.agirlikli = true
+	b.yum = .95
+	b.pah = true
+	var kb := Govde.new(b, L, g)
+	kb.yuva(Agir._yay(1.2, .7, .7), .1, .1, lac, .5)
+	kb.kabuk([kes.call(0.0, .8, 1.24, 1.42, .68), kes.call(.3, .97, 1.42, 1.66, .84), kes.call(.98, 1.0, 1.56, 2.56, .76), kes.call(1.2, 1.0, 1.58, 2.62, .75), kes.call(2.15, 1.0, 1.58, 2.62, .75)])
+	kb.camurluk_bas()
+	var oc := [Vector3(-w * .84, 1.66, on + .3), Vector3(-w * .76, 2.56, on + .98), Vector3(w * .76, 2.56, on + .98), Vector3(w * .84, 1.66, on + .3)]
 	for u in [[.05, .485], [.515, .95]]:
 		cam(b, [oc[0].lerp(oc[3], u[0]), oc[0].lerp(oc[3], u[1]), oc[1].lerp(oc[2], u[1]), oc[1].lerp(oc[2], u[0])], .02, .98, .08, .93, .07, false, .05, Color("2f6d8c"))
 	var y := [Vector3(w, 1.6, on + .92), Vector3(w, 1.6, on + 2.1), Vector3(w * .76, 2.56, on + 2.1), Vector3(w * .76, 2.56, on + 1.12)]
@@ -319,7 +325,10 @@ static func _tanker(b, L: float, W: float, H: float, g: Color, ks: Color) -> voi
 	# taret kaidesi: basamaklı, beyaz zırh
 	var a0 := on + 2.25
 	var a1 := a0 + 1.72
-	orgu(b, [[a0, [[w * .84, .62], [w, .96], [w, 1.58]]], [ar - .02, [[w * .84, .62], [w, .96], [w, 1.58]]]], g)
+	var alt := Govde.new(b, L, g)
+	for t in [L - 2.3, L - .92]: alt.yuva(Agir._yay(t, .68, .7), .1, .1, lac, .5)
+	alt.kabuk([[2.25, [[w * .84, .62], [w, .96], [w, 1.58]]], [L - .02, [[w * .84, .62], [w, .96], [w, 1.58]]]])
+	alt.camurluk_bas()
 	orgu(b, [[a0, [[w, 1.58], [w * .94, 1.9], [w * .7, 2.42]]], [a1, [[w, 1.58], [w * .94, 1.9], [w * .7, 2.42]]]], ak)
 	b.koni(0, 2.4, a0 + .86, .86, .16, SIYAH, 16)
 	for s in [-1, 1]:
@@ -371,7 +380,7 @@ static func _tanker(b, L: float, W: float, H: float, g: Color, ks: Color) -> voi
 		b.kutu(s * (w - .02), .5, a0 + 1.05, .24, .06, 1.2, GRI)
 		b.kutu(s * (w - .04), .44, on + 1.92, .24, .06, .42, SIYAH)
 		b.kutu(s * w * .6, 2.6, on + 1.6, .05, .1, .9, SIYAH)
-	teker(b, W, [on + 1.2, ar - 2.3, ar - .92], .58, true, lac)
+	kb.teker([1.2, L - 2.3, L - .92], .58, W + .06, Color("4a5a78"), 1)
 	# tavan: tepe lambası, arama ışıkları, anten
 	Modeller._tepe(b, 2.64, on + 1.72, W * .56, Color("ff3247"), Color("2f8bff"))
 	for i in 4: b.kutu(-.51 + i * .34, 2.6, on + 1.16, .28, .16, .14, SIYAH)
@@ -877,8 +886,8 @@ static func yap(b, k: int) -> void:
 				15: return Zirhli.ejder(b, k, L, W, H, g)
 				34: return Zirhli.kirpi(b, k, L, W, H, g)
 				41: return Zirhli.vuran(b, k, L, W, H, g)
-				17: return Zirh.kasali(b, L, W, H, g, ks)
-				19: return Zirh.platform(b, L, W, H, g, ks)
+				17: return Agir.poyraz(b, L, W, H, g, ks)
+				19: return Agir.kasali(b, k, L, W, H, g, "platform", ks, k2)
 				23: return Zirhli.kobra(b, L, W, H, g, [1.32, 3.56, 5.0])
 			return Zirh.agir(b, k, L, W, H, g, ks)
 		"apv": return Zirhli.panzer(b, L, W, H, g, k == 38)
@@ -886,19 +895,13 @@ static func yap(b, k: int) -> void:
 			if k == 12: return Zirhli.kobra(b, L, W, H, g)
 			return Zirhli.sekiz(b, k, L, W, H, g)
 		"otobus":
-			otobus(b, k, L, W, H, g)
-			if ks.a > 0: Modeller._kusak(b, L * .97, W, .6, .36, ks, k2)
-			return
+			return Agir.otobus(b, k, L, W, H, g, ks, k2)
 		"kamyon":
 			Zirhli.toma(b, L, W, H, g)
 			return
 		"tanker": return _tanker(b, L, W, H, g, ks)
 		"kamyonet", "branda", "itfaiye", "merdiven", "komuta", "cekici", "duvar":
-			agir(b, k, L, W, H, g, t)
-			if t == "duvar": Modeller._kusak(b, 1.7, W + .02, .86, .2, ks, k2, -L * .5 + 1.05)
-			if t in ["kamyonet", "komuta", "merdiven"]: Modeller._kusak(b, 1.7, W + .02, .86, .26, ks, k2, -L * .5 + 1.05)
-			if t == "komuta": Modeller._kusak(b, L * .66, W + .03, .84, .34, ks, k2, L * .15)
-			return
+			return Agir.kasali(b, k, L, W, H, g, t, ks, k2)
 	var o: Dictionary = BINEK[t].duplicate()
 	o.merge(FARK.get(k, {}), true)
 	var hizmet := k in [20, 21, 27, 28, 39, 90]

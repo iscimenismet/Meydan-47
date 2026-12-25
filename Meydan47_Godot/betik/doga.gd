@@ -113,7 +113,7 @@ void fragment(){
   h = floor(q); hucre(fract(q), vec2(.19), d, y); boy = .19; ton = .42; pah = .04; ara = .014;
  } else if (t > .15 && t < .25) {
   // Toprak: çakıl, kuru ve nemli yerler
-  k *= 1.0 + (c.r - .5) * .7 + (a.r - .5) * .55 + orta * .4 + leke * .5;
+  k *= 1.22 + (c.r - .5) * .7 + (a.r - .5) * .5 + orta * .3 + leke * .3;
   k = mix(k, k * vec3(.72, .68, .64), smoothstep(.02, .3, orta + leke));
   k += .07 * smoothstep(.74, .8, a.r) * vec3(1.0, .95, .88);
   eg = vec2(c.r - .5, a.r - .5) * .5;

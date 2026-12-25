@@ -652,6 +652,57 @@ static func donat(m: String, ekle: Callable, gece: bool, kar: bool) -> void:
 				K.call(bayrak(), 11.6, -13.6)
 				K.call(saksi(2), 11.8, -6.4)
 
+## Sokak kaldırımı: yan -1 batı, 1 doğu; m bina parselinin ortası. Yol (|x| < 6.5) boş kalır.
+static func kaldirim(tema: String, ekle: Callable, yan: int, m: float, i: int, gece: bool) -> void:
+	var bir := Vector3.ONE
+	var aci: float = PI / 2 if yan < 0 else -PI / 2
+	var K := func(g: Mesh, x: float, z: float, a := 0.0): ekle.call(g, Vector2(yan * x, z), a, bir)
+	if tema in ["cadde", "carsi"]:
+		for q in 3: if (i + q) % 4: K.call(baba(), 6.95, m - 3.0 + q * 2.6)
+		match (i + (2 if yan > 0 else 0)) % 6:
+			0:
+				for q in 2: K.call(masa(i + q), 9.7, m - 1.5 + q * 3.0, q * .8)
+			1:
+				for q in 4: K.call(motosiklet(q + i), 7.9, m - 1.4 + q * .95, aci + .06 * q)
+			2:
+				K.call(aski(), 9.4, m + .4)
+				for q in 3: K.call(bisiklet(q), 9.4, m - .8 + q * .8, PI / 2)
+			3: K.call(bufe(i), 9.5, m - 1.0, aci)
+			4:
+				K.call(pano(i), 7.7, m + 1.6)
+				K.call(kova(), 7.7, m - 1.2)
+			5:
+				K.call(simitci(), 8.0, m + 1.0, aci + .2)
+				K.call(trafo(), 10.2, m - 2.4)
+		if i % 3 == 0: K.call(levha(i / 3 + (1 if yan > 0 else 0)), 7.0, m + 3.6, 0.0)
+		if i % 5 == 2: K.call(hidrant(), 7.2, m - 3.4)
+	elif tema == "liman":
+		for q in 2 + i % 3: K.call(varil(i + q), 9.9 + (q % 2) * .66, m - 1.4 + q * .55)
+		if i % 3 == 1: K.call(makara(), 9.6, m + 2.4, .4)
+		if i % 4 == 2 and yan > 0: K.call(forklift(), 15.0, m + 4.6, 1.2)
+		if i % 2: _kasa(func(g: Mesh, x: float, z: float, a := 0.0): K.call(g, x, z, a), 9.0, m + 1.0)
+	elif tema == "koy":
+		if i % 3 == 0: K.call(odun(), 9.6, m, aci)
+		if i % 4 == 1 and yan > 0: K.call(direk(17.6), 7.4, m)
+		if i % 3 == 2: K.call(varil(i), 9.4, m + 1.4)
+
+## Kuşatılan binanın önündeki meydan: kenar boyunca fener, baba, oturma ve iki çeşme.
+static func avlu(ekle: Callable, gece: bool, kar: bool) -> void:
+	var bir := Vector3.ONE
+	var K := func(g: Mesh, x: float, z: float, a := 0.0, o := 1.0): ekle.call(g, Vector2(x, z), a, bir * o)
+	for s in [-1, 1]:
+		for i in 6: K.call(fener(gece), s * 31.6, -20.0 + i * 8.6)
+		for i in 15: if absf(-23.4 + i * 3.3 + .5) > 6: K.call(baba(), s * 33.6, -23.4 + i * 3.3)
+		for i in 3:
+			K.call(bank(), s * 30.6, -15.6 + i * 17.2, -PI / 2 * s)
+			K.call(saksi(i), s * 30.6, -12.6 + i * 17.2)
+			K.call(saksi(i + 1), s * 30.6, -18.6 + i * 17.2)
+		K.call(cesme(kar), s * 23.4, -14.6, 0.0, .85)
+		K.call(pano(int(s > 0)), s * 29.0, 24.8, .3 * s)
+		K.call(kova(), s * 28.2, -8.8)
+		K.call(trafo(), s * 32.2, 23.0)
+		K.call(durak(), s * 23.0, 25.2, PI)
+
 static func _sandik(i: int) -> ArrayMesh:
 	return _al("sd%d" % (i % 2), func(b):
 		for j in 3:

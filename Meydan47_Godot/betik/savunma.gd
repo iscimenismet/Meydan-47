@@ -609,12 +609,18 @@ func zemin(b, kar: bool) -> void:
 	var t0 := Doga.renk("a39b8e" if not kar else "bcc7ce", Doga.PLAK)
 	var t1 := Doga.renk("7f776b" if not kar else "a5b1b9", Doga.TAS)
 	Sehir.yer(b, 0, 0, 68, 52, .004, t0)
-	for i in 12: Sehir.yer(b, -33 + i * 6, 0, .22, 52, .008, t1)
-	for i in 9: Sehir.yer(b, 0, -24 + i * 6, 68, .22, .01, t1)
-	Sehir.yer(b, 0, -1.5, 12, 11, .013, Doga.renk("a8584a" if not kar else "a98b86", Doga.TAS))
+	for i in 7: Sehir.yer(b, -30 + i * 10, 0, .7, 52, .008, t1)
+	for i in 6: Sehir.yer(b, 0, -25 + i * 10, 68, .7, .01, t1)
+	for k in [-1, 1]:
+		Sehir.yer(b, k * 25, -10, 9.3, 9.3, .009, Doga.renk("8f7565" if not kar else "a9a3a0", Doga.KILIT))
+		Sehir.yer(b, k * 25, 20, 9.3, 9.3, .009, Doga.renk("8f7565" if not kar else "a9a3a0", Doga.KILIT))
+	Sehir.yer(b, 0, -1.5, 12, 11, .013, Doga.renk("96604f" if not kar else "a98b86", Doga.KILIT))
 	for x in [-6, 6]: Sehir.yer(b, x, -1.5, .4, 11, .016, Doga.renk("d2c3a4", Doga.TAS))
-	Mekan._halka(b, Vector2(0, 11.5), 6.4, 5.9, Color("d2c3a4"))
-	Mekan._halka(b, Vector2(0, 11.5), 3.6, 3.3, Color("d2c3a4"))
+	var go := Vector2(0, 11.5)
+	Mekan._daire(b, go, 6.6, t1, .014)
+	Mekan._daire(b, go, 6.1, Doga.renk("9c9486" if not kar else "b3bdc3", Doga.PARKE), .017)
+	Mekan._daire(b, go, 2.6, t1, .02)
+	Mekan._daire(b, go, 2.2, Doga.renk("96604f" if not kar else "a98b86", Doga.PARKE), .023)
 	# sokak ağızlarında yaya geçidi
 	for i in 10:
 		for k in [-1, 1]:
@@ -669,6 +675,7 @@ func binalar(ekle: Callable, gece: bool, kar: bool) -> void:
 	for i in 4: bina.call(Vector2(-13 + i * 8.7, -57.5), PI, true)
 	for i in 3: bina.call(Vector2(-8.7 + i * 8.7, -84.0), 0.0, true)
 	for i in 4: bina.call(Vector2(-8.7 * 1.5 + i * 8.7, -118.0), 0.0, true)
+	Esya.avlu(ekle, gece, kar)
 	_yapi(gece, kar)
 
 func _lamba(ekle: Callable, p: Vector2, aci: float, gece: bool) -> void:

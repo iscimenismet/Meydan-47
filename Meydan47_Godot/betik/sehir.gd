@@ -93,7 +93,7 @@ static func bina(tur: int, gece := false, kar := false, derin := false, uzak := 
 			b.k = 1
 			for s in [-1, 1]: b.kutu(s * 2.45, .4, on, 2.8, 1.5, .1, CAM2)
 			b.k = 0
-			b.kutu(0, h, 0, W + .3, .4, D + .3, Color("bccad4") if kar else (Color("8c6557") if tur in [1, 4, 7] else sove.darkened(.2)), .9)
+			b.kutu(0, h, 0, W + .3, .4, D + .3, Color("bccad4") if kar else (Color(Color("a0634c"), .9) if tur in [1, 4, 7] else sove.darkened(.2)), .9)
 			return
 		# zemin kat: iki dükkân, ortada apartman kapısı
 		for s in [-1, 1]:
@@ -163,7 +163,7 @@ static func bina(tur: int, gece := false, kar := false, derin := false, uzak := 
 			if tur in [1, 3, 7]: b.kutu(0, y0 + 1.18, 0, W + .1, .08, D + .1, sove)
 		# çatı
 		if tur in [1, 4, 7]:
-			var r := Color("8c6557") if not kar else Color("bccad4")
+			var r := Color(Color({1: "a8614a", 4: "97604c", 7: "a26a50"}[tur]), .9) if not kar else Color("bccad4")
 			var u := 1.5
 			var e := .4
 			var A := Vector3(-W / 2 - e, h, on + e)
@@ -180,12 +180,9 @@ static func bina(tur: int, gece := false, kar := false, derin := false, uzak := 
 			b.kutu(2.2, h + .5, -.6, .6, 1.5, .6, Color("8c5a45"))
 			b.kutu(2.2, h + 2.0, -.6, .74, .1, .74, Color("6f4636"))
 			b.kutu(0, h - .02, on + .44, W + .8, .12, .12, Color("5b6770"))
-			for q in range(1, 7):
-				var ko := q / 7.0
-				var yk := h + u * ko + .025
-				var zk := (on + e) * (1 - ko)
-				var gx := lerpf(W / 2 + e, W / 2 - 1.4, ko) - .08
-				b.yuz(Vector3(-gx, yk + .03, zk - .12), Vector3(gx, yk + .03, zk - .12), Vector3(gx, yk, zk), Vector3(-gx, yk, zk), r.darkened(.18))
+			for q in 2:   # mahya ve saçak kiremidi
+				var yk := h + (u + .02 if q == 0 else .03)
+				b.kutu(0, yk, 0.0 if q == 0 else on + e - .06, (W - 2.8) if q == 0 else W + .78, .09, .2, Color(r.darkened(.2), 1.0))
 			for s in [-1, 1]:
 				b.kutu(s * 1.7 - .3, h + .25, on - .75, 1.0, .85, 1.0, renk.lightened(.08))
 				b.k = 2 if gece and s > 0 else 1
@@ -200,7 +197,7 @@ static func bina(tur: int, gece := false, kar := false, derin := false, uzak := 
 				b.kutu(0, h + .2, -.35, W - 1.7, 1.75, D - 1.6, renk.lightened(.14))
 				b.kutu(0, h + 1.95, -.35, W - 1.3, .14, D - 1.2, sove)
 				for q in 3: _pen(b, -2.0 + q * 2.0, h + .55, on - 1.15, 1.2, 1.0, 1, is_.call(q + 5), sove)
-				yer(b, 0, -.35, W - 1.4, D - 1.3, h + 2.1, Color("bccad4") if kar else Color("8b8f8e"))
+				yer(b, 0, -.35, W - 1.4, D - 1.3, h + 2.1, Color("bccad4") if kar else Color("94908a"))
 				b.kutu(1.6, h + 2.1, -.6, 1.3, .42, .42, Color("cfd6da"))
 				b.kutu(1.6, h + 2.1, -.1, 1.2, .08, .9, Color("24476a"))
 				b.kutu(-2.2, h + 2.1, -.7, .7, .8, .7, renk.darkened(.25))
@@ -208,7 +205,7 @@ static func bina(tur: int, gece := false, kar := false, derin := false, uzak := 
 			for s in [-1, 1]:
 				b.kutu(s * (W / 2 + .05), h + .14, 0, .18, .4, D + .28, renk.darkened(.12))
 				b.kutu(0, h + .14, s * (on + .05), W + .28, .4, .18, renk.darkened(.12))
-			yer(b, 0, 0, W - .2, D - .2, h + .2, Color("bccad4") if kar else Color("7f8a90"))
+			yer(b, 0, 0, W - .2, D - .2, h + .2, Color("bccad4") if kar else Color("8d8982"))
 			if tur in [0, 3, 6]: return
 			b.kutu(-2.2, h + .2, 0, 1.8, 1.0, 1.4, renk.darkened(.2))
 			# güneş enerjisi ve su deposu

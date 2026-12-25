@@ -17,14 +17,17 @@ static func zemin(b, m: String, kar: bool) -> void:
 	rs.seed = m.hash()
 	match m:
 		"santiye", "hurda":
-			for i in 26: _yaz(b, rs.randf_range(-22, 22), rs.randf_range(-22, 18), rs.randf_range(1.5, 5), rs.randf_range(1.2, 3.4), .0195 + i * .0002, Doga.renk(["7c6a4c", "93805e", "6d5d45", "8a7a62"][i % 4] if not kar else "a9b0b2", Doga.ASFALT))
-			for s in [-1, 1]:      # kamyon izleri
-				for i in 20: _yaz(b, s * 1.1 + sin(i * .35) * 1.2, -20 + i * 2.1, .5, 2.2, .026, Doga.renk("5f513b", Doga.ASFALT))
-			for i in 5: _yaz(b, rs.randf_range(-18, 18), rs.randf_range(-8, 14), rs.randf_range(1.2, 2.4), rs.randf_range(.8, 1.5), .028, Doga.renk("4c4a47", Doga.ASFALT))
+			for i in 16: Mekan._leke(b, Vector2(rs.randf_range(-20, 20), rs.randf_range(-19, 16)), rs.randf_range(1.6, 4.2), rs.randf_range(1.2, 3.0), Doga.renk(["7f6d50", "93805e", "76664c", "8a7a62"][i % 4] if not kar else "a9b0b2", Doga.TOPRAK), .0195 + i * .0004, rs)
+			for q in [[-1.0, 0.0, 1.0], [.6, 9.0, -1.0]]:      # kamyon izleri: iki teker, iki sefer
+				for s in [-1, 1]:
+					var l := []
+					for i in 24: l.append(Vector2(q[1] + q[0] + s * 1.05 + sin(i * .3 + q[1]) * 1.5 * q[2], -22 + i * 1.9))
+					Mekan._serit(b, l, .52, Doga.renk("66573f", Doga.TOPRAK), .0275)
+					Mekan._serit(b, l, .2, Doga.renk("57492f", Doga.TOPRAK), .029)
+			for i in 4: Mekan._leke(b, Vector2(rs.randf_range(-18, 18), rs.randf_range(-8, 14)), rs.randf_range(.8, 1.7), rs.randf_range(.6, 1.2), Doga.renk("5a4d3a", Doga.TOPRAK), .0265, rs)
 		"fabrika":
-			for i in 7: for j in 6: _yaz(b, -22 + i * 7.3, -20 + j * 7.4, 7.1, 7.2, .0195, Doga.renk("84807a" if (i + j) % 2 else "7b7771", Doga.TAS))
-			for i in 34: _yaz(b, rs.randf_range(-24, 24), rs.randf_range(-22, 19), rs.randf_range(.3, 1.6), rs.randf_range(.2, .7), .024, Doga.renk("5f7040", Doga.CIM))
-			for i in 7: _yaz(b, rs.randf_range(-20, 20), rs.randf_range(-16, 12), rs.randf_range(1.0, 3.0), rs.randf_range(.8, 1.8), .0245, Doga.renk("4a4541", Doga.ASFALT))
+			for i in 30: Mekan._leke(b, Vector2(signf(rs.randf() - .5) * (24.5 - absf(rs.randfn(0, 6))), rs.randf_range(-21, 18)), rs.randf_range(.25, 1.1), rs.randf_range(.2, .6), Doga.renk("67753f", Doga.CIM), .024, rs)
+			for i in 6: Mekan._leke(b, Vector2(rs.randf_range(-20, 20), rs.randf_range(-16, 12)), rs.randf_range(1.0, 2.6), rs.randf_range(.8, 1.7), Doga.renk("6d6459", Doga.TOPRAK), .0225, rs)
 			for s in [-1, 1]: _yaz(b, s * .75 + 13, -4, .13, 40, .03, Color("7a5a48"))
 			for i in 27: _yaz(b, 13, -23 + i * 1.45, 2.4, .3, .027, Doga.renk("5a4a3a", Doga.TAS))
 		"depo":
@@ -32,20 +35,22 @@ static func zemin(b, m: String, kar: bool) -> void:
 			for i in 22: _yaz(b, -23 + i * 2.2, -7.0, 1.2, .4, .025, sari if i % 2 else Doga.renk("2a2f34", Doga.BOYA))
 			for s in [-1, 1]: _yaz(b, s * 7.4, 6, .18, 24, .025, boya)
 			for i in 6: _yaz(b, 0, -4 + i * 4.2, .2, 2.2, .025, boya)
-			for i in 6: _yaz(b, rs.randf_range(-20, 20), rs.randf_range(-15, 12), 2.2, 1.6, .0235, Doga.renk("55585a", Doga.ASFALT))
 		"otopark":
 			for z in [-19.5, -10.5]: for i in 18: _yaz(b, -23.8 + i * 2.8, z, .12, 4.8, .025, boya)
 			for z in [-15.2]: for i in 9: _yaz(b, -22 + i * 5.4, z, 2.4, .16, .025, sari)
 			for i in 12: _yaz(b, -23.8 + i * 4.3, -7.6, 2.0, .3, .026, sari if i % 2 else Doga.renk("2a2f34", Doga.BOYA))
 			for s in [-1, 1]: for i in 6: _yaz(b, s * 18, -2 + i * 2.9, 5.0, .12, .025, boya)
 		"ciftlik", "dagev":
-			var t := Doga.renk("8d7a5a" if not kar else "aab0b0", Doga.TAS)
-			for i in 24: _yaz(b, sin(i * .3) * 1.0, -20 + i * 1.8, 6.0 + sin(i * 1.3) * .8, 1.9, .023 + i * .0001, t)
-			_yaz(b, 0, -13, 21, 10, .0225, t)
-			for i in 9: if not kar or i % 3 == 0: _yaz(b, -19.5 + (i % 3) * .1, 1 + i * 1.6, 9.0, .5, .024, Doga.renk("6b5a3e", Doga.TAS))
+			var t := Doga.renk("937f5f" if not kar else "aab0b0", Doga.TOPRAK)
+			var l := []
+			for i in 24: l.append(Vector2(sin(i * .3) * 1.0, -20 + i * 1.8))
+			Mekan._serit(b, l, 6.4, t, .023)
+			for s in [-1, 1]: Mekan._serit(b, l.map(func(q): return q + Vector2(s * 1.1, 0)), .55, Doga.renk("7a684b" if not kar else "949b9c", Doga.TOPRAK), .0245)
+			Mekan._leke(b, Vector2(0, -13), 11.5, 5.6, t, .0225, rs)
+			for i in 9: if not kar or i % 3 == 0: _yaz(b, -19.5 + (i % 3) * .1, 1 + i * 1.6, 9.0, .5, .024, Doga.renk("6b5a3e", Doga.TOPRAK))
 		"banka":
-			for i in 17: _yaz(b, -24 + i * 3, -13, .1, 20, .021, Doga.renk("8b8478", Doga.TAS))
-			for j in 7: _yaz(b, 0, -22 + j * 3, 51, .1, .022, Doga.renk("8b8478", Doga.TAS))
+			for i in 6: _yaz(b, -25 + i * 10, -13, .5, 20, .021, Doga.renk("736c60", Doga.TAS))
+			for j in 3: _yaz(b, 0, -22 + j * 9, 51, .5, .022, Doga.renk("736c60", Doga.TAS))
 			_yaz(b, 0, -20.2, 12, 5, .024, Doga.renk("6f6a66", Doga.TAS))
 			for s in [-1, 1]: for i in 6: _yaz(b, s * (10 + i * 2.7), 1.2, .12, 5, .025, boya)
 

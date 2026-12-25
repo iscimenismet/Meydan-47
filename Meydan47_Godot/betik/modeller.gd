@@ -9,17 +9,36 @@ uniform float puruz = .8;
 uniform float parlak = .25;
 uniform sampler2D doku : repeat_enable, filter_linear_mipmap;
 uniform float cam = 0.0;
+uniform vec3 gok = vec3(.5, .58, .68);
 varying vec3 wp;
 varying vec3 wn;
-void vertex(){ wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; wn = abs(mat3(MODEL_MATRIX) * NORMAL); }
+float rast(vec2 p){ vec3 q = fract(p.xyx * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
+void vertex(){ wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; wn = mat3(MODEL_MATRIX) * NORMAL; }
 void fragment(){
- // Renk hafif soldurulur; yüzeye yağmur izi, toz ve dipte gölge biner.
- vec3 k = pow(COLOR.rgb, vec3(1.75));
- k = mix(k, vec3(dot(k, vec3(.3, .55, .15))), .24 * (1.0 - cam));
- vec2 u = wn.y > .7 ? wp.xz : vec2(wp.x + wp.z, wp.y * .55);
- vec4 a = texture(doku, u * .23), b = texture(doku, u * .05);
- k *= 1.0 + (1.0 - cam) * ((a.r - .5) * .22 + (b.g - .5) * .5 + (a.a - .5) * .16);
- k *= mix(.66, 1.0, smoothstep(-.1, 1.6, wp.y + (b.a - .5) * .8));
+ // Renk hafif soldurulur; duvarda ince sıva tanesi ve yağmur izi, çatıda kiremit, camda gök yansıması.
+ vec3 k = pow(COLOR.rgb, vec3(1.75)), n = abs(wn);
+ bool yatay = n.y > .7;
+ if (cam > .5) {
+  vec3 r = reflect(-VIEW, NORMAL); r = (INV_VIEW_MATRIX * vec4(r, 0.0)).xyz;
+  float f = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0), h = rast(floor(wp.xz * .7 + wp.y * .55));
+  vec3 g = mix(gok * .28, gok, smoothstep(-.25, .55, r.y + (h - .5) * .3));
+  k = mix(k, g, .16 + .16 * h + .5 * f);
+ } else {
+  k = mix(k, vec3(dot(k, vec3(.3, .55, .15))), .16);
+  vec2 u = yatay ? wp.xz : vec2(wp.x + wp.z, wp.y);
+  vec4 a = texture(doku, u * .33), b = texture(doku, u * .04);
+  float iz = texture(doku, vec2(u.x * .55, u.y * .035)).a - .5;
+  k *= 1.0 + (a.r - .5) * .17 + (b.g - .5) * .15 + (a.a - .5) * .07 + (yatay ? 0.0 : iz * .13);
+  if (COLOR.a > .85 && COLOR.a < .95) {
+   // Alaturka kiremit: eğim yönünde bindirmeli sıra, yarım yuvarlak oluk
+   vec2 q = n.x > n.z ? vec2(wp.z, wp.x) : wp.xz; q /= vec2(.27, .36);
+   float px = clamp(max(fwidth(q.x), fwidth(q.y)) * 1.3, 0.0, 1.0), s = fract(q.x), t = fract((n.x > n.z ? sign(wn.x) : sign(wn.z)) * q.y);
+   float ton = (rast(floor(q)) - .5) * .3, ol = sin(s * 3.1416), sr = smoothstep(.78, .98, t);
+   k *= mix(1.0 + ton, 1.0, px * .8) * mix(.62 + .5 * ol, .94, px) * mix(1.0 - .5 * sr, .92, px);
+  }
+  k *= mix(.68, 1.0, smoothstep(-.1, 1.1, wp.y + (b.a - .5) * .4));
+  k *= mix(1.0, .66, smoothstep(.45, .95, max(k.r, max(k.g, k.b))));   // beyaz yüzey güneşte patlamasın
+ }
  ALBEDO = k; ROUGHNESS = puruz; SPECULAR = parlak;
 }"""
 const ISIK := """shader_type spatial;
@@ -167,6 +186,7 @@ void fragment(){
  }
 }"""
 static func gokyuzu(gece: bool, kar := false) -> void:
+	malzeme(1).set_shader_parameter("gok", Vector3(.05, .07, .15) if gece else (Vector3(.6, .68, .76) if kar else Vector3(.42, .56, .7)))
 	for t in [3, 4]:
 		malzeme(t).set_shader_parameter("gok", Color("2c3c6e") if gece else (Color("e4eff8") if kar else Color("a9d3f2")))
 		malzeme(t).set_shader_parameter("yer", Color("0e1424") if gece else Color("4a525e"))
@@ -630,16 +650,16 @@ static func arac_dugum(k: int) -> MeshInstance3D:
 	var t: String = a[6]
 	# yan yazı: yükseklik, boyuna konum, ölçek
 	var y: Array = {"sedan": [.79, .12, .0046], "suv": [1.0, .1, .0048], "pikap": [1.0, -.05, .0044], "minibus": [1.42, .62, .0062], "zirh": [1.36, .12, .0058], "kama": [1.02, .0, .006], "otobus": [1.08, .1, .0062], "kamyon": [1.52, 1.1, .0072],
-		"kamyonet": [1.28, -2.1, .0034], "branda": [1.1, 1.1, .006], "itfaiye": [2.04, 1.1, .0058], "merdiven": [1.62, 1.2, .0001], "komuta": [1.36, .4, .0075], "cekici": [1.28, -2.3, .0036], "tanker": [1.1, -.35, .0056], "duvar": [1.28, -2.45, .005]}[t]
+		"kamyonet": [1.33, .49, .0034], "branda": [1.1, 1.1, .006], "itfaiye": [2.42, 1.1, .0068], "merdiven": [1.62, 1.2, .0001], "komuta": [1.36, .4, .0075], "cekici": [1.355, -2.42, .0032], "tanker": [1.1, -.35, .0056], "duvar": [1.28, -2.45, .005]}[t]
 	if t == "minibus" and k in [6, 10]: y = [1.02, .5, .0042]
-	if k == 26: y = [1.28, -3.3, .0036]
+	if k == 26: y = [1.36, -3.3, .0032]
 	if k == 39: y = [1.02, .5, .005]
 	if k == 35: y = [1.1, .5, .0046]
 	if k == 28: y = [1.12, .55, .0042]
 	if k == 16: y = [1.98, 1.5, .0036]   # yan kafesin üstünde kalsın
 	if k == 12: y = [1.3, .12, .0044]
 	for s in [-1, 1]:
-		var l := _yazi(a[7], r if t != "itfaiye" else Color("b11a1a"), y[2])
+		var l := _yazi(a[7], r, y[2])
 		l.position = Vector3(s * (a[1] * .5 + (.085 if t == "zirh" else .045)), y[0], y[1])
 		l.rotation.y = s * PI / 2
 		if t in ["sedan", "suv", "minibus", "pikap", "otobus"]:
