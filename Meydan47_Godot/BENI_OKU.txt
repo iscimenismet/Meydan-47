@@ -32,6 +32,7 @@ KISAYOLLAR
 Boşluk anons · P durdur · Y araç yerleşimi · R döndür · 1-9 ekip seç · Esc menü · Tekerlek veya iki parmak yakınlaştırma
 
 SÜRÜM 4.4.1
+iPhone: "WebAcik" ön ayarı her şeyi açık web sürümünü verir. index.wasm gzip ile motor.bin, index.pck oyun.bin olur; açılış sayfası web_iphone/index.html bunları açar. index.html içindeki MOTOR ve PAKET boyutlarını yeni çıktıya göre güncelle.
 Kilitlenen görevler: noktasını temizleyen ekip 5 sn sonra başında ekip olmayan kavgaya kendi geçer (saha.gd _bostakiler, BOS_BEKLE). Elle yürütülen veya bekletilen ekibe dokunmaz. Derbi gecesinin yıldız süresi 94 sn'den 122 sn'ye çıktı.
 Alt panel: kartlar ve emirler sığarsa tek satır (ana.gd _pad_sigdir, KART). Mesaj panelden çıkıp üstünde ince şerit oldu.
 
