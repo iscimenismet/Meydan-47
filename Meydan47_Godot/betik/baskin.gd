@@ -26,27 +26,28 @@ func timler() -> Array:
 	var l: Array = s.ekipler.filter(func(e): return s.giren(e) and not s.saglam(e).is_empty())
 	return l if not l.is_empty() or s._saldiri_var() else s.ekipler.filter(func(e): return not e.tip in ["medic", "fire", "rescue"] and not s.saglam(e).is_empty())
 
-## Girenlerin %60'ı aynı anda yerdeyse baskın kaybedilir. Ambulans ayağa kaldırdıkça sayı düşer.
-func tukendi() -> bool:
-	var top := 0
-	var yer := 0
-	for e in s.ekipler:
-		if e.get("cevre", false) or e.tip in ["medic", "fire", "rescue"]: continue
-		top += e.u.size()
-		yer += e.u.filter(func(u): return u.yere).size()
-	return top > 0 and yer * 10 >= top * 6
-
 ## Tek düğme: dışarıdaysa toplanıp girer, içerideyse duraklatır ya da sürdürür.
 func bas() -> void:
 	if oto and s.kusatma != null and s.kusatma.dis:
 		if timler().is_empty(): return s.soyle("Tim yolda.")
 		return s.kusatma.gir()
 	oto = not oto
-	if not oto: return s.soyle("Timler bekliyor. Odaya dokunup kendin yönlendirebilirsin.")
+	if not oto: return cekil()
 	s.baslat()
 	_gec = 0.0
 	Ses.telsiz()
 	s.soyle("Baskın başladı. Timler ön kapıda toplanıyor." if s.kusatma != null and s.kusatma.dis else "Baskın sürüyor.", 4)
+
+## Çatışan timler odadan çıkıp koridorun girişinde toplanır. Yaralılar kalkınca Baskını sürdür ile yeniden girilir.
+func cekil() -> void:
+	var k := 0
+	for e in timler():
+		if e.kapi < 0 and (e.nokta < 0 or _bitti(e.nokta)): continue
+		e.kapi = -1
+		e.nokta = -1
+		s._diz(e, Vector2([-1.3, 1.3][k % 2], 3.4 + (k / 2) * 2.2))
+		k += 1
+	s.soyle("Timler geri çekiliyor. Toparlanınca Baskını sürdür." if k > 0 else "Timler bekliyor. Odaya dokunup kendin yönlendirebilirsin.")
 
 func hazir(e: Dictionary) -> bool: return e.u.all(func(u): return u.yere or u.gorev != null or u.tutsak != null or u.yol.is_empty())
 
@@ -293,8 +294,9 @@ func kat_degis() -> void:
 
 func yazi() -> String:
 	if s.kusatma != null and s.kusatma.dis: return "Hemen gir" if oto else "Baskın yap"
-	return "Timleri durdur" if oto else "Baskını sürdür"
+	return "Geri çekil" if oto else "Baskını sürdür"
 
 func ipucu() -> String:
 	if s.kusatma != null and s.kusatma.dis: return "Timler toplanıyor. Beklemeden girmek için Hemen gir." if oto else "Çevre kendiliğinden sarılıyor. Hazır olunca Baskın yap."
+	if s.kayip()[0] > 0: return s.kayip_yazi() + ("Geri çekil, yaralılar toparlansın." if oto else "Yaralılar toparlanınca sürdür.")
 	return "Timler odaları sırayla temizliyor. Tim seçip odaya dokunarak yön verebilirsin." if oto else "Tim seç, odaya dokun. Kapıya varınca kendisi girer."

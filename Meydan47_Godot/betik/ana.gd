@@ -808,7 +808,7 @@ func _joh_sonu(s: Dictionary, r: Dictionary) -> void:
 		_sonra()
 	if not s.ok:
 		Ses.ton(270, 75, .6)
-		return pencere("Operasyon başarısız", ("%d rehine yaralandı, sınır %d." % [s.rehine, sn] if s.rehine > sn else "Süre doldu.") + "\n\nDaha çok tim götür, flaş bombasını açık tut. Girişten sonra bekleyen odalar tehlikededir.", [["Tekrar planla", func():
+		return pencere("Operasyon başarısız", (s.neden if s.neden != "" else "Süre doldu.") + "\n\nDaha çok tim götür, flaş bombasını açık tut. Girişten sonra bekleyen odalar tehlikededir.", [["Tekrar planla", func():
 			_saha_kapat()
 			sekme = "op"
 			goster("karakol")
@@ -1453,7 +1453,7 @@ func _pad_yenile() -> void:
 		if r != null and s.op < 0 and (s.tur == "fight" or s.tur in ["guard", "street"] and kalabalik):
 			for x in [["calm", "Sakinleştir"], ["baton", "Müdahale et"]] if s.sokak == null else [["baton", "Müdahale et"]]: ek.call(x[1], _yontem.bind(x[0]), "yesil" if r.yontem == x[0] else "")
 		elif r != null and s.tur == "armed":
-			for x in [["calm", "Teslim çağrısı"], ["gun", "Silahla gir"]]: ek.call(x[1], _yontem.bind(x[0]), "yesil" if r.yontem == x[0] else "")
+			for x in [["calm", "Teslim çağrısı"], ["gun", "Silahla gir"]]: ek.call("Geri çekil" if r.yontem == x[0] and s.asama == "sahada" else x[1], _yontem.bind(x[0]), "yesil" if r.yontem == x[0] else "")
 		if s.gozalti.olur() and (kalabalik or s.gozalti.hep): ek.call("Gözaltını durdur" if s.gozalti.hep else "Gözaltı", s.gozalti.hepsi, "yesil" if s.gozalti.hep else "ana")
 		var e = s.secili_ekip()
 		if s.tur in ["fight", "op", "guard", "street"] and e != null and kalabalik:
@@ -1475,7 +1475,7 @@ func _yontem(m: String) -> void:
 	if r == null: return
 	if r.yontem == m and saha.asama == "sahada": m = "wait"
 	_emir_ver(r, m)
-	saha.soyle({"calm": "Ekipler araya giriyor, sakinleştiriyor.", "baton": "Ekipler müdahale ediyor.", "gun": "Ekipler silahla giriyor.", "wait": "Ekipler duruyor."}[m], 4)
+	saha.soyle({"calm": "Ekipler araya giriyor, sakinleştiriyor.", "baton": "Ekipler müdahale ediyor.", "gun": "Ekipler silahla giriyor.", "wait": "Tim geri çekiliyor." if saha.tur == "armed" else "Ekipler duruyor."}[m], 4)
 
 ## Yalnız açık sürümde: sahadaki hileler.
 func _hile() -> void:
@@ -1646,7 +1646,7 @@ func _saha_sonu(s: Dictionary) -> void:
 		r.dur = 0.0
 		r.gecen = Oyun.YOL_SURESI
 		Oyun.kazan(0, 0, -2.5)
-		return pencere("Süre doldu", "Olay büyüdü. Bir kez daha deneyebilir veya takviye gönderip merkeze bırakabilirsin.\n\nGüven −2,5", [["Tekrar dene", func():
+		return pencere("Süre doldu" if s.get("neden", "") == "" else "Operasyon başarısız", (s.neden + "\n\n" if s.get("neden", "") != "" else "") + "Olay büyüdü. Bir kez daha deneyebilir veya takviye gönderip merkeze bırakabilirsin.\n\nGüven −2,5", [["Tekrar dene", func():
 			var x: Dictionary = r
 			saha.queue_free()
 			saha = null
@@ -1736,7 +1736,7 @@ func _karar(q: Array) -> void:
 	pencere(q[0], q[1], [], k)
 
 func _yardim() -> void:
-	pencere("Nasıl oynanır?", "[b]Vardiya.[/b] İhbarlar süreyle gelir. Süre dolmadan ekip çıkarmazsan güven düşer.\n\n[b]Yöntem.[/b] Kavga ve silahlı olaylarda ekip senden emir bekler. Konuşmak yavaştır ama güven kazandırır. Gaz ve cop hızlıdır, güven götürür.\n\n[b]Saha.[/b] Üç emir yeter: Sakinleştir yavaş ve güvenli, Müdahale et hızlı ve sert, Gözaltı alıp araca bindirir. Hepsi bütün ekiplere işler, yeniden basınca durur. Bir ekibi ayrıca yönlendirmek için seçip gideceği yere dokun. Gerginlik yükseldikçe kalabalık zor yatışır ve büyür. Anons düşürür. Üç yıldız için yaralı verme, hedef süreyi aşma.\n\n[b]Önlem görevi.[/b] Maç bitmeden yerleş. Noktadaki ekip, bariyer, araç ve kapıdaki arama kavga riskini düşürür. Sivil ekip ve müzakereciler en etkilisidir.\n\n[b]Sokak açma.[/b] Hat İlerle ile yürür, TOMA barikatı iter. Yanan barikatı önce suyla söndür. Barikatın türü önemlidir: devrik araçları Koçla, dikenli teli ekip seçip Sök. Durursan barikatı onarırlar. Bariyerle ara sokağı kapatabilirsin. Hareketlenen ara sokağın adına dokunup bir ekip yolla, yoksa yandan baskın gelir.\n\n[b]Silahlı olay.[/b] Önce devriye ekipleri iki yanı ve arkayı kapatır, sonra PÖH veya JÖH kalkanlı önde girer. Diğer polisler çemberde kalır. İtfaiye yalnız yangın, kaza ve aramada çalışır.\n\n[b]Bina baskını.[/b] Giren görevlilerin yarıdan çoğu aynı anda yaralanırsa baskın kaybedilir, ambulansı erken çağır. Baskın yap’a bas. Çevre sarılır, timler kapılara dizilir, birlikte girer, odaları ve katları kendisi temizler. İstersen tim seçip odaya dokunarak yön ver. Flaş, nişancı, duvar patlatma ve müzakere Taktik düğmesindedir.\n\n[b]Teçhizat.[/b] Çevik ve asayiş ekipleri kalkan, cop, plastik mermi, gaz fişeği ya da ses bombası kuşanır. Filo sekmesinden varsayılanı, sahada anlık olanı seçersin.\n\n[b]Kumandalı araçlar.[/b] TOMA, Kasırga, Yankı ve gaz bataryalarını alttaki karttan seç. Kasırga önüne sürekli biber gazı püskürtür, tankı boşalınca bekler. Gaz hızlı dağıtır, güven götürür. Yankı gazsız durdurur. Set çelik duvar kurar.\n\n[b]Araç yerleşimi.[/b] Araçlar kendiliğinden park eder. Yerleşim düğmesiyle zamanı durdurup sürükleyebilirsin.\n\n[b]Gelişme.[/b] Ödenekle araç al, amir yetiştir, karakolu büyüt.\n\n[b]Kısayollar.[/b] Boşluk anons, P durdur, Y araç yerleşimi, R döndür, Esc kapat. Tekerlek veya iki parmak yakınlaştırır.", [["Anladım", kapat_pencere, "ana"]])
+	pencere("Nasıl oynanır?", "[b]Vardiya.[/b] İhbarlar süreyle gelir. Süre dolmadan ekip çıkarmazsan güven düşer.\n\n[b]Yöntem.[/b] Kavga ve silahlı olaylarda ekip senden emir bekler. Konuşmak yavaştır ama güven kazandırır. Gaz ve cop hızlıdır, güven götürür.\n\n[b]Saha.[/b] Üç emir yeter: Sakinleştir yavaş ve güvenli, Müdahale et hızlı ve sert, Gözaltı alıp araca bindirir. Hepsi bütün ekiplere işler, yeniden basınca durur. Bir ekibi ayrıca yönlendirmek için seçip gideceği yere dokun. Gerginlik yükseldikçe kalabalık zor yatışır ve büyür. Anons düşürür. Üç yıldız için yaralı verme, hedef süreyi aşma.\n\n[b]Önlem görevi.[/b] Maç bitmeden yerleş. Noktadaki ekip, bariyer, araç ve kapıdaki arama kavga riskini düşürür. Sivil ekip ve müzakereciler en etkilisidir.\n\n[b]Sokak açma.[/b] Hat İlerle ile yürür, TOMA barikatı iter. Yanan barikatı önce suyla söndür. Barikatın türü önemlidir: devrik araçları Koçla, dikenli teli ekip seçip Sök. Durursan barikatı onarırlar. Bariyerle ara sokağı kapatabilirsin. Hareketlenen ara sokağın adına dokunup bir ekip yolla, yoksa yandan baskın gelir.\n\n[b]Silahlı olay.[/b] Önce devriye ekipleri iki yanı ve arkayı kapatır, sonra PÖH veya JÖH kalkanlı önde girer. Diğer polisler çemberde kalır. Teslim çağrısı yavaş ama daha güvenlidir, Silahla gir hızlı ama tehlikelidir. Yaralı artınca Geri çekil, tim toparlanınca yeniden gir. Çatışma uzarsa siviller yaralanır. İtfaiye yalnız yangın, kaza ve aramada çalışır.\n\n[b]Bina baskını.[/b] Giren görevlilerin yarıya yakını aynı anda yaralanırsa baskın kaybedilir. Ambulansı erken çağır, yaralı artınca Geri çekil, toparlanınca Baskını sürdür. Baskın yap’a bas. Çevre sarılır, timler kapılara dizilir, birlikte girer, odaları ve katları kendisi temizler. İstersen tim seçip odaya dokunarak yön ver. Flaş, nişancı, duvar patlatma ve müzakere Taktik düğmesindedir.\n\n[b]Teçhizat.[/b] Çevik ve asayiş ekipleri kalkan, cop, plastik mermi, gaz fişeği ya da ses bombası kuşanır. Filo sekmesinden varsayılanı, sahada anlık olanı seçersin.\n\n[b]Kumandalı araçlar.[/b] TOMA, Kasırga, Yankı ve gaz bataryalarını alttaki karttan seç. Kasırga önüne sürekli biber gazı püskürtür, tankı boşalınca bekler. Gaz hızlı dağıtır, güven götürür. Yankı gazsız durdurur. Set çelik duvar kurar.\n\n[b]Araç yerleşimi.[/b] Araçlar kendiliğinden park eder. Yerleşim düğmesiyle zamanı durdurup sürükleyebilirsin.\n\n[b]Gelişme.[/b] Ödenekle araç al, amir yetiştir, karakolu büyüt.\n\n[b]Kısayollar.[/b] Boşluk anons, P durdur, Y araç yerleşimi, R döndür, Esc kapat. Tekerlek veya iki parmak yakınlaştırır.", [["Anladım", kapat_pencere, "ana"]])
 
 func _menu() -> void:
 	pencere("Meydan 47", "", [["Nasıl oynanır?", _yardim, ""], ["Zorluk · " + Oyun.veri.zorluk[Oyun.k.zorluk][0], func():

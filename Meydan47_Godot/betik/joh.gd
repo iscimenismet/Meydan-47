@@ -95,7 +95,9 @@ func konus() -> void:
 
 func adim(dt: float) -> void:
 	nis_sn = maxf(0, nis_sn - dt)
-	if s.rehine_yarali > sinir(): return s._sonuc(false)
+	if s.rehine_yarali > sinir():
+		s.neden = "%d rehine yaralandı, sınır %d." % [s.rehine_yarali, sinir()]
+		return s._sonuc(false)
 	if nisanci >= 0 and nis_sn <= 0: s.noktalar[nisanci].goz = true
 	_rehine_yuru(dt)
 	if s.alarm >= 0 or alarmda or s.kisiler.is_empty(): return

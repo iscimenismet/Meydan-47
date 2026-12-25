@@ -1463,7 +1463,9 @@ func emir(yontem: String) -> void:
 			if e.don != "plastik": donat(e, "plastik")
 			e.ates = true
 		elif yontem == "gas" and e.don == "kalkan" and e.tip in ["rapid", "crisis"]: donat(e, "gazatar")
-	if yontem == "wait": return
+	if yontem == "wait":
+		if tur == "armed" and asama == "sahada": _kordona()
+		return
 	baslat()
 	if sokak != null:
 		sokak.ilerle = true
@@ -2032,7 +2034,7 @@ func _saglik(dt: float) -> void:
 		for u in e.u:
 			if u.can >= 100: continue
 			if tur == "bina" or u.p.distance_to(ambulans.p) < ((26.0 if u.yere else 13.0) if sokak != null else 8.2):
-				u.can = minf(100, u.can + dt * (20.0 if u.yere else 11.0) * (1 + Oyun.etki("revir") + (.3 if Oyun.yapildi("hastane") else 0.0)))
+				u.can = minf(100, u.can + dt * ((7.5 if tur in ["bina", "armed"] else 20.0) if u.yere else (4.0 if tur in ["bina", "armed"] else 11.0)) * (1 + Oyun.etki("revir") + (.3 if Oyun.yapildi("hastane") else 0.0)))
 				if u.yere and u.can >= 98: _kalk(u, e)
 				elif u.yere: mesgul = true
 			elif u.yere and (uzak == null or u.p.distance_to(ambulans.p) < uzak.p.distance_to(ambulans.p)): uzak = u
@@ -2326,6 +2328,24 @@ func _gerginlik(dt: float, yakin: int, yetkili: Array, yontem: String) -> void:
 
 func otomatik(e: Dictionary, u: Dictionary) -> int: return 3 if e.tip in UZUN_SILAH and e.don == "" and not oncu(e, u) else 1
 
+const SILAH_HASAR := 60.0      # şüphelinin isabetli atışı
+const SILAH_ARA := 1.6          # atışlar arası ortalama süre
+var _reh_sn := 0.0
+## Çatışma uzadıkça ortada kalan siviller vurulur. Yarıdan çoğu yaralanırsa olay kaybedilir.
+func _rehin(dt: float, catis: bool) -> void:
+	if not catis: return
+	_reh_sn += dt * (1.0 if satir.yontem == "gun" else .6)
+	if _reh_sn < 20.0 * Oyun.veri.zorluk[Oyun.k.zorluk][1]: return
+	_reh_sn = 0.0
+	var r := isaretler.filter(func(s): return not s.tamam and not s.has("vuruk"))
+	if r.is_empty(): return
+	r[0].vuruk = true
+	rehine_yarali += 1
+	soyle("Çatışma uzadı, bir sivil yaralandı.", 4)
+	if rehine_yarali * 2 > isaretler.size() and rehine_yarali > 1:
+		neden = "Sivillerin çoğu yaralandı."
+		_sonuc(false)
+
 func _silahli(dt: float, polis: Array) -> void:
 	var yontem: String = satir.yontem
 	var girebilir := yontem != "" and yontem != "wait"
@@ -2348,29 +2368,42 @@ func _silahli(dt: float, polis: Array) -> void:
 			var en = null
 			for a in kisiler: if en == null or a.p.distance_to(g[0].p) < en.p.distance_to(g[0].p): en = a
 			if en.p.distance_to(g[0].p) > 7.5: _diz(e, yola_cek(en.p + (g[0].p - en.p).normalized() * 5.0))
+	if tukendi(): return
+	var z: float = Oyun.veri.zorluk[Oyun.k.zorluk][1]
+	var catis := false
 	for a in kisiler:
-		var yakin := ic.filter(func(x): return x[0].p.distance_to(a.p) < 10)
+		var yakin := ic.filter(func(x): return x[0].p.distance_to(a.p) < 11)
 		if not yakin.is_empty(): a.yon = _yone(yakin[0][0].p - a.p)
 		if yakin.is_empty() or not girebilir or not _sarili: continue
+		catis = true
 		var guc := 0.0
-		for x in yakin: guc += (1.42 if x[1].tip in ["special", "joh"] else (2.0 if x[1].tip == "k9" else 1.0)) + (.5 if yontem == "gun" else 0.0)
-		a.can -= dt * (.18 + minf(1.5, guc * .178)) * beceri()
-		# Şüpheli yer değiştirir, tek noktada beklemez.
-		a.tas = a.get("tas", randf_range(1.5, 3.0)) - dt
+		for x in yakin: guc += 1.42 if x[1].tip in ["special", "joh"] else (2.0 if x[1].tip == "k9" else 1.0)
+		# Teslim çağrısı yavaş yıpratır ama şüpheli daha seyrek ateş eder; silahla girince tersi.
+		a.can -= dt * (.12 + minf(1.3, guc * .13)) * beceri() * (1.0 if yontem == "calm" else .55) * z
+		var vuruldu: bool = _zaman - a.get("vurul", -9.0) < .5
+		a.tas = a.get("tas", randf_range(1.2, 2.4)) - dt * (1.8 if vuruldu else 1.0)
 		if a.tas <= 0:
-			a.tas = randf_range(2.0, 3.6)
+			a.tas = randf_range(1.6, 3.0)
 			if not a.has("yuva"): a.yuva = a.p
-			a.ev = a.yuva + Vector2(randf_range(-2.4, 2.4), randf_range(-2.0, 1.2))
+			a.ev = a.yuva + Vector2(randf_range(-3.4, 3.4), randf_range(-3.0, 1.2))
 			a.gel = true
 		a.bek -= dt
 		if a.bek <= 0:
-			# Öndeki kalkanlı atışların çoğunu üstüne çeker.
-			var on := yakin.filter(func(x): return oncu(x[1], x[0]))
-			var x: Array = on.pick_random() if not on.is_empty() and randf() < .65 else yakin.pick_random()
-			var isabet := randf() < (.55 if a.gel else .72)
-			_ates(a.p, x[0].p if isabet else x[0].p + Vector2.from_angle(randf() * TAU) * .9, true, 3 if a.no % 3 == 0 else 1)
-			if isabet: _vur(x[0], x[1], 60.0 / Oyun.veri.zorluk[Oyun.k.zorluk][1])
-			a.bek = randf_range(1.5, 2.3)
+			# Öndeki kalkanlı atışların bir kısmını üstüne çeker; şüpheli aynı hedefte kaldıkça daha iyi vurur.
+			var v = null
+			for x in yakin: if is_same(x[0], a.get("hd_u")): v = x
+			if v == null:
+				var on := yakin.filter(func(x): return oncu(x[1], x[0]))
+				v = on.pick_random() if not on.is_empty() and randf() < .5 else yakin.pick_random()
+				a.hd_u = v[0]
+				a.kilit = 0
+			a.kilit += 1
+			var isabet: bool = randf() < (.5 if a.gel else .66) + minf(.2, a.kilit * .05)
+			_ates(a.p, v[0].p if isabet else v[0].p + Vector2.from_angle(randf() * TAU) * .9, true, 3 if a.no % 3 == 0 else 1)
+			if isabet: _vur(v[0], v[1], SILAH_HASAR / z)
+			a.bek = SILAH_ARA * randf_range(.75, 1.25) * z * (1.7 if yontem == "calm" else 1.0)
+	_rehin(dt, catis)
+	if asama == "son": return
 	if yontem == "gun" and _sarili:
 		for x in ic:
 			var u: Dictionary = x[0]
@@ -2381,7 +2414,8 @@ func _silahli(dt: float, polis: Array) -> void:
 			for a in kisiler: if a.p.distance_to(u.p) < 10 and (h == null or a.p.distance_to(u.p) < h.p.distance_to(u.p)): h = a
 			if h == null: continue
 			_ates(u.p, h.p, false, otomatik(x[1], u))
-			h.can -= .8
+			if randf() > (.55 if h.gel else .75): continue
+			h.can -= 1.1
 			h.vurul = _zaman
 	_teslim()
 	if kisiler.is_empty():
@@ -2468,9 +2502,7 @@ func _bina(dt: float, polis: Array) -> void:
 		joh.adim(dt)
 		if asama == "son": return
 	baskin.catisma(dt)
-	if baskin.tukendi():
-		soyle("Giren timlerin yarıdan çoğu yaralı. Baskın durduruldu.", 6)
-		return _sonuc(false)
+	if tukendi(): return
 	for e in ekipler:
 		if e.nokta < 0 or kisiler.any(func(a): return a.nokta == e.nokta): continue
 		for s in isaretler:
@@ -2554,7 +2586,11 @@ func _bitis(dt: float) -> void:
 	elif tamam and ambulans == null and fmod(saat, 6) < dt: soyle("Olay sakin. Yaralı personel için ambulans çağır.")
 	if saat >= limit: _sonuc(false)
 
-func pay() -> int: return q.floors.size() - 1 if joh != null else q.count / 60 if satir != null else 0
+## Üç yıldızı bozmayan yaralı sayısı: baskında kat başına, silahlı olayda bölge başına bir.
+func pay() -> int:
+	if tur == "bina": return q.floors.size()
+	if tur == "armed": return noktalar.size()
+	return q.count / 60 if satir != null else 0
 
 func _sonuc(ok: bool) -> void:
 	asama = "son"
@@ -2570,7 +2606,7 @@ func _sonuc(ok: bool) -> void:
 	elif satir.yontem == "calm": guven = 1.0
 	guven -= rehine_yarali * 2.5 + kacan * 1.5
 	guven += gelisme.guven
-	bitti.emit({"ok": ok, "local": true, "stars": 1 + int(temiz) + int(hizli), "temiz": temiz, "hizli": hizli, "trust": guven, "dead": olu, "injuries": yarali, "gas": gaz_say, "guns": 1 if olu else 0, "sivil": sivil_yarali, "rehine": rehine_yarali, "esgudum": joh.esgudum if joh != null else 0, "fark": joh != null and joh.alarmda, "kavga": kavga_say, "sure": ceili(saat), "ek": ok and gelisme.sonuc(), "ek_yazi": gelisme.ek_yazi(), "gozalti": gozalti.alinan, "kacan": kacan, "olay": gelisme.biten.map(func(b): return [Gelisme.LISTE[b[0]][0], b[1]])})
+	bitti.emit({"ok": ok, "local": true, "stars": 1 + int(temiz) + int(hizli), "temiz": temiz, "hizli": hizli, "trust": guven, "dead": olu, "injuries": yarali, "neden": neden, "gas": gaz_say, "guns": 1 if olu else 0, "sivil": sivil_yarali, "rehine": rehine_yarali, "esgudum": joh.esgudum if joh != null else 0, "fark": joh != null and joh.alarmda, "kavga": kavga_say, "sure": ceili(saat), "ek": ok and gelisme.sonuc(), "ek_yazi": gelisme.ek_yazi(), "gozalti": gozalti.alinan, "kacan": kacan, "olay": gelisme.biten.map(func(b): return [Gelisme.LISTE[b[0]][0], b[1]])})
 
 ## Uzaktan ekrana dönerken ilerlemeyi satıra yazar.
 func birak() -> void:
@@ -2992,6 +3028,39 @@ func oncu(e: Dictionary, u: Dictionary) -> bool:
 	for o in e.u: if not o.yere and o.gorev == null and o.tutsak == null: return is_same(o, u)
 	return false
 
+## Giren timlerde aynı anda yerde kalan sayısı ve kayıp sınırı. Takviye sınırı yükseltir, ambulans sayıyı düşürür.
+const KAYIP := .4               # baskın
+const KAYIP_SOKAK := .6         # silahlı olay: tim küçük
+var neden := ""
+var _kirik := false
+func kayip() -> Array:
+	var top := 0
+	var yer := 0
+	for e in ekipler:
+		if e.get("cevre", false) or e.tip in GERIDE + ["medic", "liaison", "eod"] or tur == "armed" and _saldiri_tip and not e.tip in SALDIRI: continue
+		top += e.u.size()
+		for u in e.u: if u.yere: yer += 1
+	return [yer, maxi(3, ceili(top * (KAYIP if tur == "bina" else KAYIP_SOKAK)))]
+var _saldiri_tip := false
+
+func tukendi() -> bool:
+	if tur == "armed" and ekipler.any(func(e): return e.tip in SALDIRI): _saldiri_tip = true
+	var k := kayip()
+	if k[0] >= k[1]:
+		neden = "Tim dağıldı: %d görevli aynı anda yaralı kaldı." % k[0]
+		_sonuc(false)
+		return true
+	var az: bool = k[0] > 0 and k[0] >= k[1] - 2
+	if az and not _kirik:
+		soyle("Tim kırılıyor, %d / %d yaralı. Geri çekil, ambulans toparlasın." % k, 5)
+		Ses.ton(300, 700, .4)
+	_kirik = az
+	return false
+
+func kayip_yazi() -> String:
+	var k := kayip()
+	return "" if k[0] == 0 else "Yaralı %d / %d%s. " % [k[0], k[1], "" if ambulans != null else " · Ambulans çağır"]
+
 ## Çevre güvenliği: her olayda üç devriye ekibi iki yanı ve arkayı kapatır, tim ondan sonra girer.
 var _sarili := false
 var _sar_sn := 0.0
@@ -3032,7 +3101,8 @@ func tutulan_yan() -> int:
 
 func silahli_ipucu() -> String:
 	if kisiler.is_empty() and yarali > 0 and ambulans == null: return "Yaralı görevli var. Olay ambulans gelmeden kapanmaz, ambulans çağır."
-	if _sarili: return "Tim içeride. Şüpheliler teslim olunca siviller çıkacak."
+	if satir != null and satir.yontem == "wait": return kayip_yazi() + "Tim geride toparlanıyor. Hazır olunca yeniden gir."
+	if _sarili: return kayip_yazi() + ("Tim içeride. Şüpheliler teslim olunca siviller çıkacak." if kayip()[0] == 0 else "Geri çekil, yaralılar toparlansın.")
 	return "Önce çevre sarılıyor · %d/3. Sonra kalkanlı önde, tim girecek." % tutulan_yan()
 
 const UZUN_SILAH := ["special", "soldier", "joh", "gendarme", "jasayis", "shield", "rapid", "responder"]
