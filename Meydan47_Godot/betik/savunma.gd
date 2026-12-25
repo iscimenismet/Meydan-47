@@ -379,6 +379,9 @@ func durum() -> String:
 ## Her karede: kalabalık yürür, itilince geriler, kapıya varınca zorlar.
 func yuru(a: Dictionary, dt: float) -> void:
 	a.blok = maxf(0, a.blok - dt)
+	if s.dovus.yerde(a):
+		a.hareket = false
+		return
 	if a.has("bekle"):
 		a.p = a.p.lerp(a.ev + Vector2(.25 * cos(s._zaman * 2.2 + a.no), .2 * sin(s._zaman * 1.7 + a.no)), minf(1, dt * 3))
 		a.hareket = false
@@ -464,12 +467,14 @@ func _carpis(dt: float, polis: Array) -> void:
 					if d < 1.35: 
 						a.blok = maxf(a.blok, .2)
 						# Hattı zorlayan kişi görevliye vurur.
-						if a.it <= 0 and randf() < dt * .42: s._vur(u, x[1], 15.0 / _kolay())
+						if a.it <= 0 and randf() < dt * .42: a.istek = true
+						if a.get("istek", false) and s.dovus_halk(a, x, s._vur.bind(u, x[1], 15.0 / _kolay())): a.istek = false
 					if d < m:
 						m = d
 						en = a
 		if en == null: continue
 		var k: bool = s._kalkanli(x[1])
+		s.dovus_polis(x, en)
 		var sert: bool = s.satir.yontem == "baton" or x[1].don == "cop"
 		en.can -= dt * (1.7 if k else 2.3) * (1.35 if sert else .8) * g
 		if k and randf() < dt * .5:
@@ -480,7 +485,9 @@ func _kapi(dt: float) -> void:
 	var n := 0
 	for a in s.kisiler:
 		if a.git != 0 or a.has("bekle") or absf(a.p.x) > 11 or a.p.y > KAPI.y + 1.2 or a.it > 0: continue
-		if a.yol.is_empty() or a.yol.size() == 1: n += 1
+		if a.yol.is_empty() or a.yol.size() == 1:
+			n += 1
+			if a.p.y < KAPI.y + .6: a.zorla = s._zaman + .3
 	_kap_uyari -= dt
 	if n == 0: return
 	kapi = maxf(0, kapi - dt * .42 * minf(n, 14) / _kolay())

@@ -1,7 +1,7 @@
 class_name Baskin
 extends RefCounted
 ## Bina içi çatışma ve otomatik baskın.
-## Timler kapıda iki yana dizilir, hepsi hazır olunca birlikte girer, odaya yayılır ve yürürken ateş eder.
+## Her tim iki yarıya ayrılır: biri kapıda iki yana dizilip girer, öbürü koridoru tutar. Oda bitince yer değişirler.
 ## Şüpheli siper arar, karşılık verir ya da teslim olur. Teslim olan kelepçelenip araca götürülür.
 ## oto açıkken boştaki tim sıradaki odaya kendisi geçer, kat bitince üst kata çıkılır.
 
@@ -22,6 +22,9 @@ var _tik := 0.0
 var _tak := 3.0
 
 func _init(saha) -> void: s = saha
+
+## İçeride en çok iki tim (dört yarım) bulunur; fazlası dışarıda yedek bekler.
+const ICERIDE := 2
 
 ## İçeri girecek timler; hepsi düşerse çevredeki ekipler devralır.
 func timler() -> Array:
@@ -44,7 +47,9 @@ func bas() -> void:
 func cekil() -> void:
 	var k := 0
 	for e in timler():
-		if e.kapi < 0 and (e.nokta < 0 or _bitti(e.nokta)): continue
+		if e.get("yedek", false): continue
+		if e.kapi < 0 and e.get("ort", -1) < 0 and (e.nokta < 0 or _bitti(e.nokta)): continue
+		e.ort = -1
 		e.kapi = -1
 		e.nokta = -1
 		s._diz(e, Vector2([-1.3, 1.3][k % 2], 3.4 + (k / 2) * 2.2))
@@ -80,21 +85,75 @@ func _toplan(dt: float) -> void:
 
 func _bitti(i: int) -> bool: return not s.kisiler.any(func(a): return a.nokta == i) and not s.isaretler.any(func(x): return x.oda == i and not x.tamam and not x.cikis)
 
+## Tim bir kapıda ya da temizlenmemiş bir odada mı?
+func _isbasi(e: Dictionary) -> bool: return e.kapi >= 0 or e.nokta >= 0 and not _bitti(e.nokta)
+
+func _tim_no(e: Dictionary) -> int: return e.get("hn", e.no)
+
+## Fazla timler yedeğe ayrılır. İçerideki bir tim düşerse sıradaki yedek girer.
+func _yedekle() -> void:
+	var ic := {}
+	var l := timler()
+	for e in l: if not e.get("yedek", false) and _bosta(e).size() >= 2 and (ic.size() < ICERIDE or ic.has(_tim_no(e)) or _isbasi(e)): ic[_tim_no(e)] = true
+	for e in l:
+		if ic.has(_tim_no(e)): continue
+		if e.get("yedek", false) and ic.size() < ICERIDE:
+			ic[_tim_no(e)] = true
+			for o in l: if _tim_no(o) == _tim_no(e):
+				o.yedek = false
+				o.cev = -1
+			s.soyle("%s timi yedekten giriyor." % s.HARFLER[_tim_no(e) % 26], 4)
+		elif not e.get("yedek", false) and not _isbasi(e) and _bosta(e).size() >= 2:
+			e.yedek = true
+			e.cev = 0
+
+## Her timin bir yarısı odaya girer, öbürü koridoru tutar; oda bitince yer değiştirirler.
 func _dagit() -> void:
+	_yedekle()
 	var dolu := {}
 	for e in s.ekipler:
 		if e.kapi >= 0: dolu[e.kapi] = true
 		elif e.nokta >= 0 and not s.saglam(e).is_empty() and not _bitti(e.nokta): dolu[e.nokta] = true
-	for e in timler():
-		if e.kapi >= 0 or e.nokta >= 0 and not _bitti(e.nokta): continue
-		if s.saglam(e).all(func(u): return u.gorev != null or u.tutsak != null): continue
+	var l := timler().filter(func(e): return not e.get("yedek", false))
+	l.sort_custom(func(a, b): return a.get("girdi", 0) < b.get("girdi", 0))
+	for e in l:
+		if _isbasi(e): continue
+		if _bosta(e).size() < mini(2, s.saglam(e).size()) or _bosta(e).is_empty(): continue
+		var es = e.get("es")
+		if es != null and _isbasi(es):
+			# Öndeki yarı eridiyse arkadaki devralır.
+			if _bosta(es).size() < 2 and (es.kapi >= 0 or es.nokta >= 0) and _bosta(e).size() >= 2:
+				var i: int = es.kapi if es.kapi >= 0 else es.nokta
+				es.kapi = -1
+				es.nokta = -1
+				es.girdi = es.get("girdi", 0) + 1
+				kapiya(e, i)
+				s.soyle("%s devraldı, %s geri çekiliyor." % [s.harf(e), s.harf(es)])
+			else: _ort(e, es)
+			continue
 		var en := -1
 		for i in 4:
 			if dolu.has(i) or _bitti(i): continue
 			if en < 0 or _uzak(e, i) < _uzak(e, en): en = i
 		if en < 0: continue
 		dolu[en] = true
+		e.girdi = e.get("girdi", 0) + 1
 		kapiya(e, en)
+
+## Örtü: arkadaki yarı koridoru kollar, öndeki eriyince ya da oda bitince yerini alır.
+func _ort(e: Dictionary, es: Dictionary) -> void:
+	var i: int = es.kapi if es.kapi >= 0 else es.nokta
+	if e.get("ort", -1) == i: return
+	e.ort = i
+	e.nokta = -1
+	var y := signf(s.noktalar[i].p.x)
+	# Tek tim varsa kapının yanında; iki tim içerideyse yarıları birbirinin sırtını kollar, bekleyenler girişte kalır.
+	var cok: bool = timler().any(func(o): return _tim_no(o) != _tim_no(e) and not o.get("yedek", false))
+	e.p = Vector2(-y * 1.4, s.noktalar[i].p.y + 2.6) if not cok else Vector2(1.7 if _tim_no(e) % 2 else -1.7, 3.4)
+	var l := _bosta(e)
+	for j in l.size():
+		l[j].egik = 0.0
+		l[j].yol = s.yol(l[j].p, e.p + Vector2(0, j * .85))
 
 func _uzak(e: Dictionary, i: int) -> float: return absf(e.p.y - s.noktalar[i].p.y) + (0.0 if e.p.x * s.noktalar[i].p.x > 0 else .5)
 
@@ -103,6 +162,7 @@ func kapiya(e: Dictionary, i: int) -> void:
 	if e.has("cev"): e.cev = -1
 	e.nokta = -1
 	e.kapi = i
+	e.ort = -1
 	var n: Dictionary = s.noktalar[i]
 	var y := signf(n.p.x)
 	var duvar: bool = s.joh != null and s.joh.giris(e) == "duvar"
@@ -333,9 +393,9 @@ func catisma(dt: float) -> void:
 		a.kilit = minf(1.0, a.get("kilit", 0.0) + dt * .5)
 		a.bek -= dt
 		if a.bek > 0: continue
-		a.bek = (.7 if lider else .95) * randf_range(.8, 1.2) * _zor()
+		a.bek = (.62 if lider else .84) * randf_range(.8, 1.2) * _zor()
 		a.ates_an = s._zaman
-		var sans: float = (.76 if lider else .64) + a.kilit * .22 - a.p.distance_to(v[0].p) * .015 - (.2 if not a.yol.is_empty() else 0.0)
+		var sans: float = (.76 if lider else .64) + (1 - _zor()) * .4 + a.kilit * .22 - a.p.distance_to(v[0].p) * .015 - (.2 if not a.yol.is_empty() else 0.0)
 		if v[0].has("bak") and v[0].bak > 0: sans *= PERVAZ
 		if randf() > sans:
 			s._ates(a.p, _iska(v[0].p), true, 3 if lider or a.no % 3 == 0 else 1)
@@ -354,7 +414,7 @@ func _topla_kelepceli() -> void:
 		if t.get("tut", false) or not t.has("oda") or t.ey != Modeller.KELEPCE or s.kisiler.any(func(a): return a.nokta == t.oda): continue
 		var en = null
 		for e in s.ekipler:
-			if e.get("cev", -1) > 0 or e.get("cevre", false) and not s.kisiler.is_empty(): continue
+			if e.get("cev", -1) > 0 or e.get("yedek", false) or e.get("cevre", false) and not s.kisiler.is_empty(): continue
 			var b := _bosta(e)
 			if b.size() < 3 and not s.kisiler.is_empty(): continue
 			for u in b: if u.p.distance_to(t.p) < 14 and (en == null or u.p.distance_to(t.p) < en.p.distance_to(t.p)): en = u
@@ -365,6 +425,7 @@ func _topla_kelepceli() -> void:
 
 ## Kat değişirken kelepçeliler alt kattaki ekibe bırakılır.
 func kat_degis() -> void:
+	for e in s.ekipler: e.ort = -1
 	for e in s.ekipler: for u in e.u: if u.tutsak != null and u.tutsak.has("oda"): s._birak_tutsak(u)
 	for t in s.sahne:
 		if not t.has("oda"): continue

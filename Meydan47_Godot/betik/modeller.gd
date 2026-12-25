@@ -578,7 +578,8 @@ void fragment(){ vec2 p = UV * 2.0 - 1.0; float r = length(p); float a = atan(p.
 # --- Animasyonlu figür -------------------------------------------------------
 # Tek ağ, kemik yerine köşe kimlikleri: UV.x = parça, UV.y = boya türü, UV2.x = takılı eşya grubu.
 # Hareketi gölgelendirici hesaplar; bu yüzden yüzlerce kişi tek çizimle canlanır.
-enum { DUR, YURU, KALKAN, COP, NISAN, TESLIM, SAKIN, TEDAVI, FIRLAT, KAVGA, YATIS, KELEPCE, HORTUM, ANONS, YUMRUK, COMEL, TRAFIK, TASI, KELEPCE_YURU, SARSIL, GOZ, SU, SPREY, SURUS, KOSU, ATES, DIZ_NISAN, BOMBA, KUSAN, DIZ_ATES, NISAN_YURU, SOK }
+enum { DUR, YURU, KALKAN, COP, NISAN, TESLIM, SAKIN, TEDAVI, FIRLAT, KAVGA, YATIS, KELEPCE, HORTUM, ANONS, YUMRUK, COMEL, TRAFIK, TASI, KELEPCE_YURU, SARSIL, GOZ, SU, SPREY, SURUS, KOSU, ATES, DIZ_NISAN, BOMBA, KUSAN, DIZ_ATES, NISAN_YURU, SOK, GARD, HAMLE, BLOK, DUS, ZORLA, TAHRIK, KALKAN_VUR }
+const DEGDI := .42          # vuruş pozlarında temas anı (ilerlemenin kesri)
 const CEK := NISAN          # telefonla çeker: boş elle nişan duruşu
 const KORKULUK := SAKIN     # korkuluğa yaslanır
 const ESYA := {"": 0, "cop": 1, "tufek": 2, "kalkan": 3, "megafon": 4, "hortum": 5, "canta": 6, "tas": 7, "isaret": 8, "sprey": 9, "plastik": 10, "gazatar": 11, "tabanca": 12, "pankart": 13, "sopa": 14, "mesale": 15}
@@ -604,6 +605,8 @@ vec3 dx(vec3 p, vec3 o, float a){ p -= o; float c = cos(a), s = sin(a); return v
 vec3 dz(vec3 p, vec3 o, float a){ p -= o; float c = cos(a), s = sin(a); return vec3(c*p.x - s*p.y, s*p.x + c*p.y, p.z) + o; }
 vec3 dy(vec3 p, vec3 o, float a){ p -= o; float c = cos(a), s = sin(a); return vec3(c*p.x + s*p.z, p.y, -s*p.x + c*p.z) + o; }
 float gec(float a, float b, float x){ return smoothstep(a, b, x); }
+// Hızlanarak varan savuruş: temas anında en hızlı.
+float sav(float a, float b, float x){ float t = clamp((x - a) / (b - a), 0.0, 1.0); return t*t*t; }
 // Ters kinematik: omuz S, dirsek D, el H düz dururken; el T noktasına gider, dirsek kutup yönüne kırılır.
 mat3 dondur(vec3 a, vec3 b){ vec3 v = cross(a, b); float c = dot(a, b), h = 1.0 / max(.02, 1.0 + c);
  return mat3(vec3(c + h*v.x*v.x, h*v.x*v.y + v.z, h*v.x*v.z - v.y), vec3(h*v.x*v.y - v.z, c + h*v.y*v.y, h*v.y*v.z + v.x), vec3(h*v.x*v.z + v.y, h*v.y*v.z - v.x, c + h*v.z*v.z)); }
@@ -676,19 +679,84 @@ void poz(int ey, float f, int esya, float ki, out vec4 k, out vec4 d, out vec4 b
  if (ey == 17) { k.x = .9; k.y = .9; d.x = .9; d.y = .9; b.z = .16; }
  if (ey == 18) { k.x = -.55; k.y = -.55; d.x = .9; d.y = .9; k.z = .35; k.w = -.35; b.z = .32; y.z = .35; }
  if (ey == 2) { float it = pow(max(0.0, sin(f*.6)), 6.0); k.x = 1.05 + it*.4; d.x = .5 - it*.4; k.z = .25; k.y = .85; d.y = 1.75; d.z = .35 + it*.25; d.w = -.4; b.x = .35; b.y = .3; b.z = .16 + it*.16; b.w = -.07; }
- // Cop: gard, geri kurma, vuruş, geri dönüş. Tam kısım vuruş yönü, kesir ilerleme.
- if (ey == 3) {
-  float v = fract(f), ters = mod(floor(f), 2.0);
-  float kur = gec(0.0, .26, v) * (1.0 - gec(.28, .4, v)), vur = gec(.28, .4, v) * (1.0 - gec(.56, .95, v));
-  vec4 kol = vec4(.95, 1.75, .1, 0.0);
-  vec4 kr = ters < .5 ? vec4(2.35, 1.45, .3, -.25) : vec4(1.55, 1.5, 0.0, 1.0);
-  vec4 vr = ters < .5 ? vec4(.72, .22, -.05, .5) : vec4(.95, .15, .1, -.4);
-  kol = mix(mix(kol, kr, kur), vr, vur);
-  k.y = kol.x; d.y = kol.y; k.w = kol.z; y.y = kol.w;
-  g.x = mix(-.2, ters < .5 ? -.65 : .5, kur); g.x = mix(g.x, ters < .5 ? .5 : -.45, vur); g.y = -g.x*.8;
-  g.w = kur*.35 + vur*.3;
-  k.x = mix(1.2, .55, vur); d.x = mix(.75, 1.5, vur); k.z = .12;
-  d.z = mix(.3, .7, vur); d.w = mix(-.32, -.55, vur); b.x = mix(.3, .6, vur); b.y = .15 + vur*.1; b.z = .1 - kur*.14 + vur*.3; b.w = -.05 - vur*.09;
+ // Vuruşlar: gard, geri kurma, hızlanan savuruş, temas (.42), devam, garda dönüş. Tam kısım vuruşun türü, kesir ilerleme.
+ if (ey == 3 || ey == 33 || ey == 38) {
+  float v = fract(f); int tr = int(floor(f + .0005));
+  float kur = gec(0.0, .27, v) * (1.0 - gec(.42, .58, v)), vur = sav(.27, .42, v) * (1.0 - gec(.58, .97, v)), dev = gec(.42, .56, v) * (1.0 - gec(.62, .97, v));
+  // sağ kol: omuz, dirsek, yana açılma, omuz dönüşü. Gard, kurma, temas, savrulup geçme.
+  vec4 gd = vec4(1.05, 1.8, .1, .1), kr = gd, vr = gd, dv = gd;
+  // sol kol aynı düzende
+  vec4 sg = vec4(1.05, 1.75, -.05, .3), sk = sg, sv = sg;
+  float gk = -.35, gv = .4, gd2 = .55, ek = -.1, ev = .28;       // gövde dönüşü ve eğimi
+  float on0 = .32, on1 = .68, ar0 = -.3, ar1 = -.56, dz0 = .28, dz1 = .62, da0 = .2, da1 = .16;    // ön ve arka bacak
+  float bl = 0.0;
+  if (ey == 3) {
+   if (tr == 0) { kr = vec4(2.35, 1.5, .5, -.35); vr = vec4(1.28, .16, .1, .15); dv = vec4(.75, .3, -.1, .85); gk = -.65; gv = .25; gd2 = .6; bl = .3; }
+   else if (tr == 1) { kr = vec4(1.6, 1.6, .0, 1.15); vr = vec4(1.42, .12, .05, .1); dv = vec4(1.25, .2, .3, -.55); gk = .55; gv = -.1; gd2 = -.45; bl = .2; }
+   else if (tr == 2) { kr = vec4(3.0, 1.45, .1, 0.0); vr = vec4(1.72, .1, -.05, .2); dv = vec4(1.0, .2, -.05, .3); gk = -.3; gv = .22; gd2 = .3; ek = -.2; ev = .3; bl = .25; }
+   else if (tr == 3) { kr = vec4(.1, 1.75, .12, .1); vr = vec4(1.3, .06, 0.0, .25); dv = vec4(1.25, .2, 0.0, .25); gk = -.6; gv = .5; gd2 = .42; ev = .3; }
+   else { kr = vec4(1.75, 1.4, .85, -.5); vr = vec4(.82, .08, .25, .2); dv = vec4(.6, .15, 0.0, .8); gk = -.6; gv = .3; gd2 = .6; ev = .42; dz1 = .95; on1 = .85; bl = .15; }
+   sv = vec4(.55, 1.6, -.15, .1);
+  }
+  if (ey == 33) {
+   gd = vec4(1.0, 2.05, .02, .3);
+   if (tr == 0) { kr = vec4(.55, 2.2, .3, .05); vr = vec4(1.6, .06, 0.0, .3); dv = vec4(1.52, .3, 0.0, .45); gk = -.5; gv = .62; gd2 = .7; ev = .26; }
+   else if (tr == 1) { kr = gd; vr = vec4(.95, 2.1, .02, .35); dv = vr; sk = vec4(1.2, 1.35, -.75, -.35); sv = vec4(1.58, 1.0, -.1, .75); gk = .5; gv = -.55; gd2 = -.75; ev = .2; }
+   else if (tr == 2) { kr = vec4(.7, 1.7, .35, 0.0); vr = vec4(.2, .9, .6, -.2); dv = vr; sk = vec4(1.2, 1.7, -.2, .3); sv = vec4(1.0, 1.4, -.55, 0.0); gk = -.15; gv = .3; gd2 = .15; ek = .05; ev = -.3; }
+   else if (tr == 3) { kr = vec4(.75, 2.1, .1, .1); vr = vec4(1.52, .22, 0.0, .12); dv = vec4(1.5, .08, 0.0, .1); sk = vec4(.75, 2.1, -.1, .1); sv = vec4(1.52, .2, 0.0, .12); gk = 0.0; gv = 0.0; gd2 = 0.0; ek = -.12; ev = .42; on1 = .85; }
+   else if (tr == 4) { gd = vec4(1.5, 1.6, .2, 0.0); kr = vec4(3.15, 1.6, .15, 0.0); vr = vec4(1.75, .1, -.05, .2); dv = vec4(.95, .15, -.1, .4); gk = -.4; gv = .3; gd2 = .45; ek = -.28; ev = .34; bl = .25; }
+   else { gd = vec4(1.5, 1.6, .2, 0.0); kr = vec4(1.7, 1.2, 1.0, -.7); vr = vec4(1.45, .1, .1, .1); dv = vec4(1.2, .35, -.1, 1.1); gk = -.8; gv = .3; gd2 = .8; ev = .24; bl = .2; }
+  }
+  if (ey == 38) { gd = vec4(.85, 1.75, .1, .1); kr = vec4(.6, 1.9, .1, 0.0); vr = vec4(.5, 1.9, .15, 0.0); dv = vr; sg = vec4(1.05, .5, .25, 0.0); sk = vec4(.72, 1.35, .2, 0.0); sv = vec4(1.42, .06, .12, 0.0); gk = .25; gv = -.38; gd2 = -.3; ek = 0.0; ev = .4; on1 = .9; ar1 = -.7; }
+  vec4 sa = mix(mix(mix(gd, kr, kur), vr, vur), dv, dev), so = mix(mix(sg, sk, kur), sv, vur);
+  k.y = sa.x; d.y = max(.03, sa.y); k.w = sa.z; y.y = sa.w; k.x = so.x; d.x = max(.03, so.y); k.z = so.z; y.x = so.w;
+  g.x = mix(mix(mix(-.18, gk, kur), gv, vur), gd2, dev); g.y = -g.x*.82; g.w = (kur - vur*.4)*bl;
+  b.z = mix(mix(.1, ek, kur), ev, vur) + dev*.05; y.z = .12 - kur*.06 + vur*.1; y.w = (kur*.03 - vur*.02);
+  d.z = mix(on0, on1, vur) - kur*.12; d.w = mix(ar0, ar1, vur) + kur*.06; b.x = mix(dz0, dz1, vur) + kur*.14; b.y = mix(da0, da1, vur) + kur*.2;
+  // Tekme: diz karna çekilir, taban ileri basar, kalça açılır.
+  if (ey == 33 && tr == 2) { d.w = mix(mix(-.3, 1.35, kur), 1.5, vur); b.y = mix(mix(.2, 1.95, kur), .1, vur); d.z = mix(.25, -.12, max(kur, vur)); b.x = mix(.25, .22, vur); }
+ }
+ // Gard: dizler yaylanır, ağırlık bir ayaktan öbürüne geçer, eller yüzün önünde küçük daireler çizer.
+ if (ey == 32) {
+  float a = sin(f*.9 + ki*5.0), h = abs(sin(f*.9 + ki*3.0));
+  k.x = 1.12 + sn*.07; d.x = 1.8 - a*.12; k.y = .98 + sin(f + 2.1)*.07; d.y = 2.0 + a*.1; y.x = .32; y.y = .32; k.z = -.03;
+  g.x = -.3 + a*.12; g.y = -g.x*.85 + sin(f*.37)*.08; b.z = .16 + h*.05; y.z = .16; y.w = a*.035;
+  d.z = .34 + a*.07; d.w = -.32 + a*.07; b.x = .34 + h*.2; b.y = .24 + (1.0 - h)*.2;
+  if (esya == 1 || esya == 14) { k.y = 1.55 + a*.1; d.y = 1.65 + sn*.1; y.y = -.1; k.w = .22; }
+ }
+ // Savunma: darbe gelmeden kol ya da kalkan kalkar, temasta geri teper, ayak geri basıp tutar.
+ if (ey == 34) {
+  float v = fract(f); bool kl = f >= 1.0;
+  float hz = gec(.05, .32, v) * (1.0 - gec(.72, 1.0, v)), te = step(.4, v) * exp(-(max(v, .4) - .4)*7.0) * gec(.4, .45, v);
+  k.x = mix(1.05, kl ? 1.34 : 1.95, hz) - te*(kl ? .42 : .3); d.x = mix(kl ? .5 : 1.7, kl ? .34 : 1.45, hz) + te*(kl ? .75 : .35); k.z = kl ? .2 : 0.0; y.x = kl ? 0.0 : mix(.3, .75, hz);
+  k.y = mix(1.0, kl ? 1.0 : 1.75, hz); d.y = mix(1.9, 1.7, hz); y.y = mix(.3, .6, hz);
+  g.x = kl ? -.12 : -.2; g.x += te*.25; g.y = -g.x*.7; b.z = mix(.12, .3, hz) - te*.62; y.z = .22*hz + te*.15;
+  d.z = .36 - te*.1; b.x = .4 + te*.25; d.w = -.42 - te*.32; b.y = .26 + te*.1; y.w = te*.03;
+ }
+ // Yere düşme: sırtüstü devrilir, dizini çeker, dirseğine dayanıp doğrulur.
+ if (ey == 35) {
+  float v = clamp(f, 0.0, 1.0), du = gec(.03, .2, v), ka = gec(.58, .8, v), dy2 = gec(.78, 1.0, v);
+  g.z = du*(1.0 - ka*.62) * (1.0 - dy2) ; float yt = du * (1.0 - dy2);
+  k.x = mix(.3, 1.5, (1.0 - du)*gec(0.0, .06, v)) + yt*.25; k.y = mix(.3, 1.6, (1.0 - du)*gec(0.0, .06, v)) + yt*.1; k.z = -.75*yt; k.w = .75*yt; d.x = .5 + ka*.4; d.y = .7 + ka*.5;
+  d.z = .25 + yt*.7 + ka*(1.0 - dy2)*.5; b.x = .4 + yt*.9 + ka*(1.0 - dy2)*.6; d.w = .05 + yt*.25 + ka*(1.0 - dy2)*.8; b.y = .3 + yt*.45 + ka*(1.0 - dy2)*1.0;
+  b.z = -.2*gec(0.0, .05, v)*(1.0 - du) + ka*(1.0 - dy2)*.75 + dy2*(1.0 - gec(.9, 1.0, v))*.4; y.z = .45*yt; g.y = sin(f*22.0)*.25*yt*(1.0 - ka);
+ }
+ // Barikata, kalkana ya da kapıya yüklenme: iki el dayalı, bacaklar iter, gövde sarsılır.
+ if (ey == 36) {
+  float it = pow(max(0.0, sin(f*.55 + ki*4.0)), 3.0), tt = sin(f*2.3)*.03;
+  k.x = 1.32 + tt + it*.12; k.y = 1.26 - tt + it*.12; d.x = .7 - it*.55; d.y = .78 - it*.6; k.z = .04; k.w = -.04; y.x = .1; y.y = .1;
+  b.z = .34 + it*.2 + tt; g.x = sin(f*.55)*.12; g.y = -g.x*.6 + sin(f*.8)*.12; y.z = .1 - it*.25; y.w = sin(f*.4)*.02;
+  d.z = .62 + it*.12; b.x = .85 - it*.2; d.w = -.5 - it*.12; b.y = .3 - it*.14;
+ }
+ // Kışkırtma: kolları açıp çağırır, parmağıyla gösterip bağırır, yumruğunu sallar, başının üstünde alkış tutar.
+ if (ey == 37) {
+  float a = sin(f*.62), h = abs(sin(f*.62)), sc = fract(ki*3.7 + floor(f*.045)*.37);
+  d.z = .16 + a*.13; d.w = -.14 + a*.13; b.x = .14 + h*.26; b.y = .12 + (1.0 - h)*.24; y.w = a*.04; g.x = a*.16; g.y = -g.x*.7 + sin(f*.23)*.2; b.z = .06 + h*.05; y.z = -.06;
+  if (sc < .3) { float c = max(0.0, sin(f*1.25)); k.x = .95 + c*.2; k.y = .95 + c*.2; k.z = -.85; k.w = .85; d.x = .45 + c*1.0; d.y = .45 + c*1.0; b.z = -.05 + c*.1; y.z = -.18; }
+  else if (sc < .55) { float c = pow(max(0.0, sin(f*1.1)), 2.0); k.y = 1.45 + c*.12; d.y = .5 - c*.45; k.w = .05; y.y = .1; k.x = .35; d.x = .9; b.z = .16 + c*.12; g.x = .18 + c*.14; g.y = -g.x*.8; }
+  else if (sc < .82) { float c = max(0.0, sin(f*1.0)); k.y = 2.35 + c*.45; d.y = 1.25 - c*.85; k.w = .12; k.x = .4 + a*.1; d.x = 1.1; b.z = .02 + c*.06; }
+  else { float c = abs(sin(f*.9)); k.x = 2.75; k.y = 2.75; k.z = -.42 + c*.5; k.w = .42 - c*.5; d.x = .35; d.y = .35; y.z = -.2; b.z = 0.0; }
+  if (esya == 14) { k.y = 2.3 + sin(f*.9)*.35; d.y = .8; }
  }
  // Nişan: sol ayak önde, gövde yan, baş hedefte. Tabancada gövde hedefe dönük, iki kol ileride.
  if (ey == 4 || ey == 25 || ey == 26 || ey == 29 || ey == 30) {
@@ -723,8 +791,16 @@ void poz(int ey, float f, int esya, float ki, out vec4 k, out vec4 d, out vec4 b
  if (ey == 13) { k.y = 1.9; d.y = 1.5; k.w = -.25; k.x = .8 + sn*.3; d.x = .8; g.y = sn*.12; }
  if (ey == 15) { b.w = -.5; d.z = 1.7; b.x = 2.1; d.w = 1.5; b.y = 2.0; b.z = .7; k.x = 2.5; k.y = 2.5; d.x = 2.0; d.y = 2.0; k.z = .3; k.w = -.3; }
  if (ey == 16) { k.y = 1.5 + sin(f*.8)*1.1; d.y = .35; k.x = 1.5; k.z = -.9; d.x = .1; g.y = sin(f*.5)*.5; }
- // Darbe: gövde geriye ve yana kıvrılır, kollar başı korur, diz çözülür.
- if (ey == 19) { float v = clamp(f, 0.0, 1.0), s = gec(0.0, .18, v) * (1.0 - gec(.5, 1.0, v)); b.z = .15 - s*.5; g.x = .2 + s*.7; k.x = 1.3 + s*.8; k.y = 1.1 + s*.9; d.x = 1.9; d.y = 1.9; y.x = .5; y.y = .5; d.z = .2 + s*.5; b.x = .2 + s*.7; d.w = -.25 - s*.35; b.y = .2 + s*.3; b.w = -.05 - s*.13; y.z = .3 + s*.3; }
+ // Darbe: önce hızlı savrulma, sonra sendeleyip toparlanma. 0 soldan, 1 sağdan, 2 bacak çözülür, 3 baş ve göğüs geri.
+ if (ey == 19) {
+  float v = min(fract(f), 1.0), s = gec(0.0, .1, v) * (1.0 - gec(.34, 1.0, v)), sl = sin(v*15.0)*exp(-v*4.0)*.12; int tr = int(floor(f + .0005));
+  float yn = tr == 1 ? -1.0 : 1.0;
+  b.z = .15 - s*.34; g.x = yn*(.1 + s*.8) + sl; g.y = yn*s*.35; k.x = 1.15 + s*.6; k.y = 1.05 + s*.7; d.x = 1.9 - s*.4; d.y = 1.9 - s*.4; y.x = .45; y.y = .45;
+  d.z = .22 + s*.42; b.x = .22 + s*.6; d.w = -.25 - s*.45; b.y = .2 + s*.3; y.z = .2 + s*.35; y.w = yn*s*.07 + sl*.2;
+  if (tr == 2) { b.z = .15 + s*.62; g.x = .15*s; g.y = 0.0; k.x = .9 - s*.2; k.y = .9 - s*.35; d.x = 1.4 - s*.9; d.y = 1.4 - s*1.0; d.z = .2 + s*.85; b.x = .25 + s*1.25; d.w = -.2 - s*.1; b.y = .25 + s*.75; y.z = .25; }
+  if (tr == 3) { b.z = .1 - s*.62; g.x = sl; k.x = .8 + s*.55; k.y = .75 + s*.5; k.z = -s*.7; k.w = s*.75; d.x = 1.3 - s*.5; d.y = 1.3 - s*.45; y.x = 0.0; y.y = 0.0; y.z = -s*.5; d.z = .2 + s*.6; b.x = .25 + s*.3; d.w = -.3 - s*.5; b.y = .3 + s*.15; }
+  if (esya == 3) { k.x = 1.02 - s*.25; d.x = .55 + s*.4; k.z = .15; y.x = 0.0; }
+ }
  // Göz yakan gaz: eller yüzde, iki büklüm, öksürük nöbetleri ve sendeleme.
  if (ey == 20) { float ok = pow(max(0.0, sin(f*.7)), 4.0) * (.6 + .4*sin(f*3.0)); b.z = .42 + ok*.38; k.x = 1.55 + sn*.06; k.y = 1.45 - sn*.06; d.x = 1.75 + sin(f*2.0)*.1; d.y = 1.85 - sin(f*2.0)*.1; y.x = .62; y.y = .62; y.z = .35 + ok*.3; g.y = sin(f*.6)*.25; g.x = sin(f*.5)*.3; d.z = .35 + sin(f*.8)*.3; d.w = -.1 - sin(f*.8)*.3; b.x = .45 + ok*.25; b.y = .35; b.w = -.09 - ok*.05; }
  // Tazyikli su: kollar yüzü örter, gövde geri itilir, ayaklar kayar.
@@ -743,8 +819,14 @@ void poz(int ey, float f, int esya, float ki, out vec4 k, out vec4 d, out vec4 b
  if (ey == 23) { d.z = 1.25; d.w = 1.25; b.x = 1.35; b.y = 1.35; k.x = 1.05; k.y = 1.05; d.x = .35; d.y = .35; b.z = .3; y.z = -.2; k.z = -.1; k.w = .1; }
  if (esya == 3 && (ey == 0 || ey == 1 || ey == 3 || ey == 4 || ey == 6 || ey == 8 || ey == 24 || ey == 25 || ey == 30)) { if (ey == 4 || ey == 25 || ey == 30) { g.x = -.18; g.y = .16; k.y = 1.4; d.y = .1; k.w = -.12; y.y = .1; b.z = .16; } k.x = 1.0 + (ey == 3 ? 0.0 : sn*.04); d.x = .55; k.z = .02; if (ey == 0) { k.y = .3; d.y = .9; } }
  // Pankart ve meşale baş üstünde, sopa omuz hizasında sallanır.
- if ((esya == 13 || esya == 15) && (ey == 0 || ey == 1 || ey == 9 || ey == 14 || ey == 24)) { k.y = 2.25 + sin(f*.7)*.14; d.y = .55; k.w = -.12; }
+ if ((esya == 13 || esya == 15) && (ey == 0 || ey == 1 || ey == 9 || ey == 14 || ey == 24 || ey == 37)) { k.y = 2.25 + sin(f*.7)*.14; d.y = .55; k.w = -.12; }
  if (esya == 14 && (ey == 0 || ey == 1 || ey == 9 || ey == 14 || ey == 24)) { k.y = 1.5 + sn*.35; d.y = 1.2 - sn*.25; k.w = .1; }
+ // Dövüş duruşunda iki ayak da yere basar: dizler, uzun kalan bacağa göre bükülür.
+ if (ey == 3 || ey == 19 || ey == 32 || ey == 34 || ey == 36 || ey == 38 || (ey == 33 && int(floor(f + .0005)) != 2)) {
+  float lt = min(min(.31*cos(d.z) + .25*cos(d.z - b.x), .56*cos(d.w)*.985), .56*cos(d.z)*.985);
+  b.x = max(0.0, d.z + acos(clamp((lt - .31*cos(d.z)) / .25, -1.0, 1.0)));
+  b.y = max(0.0, d.w + acos(clamp((lt - .31*cos(d.w)) / .25, -1.0, 1.0)));
+ }
  // Ayakta duran pozlarda kalça yüksekliği bacak açılarından bulunur: basan ayak yere oturur, ne havada kalır ne gömülür.
  if (!(ey == 7 || ey == 10 || ey == 11 || ey == 15 || ey == 23 || ey == 26 || ey == 29)) {
   float bc = max(.31*cos(d.z) + .25*cos(d.z - b.x), .31*cos(d.w) + .25*cos(d.w - b.y)) - .56;
@@ -816,7 +898,7 @@ void vertex(){
  if (ust) { p = dz(p, vec3(0.0, .66, 0.0), -y.w * 1.3); n = dz(n, O, -y.w * 1.3); }
  p.x += y.w * smoothstep(.05, .66, p.y);
  p.y += b.w;
- if (g.z > .001) { float a = g.z * 1.5708; p = dx(p, O, a); n = dx(n, O, a); p.y += .17 * g.z; p.z -= .8 * g.z; }
+ if (g.z > .001) { float a = g.z * 1.5708; p = dx(p, O, a); n = dx(n, O, a); p.y += .17 * g.z; p.z -= (ey == 35 ? .12 : .8) * g.z; }
  VERTEX = p; NORMAL = normalize(n);
  vec3 r = COLOR.rgb;
  if (tur == 1) r *= boya[w & 31];

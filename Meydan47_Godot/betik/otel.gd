@@ -102,7 +102,7 @@ func gir() -> void:
 	gizle()
 	s.baslat()
 	for e in s.ekipler:
-		if e.get("cev", -1) == 0 and not e.get("cevre", false): e.cev = -1
+		if e.get("cev", -1) == 0 and not e.get("cevre", false) and not e.get("yedek", false): e.cev = -1
 	s.soyle("Çevre sarılı, timler giriyor." if tamdi else "Timler giriyor. Açık kalan yandan kaçış olabilir.", 5)
 	Ses.telsiz()
 	Ses.ton(180, 60, .3)
