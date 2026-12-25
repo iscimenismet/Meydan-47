@@ -16,6 +16,7 @@ betik/zirhli.gd      zırhlılar: Kirpi tipi, Vuran tipi, Ejder tipi, Hızır ti
 betik/kaporta.gd     binek, SUV, pikap ve panelvan gövdesi, trafik araçları
 betik/agir.gd        ağır araçlar: otobüs, itfaiye, kamyon, çekici, komuta, gaz pikabı
 betik/zirh.gd        araç yazıları ve ortak zırh parçaları
+betik/karargah.gd    karakol ekranı: emniyet binası, avlu, yol, arkadaki şehir
 betik/esya.gd        sokak eşyası: lamba, durak, büfe, çeşme, motosiklet, levha; yerleşim kuralları
 betik/mekan.gd       görev mekânları: zemin, yapılar, kenar eşyası
 betik/op_yeri.gd     silahlı olay mekânları, siper eşyası ve bütün haritalardaki küçük ayrıntı

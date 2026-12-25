@@ -43,6 +43,7 @@ var _pad_imza := ""
 var _u := {}
 var _esc := Callable()   # açık pencerede Esc tuşunun işi
 var _avlu: Array = []
+var _yol: Array = []   # karakolun önünden geçen arabalar: [düğüm, hız]
 var telefon := false
 var yerlesim := false    # araç yerleşimi modu: zaman durur, araçlar sürüklenir
 var _tut = null
@@ -208,8 +209,25 @@ func _karakol_kur() -> void:
 	add_child(karakol3b)
 	var we := WorldEnvironment.new()
 	var e := Environment.new()
-	e.background_mode = Environment.BG_COLOR
-	e.background_color = Color("a9c6da")
+	var gk := ProceduralSkyMaterial.new()
+	gk.sky_top_color = Color("4f86b4")
+	gk.sky_horizon_color = Color("cfdfe8")
+	gk.ground_horizon_color = Color("cfdfe8")
+	gk.ground_bottom_color = Color("8d9a86")
+	gk.sun_angle_max = 0.0
+	e.background_mode = Environment.BG_SKY
+	e.sky = Sky.new()
+	e.sky.sky_material = gk
+	e.sky.radiance_size = Sky.RADIANCE_SIZE_32
+	e.fog_enabled = true
+	e.fog_light_color = Color("c3d5e0")
+	e.fog_mode = Environment.FOG_MODE_DEPTH
+	e.fog_density = .62
+	e.fog_depth_begin = 78.0
+	e.fog_depth_end = 210.0
+	e.fog_depth_curve = .8
+	e.fog_sky_affect = 0.0
+	Modeller.gokyuzu(false)
 	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	e.ambient_light_color = Color("cfe2f5")
 	e.ambient_light_energy = .42
@@ -224,29 +242,10 @@ func _karakol_kur() -> void:
 	g.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
 	g.directional_shadow_max_distance = 110
 	karakol3b.add_child(g)
-	var b := Modeller.Kurucu.new()
-	b.kutu(0, -.2, 0, 400, .2, 300, Doga.renk("6c7c42", Doga.CIM))
-	b.kutu(0, 0, 2.5, 30, .04, 22, Doga.renk("aca89e", Doga.PLAK))
-	b.kutu(0, 0, 19, 400, .05, 10, Doga.renk("696b6d", Doga.ASFALT))
-	b.kutu(0, .05, 13.7, 400, .06, .5, Color("bdbbb4"))
-	for i in range(-20, 21): b.kutu(i * 5, .06, 19, 2.4, .02, .25, Doga.renk("d8d7cd", Doga.BOYA))
-	for s in [-1, 1]:
-		for i in 5: b.kutu(s * (3.2 + i * 2.7), .04, 7.6, .12, .02, 6, Doga.renk("d8d7cd", Doga.BOYA))
-	for i in range(-14, 15):
-		var h := 9 + absf(sin(i * 13.0)) * 13
-		b.kutu(i * 9, 0, -80 - (i % 3) * 5, 8, h, 5, Color("b4c0c6") if i % 2 else Color("a2b1b9"))
-	var n := MeshInstance3D.new()
-	n.mesh = b.bitir()
-	n.set_surface_override_material(0, Doga.zemin_mat())
-	karakol3b.add_child(n)
-	var koy := func(m: Mesh, p: Vector3, a := 0.0, o := 1.0):
-		var d := MeshInstance3D.new()
-		d.mesh = m
-		d.position = p
-		d.rotation.y = a
-		d.scale = Vector3.ONE * o
-		karakol3b.add_child(d)
-	koy.call(Modeller.karakol(Oyun.k.gel), Vector3.ZERO)
+	_yol = Karargah.kur(karakol3b)
+	var bn := MeshInstance3D.new()
+	bn.mesh = Karargah.bina(Oyun.k.gel)
+	karakol3b.add_child(bn)
 	var tb := Label3D.new()
 	tb.text = "MEYDAN 47"
 	tb.font = A.baslik_font
@@ -255,10 +254,8 @@ func _karakol_kur() -> void:
 	tb.outline_modulate = Color("103b82")
 	tb.pixel_size = .0112
 	tb.position = Vector3(0, 5.05, 2.45)
+	tb.position.z = 2.46
 	karakol3b.add_child(tb)
-	for i in 13:
-		koy.call(Doga.agac(i), Vector3(-36 + i * 6, 0, -14 - (i % 2) * 2), i, 1.7)
-		if i < 5: for s in [-1, 1]: koy.call(Doga.agac(i + s), Vector3(s * (17.5 + sin(i * 2.0)), 0, -8 + i * 4.4), i, 1.3)
 	var avlu: Array = Oyun.veri.sira.filter(func(i): return Oyun.k.filo[i] > 0 and not i in Oyun.HAVA and Oyun.mesgul(i) < Oyun.k.filo[i])
 	avlu = avlu.slice(-8)
 	avlu.reverse()
@@ -280,7 +277,11 @@ func _karakol_kur() -> void:
 		m.position = Vector3(kisi[i][0], 0, kisi[i][1])
 		m.rotation.y = PI
 		karakol3b.add_child(m)
-	koy.call(Modeller.kopek(), Vector3(-1.4, 0, 9.8), PI)
+	var kp := MeshInstance3D.new()
+	kp.mesh = Modeller.kopek()
+	kp.position = Vector3(-1.4, 0, 9.8)
+	kp.rotation.y = PI
+	karakol3b.add_child(kp)
 	if Oyun.k.kalite == 0: g.shadow_enabled = false
 
 
@@ -1947,6 +1948,7 @@ func _process(dt: float) -> void:
 			kam.look_at_from_position(m + Vector3(sin(a) * u * cos(y), sin(y) * u, cos(a) * u * cos(y)), m)
 			kam.h_offset = 11.5 if not dikey else 0.0
 			kam.v_offset = 0.0 if not dikey else -11.0
+			for x in _yol: x[0].position.x = wrapf(x[0].position.x + x[1] * dt, -80.0, 80.0)
 			for x in _avlu:
 				if x[1] == "":
 					x[0].position.y = 14.5 + sin(t * 1.3) * .3

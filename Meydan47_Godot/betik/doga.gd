@@ -153,7 +153,7 @@ void fragment(){
 }"""
 
 ## Temas gölgesi: yerdeki her nesnenin ayak izinden iki yumuşaklıkta harita. Sahne kurulurken bir kez çizilir.
-static func dip(liste: Dictionary, iz: Array, alan: Rect2, kar: bool) -> void:
+static func dip(liste: Dictionary, iz: Array, alan: Rect2, kar: bool, ek := "") -> void:
 	var n := 512
 	var im := Image.create(n, n, false, Image.FORMAT_L8)
 	var o := Vector2(n, n) / alan.size
@@ -184,7 +184,7 @@ static func dip(liste: Dictionary, iz: Array, alan: Rect2, kar: bool) -> void:
 	var g := im.duplicate() as Image
 	g.resize(n / 4, n / 4, Image.INTERPOLATE_BILINEAR)
 	g.resize(n / 8, n / 8, Image.INTERPOLATE_BILINEAR)
-	var m2 := zemin_mat(kar)
+	var m2 := zemin_mat(kar, ek)
 	m2.set_shader_parameter("dip", ImageTexture.create_from_image(im))
 	m2.set_shader_parameter("dip2", ImageTexture.create_from_image(g))
 	m2.set_shader_parameter("alan", Vector4(alan.position.x, alan.position.y, alan.size.x, alan.size.y))
@@ -207,8 +207,9 @@ static func _ayak(m: Mesh) -> Rect2:
 	_b.ayak[m] = r
 	return r
 
-static func zemin_mat(kar := false) -> ShaderMaterial:
-	var ad := "z%d" % int(kar)
+## ek: karakol ekranının zemini saha zeminiyle aynı gölge haritasını paylaşmasın diye ayrı tutulur.
+static func zemin_mat(kar := false, ek := "") -> ShaderMaterial:
+	var ad := "z%d%s" % [int(kar), ek]
 	if not _b.has(ad):
 		var sh := Shader.new()
 		sh.code = ZEMIN
