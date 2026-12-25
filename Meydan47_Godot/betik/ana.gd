@@ -1150,6 +1150,12 @@ func _saha_ac(r, op := -1, filo := []) -> void:
 	hedef = Vector2(0, 8) if saha.sokak != null else Vector2(0, -6) if saha.savunma != null else Vector2(0, -6) if saha.tur == "guard" else (Vector2(0, -2.5) if saha.tur == "armed" else Vector2(0, 3) if saha.tur != "bina" else Vector2(0, -2))
 	izle = true
 	uzaklik = (58.0 if dikey else 40.0) if saha.sokak != null else (96.0 if dikey else 66.0) if saha.savunma != null else 62.0 if saha.tur == "op" else ((84.0 if dikey else 54.0) if saha.tur == "guard" else (50.0 if dikey else 44.0))
+	# Birden çok bölgeli görevde kamera en kalabalık bölgeyle açılır, ötekiler kenarda okla görünür.
+	if saha.tur in ["fight", "op"] and saha.sokak == null and saha.savunma == null and saha.noktalar.size() > 1:
+		var en: Dictionary = saha.noktalar[0]
+		for n in saha.noktalar: if n.n > en.n: en = n
+		hedef = en.p * .9 + Vector2(0, 3 if dikey else 1)
+		uzaklik = 62.0 if dikey else 50.0
 	hiz = 1.0
 	durdu = false
 	yerlesim = false
@@ -1206,8 +1212,11 @@ func _saha_ekrani() -> void:
 	for l in [_u.ad, _u.durum]:
 		l.add_theme_color_override("font_outline_color", A.LACI)
 		l.add_theme_constant_override("outline_size", 8)
-		l.clip_text = true
-		if dikey: l.add_theme_font_size_override("font_size", 20 if l == _u.ad else 15)
+		l.clip_text = not dikey
+		if dikey:
+			l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			l.add_theme_constant_override("line_spacing", -3)
+			l.add_theme_font_size_override("font_size", 20 if l == _u.ad else 15)
 		sol.add_child(l)
 	sol.add_theme_constant_override("separation", -2)
 	ustu.add_child(A.esnek(sol))
@@ -1657,7 +1666,7 @@ func _saha_yenile() -> void:
 			_u.isiy.text = "Alarm verildi" if s.alarm >= 0 else "Müzakere %d sn" % ceili(s.joh.konusma) if s.joh.konusma > 0 else "Şüphe %d" % s.joh.suphe
 		else: _u.isi.value = s.gerginlik / 100.0
 		if s.joh == null: _u.isiy.text = "Gerginlik %d" % s.gerginlik
-		_u.isi.modulate = Color(1, .6, .6) if s.gerginlik > 70 and fmod(s.saat, .8) < .4 else Color.WHITE
+		_u.isi.self_modulate = Color(1, .6, .6) if s.gerginlik > 70 and fmod(s.saat, .8) < .4 else Color.WHITE
 	_u.dur.text = "▶" if durdu else "Ⅱ"
 	_u.sahahiz.text = "½×" if hiz == .5 else "%d×" % hiz
 	_u.mesaj.text = (("Ara sokağın girişine dokun." if s.sokak != null else "Sokağa dokun, barikat boydan boya kurulur." if s.savunma != null else ("Yan bulvara koy, en çok orada işe yarar. Koyduğuna dokununca döner." if s.op >= 0 else "Bariyeri koyacağın yere dokun. Koyduğuna dokununca döner.")) if bariyer_mod else "Aracı sürükle. Seçip Döndür’e dokun. Kırmızı yer uygun değil.") if yerlesim or bariyer_mod else "Zaman durdu. Emir verip ▶ ile devam et." if durdu else (s.mesaj if s._mesaj_sn > 0 else _ipucu())
@@ -1804,8 +1813,20 @@ func _karar(q: Array) -> void:
 			kapat_pencere()))
 	pencere(q[0], q[1], [], k)
 
-func _yardim() -> void:
-	pencere("Nasıl oynanır?", "[b]Vardiya.[/b] İhbarlar süreyle gelir. Süre dolmadan ekip çıkarmazsan güven düşer.\n\n[b]Yöntem.[/b] Kavga ve silahlı olaylarda ekip senden emir bekler. Konuşmak yavaştır ama güven kazandırır. Gaz ve cop hızlıdır, güven götürür.\n\n[b]Saha.[/b] Üç emir yeter: Sakinleştir yavaş ve güvenli, Müdahale et hızlı ve sert, Gözaltı alıp araca bindirir. Hepsi bütün ekiplere işler, yeniden basınca durur. Bir ekibi ayrıca yönlendirmek için seçip gideceği yere dokun. Gerginlik yükseldikçe kalabalık zor yatışır ve büyür. Anons düşürür. Üç yıldız için yaralı verme, hedef süreyi aşma.\n\n[b]Önlem görevi.[/b] Maç bitmeden yerleş. Noktadaki ekip, bariyer, araç ve kapıdaki arama kavga riskini düşürür. Sivil ekip ve müzakereciler en etkilisidir.\n\n[b]Sokak açma.[/b] Hat İlerle ile yürür, TOMA barikatı iter. Yanan barikatı önce suyla söndür. Barikatın türü önemlidir: devrik araçları Koçla, dikenli teli ekip seçip Sök. Durursan barikatı onarırlar. Bariyerle ara sokağı kapatabilirsin. Hareketlenen ara sokağın adına dokunup bir ekip yolla, yoksa yandan baskın gelir.\n\n[b]Silahlı olay.[/b] PÖH veya JÖH aracın yanında kalkanlı önde kol olur, zırhlının siperinde ilerler ve uzaktan çatışır. Tim seçip yere dokunursan aracıyla yer değiştirir. Polis alanın dışında çemberi tutar. Teslim çağrısı yavaş ama daha güvenlidir, Silahla gir hızlı ama tehlikelidir. Yaralı artınca Geri çekil, tim toparlanınca yeniden gir. Çatışma uzarsa siviller yaralanır. İtfaiye yalnız yangın, kaza ve aramada çalışır.\n\n[b]Bina baskını.[/b] Giren görevlilerin yarıya yakını aynı anda yaralanırsa baskın kaybedilir. Ambulansı erken çağır, yaralı artınca Geri çekil, toparlanınca Baskını sürdür. Baskın yap’a bas. Çevre sarılır, timler kapılara dizilir, birlikte girer, odaları ve katları kendisi temizler. İstersen tim seçip odaya dokunarak yön ver. Flaş, nişancı, duvar patlatma ve müzakere Taktik düğmesindedir.\n\n[b]Teçhizat.[/b] Çevik ve asayiş ekipleri kalkan, cop, plastik mermi, gaz fişeği ya da ses bombası kuşanır. Filo sekmesinden varsayılanı, sahada anlık olanı seçersin.\n\n[b]Kumandalı araçlar.[/b] TOMA, Kasırga, Yankı ve gaz bataryalarını alttaki karttan seç. Kasırga önüne sürekli biber gazı püskürtür, tankı boşalınca bekler. Gaz hızlı dağıtır, güven götürür. Yankı gazsız durdurur. Set çelik duvar kurar.\n\n[b]Araç yerleşimi.[/b] Araçlar kendiliğinden park eder. Yerleşim düğmesiyle zamanı durdurup sürükleyebilirsin.\n\n[b]Gelişme.[/b] Ödenekle araç al, amir yetiştir, karakolu büyüt.\n\n[b]Kısayollar.[/b] Boşluk anons, P durdur, Y araç yerleşimi, R döndür, Esc kapat. Tekerlek veya iki parmak yakınlaştırır.", [["Anladım", kapat_pencere, "ana"]])
+## Yardım kısa sayfalara bölünür; tek uzun metin telefonda okunmuyor.
+const YARDIM := [
+	["Temel", "[b]Vardiya.[/b] İhbarlar süreyle gelir. Süre dolmadan ekip çıkarmazsan güven düşer.\n\n[b]Yöntem.[/b] Kavga ve silahlı olaylarda ekip senden emir bekler. Konuşmak yavaştır ama güven kazandırır. Gaz ve cop hızlıdır, güven götürür.\n\n[b]Saha.[/b] Üç emir yeter: Sakinleştir yavaş ve güvenli, Müdahale et hızlı ve sert, Gözaltı alıp araca bindirir. Hepsi bütün ekiplere işler, yeniden basınca durur. Bir ekibi ayrıca yönlendirmek için seçip gideceği yere dokun. Gerginlik yükseldikçe kalabalık zor yatışır ve büyür. Anons düşürür. Üç yıldız için yaralı verme, hedef süreyi aşma.\n\n[b]Gelişme.[/b] Ödenekle araç al, amir yetiştir, karakolu büyüt."],
+	["Toplumsal olay", "[b]Önlem görevi.[/b] Maç bitmeden yerleş. Noktadaki ekip, bariyer, araç ve kapıdaki arama kavga riskini düşürür. Sivil ekip ve müzakereciler en etkilisidir.\n\n[b]Sokak açma.[/b] Hat İlerle ile yürür, TOMA barikatı iter. Yanan barikatı önce suyla söndür. Barikatın türü önemlidir: devrik araçları Koçla, dikenli teli ekip seçip Sök. Durursan barikatı onarırlar. Bariyerle ara sokağı kapatabilirsin. Hareketlenen ara sokağın adına dokunup bir ekip yolla, yoksa yandan baskın gelir.\n\n[b]Teçhizat.[/b] Çevik ve asayiş ekipleri kalkan, cop, plastik mermi, gaz fişeği ya da ses bombası kuşanır. Filo sekmesinden varsayılanı, sahada anlık olanı seçersin."],
+	["Silahlı olay", "[b]Silahlı olay.[/b] PÖH veya JÖH aracın yanında kalkanlı önde kol olur, zırhlının siperinde ilerler ve uzaktan çatışır. Tim seçip yere dokunursan aracıyla yer değiştirir. Polis alanın dışında çemberi tutar. Teslim çağrısı yavaş ama daha güvenlidir, Silahla gir hızlı ama tehlikelidir. Yaralı artınca Geri çekil, tim toparlanınca yeniden gir. Çatışma uzarsa siviller yaralanır. İtfaiye yalnız yangın, kaza ve aramada çalışır.\n\n[b]Bina baskını.[/b] Giren görevlilerin yarıya yakını aynı anda yaralanırsa baskın kaybedilir. Ambulansı erken çağır, yaralı artınca Geri çekil, toparlanınca Baskını sürdür. Baskın yap’a bas. Çevre sarılır, timler kapılara dizilir, birlikte girer, odaları ve katları kendisi temizler. İstersen tim seçip odaya dokunarak yön ver. Flaş, nişancı, duvar patlatma ve müzakere Taktik düğmesindedir."],
+	["Araçlar", "[b]Kumandalı araçlar.[/b] TOMA, Kasırga, Yankı ve gaz bataryalarını alttaki karttan seç. Kasırga önüne sürekli biber gazı püskürtür, tankı boşalınca bekler. Gaz hızlı dağıtır, güven götürür. Yankı gazsız durdurur. Set çelik duvar kurar.\n\n[b]Araç yerleşimi.[/b] Araçlar kendiliğinden park eder. Yerleşim düğmesiyle zamanı durdurup sürükleyebilirsin."],
+]
+const KISAYOL := "\n\n[b]Kısayollar.[/b] Boşluk anons, P durdur, Y araç yerleşimi, R döndür, Esc kapat. Tekerlek veya iki parmak yakınlaştırır."
+
+func _yardim(n := 0) -> void:
+	var d := []
+	if n < YARDIM.size() - 1: d.append(["Sonraki: " + YARDIM[n + 1][0], func(): _yardim(n + 1), "ana"])
+	d.append(["Anladım", kapat_pencere, "" if n < YARDIM.size() - 1 else "ana"])
+	pencere("%s · %d / %d" % [YARDIM[n][0], n + 1, YARDIM.size()], YARDIM[n][1] + (KISAYOL if n == YARDIM.size() - 1 and not telefon else ""), d)
 
 func _menu() -> void:
 	pencere("Meydan 47", "", [["Nasıl oynanır?", _yardim, ""], ["Zorluk · " + Oyun.veri.zorluk[Oyun.k.zorluk][0], func():
@@ -1871,12 +1892,19 @@ func pencere(ad: String, metin: String, dugmeler: Array, ek: Control = null) -> 
 		var t := RichTextLabel.new()
 		t.bbcode_enabled = true
 		t.fit_content = true
-		t.text = metin
+		t.text = metin.replace("[b]", "[color=#ffd257]").replace("[/b]", "[/color]")
 		t.scroll_active = false
 		t.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		t.add_theme_constant_override("line_separation", 4)
 		v.add_child(t)
 	if ek != null: v.add_child(ek)
+	# Az düğmeli pencerede düğmeler kaydırılan alanın altında sabit durur, uzun metinde de görünür.
+	var alt := VBoxContainer.new()
+	var cok := dugmeler.size() > 3
+	var sabit: bool = dugmeler.size() > 0 and (not cok or dugmeler[-1][0] in ["Kapat", "Vazgeç", "Geri"])
+	var izgara := GridContainer.new()
+	izgara.columns = 2 if not dikey and dugmeler.size() > 5 else 1
+	v.add_child(izgara)
 	for d in dugmeler:
 		var x := A.dugme(d[0], func():
 			var once := pencere_kat.get_child(0) if pencere_acik() else null
@@ -1885,12 +1913,17 @@ func pencere(ad: String, metin: String, dugmeler: Array, ek: Control = null) -> 
 		x.custom_minimum_size.y = 46
 		# Yalnız vazgeçme düğmeleri Esc ile çalışır; karar isteyen pencereler kapanmaz.
 		if d[0] in ["Kapat", "Vazgeç", "Geri", "Sonra", "Devam et", "Anladım"]: _esc = x.pressed.emit
-		v.add_child(x)
+		x.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		(alt if sabit and (not cok or is_same(d, dugmeler[-1])) else izgara).add_child(x)
 	var kay := ScrollContainer.new()
 	kay.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	kay.add_child(A.esnek(v))
-	p.add_child(kay)
-	var olc := func(): if is_instance_valid(kay) and is_instance_valid(v): kay.custom_minimum_size.y = minf(v.get_combined_minimum_size().y, size.y - 80)
+	var dis := VBoxContainer.new()
+	dis.add_theme_constant_override("separation", 10 if sabit else 0)
+	dis.add_child(kay)
+	dis.add_child(alt)
+	p.add_child(dis)
+	var olc := func(): if is_instance_valid(kay) and is_instance_valid(v): kay.custom_minimum_size.y = minf(v.get_combined_minimum_size().y, size.y - 80 - (alt.get_combined_minimum_size().y + 10 if sabit else 0.0))
 	v.minimum_size_changed.connect(olc)
 	olc.call_deferred()
 
@@ -1917,7 +1950,12 @@ func _rehber_ciz() -> void:
 	arka.add_child(_rehber_kutu)
 	_rehber_kutu.offset_top = -30 if ekran != "saha" else 96
 	_rehber_kutu.offset_bottom = -30 if ekran != "saha" else 96
-	if ekran == "sehir" and not dikey:
+	# Alttaki haber satırı ve sağdaki panel açık kalır.
+	if ekran == "sehir" and dikey:
+		_rehber_kutu.offset_top = -52 - _pay().w
+		_rehber_kutu.offset_bottom = _rehber_kutu.offset_top
+	if ekran != "saha" and not dikey:
+		_rehber_kutu.custom_minimum_size.x = minf(430, size.x * .4)
 		_rehber_kutu.anchor_left = 0
 		_rehber_kutu.anchor_right = 0
 		_rehber_kutu.grow_horizontal = Control.GROW_DIRECTION_END
@@ -1977,9 +2015,17 @@ func _process(dt: float) -> void:
 			if saha.kusatma != null and _dis_evre != saha.kusatma.dis:
 				_dis_evre = saha.kusatma.dis
 				izle = true
-				hedef = Vector2(0, 1 if _dis_evre else -2)
-				uzaklik = (72.0 if dikey else 58.0) if _dis_evre else (50.0 if dikey else 44.0)
+				hedef = Vector2(3.5 if dikey and _dis_evre else 0.0, 1 if _dis_evre else -2)
+				uzaklik = (80.0 if dikey else 58.0) if _dis_evre else (50.0 if dikey else 44.0)
 			if saha.sokak != null and izle: hedef = hedef.lerp(Vector2(0, saha.sokak.hat - 6), minf(1, dt * 2.5))
+			# Savunmada kamera tehdit altındaki sokağın ağzını gösterir; oyuncu haritayı kaydırırsa bırakır.
+			if saha.savunma != null and izle and not yerlesim and not bariyer_mod:
+				var th: Array = saha.savunma.tehdit()
+				if not th.is_empty():
+					var ag := Vector2.ZERO
+					for h in th: ag += saha.savunma.SOKAK[h].agiz
+					ag /= th.size()
+					hedef = hedef.lerp(Vector2(ag.x * .8, ag.y - 2 if ag.y < -20 else ag.y - 4), minf(1, dt * 1.6))
 			# Araç ekranın kenarına sürüklenince harita o yana kayar.
 			if yerlesim and _surukle and not _tut_ilk.is_empty():
 				var fp := get_viewport().get_mouse_position()
@@ -2146,6 +2192,12 @@ func _dokun(p: Vector2) -> void:
 				return Ses.tik()
 			if saha.tur == "bina": return saha.odaya(x[1])
 			if e != null: saha.bolgeye(e, x[1])
+			# Ad ekran kenarındaysa kamera da oraya döner.
+			if saha.sokak == null:
+				var np: Vector2 = saha.noktalar[x[1]].p
+				if not Rect2(Vector2.ZERO, size).grow(-12).has_point(ust.nok(np)):
+					izle = false
+					hedef = np * .9 + Vector2(0, 3 if dikey else 1)
 			return Ses.tik()
 	var y := _yer(p)
 	for a in saha.araclar:

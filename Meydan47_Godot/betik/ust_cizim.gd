@@ -25,6 +25,32 @@ func etiket(p: Vector2, yazi: String, renk: Color, b := 15) -> Rect2:
 	draw_string(Arayuz.baslik_font, Vector2(r.position.x + 8, p.y + b * .34), yazi, HORIZONTAL_ALIGNMENT_LEFT, -1, b)
 	return r
 
+## Ekran dışında kalan hedefin adı kenarda okla durur ve dokunulabilir.
+## Aynı kenara düşen adlar üst üste binmesin diye aşağı kaydırılır.
+var _kenarda := []
+func hedef_etiket(p: Vector2, yon: Vector2, yazi: String, renk: Color, b := 17) -> Rect2:
+	var g := Arayuz.baslik_font.get_string_size(yazi, HORIZONTAL_ALIGNMENT_LEFT, -1, b)
+	var alan := Rect2(g.x / 2 + 26, 104, size.x - g.x - 52, size.y - 104 - 150)
+	if Rect2(g.x / 2 + 12, 88, size.x - g.x - 72, size.y - 100).has_point(p) or alan.size.x < 40 or alan.size.y < 60: return etiket(p, yazi, renk, b)
+	# Kameranın arkasındaki nokta için yön, haritadaki konumdan bulunur.
+	var h := p if p.x > -9000 else size / 2 + (yon - Vector2(kam.global_position.x, kam.global_position.z)).normalized() * 4000
+	var o := size / 2
+	var v := h - o
+	var k := minf(absf((alan.end.x if v.x > 0 else alan.position.x) - o.x) / maxf(absf(v.x), .01), absf((alan.end.y if v.y > 0 else alan.position.y) - o.y) / maxf(absf(v.y), .01))
+	var q := o + v * minf(k, 1.0)
+	# Sağdaki düğme sütununun altında kalmasın.
+	if q.x > size.x - g.x / 2 - 84: q.x = size.x - g.x / 2 - 84
+	for i in 6:
+		var r := Rect2(q - g / 2, g).grow(6)
+		if not _kenarda.any(func(x): return x.intersects(r)): break
+		q.y += g.y + 12 if q.y < size.y * .6 else -(g.y + 12)
+	_kenarda.append(Rect2(q - g / 2, g).grow(6))
+	var son := etiket(q, yazi, renk, b)
+	var d := v.normalized()
+	var u := q + Vector2(d.x * (g.x / 2 + 20), d.y * (g.y / 2 + 13)) if absf(d.x) > absf(d.y) else q + Vector2(0, signf(d.y) * (g.y / 2 + 14))
+	draw_colored_polygon(PackedVector2Array([u + d * 9, u + d.orthogonal() * 7 - d * 4, u - d.orthogonal() * 7 - d * 4]), Color.WHITE)
+	return son
+
 var _kutular := {}
 func _kutu(c: Color) -> StyleBoxFlat:
 	if not _kutular.has(c):
@@ -55,6 +81,7 @@ func _yay(p: Vector2, r: float, c: Color) -> void:
 func _draw() -> void:
 	ekip_yer.clear()
 	nokta_yer.clear()
+	_kenarda.clear()
 	is_yer.clear()
 	if saha == null or kam == null: return
 	var t := Time.get_ticks_msec() / 1000.0
@@ -143,7 +170,7 @@ func _draw() -> void:
 			continue
 		if saha.savunma != null:
 			var g: Array = saha.savunma.etiket(i)
-			nokta_yer.append([etiket(nok(g[0], 2.6), g[1], g[2], 17), i])
+			nokta_yer.append([hedef_etiket(nok(g[0], 2.6), g[0], g[1], g[2]), i])
 			if yerlesim or saha.savunma.hazirlik > 0: _halka(n.p, 6.6, g[2].lightened(.3), .08)
 			continue
 		if saha.noktalar.size() == 1: break
@@ -166,12 +193,12 @@ func _draw() -> void:
 			else: y = "%s · KAVGA · %d" % [n.ad, kalan]
 			if kalan == 0 and not n.get("kapi", false): _halka(n.p, 8.5, Color(zemin.lightened(.3), .55), .07)
 		if not n.tamam and n.get("sonra", 0.0) > 0: y = "%s · %d sn" % [n.ad, maxi(0, ceili(n.sonra - saha.saat))]
-		nokta_yer.append([etiket(nok(n.p + Vector2(0, -4.4), 1.5), y, zemin, 17), i])
+		nokta_yer.append([hedef_etiket(nok(n.p + Vector2(0, -4.4), 1.5), n.p, y, zemin) if saha.tur != "bina" else etiket(nok(n.p + Vector2(0, -4.4), 1.5), y, zemin, 17), i])
 	for j in saha.isler:
 		if j.bas < 0 or j.tamam: continue
 		var c := Color(Oyun.veri.hizmet[j.tur][3])
 		_halka(j.p, 3, c)
-		is_yer.append([etiket(nok(j.p, 3), "%d · %s %%%d" % [j.no, j.yer, int(j.ilerleme * 100)], c, 16), j])
+		is_yer.append([hedef_etiket(nok(j.p, 3), j.p, "%d · %s %%%d" % [j.no, j.yer, int(j.ilerleme * 100)], c, 16), j])
 	if saha.joh != null and saha.joh.nisanci >= 0:
 		var j = saha.joh
 		var c := Color("ff4a4a", .85) if j.nis_sn <= 0 else Color("ffd257", .45)
@@ -183,7 +210,8 @@ func _draw() -> void:
 		draw_rect(Rect2(kr.position + Vector2(2, kr.size.y + 2), Vector2(kr.size.x - 4, 5)), Color("0b2140"))
 		draw_rect(Rect2(kr.position + Vector2(2, kr.size.y + 2), Vector2((kr.size.x - 4) * sv.kapi / 100.0, 5)), Color("49d17a") if sv.kapi > 40 else Color("ff5a52"))
 	if saha.vip != null and not saha.vip.tamam: etiket(nok(saha.vip.p, 2.7), "Konuk", Color("6a3fd0"), 15)
-	etiket(nok(saha.sef, 2.5), "Şef", Color("a86a00"), 14)
+	# Bina önünde şefin etiketi ön kapı sayacını kapatmasın.
+	if saha.kusatma == null or not saha.kusatma.dis: etiket(nok(saha.sef, 2.5), "Şef", Color("a86a00"), 14)
 	for a in saha.araclar:
 		if a.tip == 1: etiket(nok(a.p, 3.6), "TOMA" + (" · su" if a.su else ""), Color("1769b5"), 13)
 		elif a.tip == 37: etiket(nok(a.p, 4.1), "Kasırga" + (" · biber" if a.su_sn > 0 else ""), Color("b4530a"), 13)
