@@ -7,7 +7,7 @@ extends RefCounted
 
 const MENZIL := 25.0
 const HASAR := 60.0             # şüphelinin isabetli atışı
-const ARA := 1.55               # şüphelinin atış aralığı
+const ARA := 1.4                # şüphelinin atış aralığı
 const VURUS := 2.3              # timin isabetli atışı
 const HIZ := 2.7                # zırhlının siper hızı
 const KORDON := [Vector2(-32, 5), Vector2(32, 5), Vector2(0, -33)]
@@ -113,8 +113,7 @@ func _yer_ver(e: Dictionary) -> void:
 	var ka: float = s._yone(yn) if yn.length() > 1.5 else a.ha
 	if not a.has("ka") or yn.length() > 4: a.ka = clampf(ka, -.9, .9) if absf(ka) > .55 else .62 * signf(ka if absf(ka) > .08 else e.hx.x - m.x + .01)
 	if absf(e.hx.x) > 15: a.ka = absf(a.ka) * signf(e.hx.x)      # kenarda burun içe bakar, çite girmez
-	var r := Vector2(cos(a.ka), -sin(a.ka))
-	e.yan = -1.0 if (m - e.hx).dot(r) > 0 else 1.0
+	e.yan = -signf(a.ka)      # şüpheliler hep kuzeyde, tim aracın güney yanında
 
 func asama_basla() -> void:
 	for e in s.ekipler:

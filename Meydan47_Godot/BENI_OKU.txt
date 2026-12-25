@@ -31,9 +31,9 @@ betik/ses.gd         sesler (koddan üretilir)
 KISAYOLLAR
 Boşluk anons · P durdur · Y araç yerleşimi · R döndür · 1-9 ekip seç · Esc menü · Tekerlek veya iki parmak yakınlaştırma
 
-SÜRÜM 4.3
+SÜRÜM 4.3.1
 Özel birim (taktik.gd): arka kapıdan sırayla iner, aracın yanında kalkanlı önde kol olur. Beş kişiden çoksa ikili sıra. Zırhlı yavaş ilerler, tim yanında yürür. Şüpheliye yaklaşık 15 metre kala araç yan döner, tim burundan ve arka köşeden ateş eder.
-Araçsız inen tim (helikopter) çelik siperini kendi kurar. Baskında da araçtan aynı düzenle inilir.
+Ambulans timin arkasında bekler, ateş hattına girmez. Araçsız inen tim (helikopter) çelik siperini kendi kurar. Baskında da araçtan aynı düzenle inilir.
 Şüpheliler siper arkasına çöker, kalkıp ateş eder, siperden sipere koşar.
 Polis ve jandarma 32 metre dışarıda çember tutar. Özel birim yoksa çatışmaya onlar girer. Destek araçları geride park eder.
 Tim seçip yere dokunmak timi aracıyla oraya götürür; şüpheliye 11 metreden fazla yaklaşmaz.

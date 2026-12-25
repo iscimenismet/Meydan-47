@@ -1512,7 +1512,12 @@ func ambulans_cagir() -> void:
 	Ses.siren()
 	soyle("Ambulans yolda.")
 
-func _amb_git(p: Vector2) -> void: ambulans.yol = _yumusat(ambulans.p, yol(ambulans.p, yola_cek(p))) if tur != "bina" and sokak == null else [Vector2(5, 7) if tur == "bina" else Vector2(5.4, sokak.hat + 6)]
+func _amb_git(p: Vector2) -> void:
+	if taktik != null:      # ambulans ateş hattına girmez, timin arkasında bekler
+		p = Vector2(clampf(p.x * .6, -14, 14), _merkez.y + 26)
+		ambulans.yol = [] if ambulans.p.distance_to(p) < 1 else _yumusat(ambulans.p, yol(ambulans.p, p))
+		return
+	ambulans.yol = _yumusat(ambulans.p, yol(ambulans.p, yola_cek(p))) if tur != "bina" and sokak == null else [Vector2(5, 7) if tur == "bina" else Vector2(5.4, sokak.hat + 6)]
 
 const GAZ_ARAC := {17: [14.0, 5.0, 12.0, 6.0], 19: [20.0, 5.8, 10.0, 8.5], 23: [17.0, 6.8, 11.0, 7.0], 20: [12.0, 6.5, 8.0, 5.5], 38: [21.0, 7.2, 13.0, 9.5]}
 func gaz_at(p: Vector2, kaynak, arac := false) -> bool:
@@ -2061,7 +2066,7 @@ func _saglik(dt: float) -> void:
 	for e in ekipler:
 		for u in e.u:
 			if u.can >= 100: continue
-			if tur == "bina" or u.p.distance_to(ambulans.p) < ((26.0 if u.yere else 13.0) if sokak != null else 8.2):
+			if tur == "bina" or u.p.distance_to(ambulans.p) < ((26.0 if u.yere else 13.0) if sokak != null else 19.0 if taktik != null else 8.2):
 				u.can = minf(100, u.can + dt * ((7.5 if tur in ["bina", "armed"] else 20.0) if u.yere else (4.0 if tur in ["bina", "armed"] else 11.0)) * (1 + Oyun.etki("revir") + (.3 if Oyun.yapildi("hastane") else 0.0)))
 				if u.yere and u.can >= 98: _kalk(u, e)
 				elif u.yere: mesgul = true
