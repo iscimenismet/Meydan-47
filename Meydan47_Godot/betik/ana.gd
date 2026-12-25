@@ -50,6 +50,7 @@ var _tut = null
 var _tut_ilk := []
 var _tut_fark := Vector2.ZERO
 var bariyer_mod := false
+var final: Final = null       # hikâyenin son sahnesi
 var sinema: Sinema = null   # ihbar açılış filmi oynarken dolu
 var _gorus := [Vector2.ZERO, 46.0]   # yerleşimden önceki bakış
 
@@ -191,6 +192,17 @@ func _resimleri_cek() -> void:
 		portre[i] = ImageTexture.create_from_image(v.get_texture().get_image())
 	v.queue_free()
 	if ekran == "karakol": goster("karakol")
+	_isit()
+
+## Sahada ilk kez görünen kişi ve araç modeli o anda örülürse görüntü takılır; hepsi menüdeyken teker teker hazırlanır.
+func _isit() -> void:
+	var isler := []
+	for tip in Uniforma.BIRIM: for sd in [false, true]: isler.append(Modeller.figur.bind(tip, sd))
+	for b in Modeller.BAS: for ek in ["", ":s"]: for sd in [false, true]: isler.append(Modeller.figur.bind("h:" + b + ek, sd))
+	for k in [93, 94, 95]: isler.append(Modeller.arac.bind(k))
+	for i in isler:
+		i.call()
+		for j in 2: await get_tree().process_frame
 
 func _tablo(t, boy: Vector2) -> TextureRect:
 	var r := TextureRect.new()
@@ -476,6 +488,11 @@ func _s_gorev() -> void:
 	if q.is_empty():
 		_ek(A.baslik("Hikâye tamamlandı", 30))
 		_ek(A.etiket("Kırlangıçlar dağıldı. Seferberlik operasyonları seni bekliyor.", 15, A.SOLUK, true))
+		_ek(A.dugme("Final törenini izle", _final_ac, "ana"))
+		_ek(A.dugme("%d. sezonu başlat" % (Oyun.k.sezon + 1), func(): pencere("%d. sezon başlasın mı?" % (Oyun.k.sezon + 1), "Hikâye ve operasyon yıldızları baştan başlar, kasan en çok 2.000 lira kalır. Rütben, filon, kadron, geliştirmelerin ve madalyaların durur. İhbarlar daha hızlı sıkışır, ödenek artar.", [["Vazgeç", kapat_pencere, ""], ["Başlat", func():
+			Oyun.yeni_sezon()
+			sekme = "nobet"
+			_sonra(), "ana"]])))
 	else:
 		_ek(A.baslik("%d / %d. bölüm · %s" % [Oyun.k.bolum + 1, Oyun.veri.hikaye.size(), q.from], 16, Color("8fdcf0")))
 		_ek(A.baslik(q.title, 34))
@@ -492,8 +509,12 @@ func _s_gorev() -> void:
 					_op_plan(q.op)
 					return
 				Oyun.bolum_kapat()
+				if Oyun.bolum().is_empty():
+					_final_ac()
+					return
 				Ses.zafer()
 				pencere(q.title + " · tamamlandı", "[b]%s[/b]\n%s\n\n%s ödenek · %d deneyim" % [q.from, q.outro, Oyun.lira(q.money), q.xp], [["Devam et", func(): _sonra(), "ana"]]), "ana"))
+	if Oyun.acik and not q.is_empty(): _ek(A.dugme("Final törenini izle", _final_ac))
 	_ek(A.baslik("Madalyalar · %d / %d" % [Oyun.k.madalya.size(), Oyun.veri.madalya.size()]))
 	var g := GridContainer.new()
 	g.columns = 2
@@ -512,6 +533,31 @@ func _s_gorev() -> void:
 		v.add_theme_constant_override("separation", 3)
 		p.add_child(v)
 		g.add_child(A.esnek(p))
+
+## Son bölüm kapanınca tören oynar. Görevler sekmesinden yeniden izlenebilir.
+func _final_ac() -> void:
+	kapat_pencere()
+	Oyun.k.final = 1
+	Oyun.kaydet()
+	_karakol_kur()
+	goster("karakol")
+	for x in _avlu: x[0].visible = false
+	for x in _yol: x[0].visible = false
+	arka.visible = false
+	ust.visible = false
+	final = Final.new()
+	add_child(final)
+	final.bitti.connect(_final_kapat)
+	final.kur(karakol3b, kam, dikey, _pay())
+
+func _final_kapat(ne: String) -> void:
+	final.queue_free()
+	final = null
+	arka.visible = true
+	ust.visible = true
+	if ne == "sezon": Oyun.yeni_sezon()
+	sekme = "nobet" if ne == "sezon" else "gorev"
+	_sonra()
 
 func _sonra() -> void:
 	_karakol_kur()
@@ -1968,6 +2014,10 @@ func _rehber_ciz() -> void:
 func _process(dt: float) -> void:
 	dt = minf(dt, .1)
 	_not_sn -= dt
+	if final != null:
+		final.ilerle(dt)
+		Ses.kalabalik(.35)
+		return
 	if sinema != null:
 		saha.canlandir(dt)
 		sinema.ilerle(dt)
@@ -2077,6 +2127,9 @@ func _input(e: InputEvent) -> void:
 			_gezdir(e.position - (e.position - eski) * .5, e.position)
 
 func _unhandled_input(e: InputEvent) -> void:
+	if final != null:
+		if e is InputEventKey and e.pressed and not e.echo and e.keycode in [KEY_ESCAPE, KEY_SPACE, KEY_ENTER]: final.geri()
+		return
 	if sinema != null:
 		if e is InputEventKey and e.pressed and not e.echo and e.keycode in [KEY_ESCAPE, KEY_SPACE, KEY_ENTER]: sinema.bitir()
 		return
@@ -2225,7 +2278,8 @@ func _notification(w: int) -> void:
 
 ## Android geri tuşu: önce pencere, sonra ekran kapanır.
 func _geri() -> void:
-	if sinema != null: sinema.bitir()
+	if final != null: final.geri()
+	elif sinema != null: sinema.bitir()
 	elif pencere_acik():
 		if _esc.is_valid(): _esc.call()
 	elif yerlesim: _yerlesim_ac(false)

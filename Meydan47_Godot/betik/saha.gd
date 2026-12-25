@@ -791,6 +791,39 @@ func bina_kur() -> void:
 	add_child(n)
 	n.name = "Kat"
 
+var _golge := {}            # kişi ağlarının gölge kopyası
+var _tam := {}              # yakın kadrajın ayrıntılı ağları
+var _uzak := false
+var _kadraj := Rect2()      # ekranda görünen yer; boşsa ayıklama yok
+
+## Kamera ne görüyorsa ona göre çizilir: uzakta sade ağ, kadraj dışındaki kişiye hiç çizim yok.
+func _kadraj_olc() -> void:
+	_kadraj = Rect2()
+	var c := get_viewport().get_camera_3d() if is_inside_tree() else null
+	if c == null or DisplayServer.get_name() == "headless": return
+	var e := get_viewport().get_visible_rect().size
+	var o := c.global_position
+	var piksel := 1.75 * get_viewport().get_texture().get_height() / (2.0 * tan(deg_to_rad(c.fov) * .5))
+	var yer := Vector3.ZERO
+	var tamam := true
+	for k in [Vector2(0, 0), Vector2(e.x, 0), Vector2(0, e.y), e]:
+		var d := c.project_ray_normal(k)
+		if d.y > -.12:
+			tamam = false
+			break
+		var q := o - d * (o.y / d.y)
+		_kadraj = Rect2(Vector2(q.x, q.z), Vector2.ZERO) if _kadraj.size == Vector2.ZERO and k == Vector2.ZERO else _kadraj.expand(Vector2(q.x, q.z))
+	# Pay: boy, uzun akşam gölgesi ve kameranın bir kare geriden gelmesi.
+	_kadraj = _kadraj.grow(7.0) if tamam else Rect2()
+	var orta := o - c.project_ray_normal(e * .5) * (o.y / minf(-.12, c.project_ray_normal(e * .5).y)) if tamam else o
+	var boy := piksel / maxf(1.0, o.distance_to(orta)) if tamam else 999.0
+	var uz := boy < (46.0 if _uzak else 40.0)
+	if uz == _uzak: return
+	_uzak = uz
+	for ad in _tam: _mm[ad].mesh = _golge[ad].mesh if _uzak else _tam[ad]
+
+func _gorunur(p: Vector2) -> bool: return not _kadraj.has_area() or _kadraj.has_point(p)
+
 func _coklu(ad: String, m: Mesh, n: int) -> void:
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
@@ -805,6 +838,24 @@ func _coklu(ad: String, m: Mesh, n: int) -> void:
 	i.multimesh = mm
 	add_child(i)
 	_mm[ad] = mm
+	if not (ad.begins_with("h:") or ad.begins_with("u_")): return
+	# Kişilerin gölgesi sade kopyadan düşer; uzak kadrajda kendileri de sade çizilir.
+	i.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var g := MultiMesh.new()
+	g.transform_format = MultiMesh.TRANSFORM_3D
+	g.use_colors = true
+	g.use_custom_data = true
+	g.mesh = Modeller.figur(ad if ad.begins_with("h:") else ad.substr(2), true)
+	g.instance_count = n
+	g.custom_aabb = mm.custom_aabb
+	g.visible_instance_count = 0
+	var gi := MultiMeshInstance3D.new()
+	gi.multimesh = g
+	gi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+	add_child(gi)
+	_golge[ad] = g
+	_tam[ad] = m
+	if _uzak: mm.mesh = g.mesh
 
 func _dekor(m: Mesh, p: Vector2, aci: float) -> MeshInstance3D:
 	var n := MeshInstance3D.new()
@@ -2508,7 +2559,7 @@ func _gerginlik(dt: float, yakin: int, yetkili: Array, yontem: String) -> void:
 	if yakin > 0 and yontem == "baton": d += 1.25
 	d += .14 * lider_say()
 	if araclar.any(func(a): return a.hava and a.destek): d -= .35
-	d *= beceri() * Oyun.veri.zorluk[Oyun.k.zorluk][1] if d < 0 else Oyun.veri.zorluk[Oyun.k.zorluk][2]
+	d *= beceri() * Oyun.pay_zor() if d < 0 else Oyun.veri.zorluk[Oyun.k.zorluk][2]
 	gerginlik = clampf(gerginlik + d * dt, 0, 100)
 	if gerginlik < 100: return
 	if buyume >= 3:
@@ -2540,7 +2591,7 @@ var _reh_sn := 0.0
 func _rehin(dt: float, catis: bool) -> void:
 	if not catis: return
 	_reh_sn += dt * (1.0 if satir.yontem == "gun" else .6)
-	if _reh_sn < 34.0 * Oyun.veri.zorluk[Oyun.k.zorluk][1]: return
+	if _reh_sn < 34.0 * Oyun.pay_zor(): return
 	_reh_sn = 0.0
 	var r := isaretler.filter(func(s): return not s.tamam and not s.has("vuruk"))
 	if r.is_empty(): return
@@ -3089,12 +3140,17 @@ func _kukla(ad: String, n: int, o: Dictionary, p: Vector2, yon: float, y: float,
 		v.e = ey
 		v.w = 0.0
 	v.w = minf(1, v.w + _cdt / (.5 if Modeller.YATIS in [ey, v.eo] else (.09 if ey in [Modeller.SARSIL, Modeller.ATES, Modeller.DIZ_ATES, Modeller.DUS] else .2)))
+	if n < 0: return            # kadraj dışında: durum yürür, çizim yok
 	var t := Basis(Vector3.UP, v.yon)
 	var c: Vector2 = v.c + o.get("kay", Vector2.ZERO)
 	if egik != 0: t = t * Basis(Vector3.BACK, egik)
-	_mm[ad].set_instance_transform(n, Transform3D(t.scaled(Vector3.ONE * 1.12 * o.get("ol", 1.0)), Vector3(c.x, y, c.y)))
-	_mm[ad].set_instance_custom_data(n, Modeller.ozel_birim(ey, faz, x[2], esya_ek[0]) if esya_ek.size() == 1 else Modeller.ozel(ey, faz, x[2], esya_ek[0], esya_ek[1], esya_ek[2], esya_ek[3], esya_ek[4] if esya_ek.size() > 4 else 0))
-	_mm[ad].set_instance_color(n, Color(1, 1, 1, v.eo + v.w * .97))
+	var yer := Transform3D(t.scaled(Vector3.ONE * 1.12 * o.get("ol", 1.0)), Vector3(c.x, y, c.y))
+	var oz := (Modeller.ozel_birim(ey, faz, x[2], esya_ek[0]) if esya_ek.size() == 1 else Modeller.ozel(ey, faz, x[2], esya_ek[0], esya_ek[1], esya_ek[2], esya_ek[3], esya_ek[4] if esya_ek.size() > 4 else 0))
+	var gc := Color(1, 1, 1, v.eo + v.w * .97)
+	for mm: MultiMesh in ([_mm[ad], _golge[ad]] if Oyun.k.kalite > 0 else [_mm[ad]]):
+		mm.set_instance_transform(n, yer)
+		mm.set_instance_custom_data(n, oz)
+		mm.set_instance_color(n, gc)
 
 var _halk_say := {}
 
@@ -3102,6 +3158,7 @@ var _halk_say := {}
 func _halk(o: Dictionary, p: Vector2, yon: float, y: float, x: Array, gor: Array) -> void:
 	var ad: String = "h:" + gor[0] + (":s" if x[2] in ["tufek", "tabanca", "cop"] else "")
 	if not _mm.has(ad): _coklu(ad, Modeller.figur(ad), 400)
+	if not _gorunur(p): return _kukla(ad, -1, o, p, yon, y, x, gor)
 	var n: int = _halk_say.get(ad, 0)
 	if n >= 400: return
 	_halk_say[ad] = n + 1
@@ -3306,6 +3363,10 @@ func _birim_mm(tip: String) -> String:
 	if not _mm.has(ad): _coklu(ad, Modeller.figur(tip), 200)
 	return ad
 
+func _say_yaz(ad: String, n: int) -> void:
+	_mm[ad].visible_instance_count = n
+	_golge[ad].visible_instance_count = n if Oyun.k.kalite > 0 else 0
+
 func _sirala(say: Dictionary, tip: String) -> int:
 	var n: int = mini(199, say.get(tip, 0))
 	say[tip] = n + 1
@@ -3315,6 +3376,7 @@ func ciz() -> void:
 	_cdt = clampf(_zaman - _son_ciz, 0, .2)
 	_son_ciz = _zaman
 	efekt.ilerle(_zaman)
+	_kadraj_olc()
 	_duvar_ciz()
 	_halk_say.clear()
 	var i := 0
@@ -3350,13 +3412,13 @@ func ciz() -> void:
 	halk.ciz()
 	gelisme.ciz()
 	if kusatma != null: kusatma.ciz()
-	for ad in _mm: if ad.begins_with("h:"): _mm[ad].visible_instance_count = _halk_say.get(ad, 0)
+	for ad in _mm: if ad.begins_with("h:"): _say_yaz(ad, _halk_say.get(ad, 0))
 	var say := {}
 	var k := 0
 	for e in ekipler:
 		for u in e.u:
 			if not u.has("fark"): u.fark = [Uniforma.fark(e.no * 131 + u.no * 17 + 5)]
-			_kukla(_birim_mm(e.tip), _sirala(say, e.tip), u, u.p, u.yon, 0, _ekip_eylem(e, u), u.fark, u.get("egik", 0.0))
+			_kukla(_birim_mm(e.tip), _sirala(say, e.tip) if _gorunur(u.p) else -1, u, u.p, u.yon, 0, _ekip_eylem(e, u), u.fark, u.get("egik", 0.0))
 			if e.tip == "k9" and not u.yere and k < 12:
 				var yn: float = u._v.yon
 				var c: Vector2 = u.p + Vector2(cos(yn), -sin(yn)) * .8 - Vector2(sin(yn), cos(yn)) * .5
@@ -3376,7 +3438,7 @@ func ciz() -> void:
 	if joh != null and joh.nisanci >= 0:
 		var hd: Vector2 = noktalar[joh.nisanci].p - joh.nis_p
 		_kukla(_birim_mm("joh"), _sirala(say, "joh"), joh.nis, joh.nis_p, _yone(hd), 0, [Modeller.NISAN, _zaman, Uniforma.BIRIM.joh[3]], [Uniforma.fark(77)])
-	for ad in _mm: if ad.begins_with("u_"): _mm[ad].visible_instance_count = say.get(ad.substr(2), 0)
+	for ad in _mm: if ad.begins_with("u_"): _say_yaz(ad, say.get(ad.substr(2), 0))
 	for a in araclar + ([ambulans] if ambulans != null else []) + isler.filter(func(j): return j.arac != null).map(func(j): return j.arac): _arac_ciz(a, _cdt)
 	if _cdt > 0: _efekt_ciz(_cdt)
 

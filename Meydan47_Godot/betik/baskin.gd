@@ -323,7 +323,7 @@ func _takviye(dt: float) -> void:
 			return s.soyle("%s odasından silahlı biri koridora çıktı." % s.noktalar[j].ad)
 
 ## Zorluk ayarı: Rahat 1,35 · Dengeli 1 · Zorlu 0,78.
-func _zor() -> float: return Oyun.veri.zorluk[Oyun.k.zorluk][1]
+func _zor() -> float: return Oyun.pay_zor()
 
 func _iska(p: Vector2) -> Vector2: return p + Vector2.from_angle(randf() * TAU) * randf_range(.6, 1.1)
 

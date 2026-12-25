@@ -298,7 +298,7 @@ func bariyer_kur(p: Vector2) -> bool:
 	barikat += 1
 	return true
 
-func _kolay() -> float: return Oyun.veri.zorluk[Oyun.k.zorluk][1]
+func _kolay() -> float: return Oyun.pay_zor()
 
 
 # --- Dalgalar ----------------------------------------------------------------

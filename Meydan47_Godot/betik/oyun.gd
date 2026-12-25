@@ -34,6 +34,23 @@ var acik := OS.has_feature("acik") or "--acik" in OS.get_cmdline_user_args()
 const SINIRSIZ := 99999999
 var _kayit_bekle := 0.0
 
+## Bekleme ve dayanma payı: zorluk ayarı ve her yeni sezonla biraz daralır.
+func pay_zor() -> float: return veri.zorluk[k.zorluk][1] * pow(.93, mini(6, k.sezon - 1))
+func pay_odul() -> float: return veri.zorluk[k.zorluk][2] * (1.0 + .12 * mini(6, k.sezon - 1))
+
+## Hikâye bittikten sonra aynı kadroyla yeniden başlar; para birikimi sıfırlanır, kent zorlaşır.
+func yeni_sezon() -> void:
+	k.sezon += 1
+	k.final = 0
+	k.bolum = 0
+	k.adim = {}
+	k.op = {}
+	k.mektup = false
+	k.para = mini(k.para, 2000)
+	k.guven = minf(k.guven, 60.0)
+	k.son = []
+	kaydet()
+
 func hile(ad: String) -> bool: return acik and k.get("hile", {}).get(ad, false)
 func kasa() -> String: return "₺ Sınırsız" if acik else lira(k.para)
 
@@ -69,7 +86,7 @@ func yeni_kariyer() -> Dictionary:
 	for g in veri.garaj: filo.append(g[2])
 	var y := {"s": 1, "xp": 0, "para": 500, "guven": 60.0, "vardiya": 0, "filo": filo, "gel": {},
 		"kadro": {0: _amir(1), 1: _amir(1)}, "bolum": 0, "adim": {}, "mektup": false, "madalya": {}, "sayac": {},
-		"son": [], "zorluk": 1, "rehber": 0, "ceza": 0, "proje": {}, "op": {}, "terfi": 0, "son_gorev": [], "karar": [], "ses": true, "donanim": {}, "joh": {}, "joh_paket": "dengeli", "yerlesim": 0, "sinema": 1, "sinema_gor": {}, "kalite": 1 if telefon() else 2}
+		"son": [], "zorluk": 1, "sezon": 1, "final": 0, "gordu": {}, "rehber": 0, "ceza": 0, "proje": {}, "op": {}, "terfi": 0, "son_gorev": [], "karar": [], "ses": true, "donanim": {}, "joh": {}, "joh_paket": "dengeli", "yerlesim": 0, "sinema": 1, "sinema_gor": {}, "kalite": 1 if telefon() else 2}
 	if acik: _hepsini_ac(y)
 	return y
 
@@ -404,7 +421,7 @@ func olay(ev: String, d: Dictionary) -> void:
 	elif ev == "upgrade": sayac("upgrades")
 	elif ev == "rank" and d.rank == veri.rutbe.size(): k.sayac["toprank"] = 1
 	if k.guven >= 90: k.sayac["trust90"] = 1
-	k.sayac["ops"] = k.op.size()
+	k.sayac["ops"] = maxi(k.sayac.get("ops", 0), k.op.size())
 	var q := bolum()
 	if not q.is_empty():
 		var cift: int = k.filo.filter(func(n): return n >= 2).size()
@@ -569,7 +586,10 @@ func vardiya_baslat() -> void:
 	else:
 		var havuz := []
 		for i in veri.ihbar.size():
-			if kademe(veri.ihbar[i]) <= ru and not filo_kur(yeni_satir(i), true).is_empty(): havuz.append(i)
+			if kademe(veri.ihbar[i]) > ru: continue
+			var bu := yeni_satir(i)
+			# Kendi filosu yetmeyen büyük olay, il merkezinden destek alacak parası varsa yine gelir.
+			if not filo_kur(bu, true).is_empty() or (buyuk(veri.ihbar[i]) and k.para >= destek_fiyati(bu) * 1.5): havuz.append(i)
 		var buyukler := 0
 		if n in [2, 3]:   # ikinci vardiya önlem görevini, üçüncü sokak açmayı tanıtır
 			for i in havuz:
@@ -586,6 +606,7 @@ func vardiya_baslat() -> void:
 				elif q.get("building", false) or q.has("rehine"): w *= .5
 				var es: int = k.son.find(i)
 				if es >= 0: w *= .03 if es < 14 else .2
+				elif not k.gordu.has(i) and n > 6: w *= 3.0   # hiç oynanmamış görev öne geçer
 				# Aynı tür olay art arda gelmez.
 				if not idler.is_empty() and veri.ihbar[idler[-1]].kind == q.kind and veri.ihbar[idler[-1]].has("sokak") == q.has("sokak"): w *= .3
 				if buyuk(q): w *= .05 if buyukler > 0 or n % 2 == 1 else 1.5
@@ -604,7 +625,7 @@ func vardiya_baslat() -> void:
 			idler.append(havuz.pop_at(j))
 		# Büyük olaylar vardiyanın sonuna kalır.
 		idler = idler.filter(func(i): return not buyuk(veri.ihbar[i])) + idler.filter(func(i): return buyuk(veri.ihbar[i]))
-	var zor: float = veri.zorluk[k.zorluk][1] * maxf(.68, 1.0 - n * .012)
+	var zor: float = pay_zor() * maxf(.68, 1.0 - n * .012)
 	v = {"no": n, "acik": true, "satir": [], "gorev": [], "karar": 0 if ilk else (2 if ru > 2 else 1), "karar_sure": randf_range(32, 56),
 		"log": {"para": 0, "xp": 0, "gaz": 0, "silah": 0, "olu": 0, "yarali": 0, "guven0": k.guven}}
 	var an := 0.0
@@ -620,6 +641,7 @@ func vardiya_baslat() -> void:
 		else: an += ((22.0 if ilk else 15.0) + randf() * 13 + (9.0 if buyuk(q) else 0.0)) * maxf(.6, 1 - n * .02)
 	k.vardiya = n
 	k.son = (idler + k.son).slice(0, 40)
+	for i in idler: k.gordu[i] = 1
 	for q in k.kadro.values():
 		q.yorgun = maxf(0, q.yorgun - 55 - 25 * sv("revir"))
 		q.yarali = maxi(0, q.yarali - (2 if yapildi("hastane") else 1))
@@ -666,7 +688,7 @@ func guven_bedeli(r: Dictionary, yontem: String) -> float:
 func odeme_carpani() -> float: return .7 + .6 * k.guven / 100.0
 func tahmini_odul(r: Dictionary) -> float:
 	var q := ihbar(r)
-	return ODEME[kademe(q)] * (1.4 if buyuk(q) else 1.0) * kosul(r).get("pay", 1.0) * odeme_carpani() * (1 + etki("mali")) * veri.zorluk[k.zorluk][2]
+	return ODEME[kademe(q)] * (1.4 if buyuk(q) else 1.0) * kosul(r).get("pay", 1.0) * odeme_carpani() * (1 + etki("mali")) * pay_odul()
 
 ## sonuc: ok, local, stars, missed, trust(isteğe bağlı), dead, injuries, gas, guns
 func kapat(r: Dictionary, s: Dictionary) -> Dictionary:
@@ -747,7 +769,7 @@ func yol_hizi(r: Dictionary) -> float:
 	return h
 
 func sabir(r: Dictionary) -> float:
-	return roundf((55.0 if r.yontem == "wait" else (38.0 if yeterli(r) else 58.0)) * (1 + etki("telsiz") * .6) * veri.zorluk[k.zorluk][1])
+	return roundf((55.0 if r.yontem == "wait" else (38.0 if yeterli(r) else 58.0)) * (1 + etki("telsiz") * .6) * pay_zor())
 
 func emir_ver(r: Dictionary, yontem: String) -> void:
 	r.yontem = yontem

@@ -285,7 +285,7 @@ const KULE_MENZIL := 32.0
 func catis(dt: float, polis: Array) -> void:
 	if s.tukendi(): return
 	var ic := polis.filter(func(x): return s.giren(x[1]) and not x[0].get("ic", false))
-	var z: float = Oyun.veri.zorluk[Oyun.k.zorluk][1]
+	var z: float = Oyun.pay_zor()
 	var gun: bool = s.satir.yontem == "gun"
 	var var_ := false
 	for a in s.kisiler:

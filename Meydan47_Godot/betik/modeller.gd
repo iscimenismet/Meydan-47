@@ -248,7 +248,7 @@ class Kurucu:
 		var n := (c - a).cross(b - a).normalized()
 		var st: SurfaceTool = katman[k]
 		dolu[k] = true
-		for p in [a, b, c, a, c, d]:
+		for p in ([a, b, c] if c == d else ([a, c, d] if a == b else [a, b, c, a, c, d])):
 			st.set_uv(Vector2(0, -1) if mat and k == 0 and uv == Vector2.ZERO else uv)
 			st.set_uv2(uv2)
 			st.set_color(renk)
@@ -532,8 +532,13 @@ class Kurucu:
 			if (kay > 0 or yumusak) and i < 2:
 				var d: Array = katman[i].commit_to_arrays()
 				d[Mesh.ARRAY_NORMAL] = _yumusat(d[Mesh.ARRAY_VERTEX], d[Mesh.ARRAY_NORMAL])
-				m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, d)
-			else: katman[i].commit(m)
+				var st := SurfaceTool.new()
+				st.create_from_arrays(d)
+				st.index()
+				st.commit(m)
+			else:
+				katman[i].index()
+				katman[i].commit(m)
 			m.surface_set_material(m.get_surface_count() - 1, Modeller.malzeme(i + kay))
 		return m
 
@@ -847,7 +852,7 @@ void fragment(){ vec2 p = UV * 2.0 - 1.0; float r = length(p); float a = atan(p.
 # --- Animasyonlu figür -------------------------------------------------------
 # Tek ağ, kemik yerine köşe kimlikleri: UV.x = parça, UV.y = boya türü, UV2.x = takılı eşya grubu.
 # Hareketi gölgelendirici hesaplar; bu yüzden yüzlerce kişi tek çizimle canlanır.
-enum { DUR, YURU, KALKAN, COP, NISAN, TESLIM, SAKIN, TEDAVI, FIRLAT, KAVGA, YATIS, KELEPCE, HORTUM, ANONS, YUMRUK, COMEL, TRAFIK, TASI, KELEPCE_YURU, SARSIL, GOZ, SU, SPREY, SURUS, KOSU, ATES, DIZ_NISAN, BOMBA, KUSAN, DIZ_ATES, NISAN_YURU, SOK, GARD, HAMLE, BLOK, DUS, ZORLA, TAHRIK, KALKAN_VUR }
+enum { DUR, YURU, KALKAN, COP, NISAN, TESLIM, SAKIN, TEDAVI, FIRLAT, KAVGA, YATIS, KELEPCE, HORTUM, ANONS, YUMRUK, COMEL, TRAFIK, TASI, KELEPCE_YURU, SARSIL, GOZ, SU, SPREY, SURUS, KOSU, ATES, DIZ_NISAN, BOMBA, KUSAN, DIZ_ATES, NISAN_YURU, SOK, GARD, HAMLE, BLOK, DUS, ZORLA, TAHRIK, KALKAN_VUR, SELAM }
 const DEGDI := .42          # vuruş pozlarında temas anı (ilerlemenin kesri)
 const CEK := NISAN          # telefonla çeker: boş elle nişan duruşu
 const KORKULUK := SAKIN     # korkuluğa yaslanır
@@ -1057,6 +1062,7 @@ void poz(int ey, float f, int esya, float ki, out vec4 k, out vec4 d, out vec4 b
  if (ey == 10) { g.z = 1.0; k.x = .2; k.y = .3; k.z = -.55; k.w = .5; d.x = .5; d.y = .3; d.z = .12; d.w = -.04; b.x = .3; y.x = 0.0; g.y = .35; }
  if (ey == 11) { b.w = -.46; d.z = .1; b.x = 1.65; d.w = .1; b.y = 1.65; k.x = -.55; k.y = -.55; d.x = .9; d.y = .9; k.z = .35; k.w = -.35; b.z = .22 + sn*.02; y.z = .4; }
  if (ey == 12) { k.x = 1.0; k.y = .95; d.x = .5; d.y = .85; k.z = .55; d.z = .4; d.w = -.4; b.x = .3; b.z = .16 + sn*.025; b.w = -.05 + sin(f*3.0)*.006; }
+ if (ey == 39) { k.y = .04; k.w = .05; d.y = .1; k.x = .02; d.x = .08; k.z = -.07; y.z = -.05; b.z = -.02; }
  if (ey == 13) { k.y = 1.9; d.y = 1.5; k.w = -.25; k.x = .8 + sn*.3; d.x = .8; g.y = sn*.12; }
  if (ey == 15) { b.w = -.5; d.z = 1.7; b.x = 2.1; d.w = 1.5; b.y = 2.0; b.z = .7; k.x = 2.5; k.y = 2.5; d.x = 2.0; d.y = 2.0; k.z = .3; k.w = -.3; }
  if (ey == 16) { k.y = 1.5 + sin(f*.8)*1.1; d.y = .35; k.x = 1.5; k.z = -.9; d.x = .1; g.y = sin(f*.5)*.5; }
@@ -1150,6 +1156,9 @@ void vertex(){
   else kol(oR, dR, vec3(.335, .57, 0.0), h, vec3(.75, -1.0, .2), parca == 7, pi, ni);
   p = mix(p, pi, el); n = mix(n, ni, el);
  }
+ // Selam: sağ el şakakta, dirsek yana açık.
+ if (ey == 39 && (parca == 4 || parca == 7)) kol(oR, dR, vec3(.335, .57, 0.0), vec3(.25, 1.53, -.21), vec3(1.0, -.25, .1), parca == 7, pi, ni);
+ if (ey == 39 && (parca == 4 || parca == 7)) { p = pi; n = ni; }
  // Ayak bileği: basan ayak yere paralel kalır, geride kalan ayak parmak ucuna kalkar.
  if (parca == 8 || parca == 9) {
   float ba = parca == 8 ? b.x - d.z : b.y - d.w, ay = 1.0 - smoothstep(.1, .2, VERTEX.y);
@@ -1195,15 +1204,21 @@ class Bebek:
 	var cam := false          # açıkken parçalar saydam yüzeye gider
 	var camli := false
 	var suz := []             # sivil ağında tutulacak başlık grubu ve silahlı mı
+	var sade := false         # uzak görünüm ve gölge: az kenarlı uzuv, küçük ayrıntı yok
 	func _init() -> void:
 		st.begin(Mesh.PRIMITIVE_TRIANGLES)
 		st2.begin(Mesh.PRIMITIVE_TRIANGLES)
 	func bitir() -> ArrayMesh:
+		# Ortak köşeler birleşir; köşe başına hesap telefonda belirgin azalır.
+		st.index()
 		var m := st.commit()
-		if camli: st2.commit(m)
+		if camli:
+			st2.index()
+			st2.commit(m)
 		return m
 	## z boyunca silindir: namlu, tambur, dürbün.
 	func namlu(x: float, y: float, z0: float, z1: float, r: float, renk: Color, parca: int, grup := 0, n := 7, tur := 6) -> void:
+		if sade: n = 4
 		var h := func(z: float, i: int) -> Vector3: return Vector3(x + cos(TAU * i / n) * r, y + sin(TAU * i / n) * r, z)
 		for i in n:
 			dort(h.call(z1, i), h.call(z1, i + 1), h.call(z0, i + 1), h.call(z0, i), renk, parca, tur, grup)
@@ -1218,7 +1233,8 @@ class Bebek:
 		var st := st2 if cam else self.st
 		camli = camli or cam
 		var kose := [a, b, c, d]
-		for i in [0, 1, 2, 0, 2, 3]:
+		# Tek noktada biten kapak dilimi tek üçgendir; sıfır alanlı eşi yazılmaz.
+		for i in ([0, 1, 2] if c == d else [0, 1, 2, 0, 2, 3]):
 			st.set_uv(Vector2(parca, tur))
 			st.set_uv2(Vector2(grup, 0))
 			st.set_color(renk)
@@ -1226,6 +1242,7 @@ class Bebek:
 			st.add_vertex(kose[i])
 	## Alt ve üst kesiti farklı, n kenarlı hacim. Yuvarlak uzuvlar için.
 	func boru(c0: Vector3, c1: Vector3, r0: Vector2, r1: Vector2, renk: Color, parca: int, tur := 0, grup := 0, n := 8) -> void:
+		if sade: n = 6 if maxf(r0.x, r1.x) > .13 else 5
 		var h := func(c: Vector3, r: Vector2, i: int) -> Vector3:
 			var a := TAU * (i + .5) / n
 			return c + Vector3(cos(a) * r.x, 0, sin(a) * r.y)
@@ -1239,8 +1256,9 @@ class Bebek:
 			var nb := _yan(i + 1, n, r0, egim)
 			dort(a, b, c, d, renk, parca, tur, grup, [na, nb, nb, na])
 			dort(d, c, c1, c1, renk, parca, tur, grup)
-			dort(b, a, c0, c0, renk, parca, tur, grup)
+			if not sade: dort(b, a, c0, c0, renk, parca, tur, grup)
 	func kutu(c: Vector3, b: Vector3, renk: Color, parca: int, tur := 0, grup := 0) -> void:
+		if sade and (maxf(b.x, maxf(b.y, b.z)) < .075 or b.x * b.y + b.y * b.z + b.x * b.z < .0045): return
 		var h := b * .5
 		for e in [[Vector3.UP, Vector3.RIGHT, Vector3.BACK], [Vector3.DOWN, Vector3.BACK, Vector3.RIGHT], [Vector3.RIGHT, Vector3.BACK, Vector3.UP], [Vector3.LEFT, Vector3.UP, Vector3.BACK], [Vector3.BACK, Vector3.UP, Vector3.RIGHT], [Vector3.FORWARD, Vector3.RIGHT, Vector3.UP]]:
 			var m: Vector3 = c + e[0] * h
@@ -1249,15 +1267,16 @@ class Bebek:
 			dort(m - u - v, m + u - v, m + u + v, m - u + v, renk, parca, tur, grup)
 
 ## Sivil figürü ("" tam, "h:başlık" yalnız o başlık, "h:başlık:s" silahlı) ya da birim üniforması.
-static func figur(tip := "") -> ArrayMesh:
-	var ad := "f_" + tip
+static func figur(tip := "", sade := false) -> ArrayMesh:
+	var ad := ("s_" if sade else "f_") + tip
 	if _bellek.has(ad): return _bellek[ad]
 	if tip != "" and not tip.begins_with("h:"):
-		var bm := Uniforma.ag(tip)
+		var bm := Uniforma.ag(tip, sade)
 		for i in bm.get_surface_count(): bm.surface_set_material(i, _figur_mat(i == 1))
 		_bellek[ad] = bm
 		return bm
 	var b := Bebek.new()
+	b.sade = sade
 	if tip != "":
 		var pr := tip.split(":")
 		b.suz = [20 + BAS[pr[1]], pr.size() > 2]

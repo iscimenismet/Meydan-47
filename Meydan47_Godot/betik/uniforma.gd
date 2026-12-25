@@ -79,9 +79,10 @@ static func _yazi(t: String, y: float, z: float, en: float, yuk: float, renk: Co
 				_b.dort(Vector3(xa, ya, z), Vector3(xb, ya, z), Vector3(xb, ya - py, z), Vector3(xa, ya - py, z), renk, parca, 0, 0)
 				k = e
 
-static func ag(tip: String) -> ArrayMesh:
+static func ag(tip: String, sade := false) -> ArrayMesh:
 	var u: Array = BIRIM[tip]
 	_b = Modeller.Bebek.new()
+	_b.sade = sade
 	var b = _b
 	_kamu = u[7]
 	_tohum = tip.hash() & 0xffff

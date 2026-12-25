@@ -38,6 +38,13 @@ betik/ses.gd         sesler (koddan üretilir)
 KISAYOLLAR
 Boşluk anons · P durdur · Y araç yerleşimi · R döndür · 1-9 ekip seç · Esc menü · Tekerlek veya iki parmak yakınlaştırma
 
+SÜRÜM 5.0.0
+- Final: altıncı bölüm kapanınca gece töreni, havai fişek ve kariyer dökümü oynar.
+- Yeni sezon: hikâye baştan başlar, kasa 2.000 liraya iner, ihbarlar sıkışır, ödenek artar. Rütbe, filo, kadro ve madalyalar kalır.
+- Performans: kişiler gölgede ve uzak kadrajda sade modelle, kadraj dışındakiler hiç çizilmez. Kalabalık sahnede üçgen sayısı yarıya iner.
+- Sahada ilk kez görünen model artık menüdeyken hazırlanır, olay sırasında takılma olmaz.
+- Körfez Hattı görevi artık çıkıyor; hiç oynanmamış görevler öne geçiyor.
+
 SÜRÜM 4.7.0
 Araçlar: bütün gövdeler baştan modellendi. Yeni araç eklemek için Govde kur, kesitleri kabuk() ile ver, yuva() ile tekerlek yerini kes, parçaları (t, y) düzleminde yerleştir. t burundan arkaya metredir.
 Kamuflaj: araç gölgelendiricisinde keskin kenarlı dört renk (modeller.gd ARAC_BOYA). Asker ve jandarma tonu araç rengine göre seçilir.
