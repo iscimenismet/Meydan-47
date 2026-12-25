@@ -166,7 +166,9 @@ static func _cati(b, gel: Dictionary) -> void:
 		b.kutu(0, y + 1.86 + h, -5.6, 4.1, .16, 2.9, LACI)
 
 ## Uzak apartman kulesi: yalnız görünen iki yüzünde pencere vardır.
+static var _kule := {}
 static func kule(i: int) -> ArrayMesh:
+	if _kule.has(i): return _kule[i]
 	var b := Modeller.Kurucu.new()
 	var r: Color = [Color("b9ae9c"), Color("9fa9ad"), Color("c2a88c"), Color("a8a79f"), Color("b08f7c")][i % 5]
 	var kat: int = [11, 14, 9, 16, 12][i % 5]
@@ -182,7 +184,8 @@ static func kule(i: int) -> ArrayMesh:
 		for s in [-1, 1]: for z in 3: b.kutu(s * w / 2, 1.55 + y * 1.5, -2.0 + z * 2.0, .06, .85, .95, Color("4f6976"))
 		b.k = 0
 		if i % 2: b.kutu(-w * .5 + 1.4, 1.35 + y * 1.5, 3.8, 1.9, .5, .7, r.lightened(.18))
-	return b.bitir()
+	_kule[i] = b.bitir()
+	return _kule[i]
 
 ## Avlu, yol ve çevre. kok: düğümün ekleneceği yer. Yoldaki arabaları döndürür: [düğüm, hız].
 static func kur(kok: Node3D) -> Array:
@@ -198,7 +201,7 @@ static func kur(kok: Node3D) -> Array:
 	b.kutu(0, .01, 24.0, 420, .13, .3, Color("b9b7b0"))
 	b.kutu(0, .01, 25.4, 420, .1, 2.6, Doga.renk("a49e93", Doga.KILIT))
 	# avlu girişleri kaldırımı keser
-	for s in [-1, 1]: b.kutu(s * 9.0, .02, 13.2, 7.0, .12, 2.8, Doga.renk("6f7072", Doga.ASFALT))
+	for s in [-1, 1]: b.kutu(s * 9.0, .02, 13.2, 7.0, .135, 2.8, Doga.renk("6f7072", Doga.ASFALT))
 	var cizgi := Doga.renk("d8d7cd", Doga.BOYA)
 	for i in range(-24, 25): if absi(i) > 0: b.kutu(i * 4.6, .055, 19.2, 2.2, .012, .18, cizgi)
 	for s in [-1, 1]:
@@ -216,13 +219,13 @@ static func kur(kok: Node3D) -> Array:
 		b.kutu(s * 18.2, 1.5, -.5, .06, .06, 24, DEMIR)
 	b.kutu(0, 0, -12.4, 36, 1.7, .3, TAS2.lightened(.1))
 	# nöbetçi kulübesi ve kollu bariyer
-	b.kutu(14.6, 0, 11.0, 1.7, .3, 1.7, TAS2)
-	b.kutu(14.6, .3, 11.0, 1.4, .9, 1.4, LACI)
+	b.kutu(15.4, 0, 11.0, 1.7, .3, 1.7, TAS2)
+	b.kutu(15.4, .3, 11.0, 1.4, .9, 1.4, LACI)
 	b.k = 1
-	b.kutu(14.6, 1.2, 11.0, 1.34, 1.0, 1.34, CAM)
+	b.kutu(15.4, 1.2, 11.0, 1.34, 1.0, 1.34, CAM)
 	b.k = 0
-	for sx in [-1, 1]: for sz in [-1, 1]: b.kutu(14.6 + sx * .66, 1.2, 11.0 + sz * .66, .1, 1.0, .1, BEYAZ)
-	b.kutu(14.6, 2.2, 11.0, 1.9, .2, 1.9, BEYAZ)
+	for sx in [-1, 1]: for sz in [-1, 1]: b.kutu(15.4 + sx * .66, 1.2, 11.0 + sz * .66, .1, 1.0, .1, BEYAZ)
+	b.kutu(15.4, 2.2, 11.0, 1.9, .2, 1.9, BEYAZ)
 	b.kutu(12.9, 0, 11.7, .34, 1.0, .34, Color("e0b63c"))
 	for i in 8: b.kutu(12.6 - i * .85, .95, 11.7, .85, .13, .09, Color("c8332d") if i % 2 else BEYAZ)
 	var n := MeshInstance3D.new()
@@ -233,7 +236,7 @@ static func kur(kok: Node3D) -> Array:
 	var koy := func(m: Mesh, p: Vector2, a := 0.0, o := Vector3.ONE):
 		if not liste.has(m): liste[m] = []
 		liste[m].append(Transform3D(Basis(Vector3.UP, a).scaled_local(o), Vector3(p.x, 0, p.y)))
-	for i in 3: koy.call(Esya.bayrak() if i == 1 else Esya.bayrak("1b3f7d"), Vector2(-16.4 + i * 1.5, 10.4), 0.0, Vector3.ONE * (1.0 if i == 1 else .86))
+	for i in 3: koy.call(Esya.bayrak() if i == 1 else Esya.bayrak("1b3f7d"), Vector2(-15.5 + i * 3.4, 1.2), 0.0, Vector3.ONE * (1.0 if i == 1 else .86))
 	for s in [-1, 1]:
 		koy.call(Esya.saksi(1), Vector2(s * 4.1, 5.4))
 		koy.call(Esya.saksi(0), Vector2(s * 4.1, 3.4))

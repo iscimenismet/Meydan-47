@@ -35,6 +35,7 @@ static func tema() -> Theme:
 	m.base_font = load("res://font/Inter.ttf")
 	m.variation_opentype = {"wght": 600}
 	m.fallbacks = [sm]
+	b.fallbacks = [sm, m]
 	metin_font = m
 	var t := Theme.new()
 	t.default_font = metin_font

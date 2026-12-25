@@ -229,7 +229,7 @@ static func kusak(v: Govde, y: float, h: float, a: Color, c: Color, t0: float, t
 		for i in n:
 			var r := a if (i + sat) % 2 == 0 else c
 			if r == v.renk: continue
-			v.kapla(Govde.dik(lerpf(t0, t1, float(i) / n), y + sat * h * .5, lerpf(t0, t1, float(i + 1) / n), y + (sat + 1) * h * .5), .007, r, 0, .1)
+			v.kapla(Govde.dik(lerpf(t0, t1, float(i) / n), y + sat * h * .5, lerpf(t0, t1, float(i + 1) / n), y + (sat + 1) * h * .5), .02, r, 0, .1)
 
 ## Trafikteki araç: aynı kaporta, seyrek kesit, düz lastik, sade ışıklar.
 static func _sade_yuz(v: Govde, b, L: float, w: float, r: float, g: Color, ts: Array, ty: float, yn: float, alt: float, on: float, kisa: bool, ay: float, ta: float) -> Govde:

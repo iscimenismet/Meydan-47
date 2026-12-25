@@ -45,7 +45,7 @@ func kur() -> void:
 	if s.sokak != null:
 		for i in n:
 			var yan := -1.0 if i % 2 else 1.0
-			gezen.append(_kisi(Vector2(yan * randf_range(9.0, 10.1), randf_range(30, 62)), {"yan": yan}))
+			gezen.append(_kisi(Vector2(yan * randf_range(9.7, 10.4), randf_range(30, 62)), {"yan": yan}))
 		return
 	if s.savunma != null: return
 	for xi in s.CADDE.size() - 1:
@@ -79,7 +79,7 @@ func _tehlike(p: Vector2) -> bool:
 func _hedef(g: Dictionary) -> Vector2:
 	if g.has("yan"):
 		var yakin: float = s.sokak.hat + 15
-		return Vector2(g.yan * randf_range(9.0, 10.1), clampf(g.p.y + randf_range(-26, 26), yakin, maxf(yakin + 6, 66)))
+		return Vector2(g.yan * randf_range(9.7, 10.4), clampf(g.p.y + randf_range(-26, 26), yakin, maxf(yakin + 6, 66)))
 	var c: Vector2 = g.ada
 	# Çoğu güney kaldırımda gezinir, bazen köşeyi döner ya da karşı adaya geçer.
 	if randf() < .22:

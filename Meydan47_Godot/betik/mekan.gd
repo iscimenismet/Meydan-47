@@ -198,7 +198,9 @@ static func _daire(b, o: Vector2, r: float, c: Color, y: float) -> void:
 
 ## ekle(ağ, yer, açı, ölçek): sahanın toplu çizim listesi. kuzey: önlem görevinde kapı yapısı sahadan gelir.
 static func kur(s, m: String, ekle: Callable, kuzey: bool, gece: bool, kar: bool) -> void:
-	Esya.donat(m if VERI.has(m) else "meydan", ekle, gece, kar)
+	# Operasyonda kalabalık iki kuşaktan yürür; eşya o kuşaklara konmaz. Dağda şehir eşyası olmaz.
+	var bant := func(g: Mesh, p: Vector2, a: float, o: Vector3): if absf(p.y) > 4.5 and (p.y > -13.5 or p.y < -22.5): ekle.call(g, p, a, o)
+	if not s._alp or m in ["koy", "yayla", "ciftlik", "dagev"]: Esya.donat(m if VERI.has(m) else "meydan", ekle if s.op < 0 else bant, gece, kar)
 	if m == "meydan" or not VERI.has(m): return
 	var b := Modeller.Kurucu.new()
 	b.izle = true
@@ -501,7 +503,7 @@ static func _kont(b, p: Vector3, i: int) -> void:
 	b.kutu(p.x, p.y, p.z, 5.4, 2.2, 2.4, r)
 	for j in 9: b.kutu(p.x - 2.4 + j * .6, p.y + .1, p.z, .12, 2.0, 2.5, r.darkened(.18))
 
-static func _araba(b, p: Vector3, r: Color) -> void: Kaporta.kopya(b, Doga.trafikte(int(absf(p.x * 3.0 + p.z)) % 13), p, r)
+static func _araba(b, p: Vector3, r: Color) -> void: Kaporta.kopya(b, Doga.trafikte(int(absf(p.x * 3.0 + p.z)) % 13), p, r, Basis(Vector3.UP, PI / 2))
 static func _tramvay(b, p: Vector2, r: Color) -> void:
 	b.kutu(p.x, .35, p.y, 13.5, 1.0, 2.3, r)
 	b.kutu(p.x, 1.35, p.y, 13.5, 1.3, 2.3, Color("eef1f3"))

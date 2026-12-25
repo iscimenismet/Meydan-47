@@ -44,6 +44,9 @@ Kamuflaj: araç gölgelendiricisinde keskin kenarlı dört renk (modeller.gd ARA
 Zemin: tek gölgelendirici (doga.gd ZEMIN) köşe saydamlığından döşeme türünü okur: asfalt, çim, boya, taş, kilit taşı, plak, parke, toprak, beton. Eşya altındaki temas gölgesi Doga.dip ile pişirilir.
 Haritalar: sokak eşyası esya.gd donat, kaldirim ve avlu işlevlerinden gelir. Orta alan ve araç yolu boş bırakılır. Bina gölgelendiricisi (modeller.gd GENEL) kiremit, sıva ve cam yansıması çizer.
 Çizim yükü: eşya 72 × 66 m bölgelere ayrılır (saha.gd _serp), görünmeyen bölge çizilmez. Keskinlik ana.gd _kalite içindedir.
+Araca özel değer: çakar, far, fren, teker dönüşü Modeller.deger(dugum, ad, deger) ile verilir. "instance uniform" kullanma: web sürümünde sahne başına yalnız 16 nesneye yeter, gerisi sönük kalır ve hata iletisi çıkmaz.
+Eşya yerleşimi: kalabalık operasyonda z -3..3 ve -15..-21 kuşaklarından, sokakta yayalar |x| 9.7-10.4 şeridinden yürür. Yeni eşya buralara konmaz.
+Yazı tipi: web'de sistem yazı tipi yoktur. Yeni bir simge kullanmadan önce font/ içindeki üç dosyadan birinde olduğuna bak.
 
 SÜRÜM 4.6.0
 Dövüş (dovus.gd): her vuruşun bir hedefi vardır. Vuran, temas anında (Modeller.DEGDI) vuruşun boyuna göre yaklaşır; hasar, ses ve tepki o anda işlenir. Rakibi olmayan gard alır, kışkırtır ya da engele yüklenir, boşa vurmaz. Süre ve mesafeler TUR sabitinde. Kavgada iki taraf çift çift eşleşir (esle).

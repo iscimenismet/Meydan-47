@@ -80,6 +80,7 @@ func _ready() -> void:
 	Oyun.karar_geldi.connect(func(q): _kuyruk.append(func(): _karar(q)))
 	get_viewport().size_changed.connect(_boyut)
 	_boyut()
+	Doga.sade = Oyun.k.kalite == 0
 	_karakol_kur()
 	_kalite()
 	goster("karakol")
@@ -178,6 +179,7 @@ func _resimleri_cek() -> void:
 		await RenderingServer.frame_post_draw
 		await RenderingServer.frame_post_draw
 		resim[k] = ImageTexture.create_from_image(v.get_texture().get_image())
+		for j in 3: await get_tree().process_frame   # model örmek bir kareyi doldurur; araya boş kare girsin
 	v.size = Vector2i(130, 130)
 	c.look_at_from_position(Vector3(-1.4, 2.0, -4), Vector3(0, 1.2, 0))
 	c.size = 1.35
@@ -261,7 +263,7 @@ func _karakol_kur() -> void:
 	avlu.reverse()
 	for i in avlu.size():
 		var d := Modeller.arac_dugum(avlu[i])
-		d.position = Vector3((-1 if i % 2 else 1) * (4.6 + (i / 2) * 2.7), 0, 7.4)
+		d.position = Vector3((-1 if i % 2 else 1) * (4.6 + (i / 2) * 2.7), 0, minf(7.4, 11.0 + d.mesh.get_aabb().position.z))
 		d.rotation.y = PI
 		karakol3b.add_child(d)
 	if Oyun.k.filo[5] + Oyun.k.filo[14] > 0: 
@@ -1649,7 +1651,7 @@ func _saha_yenile() -> void:
 		if s.gozalti.alinan > 0 and s.gozalti.olur(): _u.durum.text += " · %d gözaltı" % s.gozalti.alinan
 		if s.gelisme.ek != "":
 			var ed: int = s.gelisme.ek_durum()
-			_u.durum.text += "\nEk: %s%s" % [s.gelisme.ek_yazi(), " ✓" if ed == 1 else (" ✗" if ed < 0 else "")]
+			_u.durum.text += "\nEk: %s%s" % [s.gelisme.ek_yazi(), " ✓" if ed == 1 else (" ×" if ed < 0 else "")]
 		if s.joh != null:
 			_u.isi.value = 1.0 if s.alarm >= 0 else s.joh.suphe / 100.0
 			_u.isiy.text = "Alarm verildi" if s.alarm >= 0 else "Müzakere %d sn" % ceili(s.joh.konusma) if s.joh.konusma > 0 else "Şüphe %d" % s.joh.suphe

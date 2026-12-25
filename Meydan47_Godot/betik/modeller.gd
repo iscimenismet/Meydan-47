@@ -51,12 +51,12 @@ void fragment(){
 
 ## Araç gövdesi: tekerlek döner, ön teker kırılır, gövde süspansiyonla yatar. Değerler araç başına verilir.
 const ARAC_KOSE := """
-instance uniform float donme = 0.0;
-instance uniform float direksiyon = 0.0;
-instance uniform vec2 egim = vec2(0.0);
-instance uniform float fren = 0.0;
-instance uniform float tepe = 0.0;
-instance uniform float taban = 0.0;
+uniform float donme = 0.0;
+uniform float direksiyon = 0.0;
+uniform vec2 egim = vec2(0.0);
+uniform float fren = 0.0;
+uniform float tepe = 0.0;
+uniform float taban = 0.0;
 vec3 rx(vec3 p, float a){ float c = cos(a), s = sin(a); return vec3(p.x, c*p.y - s*p.z, s*p.y + c*p.z); }
 vec3 ry(vec3 p, float a){ float c = cos(a), s = sin(a); return vec3(c*p.x + s*p.z, p.y, -s*p.x + c*p.z); }
 vec3 rz(vec3 p, float a){ float c = cos(a), s = sin(a); return vec3(c*p.x - s*p.y, s*p.x + c*p.y, p.z); }
@@ -185,11 +185,29 @@ void fragment(){
   EMISSION = mix(EMISSION, r * mix(yer * 1.6, gok, n.y * .5 + .5) * .22, t);
  }
 }"""
+## Araca özel gölgelendirici değeri. Örnek değişkeni (instance uniform) kullanılmaz: motor web'de sahne başına
+## yalnız 16 örneğe yer ayırır, kalabalık filoda çakar ve far sönük kalır. Değeri olan araç malzemesinin kopyasını taşır.
+static var _ozel: Array[WeakRef] = []
+static func deger(d: MeshInstance3D, ad: String, v: Variant) -> void:
+	var e: Dictionary = d.get_meta("deger", {})
+	if e.has(ad) and e[ad] == v: return
+	if e.is_empty(): d.set_meta("deger", e)
+	e[ad] = v
+	for i in d.mesh.get_surface_count():
+		var m := d.get_surface_override_material(i) as ShaderMaterial
+		if m == null:
+			m = d.mesh.surface_get_material(i).duplicate()
+			d.set_surface_override_material(i, m)
+			_ozel.append(weakref(m))
+		m.set_shader_parameter(ad, v)
+
 static func gokyuzu(gece: bool, kar := false) -> void:
 	malzeme(1).set_shader_parameter("gok", Vector3(.05, .07, .15) if gece else (Vector3(.6, .68, .76) if kar else Vector3(.42, .56, .7)))
 	for t in [3, 4]:
 		malzeme(t).set_shader_parameter("gok", Color("2c3c6e") if gece else (Color("e4eff8") if kar else Color("a9d3f2")))
 		malzeme(t).set_shader_parameter("yer", Color("0e1424") if gece else Color("4a525e"))
+	_ozel = _ozel.filter(func(w): return w.get_ref() != null)
+	for w in _ozel: for ad in ["gok", "yer"]: w.get_ref().set_shader_parameter(ad, malzeme(3).get_shader_parameter(ad))
 
 ## 0 boya, 1 cam, 2 ışık; araçta aynı üçlü 3, 4, 5 olarak hareketlidir.
 static func malzeme(tur := 0) -> ShaderMaterial:
@@ -610,7 +628,7 @@ static func arac_dugum(k: int) -> MeshInstance3D:
 		n.name = ad
 		n.mesh = m
 		n.position = p
-		if ad == "Kule": n.set_instance_shader_parameter("taban", p.y)
+		if ad == "Kule": deger(n, "taban", p.y)
 		ic.add_child(n)
 		return n
 	match k:
@@ -650,7 +668,7 @@ static func arac_dugum(k: int) -> MeshInstance3D:
 	var t: String = a[6]
 	# yan yazı: yükseklik, boyuna konum, ölçek
 	var y: Array = {"sedan": [.79, .12, .0046], "suv": [1.0, .1, .0048], "pikap": [1.0, -.05, .0044], "minibus": [1.42, .62, .0062], "zirh": [1.36, .12, .0058], "kama": [1.02, .0, .006], "otobus": [1.08, .1, .0062], "kamyon": [1.52, 1.1, .0072],
-		"kamyonet": [1.33, .49, .0034], "branda": [1.1, 1.1, .006], "itfaiye": [2.42, 1.1, .0068], "merdiven": [1.62, 1.2, .0001], "komuta": [1.36, .4, .0075], "cekici": [1.355, -2.42, .0032], "tanker": [1.1, -.35, .0056], "duvar": [1.35, -2.5, .0034]}[t]
+		"kamyonet": [1.33, .49, .0034], "branda": [1.41, 1.1, .0055], "itfaiye": [2.42, 1.1, .0068], "merdiven": [1.62, 1.2, .0001], "komuta": [1.36, .4, .0075], "cekici": [1.355, -2.42, .0032], "tanker": [1.1, -.35, .0056], "duvar": [1.35, -2.5, .0034]}[t]
 	if t == "minibus" and k in [6, 10]: y = [1.02, .5, .0042]
 	if k == 26: y = [1.36, -3.3, .0032]
 	if k == 39: y = [1.02, .5, .005]
@@ -753,12 +771,12 @@ static func isik_havuzu(L: float) -> MeshInstance3D:
 		var sh := Shader.new()
 		sh.code = """shader_type spatial;
 render_mode unshaded, blend_add, depth_draw_never, shadows_disabled;
-instance uniform float tepe = 0.0;
-instance uniform float far = 0.0;
-instance uniform float guc = .2;
-instance uniform float boy = 5.0;
-instance uniform vec3 r1 = vec3(1.0, .08, .1);
-instance uniform vec3 r2 = vec3(.1, .3, 1.0);
+uniform float tepe = 0.0;
+uniform float far = 0.0;
+uniform float guc = .2;
+uniform float boy = 5.0;
+uniform vec3 r1 = vec3(1.0, .08, .1);
+uniform vec3 r2 = vec3(.1, .3, 1.0);
 varying vec2 y;
 """ + CAKAR + """
 void vertex(){ y = VERTEX.xz; }
@@ -781,7 +799,7 @@ void fragment(){
 	d.mesh = p
 	d.position.y = .075
 	d.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	d.set_instance_shader_parameter("boy", L)
+	deger(d, "boy", L)
 	d.name = "Havuz"
 	return d
 

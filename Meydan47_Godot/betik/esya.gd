@@ -523,7 +523,7 @@ static func donat(m: String, ekle: Callable, gece: bool, kar: bool) -> void:
 	var kir := m in ["koy", "yayla", "ciftlik", "dagev"]
 	if not kir and m != "rihtim":
 		for s in [-1, 1]:
-			K.call(trafo(), s * 24.3, 12.4)
+			K.call(trafo(), s * 24.7, -6.4)
 			K.call(posta(), s * 24.4, 15.8, PI / 2)
 			K.call(pano(int(s > 0) + m.length()), s * 24.4, 19.0, PI / 2)
 			K.call(levha(4), s * 24.6, 8.6, 0.0)
@@ -577,12 +577,12 @@ static func donat(m: String, ekle: Callable, gece: bool, kar: bool) -> void:
 				for x in [8.6, 21.8]: K.call(fener(gece), s * x, -20.4)
 				for i in 2: K.call(saksi(i), s * (11.8 + i * 9.4), -20.8)
 				K.call(pano(int(s > 0)), s * 18.6, -8.4)
-			K.call(bufe(0), -13.8, -20.4)
+			K.call(bufe(0), -22.6, -9.0)
 			K.call(simitci(), 9.0, -8.8, -.2)
 			for i in 3: K.call(kumbara(i), 15.6 + i * 1.3, -20.8)
 		"avm", "otopark", "banka":
 			for s in [-1, 1]:
-				for i in 4: K.call(saksi(i), s * (9.2 + i * 4.2), -21.9)
+				for i in range(int(m == "banka"), 4): K.call(saksi(i), s * (9.2 + i * 4.2), -21.9)
 				for i in 2: K.call(bank(), s * (11.3 + i * 8.4), -21.8)
 				for z in [-9.6, 2.0]: K.call(fener(gece), s * 11.8, z)
 			for i in 4: K.call(motosiklet(i), 23.2, -7.6 + i * 1.0, PI / 2)
@@ -596,14 +596,14 @@ static func donat(m: String, ekle: Callable, gece: bool, kar: bool) -> void:
 			for i in 3: K.call(masa(i + 1), -9.0 - (i % 2) * 2.6, -6.0 + i * 1.5, i)
 			for i in 3: K.call(motosiklet(i), 13.0 + i * 1.0, -6.8, .1)
 			for i in 2: K.call(direk(18.0), -25.0, -20 + i * 18)
-			K.call(bufe(1), 22.4, -1.2 + 3.4, -PI / 2)
+			K.call(bufe(1), 22.0, -4.2, -PI / 2)
 		"park", "sahne":
 			for s in [-1, 1]:
 				for z in [-19.4, -8.6, 3.2]: K.call(fener(gece), s * 5.0 if m == "park" else s * 11.6, z)
 				for z in [-14.0, 1.0]: K.call(kova(), s * 5.2 if m == "park" else s * 12.2, z)
 				for i in 3: K.call(saksi(i), s * 9.4, -8.4 - i * 5.0)
-			K.call(simitci(), 8.6, 10.6, -.3)
-			if m == "park": K.call(cesme(kar), 17.0, 1.6, 0.0, .8)
+			K.call(simitci(), 6.6, -11.6, -.3)
+			if m == "park": K.call(cesme(kar), -16.2, -10.4, 0.0, .8)   # göletin ortasındaki fıskiye
 			else: for i in 4: K.call(masa(i), 14.0 + (i % 2) * 3.4, -2.6 + (i / 2) * 3.2)
 		"kavsak", "benzinlik":
 			for s in [-1, 1]:
@@ -626,22 +626,22 @@ static func donat(m: String, ekle: Callable, gece: bool, kar: bool) -> void:
 			for i in 6: K.call(duba(), -9.4, -16.8 + i * 1.8)
 			_kasa(K, 21.6, 1.6)
 		"konteyner", "depo":
-			K.call(forklift(), -10.6, -8.4, .8)
+			K.call(forklift(), -10.4, -5.4, .8)
 			K.call(forklift(), 21.4, -7.6, -2.2)
 			for s in [-1, 1]:
 				for i in 4: K.call(varil(i), s * (22.8 + (i % 2) * .7), -4.4 - (i / 2) * .7)
 				for z in [-9.6, 4.0]: K.call(lamba(gece), s * 24.6, z, PI / 2 * -s)
 				for i in 5: K.call(duba(), s * 8.6, -8.4 - i * 2.4)
-			K.call(makara(), 22.2, 1.6, .3)
-			_kasa(K, -21.8, 1.4)
+			K.call(makara(), 22.8, -10.1, .3)
+			_kasa(K, -21.8, -6.6)
 		"sanayi", "fabrika", "hurda", "santiye":
 			if m == "sanayi": K.call(forklift(), 9.6, -14.4, 2.4)
 			for s in [-1, 1]:
 				for i in 3: K.call(varil(i + int(s > 0)), s * (23.4 - (i % 2) * .7), 4.2 + i * .62)
 				for z in [-9.6, 1.6]: K.call(lamba(gece), s * 24.8, z, PI / 2 * -s)
-				K.call(makara(), s * 22.0, -1.4, .4 * s)
+				K.call(makara(), s * 23.6, -4.8, .4 * s)
 			for i in 2: K.call(direk(18.0), -25.4, -20 + i * 18)
-			_kasa(K, 21.0, 2.2)
+			_kasa(K, 20.8, -6.0)
 		"koy", "ciftlik", "dagev", "yayla":
 			for i in 2: K.call(direk(18.0), 25.6, -20 + i * 18)
 			K.call(odun(), -21.6, -5.4, .2)
@@ -652,39 +652,43 @@ static func donat(m: String, ekle: Callable, gece: bool, kar: bool) -> void:
 				K.call(bayrak(), 11.6, -13.6)
 				K.call(saksi(2), 11.8, -6.4)
 
-## Sokak kaldırımı: yan -1 batı, 1 doğu; m bina parselinin ortası. Yol (|x| < 6.5) boş kalır.
+## Sokak kaldırımı: yan -1 batı, 1 doğu; m bina parselinin ortası. Yol (|x| < 6.5) ve yaya şeridi (|x| > 9.6)
+## boş kalır. Parselin ortası durak, ağaç ya da tezgâhındır; buradaki eşya kuzey ucuna (u) dizilir.
 static func kaldirim(tema: String, ekle: Callable, yan: int, m: float, i: int, gece: bool) -> void:
 	var bir := Vector3.ONE
 	var aci: float = PI / 2 if yan < 0 else -PI / 2
 	var K := func(g: Mesh, x: float, z: float, a := 0.0): ekle.call(g, Vector2(yan * x, z), a, bir)
 	if tema in ["cadde", "carsi"]:
+		var u := m - 2.8
+		var guney := i % 4 != 1 and (tema == "carsi" or i % 3 == 2)
 		for q in 3: if (i + q) % 4: K.call(baba(), 6.95, m - 3.0 + q * 2.6)
-		match (i + (2 if yan > 0 else 0)) % 6:
-			0:
-				for q in 2: K.call(masa(i + q), 9.7, m - 1.5 + q * 3.0, q * .8)
-			1:
-				for q in 4: K.call(motosiklet(q + i), 7.9, m - 1.4 + q * .95, aci + .06 * q)
-			2:
-				K.call(aski(), 9.4, m + .4)
-				for q in 3: K.call(bisiklet(q), 9.4, m - .8 + q * .8, PI / 2)
-			3: K.call(bufe(i), 9.5, m - 1.0, aci)
-			4:
-				K.call(pano(i), 7.7, m + 1.6)
-				K.call(kova(), 7.7, m - 1.2)
-			5:
-				K.call(simitci(), 8.0, m + 1.0, aci + .2)
-				K.call(trafo(), 10.2, m - 2.4)
 		if i % 3 == 0: K.call(levha(i / 3 + (1 if yan > 0 else 0)), 7.0, m + 3.6, 0.0)
-		if i % 5 == 2: K.call(hidrant(), 7.2, m - 3.4)
+		if i % 5 == 2: K.call(hidrant(), 7.0, m + 1.2)
+		if tema == "cadde" and i % 6 == 0: return
+		match (i + (4 if yan > 0 else 0)) % 6:
+			0:
+				for q in 1 + int(guney and i % 3 > 0): K.call(masa(i + q), 8.0, u + q * 5.6, q * .8)
+			1:
+				for q in 3: K.call(motosiklet(q + i), 7.9, u - .95 + q * .95, aci + .06 * q)
+			2:
+				K.call(aski(), 8.2, u)
+				for q in 3: K.call(bisiklet(q), 8.2, u - .8 + q * .8, PI / 2)
+			3: K.call(bufe(i), 8.3, u, aci)
+			4:
+				K.call(pano(i), 7.7, u)
+				K.call(kova(), 7.7, u + 1.2)
+			5:
+				K.call(simitci(), 8.0, u, aci + .2)
+				if guney: K.call(trafo(), 8.0, u + 5.4)
 	elif tema == "liman":
-		for q in 2 + i % 3: K.call(varil(i + q), 9.9 + (q % 2) * .66, m - 1.4 + q * .55)
-		if i % 3 == 1: K.call(makara(), 9.6, m + 2.4, .4)
+		for q in 2 + i % 3: K.call(varil(i + q), 7.6 + (q % 2) * .66, m - 1.4 + q * .55)
+		if i % 3 == 1: K.call(makara(), 8.0, m - 3.0, .4)
 		if i % 4 == 2 and yan > 0: K.call(forklift(), 15.0, m + 4.6, 1.2)
-		if i % 2: _kasa(func(g: Mesh, x: float, z: float, a := 0.0): K.call(g, x, z, a), 9.0, m + 1.0)
+		if i % 4 == 3: _kasa(func(g: Mesh, x: float, z: float, a := 0.0): K.call(g, x, z, a), 7.5, m + 3.4)
 	elif tema == "koy":
-		if i % 3 == 0: K.call(odun(), 9.6, m, aci)
+		if i % 3 == 0: K.call(odun(), 8.0, m, aci)
 		if i % 4 == 1 and yan > 0: K.call(direk(17.6), 7.4, m)
-		if i % 3 == 2: K.call(varil(i), 9.4, m + 1.4)
+		if i % 3 == 2: K.call(varil(i), 7.8, m + 1.4)
 
 ## Kuşatılan binanın önündeki meydan: kenar boyunca fener, baba, oturma ve iki çeşme.
 static func avlu(ekle: Callable, gece: bool, kar: bool) -> void:
@@ -693,11 +697,11 @@ static func avlu(ekle: Callable, gece: bool, kar: bool) -> void:
 	for s in [-1, 1]:
 		for i in 6: K.call(fener(gece), s * 31.6, -20.0 + i * 8.6)
 		for i in 15: if absf(-23.4 + i * 3.3 + .5) > 6: K.call(baba(), s * 33.6, -23.4 + i * 3.3)
-		for i in 3:
+		for i in [2]:   # öteki iki takımın yeri araç sırası
 			K.call(bank(), s * 30.6, -15.6 + i * 17.2, -PI / 2 * s)
 			K.call(saksi(i), s * 30.6, -12.6 + i * 17.2)
 			K.call(saksi(i + 1), s * 30.6, -18.6 + i * 17.2)
-		K.call(cesme(kar), s * 23.4, -14.6, 0.0, .85)
+		K.call(cesme(kar), s * 16.6, -20.0, 0.0, .7)
 		K.call(pano(int(s > 0)), s * 29.0, 24.8, .3 * s)
 		K.call(kova(), s * 28.2, -8.8)
 		K.call(trafo(), s * 32.2, 23.0)

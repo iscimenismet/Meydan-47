@@ -184,6 +184,10 @@ static func dip(liste: Dictionary, iz: Array, alan: Rect2, kar: bool, ek := "") 
 	var g := im.duplicate() as Image
 	g.resize(n / 4, n / 4, Image.INTERPOLATE_BILINEAR)
 	g.resize(n / 8, n / 8, Image.INTERPOLATE_BILINEAR)
+	# Kenar pikseli harita dışına tekrarlanır; dış çerçeve boş kalmazsa siyah şerit uzar.
+	for q in [im, g]:
+		var w: int = q.get_width()
+		for r in [Rect2i(0, 0, w, 1), Rect2i(0, w - 1, w, 1), Rect2i(0, 0, 1, w), Rect2i(w - 1, 0, 1, w)]: q.fill_rect(r, Color.BLACK)
 	var m2 := zemin_mat(kar, ek)
 	m2.set_shader_parameter("dip", ImageTexture.create_from_image(im))
 	m2.set_shader_parameter("dip2", ImageTexture.create_from_image(g))

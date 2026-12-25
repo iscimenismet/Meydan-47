@@ -684,9 +684,9 @@ func _dunya(bolge: int, gece: bool) -> void:
 				elif doku != "" and (c == 3 or c == 6): c = 1
 				var uzak := absf(m.x) > 40 or m.y < -34 or m.y > 34
 				if c == 3 or c == 6:
-					for i in 7: ekle.call(Modeller.agac(true) if kar else Doga.agac(i + z, uzak), m + Vector2(-8.4 + i * 2.8, (2.4 if i % 2 else -2.4) + rs.randf_range(-.5, .5)), rs.randf() * TAU, Vector3.ONE * rs.randf_range(1.0, 1.45))
+					for i in 7: if c == 6 or i != 5: ekle.call(Modeller.agac(true) if kar else Doga.agac(i + z, uzak), m + Vector2(-8.4 + i * 2.8, (2.4 if i % 2 else -2.4) + rs.randf_range(-.5, .5)), rs.randf() * TAU, Vector3.ONE * rs.randf_range(1.0, 1.45))
 					if not kar: for i in 6: for s in [-1, 1]: ekle.call(Doga.cali(i + s, uzak), m + Vector2(-7.6 + i * 3.04, s * 3.75), PI if i % 2 else 0.0, Vector3.ONE)
-					for i in 2: ekle.call(Sehir.bank(), m + Vector2(-6 + i * 8, 2.3), 0, Vector3.ONE)
+					for i in 2: ekle.call(Sehir.bank(), m + Vector2(-2.8 + i * 5.6 * (1.0 if c == 6 else .5), 2.3), 0, Vector3.ONE)
 					ekle.call(Sehir.durak(), m + Vector2(6, 1.9 if c == 3 else -1.9), 0.0 if c == 3 else PI, Vector3.ONE)
 				elif doku == "konteyner" or doku == "" and bolge == 1 and c % 2 == 0:
 					if c == 0 and absf(m.x) > 40: ekle.call(Sehir.vinc(), m, 0, Vector3.ONE)
@@ -712,9 +712,10 @@ func _dunya(bolge: int, gece: bool) -> void:
 					var l := m + Vector2(s * 9.7, 2.7 * s)
 					ekle.call(Sehir.lamba(gece), l, 0.0 if s > 0 else PI, Vector3.ONE)
 					if gece: ekle.call(Sehir.lamba_havuzu(), l + Vector2(0, s * 1.2), 0, Vector3.ONE)
-				if (xi + z) % 2 == 0: ekle.call(Sehir.cop(), m + Vector2(-9.2, 2.3), 0, Vector3.ONE)
-				else: ekle.call(Sehir.saksi(), m + Vector2(0, 2.6), 0, Vector3.ONE)
-				if op < 0: for i in 3:
+				if c == 3 or c == 6: pass
+				elif (xi + z) % 2 == 0: ekle.call(Sehir.cop(), m + Vector2(0, 1.8), PI / 2, Vector3.ONE)
+				else: ekle.call(Sehir.saksi(), m + Vector2(0, 2.2), 0, Vector3.ONE)
+				if op < 0 and not (mekan == "meydan" and m.y > -30 and m.y < 0 and absf(m.x) < 20): for i in 3:
 					if (c + i + absi(z)) % 3 != 1: ekle.call(Doga.trafikte(c * 3 + i * 5 + absi(z), uzak), m + Vector2(-6.5 + i * 6.3, 5.75), PI / 2, Vector3.ONE)
 		for s in [-1, 1]:
 			for z in [-5.3, 5.3]:
@@ -3390,12 +3391,12 @@ func _arac_ciz(a: Dictionary, dt: float) -> void:
 		d.rotation.y = a.g.yon
 		if not hava:
 			var h := Modeller.isik_havuzu(L)
-			h.set_instance_shader_parameter("tepe", 1.0)
-			h.set_instance_shader_parameter("far", .34 if _gece else 0.0)
-			h.set_instance_shader_parameter("guc", .55 if _gece else .16)
-			if a.tip in [3, 13, 31, 29]: for x in ["r1", "r2"]: h.set_instance_shader_parameter(x, Vector3(1, .5, .05))
+			Modeller.deger(h, "tepe", 1.0)
+			Modeller.deger(h, "far", .34 if _gece else 0.0)
+			Modeller.deger(h, "guc", .55 if _gece else .16)
+			if a.tip in [3, 13, 31, 29]: for x in ["r1", "r2"]: Modeller.deger(h, x, Vector3(1, .5, .05))
 			d.add_child(h)
-		d.set_instance_shader_parameter("tepe", 1.0)
+		Modeller.deger(d, "tepe", 1.0)
 	var g: Dictionary = a.g
 	var ic: Node3D = d.get_node("Govde")
 	if dt > 0:
@@ -3449,7 +3450,7 @@ func _arac_ciz(a: Dictionary, dt: float) -> void:
 	d.rotation.y = g.yon
 	if a.tip == 7 and a.get("indi", false): g.egim = g.egim.lerp(Vector2(0, .2), minf(1, dt * 4))
 	ic.rotation = Vector3(g.egim.x, 0, g.egim.y)
-	d.set_instance_shader_parameter("egim", g.egim)
+	Modeller.deger(d, "egim", g.egim)
 	if hava:
 		var kok: Node3D = ic.get_node("Ic")
 		for n in kok.get_children():
@@ -3460,9 +3461,9 @@ func _arac_ciz(a: Dictionary, dt: float) -> void:
 				var y := Vector2.from_angle(randf() * TAU)
 				efekt.toz(efekt.v3(a.p + y * randf_range(1.5, 3.5), .1), efekt.v3(y * 5), 1, Color(.95, .97, 1, .22) if q.get("district", 0) == 2 else Color(.8, .77, .7, .13), 2.2)
 		return
-	d.set_instance_shader_parameter("donme", g.donme)
-	d.set_instance_shader_parameter("direksiyon", g.dir)
-	d.set_instance_shader_parameter("fren", 1.0 if g.ivme < -1.5 or g.hz < .05 and not a.get("indi", true) else 0.0)
+	Modeller.deger(d, "donme", g.donme)
+	Modeller.deger(d, "direksiyon", g.dir)
+	Modeller.deger(d, "fren", 1.0 if g.ivme < -1.5 or g.hz < .05 and not a.get("indi", true) else 0.0)
 	if dt > 0: _su_topu(a, d, dt)
 
 ## TOMA ve itfaiye su topu hedefe döner, namlu hizalanınca su çıkar. Merdiven yangında kalkar.

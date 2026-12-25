@@ -630,19 +630,19 @@ func binalar(ekle: Callable, gece: bool) -> void:
 					s.add_child(l)
 			# kaldırım
 			if tema == "carsi":
-				if i % 2 == 0: ekle.call(Sehir.tezgah(i), Vector2(yan * 9.2, m), aci, bir)
+				if i % 2 == 0: ekle.call(Sehir.tezgah(i), Vector2(yan * 8.4, m), aci, bir)
 				else: ekle.call(Sehir.saksi(), Vector2(yan * 7.4, m), PI / 2, bir)
 			elif tema == "cadde":
 				if i % 6 == 0: ekle.call(Sehir.durak(), Vector2(yan * 8.4, m), aci, bir)
 				elif i % 3 == 1:
 					ekle.call(Doga.agac(i + yan), Vector2(yan * 8.0, m), i * 1.7, bir * (.85 + .1 * (i % 2)))
-					for q in [-1, 1]: ekle.call(Doga.cali(i), Vector2(yan * 7.75, m + q * 2.6), PI / 2, Vector3(.85, .85, .8))
+					if i % 4 != 1: ekle.call(Doga.cali(i), Vector2(yan * 7.75, m + 2.6), PI / 2, Vector3(.85, .85, .8))
 				else: ekle.call(Sehir.bank(), Vector2(yan * 7.6, m), aci, bir)
 			elif tema == "koy": ekle.call(Sehir.cit(), Vector2(yan * 11.0, m), PI / 2, bir)
 			if i % 2 == 0:
 				ekle.call(Sehir.lamba(gece), Vector2(yan * 7.1, m + en / 2), aci, bir)
 				if gece: ekle.call(Sehir.lamba_havuzu(), Vector2(yan * 5.9, m + en / 2), 0, bir)
-			elif i % 4 == 1: ekle.call(Sehir.cop(), Vector2(yan * 9.7, m + en / 2), aci, bir)
+			elif i % 4 == 1: ekle.call(Sehir.cop(), Vector2(yan * 7.9, m + en / 2 - 1.0), aci, bir)
 			Esya.kaldirim(tema, ekle, yan, m, i, gece)
 			i += 1
 			z -= en
