@@ -18,9 +18,9 @@ JÖH timlerini kapıya ya da dış duvara yerleştir. Odayı dinle, nişancıyı
 Kavga, kaza, yangın, arama kurtarma, şüpheli paket ve maç güvenliği. Her olay için doğru aracı ve ekibi seç.
 
 KARAKOLUNU BÜYÜT
-37 araç, farklı üniformalı birimler, amir kadrosu ve karakol geliştirmeleri.
+42 araç, farklı üniformalı birimler, amir kadrosu ve karakol geliştirmeleri.
 
-• 85 ihbar, 7 JÖH operasyonu, 10 meydan operasyonu
+• 90 ihbar, 7 JÖH operasyonu, 10 meydan operasyonu
 • İnternet bağlantısı gerekmez
 • Reklam ve uygulama içi satın alma yok
 
@@ -43,7 +43,7 @@ Place teams at the door or the outer wall. Listen in, aim the sniper, buy time b
 RUN THE CITY
 Fights, crashes, fires, search and rescue, suspicious packages and match security.
 
-• 85 calls, 7 rescue operations, 10 crowd operations
+• 90 calls, 7 rescue operations, 10 crowd operations
 • Plays offline
 • No ads, no in-app purchases
 
