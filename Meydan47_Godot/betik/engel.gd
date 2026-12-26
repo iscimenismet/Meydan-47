@@ -247,6 +247,26 @@ func hucreler(alan: Rect2i, pay: float) -> Array:
 	_hucre[ah] = o.keys()
 	return _hucre[ah]
 
+## Aracın bu duruşta katı cisimlere ne kadar bindiği. İnce direk ve çiçeklik az, bina çok sayılır.
+func arac_yuku(p: Vector2, aci: float, boy: Vector2, pay := .12) -> float:
+	var g := Vector2(-sin(aci), -cos(aci))
+	var y := Vector2(cos(aci), -sin(aci))
+	var L := boy.y * .5 + pay
+	var W := boy.x * .5 + pay
+	var t := 0.0
+	var gor := []
+	for u in [-1.0, -.66, -.33, 0.0, .33, .66, 1.0]:
+		for v in [-1.0, 0.0, 1.0]:
+			var q: Vector2 = p + g * L * u + y * W * v
+			for k in _kova.get(Vector2i(q.floor()), []):
+				if k[3] == HAT or k in gor: continue
+				var d: Vector2 = (q - k[0]).rotated(-k[2]).abs() - k[1] * .5
+				if d.x >= 0 or d.y >= 0: continue
+				gor.append(k)
+				var alan: float = k[1].x * k[1].y
+				t += .15 if alan < .6 else 1.0 if alan < 6 else 3.0
+	return t
+
 func say() -> int:
 	var n := 0
 	for ad in _kutular: n += _kutular[ad].size()

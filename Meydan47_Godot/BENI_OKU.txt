@@ -38,6 +38,14 @@ betik/ses.gd         sesler (koddan üretilir)
 KISAYOLLAR
 Boşluk anons · P durdur · Y araç yerleşimi · R döndür · 1-9 ekip seç · Esc menü · Tekerlek veya iki parmak yakınlaştırma
 
+SÜRÜM 5.4.0
+Baskında üç giriş: Teslim çağrısı, Flaşla gir, Sessiz gir. Seçince baskın başlar. Ayarlar baskin.gd GIRIS, TESLIM_C, CAGRI.
+Sade saha ekranı: aynı anda en çok üç emir, gerisi Diğer altında. Hız Menü'ye geçti, ◎ yalnız harita kaydırılınca çıkar.
+Yol gösterme: her olay türünün ilk iki görevinde ne yapılacağı yazar, basılacak düğme sarı yanar (ana.gd _adim).
+Emir penceresi sahada açılmaz. Sakinleştir anonsu kendisi yapar. Son kalan birkaç kişiye boştaki ekip yürür.
+Araçlar binaların içinden geçmez: yol, aracın gövdesiyle ölçülür (saha.gd _park_yolu, _amb_yolu, engel.gd arac_yuku).
+Tek gaz aracı kaldı. Poyraz, Bora, Sis, Bulut, Dolu emekli; kayıttakilerin bedeli kasaya döner (oyun.gd EMEKLI). Elden gazı yalnız çevik kuvvet atar.
+
 SÜRÜM 5.3.0
 Katı cisimler (engel.gd): bina, duvar, kapalı kapı, eşya, ağaç, siper ve park etmiş araçlar StaticBody3D'dir. Kişiler fizik uzayına sorarak dışında tutulur ve kenarından kayar. Kuyu gibi dar yerde kilitlenen kişi önce yeni yol arar, olmazsa kısa süre serbest geçer. Oyuncunun bariyeri yalnız görevlileri durdurur (HAT katmanı).
 Uyarı ve flaş: baskında tim kapıda "Silahını bırak, teslim ol" der, içeri flaş atar, sonra girer (baskin.gd ihtar, UYAR, FLAS, TESLIM). Silahlı olayda siperden önce uyarı yapılır, arada sivil varsa flaş atılır (taktik.gd _ihtar). Uyarı süresi dolmadan yalnız ateş açana karşılık verilir. Konuşma kayıtları ses/ klasöründedir.

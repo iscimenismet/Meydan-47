@@ -670,7 +670,7 @@ func binalar(ekle: Callable, gece: bool, kar: bool) -> void:
 		for i in 4: _lamba(ekle, Vector2(k * 33.6, -34 - i * 14), -k * PI / 2, gece)
 		for i in 3: ekle.call(Sehir.saksi(), Vector2(k * (10 + i * 1.7), -9.2 + i * .2), 0, bir)
 		for i in 3: ekle.call(Modeller.arac(93 + i), Vector2(k * 72.4, -20.0 - i * 13), 0, bir)
-		for i in 4: ekle.call(Doga.trafikte(i * 3 + 1), Vector2(k * 4.9, 38.0 + i * 8), 0.0 if k < 0 else PI, bir)
+		for i in [3]: ekle.call(Doga.trafikte(i * 3 + 1), Vector2(k * 4.9, 38.0 + i * 8), 0.0 if k < 0 else PI, bir)
 	for i in 8: agac.call(Vector2(-7.5 + (i % 4) * 5, -32 - (i / 4) * 9), true)
 	for i in 4: bina.call(Vector2(-13 + i * 8.7, -57.5), PI, true)
 	for i in 3: bina.call(Vector2(-8.7 + i * 8.7, -84.0), 0.0, true)

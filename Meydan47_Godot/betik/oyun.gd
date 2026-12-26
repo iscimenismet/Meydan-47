@@ -15,9 +15,10 @@ const ITFAIYE := [25, 26]
 ## Bu olaylar listedeki araçlardan en az biri olmadan çözülemez.
 const GEREK := {"armed": [9, 34, 41, 15, 2, 12, 16], "fire": ITFAIYE, "bomb": [35]}
 const HAVA := [5, 14, 30]
-const GAZLI := [17, 19, 20, 23, 38]
-## Sahada seçilip elle kullanılan araçlar: TOMA, biber gazı topu, gaz bataryaları, ses yayını.
-const KUMANDALI := [1, 37, 39, 17, 19, 20, 23, 38, 2, 12, 15, 16, 33, 34, 41]
+## Tek gaz aracı kaldı. Eski gaz araçları kayıtlarda karşılığıyla değiştirilir, bedeli kasaya döner.
+const EMEKLI := {17: 37, 19: 37, 38: 37, 20: 11, 23: 11}
+## Sahada seçilip elle kullanılan araçlar: TOMA, gaz aracı, ses yayını, kuleli zırhlılar.
+const KUMANDALI := [1, 37, 39, 2, 12, 15, 16, 33, 34, 41]
 const YONTEM := {"calm": "Ayır ve sakinleştir", "baton": "Cop", "plastic": "Plastik mermi", "gas": "Gaz", "gun": "Silah", "wait": "Bekle"}
 const SON_OPLAR := [5, 7, 8, 9]
 const ODEME := [0, 115, 165, 225, 295, 375, 465, 560]
@@ -58,7 +59,7 @@ func kasa() -> String: return "₺ Sınırsız" if acik else lira(k.para)
 func _ready() -> void:
 	if acik: _kayit = "user://meydan47_acik.dat"
 	veri = _tamsayi(JSON.parse_string(FileAccess.get_file_as_string("res://veri/oyun.json")))
-	if acik: for i in veri.sinir.size(): veri.sinir[i] = maxi(veri.sinir[i], 9)
+	if acik: for i in veri.sinir.size(): if i != 37 and not i in EMEKLI: veri.sinir[i] = maxi(veri.sinir[i], 9)
 	k = yeni_kariyer()
 	v = bos_vardiya()
 	_yukle()
@@ -139,11 +140,16 @@ func _yukle() -> void:
 		if not d.k.has("kal_yeni"): k.kalite = maxi(k.kalite, 1)
 		k.kal_yeni = 1
 		v = d.v
+		for r in v.get("satir", []): r.birim = r.birim.map(func(a): return EMEKLI.get(a, a))
 		if acik: _hepsini_ac(k)
 
 ## Eski kayıtlarda bulunmayan araç türlerini başlangıç sayısıyla ekler.
 func _filo_tamamla(e: Dictionary) -> void:
 	for i in range(e.filo.size(), veri.garaj.size()): e.filo.append(veri.garaj[i][2])
+	for i in EMEKLI:
+		if e.filo[i] > 0: e.para = e.get("para", 0) + e.filo[i] * veri.garaj[i][1]
+		e.filo[i] = 0
+	e.filo[37] = mini(e.filo[37], veri.sinir[37])
 
 func kayit_kodu() -> String: return Marshalls.variant_to_base64({"k": k})
 
@@ -554,7 +560,7 @@ func filo_kur(r: Dictionary, hepsi := false) -> Array:
 		for a in q.fleet:
 			if kalan[a] < q.fleet.count(a): tam = false
 		if tam: return q.fleet.duplicate()
-	var tercih: Array = {"guard": [36, 22, 0, 32, 28, 6, 11, 33, 4, 7], "bomb": [35, 0, 32, 8, 22, 6], "fight": [22, 0, 32, 7, 10, 11, 4, 6, 20, 23, 17, 19, 18], "fire": [25, 26, 24, 0, 27, 6, 22], "crash": [27, 8, 31, 21, 0, 6, 22, 7, 11],
+	var tercih: Array = {"guard": [36, 22, 0, 32, 28, 6, 11, 33, 4, 7], "bomb": [35, 0, 32, 8, 22, 6], "fight": [22, 0, 32, 7, 10, 11, 4, 6, 18, 37], "fire": [25, 26, 24, 0, 27, 6, 22], "crash": [27, 8, 31, 21, 0, 6, 22, 7, 11],
 		"search": [24, 28, 5, 14, 6, 22, 7, 0], "armed": [9, 34, 41, 15, 2, 12, 16, 0, 6, 22]}[q.kind]
 	var sec := []
 	if GEREK.has(q.kind) and not r.birim.any(func(a): return a in GEREK[q.kind]):

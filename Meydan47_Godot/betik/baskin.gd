@@ -15,6 +15,7 @@ const BEKLE := 5.0              # geciken tim bu kadar beklenir
 
 var s                           # Saha
 var oto := false
+var giris := "flas"             # odaya giriş biçimi: teslim, flas, sessiz
 var hemen := false              # yerini alanlar beklemeden girer
 var _haz := 0.0
 var _gec := 0.0
@@ -54,7 +55,7 @@ func cekil() -> void:
 		e.nokta = -1
 		s._diz(e, Vector2([-1.3, 1.3][k % 2], 3.4 + (k / 2) * 2.2))
 		k += 1
-	s.soyle("Timler geri çekiliyor. Toparlanınca Baskını sürdür." if k > 0 else "Timler bekliyor. Odaya dokunup kendin yönlendirebilirsin.")
+	s.soyle("Timler geri çekiliyor. Toparlanınca giriş biçimini seçip sürdür." if k > 0 else "Timler bekliyor. Odaya dokunup kendin yönlendirebilirsin.")
 
 func hazir(e: Dictionary) -> bool: return e.u.all(func(u): return u.yere or u.gorev != null or u.tutsak != null or u.yol.is_empty())
 
@@ -197,16 +198,23 @@ func _yuklen(dt: float) -> void:
 const UYAR := 1.5               # sesli uyarıdan flaşa kadar
 const FLAS := .75               # flaşın elden çıkıp patlaması
 const TESLIM := .11             # uyarıyla silahını bırakanlar
+const TESLIM_C := .27           # uzun çağrıda silah bırakanlar
+const CAGRI := 4.0              # uzun çağrının süresi; içeridekiler de hazırlanır
 const TESLIM_F := .18           # flaşla sersemleyip teslim olanlar
 
 ## Kapıda "Silahını bırak, teslim ol" çağrısı. Oda henüz açılmamıştır; içeridekilerin bir kısmı silahını bırakır.
 func ihtar(e: Dictionary) -> void:
 	var n: Dictionary = s.noktalar[e.kapi]
 	e.flas = false
+	e.sessiz = false
 	if n.n <= 0 or not s.kisiler.any(func(a): return a.nokta == e.kapi):
 		e.ihtar = [e.kapi, 0.0, "gir"]
 		return
-	e.ihtar = [e.kapi, UYAR, "uyar"]
+	if giris == "sessiz":
+		e.sessiz = true
+		e.ihtar = [e.kapi, .35, "gir"]
+		return
+	e.ihtar = [e.kapi, UYAR if giris == "flas" else CAGRI, "uyar"]
 	var l := _bosta(e)
 	var p: Vector2 = l[0].p if not l.is_empty() else e.p
 	s.seslen(p, "SİLAHINI BIRAK, TESLİM OL!", 1.9)
@@ -224,9 +232,9 @@ func _ihtarlar(dt: float) -> void:
 		e.ihtar[1] -= dt
 		if e.ihtar[1] > 0: continue
 		if e.ihtar[2] == "uyar":
-			_teslim_dene(i, TESLIM)
+			_teslim_dene(i, TESLIM if giris == "flas" else TESLIM_C)
 			var n: Dictionary = s.noktalar[i]
-			if s.flas_acik and s.flas_hak > 0:
+			if giris == "flas" and s.flas_hak > 0:
 				# Kapıya en yakın görevli flaşı içeri atar; oda patlayınca açılır.
 				s.flas_hak -= 1
 				e.flas = true
@@ -532,11 +540,20 @@ func kat_degis() -> void:
 	_haz = 0.0
 	_tak = 3.0
 
-func yazi() -> String:
-	if s.kusatma != null and s.kusatma.dis: return "Hemen gir" if oto else "Baskın yap"
-	return "Geri çekil" if oto else "Baskını sürdür"
+func yazi() -> String: return "Hemen gir" if s.kusatma != null and s.kusatma.dis else "Geri çekil"
+
+## [kod, düğme yazısı, simge, açıklama]
+const GIRIS := [["teslim", "Teslim çağrısı", "megafon", "Yavaş. En çok kişi teslim olur ama kalanlar hazır bekler."],
+	["flas", "Flaşla gir", "hedef", "Hızlı uyarı, sonra flaş. Flaş sayısı sınırlı."],
+	["sessiz", "Sessiz gir", "kapi", "Uyarı yok, flaş harcamaz. Şaşırırlar ama daha çok çatışma çıkar."]]
+
+## Giriş biçimini seçer; baskın başlamadıysa ya da durduysa başlatır.
+func sec_giris(kod: String) -> void:
+	giris = kod
+	if not oto: bas()
+	else: s.soyle({"teslim": "Timler kapıda teslim çağrısı yapacak.", "flas": "Timler flaşla girecek.", "sessiz": "Timler sessiz girecek."}[kod])
 
 func ipucu() -> String:
-	if s.kusatma != null and s.kusatma.dis: return "Timler toplanıyor. Beklemeden girmek için Hemen gir." if oto else "Çevre kendiliğinden sarılıyor. Hazır olunca Baskın yap."
-	if s.kayip()[0] > 0: return s.kayip_yazi() + ("Geri çekil, yaralılar toparlansın." if oto else "Yaralılar toparlanınca sürdür.")
-	return "Timler odaları sırayla temizliyor. Tim seçip odaya dokunarak yön verebilirsin." if oto else "Tim seç, odaya dokun. Kapıya varınca kendisi girer."
+	if s.kusatma != null and s.kusatma.dis: return "Timler toplanıyor. Beklemeden girmek için Hemen gir." if oto else "Nasıl girileceğini seç. Çevre kendiliğinden sarılıyor."
+	if s.kayip()[0] > 0: return s.kayip_yazi() + ("Geri çekil, yaralılar toparlansın." if oto else "Yaralılar toparlanınca giriş biçimini seçip sürdür.")
+	return "Timler odaları sırayla temizliyor. Tim seçip odaya dokunarak yön verebilirsin." if oto else "Sürdürmek için giriş biçimini seç ya da tim seçip odaya dokun."

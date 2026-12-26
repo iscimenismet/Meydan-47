@@ -101,7 +101,6 @@ var _oneri: Array = []
 var sokak: Sokak = null      # sokak açma görevinin kuralları
 var savunma: Savunma = null  # bina savunmasının haritası ve kuralları
 var flas_hak := 0           # bina girişinde kullanılabilecek flaş bombası
-var flas_acik := true
 var baskin: Baskin = null
 var joh = null              # Joh: rehine kurtarma taktikleri
 var teslim_say := 0          # uyarıyla ya da flaşla silahını bırakanlar
@@ -1234,6 +1233,7 @@ func yer_uygun(tip: int, p: Vector2, aci: float, haric = null, siki := true) -> 
 		if op >= 0 and absf(k.x) < 5.2: return false
 	if siki and not _alp and tur != "bina":
 		for k in z: if absf(k.x) < 4.5 and k.y > 13.5: return false
+	if siki and engel.arac_yuku(p, aci, o) >= 1: return false      # binanın, duvarın üstüne park edilmez
 	var g := _giris(p, aci, o.y)
 	for a in araclar:
 		if a.hava or is_same(a, haric): continue
@@ -1330,9 +1330,41 @@ func _dolan(a: Vector2, b: Vector2, haric, pay: float, arac: bool) -> Array:
 ## Araç yolu: engelleri dolanır, park yerine arkadan düz girer.
 func _park_yolu(a: Dictionary, bas: Vector2) -> Array:
 	var o := _olcu(a.tip)
-	var g := _giris(a.hp, a.ha, o.y)
-	if tur == "bina": return _yumusat(bas, [g, a.hp], 4)
-	return _yumusat(bas, _dolan(bas, g, a, o.x * .5 + .45, true) + [a.hp], 4.5)
+	# Önce arkadan düz giriş denenir. Yolu binaya değiyorsa daha kısa yanaşma, yandan giriş ve geniş pay sırayla denenir.
+	var en := []
+	var puan := 1e9
+	var ileri := Vector2(-sin(a.ha), -cos(a.ha))
+	var yan := Vector2(cos(a.ha), -sin(a.ha))
+	var ic := -signf(a.hp.x) if absf(a.hp.x) > .5 else 1.0
+	for m in [_giris(a.hp, a.ha, o.y), a.hp - ileri * o.y * .45, a.hp + yan * ic * o.y * .55 - ileri * o.y * .3, a.hp + yan * ic * o.y * .7, a.hp + yan * ic * o.y * .5 + ileri * o.y * .5, a.hp]:
+		if puan < 1e9 and engel.arac_yuku(m, a.ha, Vector2(o.x, o.x)) > 0: continue
+		for pay in [.45, 1.3]:
+			for r in [4.5, 2.2]:
+				var y := _dolan(bas, m, a, o.x * .5 + pay, true)
+				if m != a.hp: y.append(a.hp)
+				y = _yumusat(bas, y, r)
+				var c := _yol_yuku(bas, y, a.ha, o, puan) + (.02 if pay > 1 else 0.0)
+				if c < puan:
+					puan = c
+					en = y
+				if puan < .1: return en
+	return en
+
+## Yol boyunca aracın katı cisimlere binme toplamı. En iyi puan aşılınca hesap bırakılır.
+func _yol_yuku(bas: Vector2, y: Array, son_aci: float, o: Vector2, sinir_: float) -> float:
+	var t := 0.0
+	var a := bas
+	var arka := bas - ((y[0] as Vector2) - bas).normalized() * o.y * .36
+	for i in y.size():
+		var b: Vector2 = y[i]
+		var n := maxi(1, ceili(a.distance_to(b) / .8))
+		for j in range(1, n + 1):
+			var p := a.lerp(b, float(j) / n)
+			arka = p - (p - arka).normalized() * o.y * .36      # gövde arka aksın izinden döner
+			if (p - arka).length_squared() > .01: t += engel.arac_yuku(p, _yone(p - arka), o)
+			if t > sinir_: return t
+		a = b
+	return t + engel.arac_yuku(a, son_aci, o)
 
 ## Aracı yeni yerine yollar. Yoldaysa rotası, park etmişse konumu değişir.
 func yerlestir(a: Dictionary, p: Vector2, aci: float) -> void:
@@ -1682,6 +1714,7 @@ const BOS_BEKLE := 5.0
 ## Noktasını temizleyen ekip, başında kimse olmayan kavgaya kendi geçer; yoksa olay orada kilitlenir.
 ## Oyuncunun elle yürüttüğü veya beklettiği ekibe dokunmaz.
 func _bostakiler() -> void:
+	if sokak == null and savunma == null and not satir.yontem in ["", "wait"] and kisiler.size() <= 8: _kalanlar()
 	if sokak != null or savunma != null or noktalar.size() < 2 or satir.yontem in ["", "wait"]: return
 	for e in ekipler:
 		if e.nokta >= 0 or not e.has("bosta") or saat - e.bosta < BOS_BEKLE or e.mod == "bekle" or geride(e) or saglam(e).is_empty(): continue
@@ -1692,6 +1725,25 @@ func _bostakiler() -> void:
 		acik.sort_custom(func(a, b): return puan.call(a) < puan.call(b))
 		bolgeye(e, acik[0])
 		soyle("%s ekibi kendiliğinden geçiyor: %s." % [harf(e), noktalar[acik[0]].ad], 4)
+
+## Son birkaç kişi kalınca yanında kimse olmayan ekip onlara yürür; olay köşede kalan iki kişi yüzünden uzamaz.
+func _kalanlar() -> void:
+	for e in ekipler:
+		var l := saglam(e)
+		if e.mod == "bekle" or geride(e) or l.is_empty() or e.tip in ["medic", "fire", "rescue"]: continue
+		var en = null
+		var m := 1e9
+		for a in kisiler:
+			for u in l:
+				var d: float = u.p.distance_squared_to(a.p)
+				if d < m:
+					m = d
+					en = a
+		if en == null: return
+		if m < 30 or not e.has("uzak"): e.uzak = saat
+		if saat - e.uzak < 5: continue
+		e.uzak = saat
+		ekip_yuru(e, yola_cek(en.p))
 
 func _yuk(i: int) -> float:
 	var n := .01
@@ -1777,7 +1829,7 @@ func emir(yontem: String) -> void:
 			if noktalar.size() > 1 and tur in ["fight", "guard"]: dagit()
 			else: bolgeye(e, asama_no if tur == "armed" else 0)
 
-func anons_yap() -> void:
+func anons_yap(sessiz := false) -> void:
 	if anons > 0 or asama != "sahada": return
 	anons = 12.0
 	if gerginlik >= 0: gerginlik = maxf(0, gerginlik - 12 * beceri())
@@ -1785,7 +1837,7 @@ func anons_yap() -> void:
 		for a in kisiler: if a.git == 0 and not a.has("bekle") and randf() < .35: a.can -= 5.0; a.it = 1.6
 	if tur == "op":
 		for a in kisiler: if a.p.distance_to(sef) < 13: a.can -= .85; a.it = .77
-	soyle("Anons yapıldı.")
+	if not sessiz: soyle("Anons yapıldı.")
 	Ses.ton(700, 310, .6)
 
 func ambulans_cagir() -> void:
@@ -1795,34 +1847,63 @@ func ambulans_cagir() -> void:
 		for u in e.u: if u.yere: h = u.p + Vector2(2.5, 1)
 	if tur == "bina": h = Vector2(5, 7)
 	if sokak != null: h = Vector2(5.4, sokak.hat + 6)
-	ambulans = {"tip": 90, "p": yola_cek(Vector2(h.x, h.y + 36)), "yol": [], "yon": 0.0, "hz": 14.0, "hareket": false, "dugum": null, "bek": 0.0}
+	ambulans = {"tip": 90, "p": Vector2(2.7, clampf(h.y + 30, 56, 59)) if savunma == null and sokak == null else yola_cek(Vector2(h.x, h.y + 36)), "yol": [], "yon": 0.0, "hz": 14.0, "hareket": false, "dugum": null, "bek": 0.0}
 	ambulans.dugum = _arac_dekor(90, ambulans.p, 0)
 	_amb_git(h)
 	Ses.siren()
 	soyle("Ambulans yolda.")
 
+## Ambulans da binaları ve park etmiş araçları dolanır.
+func _amb_yolu(p: Vector2) -> Array:
+	var o := _olcu(90)
+	# Durağı duvara ya da bir cisme biniyorsa yanındaki ilk açık yere kayar.
+	var tam := Vector2(o.y, o.y) * .8
+	if engel.arac_yuku(p, 0, tam) >= 1:
+		for i in 24:
+			var q := yola_cek(p + Vector2.from_angle(i * 2.4) * (1.5 + i * .3))
+			if engel.arac_yuku(q, 0, tam) < 1:
+				p = q
+				break
+	var en := []
+	var puan := 1e9
+	for pay in [.45, 1.2]:
+		for r in [4.5, 2.2]:
+			# Izgaranın dışındaki durağa önce kenara kadar dolanarak, oradan düz gidilir.
+			var ic := Rect2(-26, -39, 52, 98) if savunma == null else Rect2(-105, -119, 210, 202)
+			var b0: Vector2 = ambulans.p.clamp(ic.position, ic.end)
+			var h0 := p.clamp(ic.position, ic.end)
+			var ham := _dolan(b0, h0, ambulans, o.x * .5 + pay, true)
+			if b0 != ambulans.p: ham.push_front(b0)
+			if h0 != p: ham.append(p)
+			var y := _yumusat(ambulans.p, ham, r)
+			var son: Vector2 = p - (y[-2] if y.size() > 1 else ambulans.p)
+			var c := _yol_yuku(ambulans.p, y, _yone(son), o, puan)
+			if c < puan:
+				puan = c
+				en = y
+			if puan < .1: return en
+	return en
+
 func _amb_git(p: Vector2) -> void:
 	if taktik != null:      # ambulans ateş hattına girmez, timin arkasında bekler
 		p = Vector2(clampf(p.x * .6, -14, 14), _merkez.y + 26)
-		ambulans.yol = [] if ambulans.p.distance_to(p) < 1 else _yumusat(ambulans.p, yol(ambulans.p, p))
+		ambulans.yol = [] if ambulans.p.distance_to(p) < 1 else _amb_yolu(p)
 		return
-	ambulans.yol = _yumusat(ambulans.p, yol(ambulans.p, yola_cek(p))) if tur != "bina" and sokak == null else [Vector2(5, 7) if tur == "bina" else Vector2(5.4, sokak.hat + 6)]
+	ambulans.yol = _amb_yolu(yola_cek(p)) if tur != "bina" and sokak == null else [Vector2(5, 7) if tur == "bina" else Vector2(5.4, sokak.hat + 6)]
 
-const GAZ_ARAC := {17: [14.0, 5.0, 12.0, 6.0], 19: [20.0, 5.8, 10.0, 8.5], 23: [17.0, 6.8, 11.0, 7.0], 20: [12.0, 6.5, 8.0, 5.5], 38: [21.0, 7.2, 13.0, 9.5]}
-func gaz_at(p: Vector2, kaynak, arac := false) -> bool:
-	var g: Array
-	if arac: g = GAZ_ARAC[kaynak.tip]
-	else: g = GAZ["pepper" if kaynak.don != "gazatar" else ("capsule" if kaynak.tip == "responder" else "launcher")]
-	var a := saglam(kaynak) if not arac else []
-	var c: Vector2 = kaynak.p if arac else (a[0].p if not a.is_empty() else kaynak.p)
+## Gazı yalnız çevik kuvvet ve gaz fişeği kuşanmış ekip atar.
+func gaz_at(p: Vector2, kaynak: Dictionary) -> bool:
+	var g: Array = GAZ["pepper" if kaynak.don != "gazatar" else ("capsule" if kaynak.tip == "responder" else "launcher")]
+	var a := saglam(kaynak)
+	var c: Vector2 = a[0].p if not a.is_empty() else kaynak.p
 	if kaynak.gaz > 0 or c.distance_to(p) > g[0] + 3: return false
-	if not arac and kaynak.degis > 0: return false
-	if not arac and kaynak.don == "gazatar":
+	if kaynak.degis > 0: return false
+	if kaynak.don == "gazatar":
 		if kaynak.mermi.gaz <= 0:
 			soyle(harf(kaynak) + " ekibinin gaz fişeği bitti.")
 			return false
 		kaynak.mermi.gaz -= 1
-	var alt: String = "firlatici" if arac or kaynak.don == "gazatar" else "sprey"
+	var alt: String = "firlatici" if kaynak.don == "gazatar" else "sprey"
 	# Elden spreyi yan yana üç görevliye kadar sıkar; fırlatıcıyı tek görevli kullanır.
 	var kimler := []
 	if not a.is_empty():
@@ -1840,23 +1921,18 @@ func gaz_at(p: Vector2, kaynak, arac := false) -> bool:
 	kaynak.gaz = g[2] * (1 - .1 * Oyun.sv("depo"))
 	gaz_say += 1
 	if gerginlik >= 0: gerginlik = minf(100, gerginlik + 4)
-	var f := {"tur": "gaz", "p": p, "r": g[1], "t": 0.0, "sn": 3.2, "guc": g[3], "alt": alt, "kim": kimler, "ucus": .42 if alt == "sprey" else clampf(c.distance_to(p) / 15.0, .4, 1.0) + (.35 if not arac else 0.0), "gec": 0.0, "kap": []}
+	var f := {"tur": "gaz", "p": p, "r": g[1], "t": 0.0, "sn": 3.2, "guc": g[3], "alt": alt, "kim": kimler, "ucus": .42 if alt == "sprey" else clampf(c.distance_to(p) / 15.0, .4, 1.0) + .35, "gec": 0.0, "kap": []}
 	if alt == "firlatici":
 		if not kimler.is_empty(): c = kimler[0].p
-		var bas := efekt.v3(c, 3.3 if arac else 1.55)
+		var bas := efekt.v3(c, 1.55)
 		var yon := efekt.v3((p - c).normalized())
-		var n := 1 if not arac else (6 if kaynak.tip == 38 else 3)
-		for i in n:
-			var sap: Vector2 = Vector2.from_angle(i * TAU / n + .5) * g[1] * (.42 if n < 6 else (.6 if i % 2 else .3)) if arac else Vector2.ZERO
-			f.kap.append({"a": bas + yon * .8, "b": p + sap, "sap": randf() * TAU, "g": i * .13 if arac else .35, "yon": yon, "arac": kaynak if arac else null})
-		f.ucus += f.kap[-1].g if arac else 0.0
-		if arac: kaynak.nisan = p
+		f.kap.append({"a": bas + yon * .8, "b": p, "sap": randf() * TAU, "g": .35, "yon": yon, "arac": null})
 		Ses.gurultu("tis", 1.6, .92, .16, .8)
 	else: Ses.gurultu("tis", 1.1, .95, .24, .3)
 	_efekt.append(f)
 	return true
 
-func _gaz_atar(e: Dictionary) -> bool: return not e.tip in ["medic", "fire", "rescue", "k9", "eod", "liaison", "traffic"] and not saglam(e).is_empty()
+func _gaz_atar(e: Dictionary) -> bool: return (e.tip in ["rapid", "shield", "crisis"] or e.don == "gazatar") and not saglam(e).is_empty()
 
 ## Birim seçili değilken gazı kalabalığa en yakın hazır ekip atar.
 func _gazci():
@@ -1885,23 +1961,6 @@ func gaz_sec() -> void:
 	for a in kisiler: if not a.silah and (en == null or a.p.distance_squared_to(e.p) < en.p.distance_squared_to(e.p)): en = a
 	if en == null or not gaz_at(en.p, e):
 		if _mesaj_sn < 2.9: soyle("Hedef gaz menzilinin dışında.")
-
-## Gaz bataryası seçiliyken menzildeki en kalabalık noktaya atar.
-func arac_gaz(a = araba_secili) -> void:
-	if a == null or not a.tip in Oyun.GAZLI: return
-	if not a.indi: return soyle("Araç henüz yerleşmedi.")
-	if a.gaz > 0: return soyle("Namlular dolduruluyor. %d sn." % ceili(a.gaz))
-	var en = null
-	var ec := 0
-	for h in kisiler:
-		if h.git > 0 or h.silah or h.p.distance_to(a.p) > GAZ_ARAC[a.tip][0] + 2: continue
-		var n := 0
-		for x in kisiler: if x.p.distance_to(h.p) < GAZ_ARAC[a.tip][1]: n += 1
-		if n > ec:
-			ec = n
-			en = h
-	if en == null: return soyle("Menzilde kalabalık yok. Aracı yaklaştır.")
-	gaz_at(en.p, a, true)
 
 ## Biber gazı topu: açıkken önündeki koniye püskürtür, tank boşalınca kendini doldurur.
 const BIBER := {"menzil": 17.0, "aci": .3, "guc": 3.6, "bosal": 11.0, "dol": 5.0}
@@ -2051,12 +2110,13 @@ func dal(timler: Array) -> void:
 			nk.sersem = joh.saskinlik() + (0.0 if joh.alarmda else nk.sersem)
 			joh.nisanci_ates(e.kapi)
 		var duvardan: bool = joh != null and joh.giris(e) == "duvar"
+		if e.get("sessiz", false): nk.sersem += 2.0 if alarm < 2.5 else 1.5      # haber almadan yakalanırlar
 		if e.get("flas", false):
 			nk.sersem += 2.4
 			flas_patla(nk.p + Vector2(0, -.4))
 			baskin.flas_sonu(e.kapi)
 		# Sersemleyen ya da silahını kaldırmayan kişiye ateş edilmez: teslim olması için süre tanınır.
-		nk.serbest = _zaman + maxf(.9, nk.sersem * .8)
+		nk.serbest = _zaman + (.9 if e.get("sessiz", false) else maxf(.9, nk.sersem * .8))
 		if duvardan: joh.patlat(e, e.kapi)
 		else: _kapi_ac(e.kapi)
 		baskin.yayil(e, e.kapi)
@@ -2465,7 +2525,7 @@ func _vur(u: Dictionary, e: Dictionary, n: float) -> void:
 		u.gorev.erase("bek")
 		u.gorev = null
 	yarali += 1
-	soyle("Yaralı personel var. Ambulans çağır.")
+	soyle("Yaralı var. Sağdaki kırmızı artıya bas, ambulans gelsin.")
 	Ses.ton(250, 90, .34)
 
 func _saglik(dt: float) -> void:
@@ -2584,8 +2644,6 @@ func _kurallar(dt: float) -> void:
 	if tur in ["fight", "guard"] and q.count >= 12 or tur in ["op", "street", "savun"]: _firlat(dt, polis)
 	for a in araclar:
 		if a.tip == 1 and a.su and (a.yol.is_empty() or sokak != null and a.indi): _su(a, dt)
-		if satir != null and satir.yontem == "gas" and a.tip in Oyun.GAZLI and a.indi and a.gaz <= 0 and tur in ["fight", "guard", "street"] or savunma != null and a.tip in Oyun.GAZLI and a.indi and a.gaz <= 0 and a.yol.is_empty():
-			for h in kisiler: if h.p.distance_to(a.p) < (14 if a.tip != 38 else 20): gaz_at(h.p, a, true); break
 		if a.tip in Araclar.TARET and a.indi and tur in ["fight", "guard", "op", "street", "savun"]:
 			if a.tip == 37 and (a.yol.is_empty() or sokak != null): _biber(a, dt)
 			elif a.tip == 39 and (a.yol.is_empty() or sokak != null): _ses_yayini(a, dt)
@@ -2709,6 +2767,7 @@ func _efektler(dt: float) -> void:
 
 func _kavga(dt: float, polis: Array) -> void:
 	var yontem: String = satir.yontem
+	if yontem == "calm" and anons <= 0 and gerginlik > 25: anons_yap(true)      # sakinleştirirken megafonu ekip kendisi kullanır
 	var yetkili := polis.filter(func(x): return x[1].izin and yontem != "wait" and yontem != "")
 	var isi := 1.28 - .0078 * gerginlik
 	var guclu: bool = q.count >= 12
@@ -2769,7 +2828,7 @@ func _kavga(dt: float, polis: Array) -> void:
 			if e.izin and e.don == "kalkan" and e.itis <= 0 and e.degis <= 0 and kisiler.any(func(a): return a.p.distance_to(e.p) < 6 and saglam(e).any(func(u): return u.p.distance_to(a.p) < 3)): _kalkan_it(e)
 	if yontem == "gas":
 		for e in ekipler:
-			if e.izin and e.gaz <= 0 and not saglam(e).is_empty():
+			if e.izin and e.gaz <= 0 and _gaz_atar(e):
 				for a in kisiler: if a.p.distance_to(saglam(e)[0].p) < 6: gaz_at(a.p, e); break
 	var biten := kisiler.filter(func(a): return a.can <= 0)
 	kisiler = kisiler.filter(func(a): return a.can > 0)

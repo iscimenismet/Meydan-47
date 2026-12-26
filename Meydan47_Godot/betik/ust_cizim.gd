@@ -125,9 +125,13 @@ func _draw() -> void:
 		match f.tur:
 			"ates": _halka(f.p, 1.3, Color("ff5b2e"), .0)
 			"at": _halka(f.h, 1.1, Color("ff5040"), .1 + .25 * o)
+	var sil := []
 	for a in saha.kisiler:
 		if saha.gizli(a.nokta): continue
-		if a.silah: etiket(nok(a.p, 2.5), "Elebaşı" if a.get("lider", false) else "Silahlı", Color("7a1230") if a.get("lider", false) else Color("b42839"), 13)
+		# Yan yana duran silahlıların yazısı üst üste binmesin; biri yeter.
+		var yan: bool = a.silah and not a.get("lider", false) and sil.any(func(q): return q.distance_squared_to(a.p) < 9)
+		if a.silah and not yan: sil.append(a.p)
+		if a.silah and not yan: etiket(nok(a.p, 2.5), "Elebaşı" if a.get("lider", false) else "Silahlı", Color("7a1230") if a.get("lider", false) else Color("b42839"), 13)
 		if a.has("elebasi"): etiket(nok(a.p, 2.7), "Elebaşı", Color("7a1230"), 13)
 		if a.top > 5 and a.can < a.top:
 			var p := nok(a.p, 2.05)
@@ -221,7 +225,10 @@ func _draw() -> void:
 		etiket(nok(j.nis_p, 2.6), "Nişancı" + (" %d sn" % ceili(j.nis_sn) if j.nis_sn > 0 else ""), Color("5c4a1e"), 14)
 	if saha.savunma != null:
 		var sv: Savunma = saha.savunma
-		var kr := etiket(nok(Vector2(0, -9), 9.5), "%s · %%%d" % [sv.ad(), ceili(sv.kapi)], Color("0a7d5c") if sv.kapi > 60 else (Color("b7791a") if sv.kapi > 30 else Color("bf3543")), 16)
+		var bp := nok(Vector2(0, -9), 9.5)
+		for q in nokta_yer:      # sokak adıyla üst üste binerse altına iner
+			if q[0].grow_individual(95, 16, 95, 16).has_point(bp): bp.y = q[0].end.y + 16
+		var kr := etiket(bp, "%s · %%%d" % [sv.ad(), ceili(sv.kapi)], Color("0a7d5c") if sv.kapi > 60 else (Color("b7791a") if sv.kapi > 30 else Color("bf3543")), 16)
 		draw_rect(Rect2(kr.position + Vector2(2, kr.size.y + 2), Vector2(kr.size.x - 4, 5)), Color("0b2140"))
 		draw_rect(Rect2(kr.position + Vector2(2, kr.size.y + 2), Vector2((kr.size.x - 4) * sv.kapi / 100.0, 5)), Color("49d17a") if sv.kapi > 40 else Color("ff5a52"))
 	if saha.vip != null and not saha.vip.tamam: etiket(nok(saha.vip.p, 2.7), "Konuk", Color("6a3fd0"), 15)
@@ -229,7 +236,7 @@ func _draw() -> void:
 	if saha.kusatma == null or not saha.kusatma.dis: etiket(nok(saha.sef, 2.5), "Şef", Color("a86a00"), 14)
 	for a in saha.araclar:
 		if a.tip == 1: etiket(nok(a.p, 3.6), "TOMA" + (" · su" if a.su else ""), Color("1769b5"), 13)
-		elif a.tip == 37: etiket(nok(a.p, 4.1), "Kasırga" + (" · biber" if a.su_sn > 0 else ""), Color("b4530a"), 13)
+		elif a.tip == 37: etiket(nok(a.p, 4.1), "Gaz aracı" + (" · sıkıyor" if a.su_sn > 0 else ""), Color("b4530a"), 13)
 		elif a.tip == 39: etiket(nok(a.p, 4.1), "Yankı" + (" · yayında" if a.su else ""), Color("5a34b0"), 13)
 		elif a.tip in [25, 26]: etiket(nok(a.p, 3.8), "İtfaiye", Color("b11a1a"), 13)
 		if a.get("yolcu", 0) > 0: etiket(nok(a.p, 4.6), "%d gözaltı" % a.yolcu, Color("33506b"), 12)
@@ -247,6 +254,7 @@ func _draw() -> void:
 		if u.is_empty(): continue
 		var p := nok(u[0].p, 3.0)
 		for q in ekip_yer: if q[0].grow(2).has_point(p): p.y -= 24
+		for q in nokta_yer: if q[0].grow_individual(20, 13, 20, 13).has_point(p): p.y = q[0].position.y - 15      # bölge adını örtmez
 		ekip_yer.append([etiket(p, "%s · %d%s" % [saha.harf(x), u.size(), " ▪" if x.mod == "bekle" else ""], saha.renk(x).darkened(.15), 16), x.no])
 	# Sözler en üstte durur, tim etiketlerini ve birbirini örtmez.
 	var soz := []

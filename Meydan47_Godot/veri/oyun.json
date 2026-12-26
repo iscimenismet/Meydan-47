@@ -407,7 +407,7 @@
     11,
     7,
     0,
-    17
+    37
    ],
    "goal": "Üç bölge",
    "count": 28,
@@ -415,7 +415,8 @@
    "priority": 8,
    "kind": "fight",
    "icon": "fight",
-   "major": true
+   "major": true,
+   "kademe": 4
   },
   {
    "name": "Yakın koruma",
@@ -450,7 +451,7 @@
     11,
     1,
     1,
-    17,
+    37,
     3
    ],
    "goal": "Kent güvenliği",
@@ -459,7 +460,8 @@
    "priority": 6,
    "kind": "fight",
    "icon": "fight",
-   "major": true
+   "major": true,
+   "kademe": 4
   },
   {
    "name": "Sahil devriyesi",
@@ -628,7 +630,7 @@
     1,
     1,
     5,
-    17,
+    37,
     3
    ],
    "goal": "Yükleri koru",
@@ -637,7 +639,8 @@
    "priority": 17,
    "kind": "fight",
    "icon": "fight",
-   "major": true
+   "major": true,
+   "kademe": 4
   },
   {
    "name": "Şehir Alarmı",
@@ -649,8 +652,8 @@
     4,
     4,
     11,
-    19,
-    20,
+    37,
+    11,
     6,
     21,
     1,
@@ -679,9 +682,9 @@
     4,
     11,
     11,
-    19,
-    20,
-    17,
+    37,
+    11,
+    11,
     21,
     1,
     1,
@@ -717,14 +720,15 @@
    "kind": "fight",
    "night": true,
    "icon": "fight",
-   "brief": "İskele girişinde iki grup karşı karşıya. Bulut ve çevik destek timi göreve hazır.",
+   "brief": "İskele girişinde iki grup karşı karşıya. Çevik kuvvet timleri göreve hazır.",
    "fleet": [
-    23,
+    11,
     11
    ],
    "count": 22,
    "seconds": 108,
-   "goal": "İskeleyi koru"
+   "goal": "İskeleyi koru",
+   "kademe": 5
   },
   {
    "name": "Sis altında arama",
@@ -2162,7 +2166,7 @@
     1,
     4,
     11,
-    20
+    11
    ],
    "count": 110,
    "goal": "Hastaneyi koru",
@@ -4306,15 +4310,10 @@
   29,
   1,
   37,
-  20,
   2,
   34,
   41,
-  17,
-  23,
   15,
-  19,
-  38,
   13,
   12,
   14,
@@ -4338,13 +4337,13 @@
   3,
   4,
   4,
+  0,
   4,
-  4,
-  4,
-  4,
+  0,
+  0,
   3,
   5,
-  4,
+  0,
   4,
   4,
   3,
@@ -4358,8 +4357,8 @@
   3,
   2,
   4,
-  3,
-  3,
+  1,
+  0,
   3,
   3,
   3
@@ -4446,7 +4445,7 @@
   "JÖH zırhlısı",
   "Bomba imha",
   "Sivil ekip",
-  "Kasırga",
+  "Gaz aracı",
   "Dolu",
   "Yankı",
   "Set",
@@ -4490,7 +4489,7 @@
   "Jandarma Özel Harekat · 6 kişi",
   "Şüpheli paket · 2 uzman",
   "Önlem · 3 sivil polis",
-  "Biber gazı topu · 4 çevik",
+  "Biber gazı püskürtür · 4 çevik",
   "6'lı gaz salvosu · 4 uzman",
   "Ses yayını · 2 müzakereci",
   "Çelik duvar · yol kapatır",
