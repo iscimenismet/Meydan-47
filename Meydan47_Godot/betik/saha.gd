@@ -581,7 +581,7 @@ func _dunya(bolge: int, gece: bool) -> void:
 			["a9cbe2", "6f9fe0", "bccbd8", "8c8474", .76, -60, 25, "fff0d2", 1.75, 1.0]].pick_random()
 	e.background_color = Color(h[0])
 	Isik.ortam(e, Color(h[1]), Color(h[2]), Color(h[3]), h[4], gece)
-	Isik.ton(e, gece, Oyun.k.kalite, h[9])
+	Isik.ton(e, gece, Oyun.kal(), h[9])
 	ortam.environment = e
 	add_child(ortam)
 	var g := DirectionalLight3D.new()
@@ -742,15 +742,39 @@ func _dunya(bolge: int, gece: bool) -> void:
 	_isik = Node3D.new()
 	add_child(_isik)
 
-## Aynı ağın örneklerini bölge bölge tek çizimde toplar; kadraj dışındaki bölge hiç çizilmez.
+## Çevre bölge bölge toplanır; kadraj dışındaki bölge hiç çizilmez. Bölgede çok tekrarlanan ağ çoklu çizilir,
+## az tekrarlananlar malzemesine göre tek ağda birleşir: telefonda çizim çağrısı azalır.
+const TEKRAR := 4
 func _serp(liste: Dictionary) -> void:
-	for m in liste:
+	var dunya := [Modeller.malzeme(0), Modeller.malzeme(1), Modeller.malzeme(2), Doga.yaprak_mat()]     # yalnız dünya konumuna bakan malzemeler
+	var kovalar := {}
+	for m: Mesh in liste:
 		var bol := {}
 		for t in liste[m]:
 			var h := Vector2i(clampi(roundi(t.origin.x / 72.0), -1, 1), roundi((t.origin.z + 3.0) / 66.0))
 			if not bol.has(h): bol[h] = []
 			bol[h].append(t if m != Sehir.lamba_havuzu() else t.translated(Vector3(0, .12, 0)))
-		for l in bol.values():
+		var alcak: bool = m.get_aabb().size.y < .75
+		var birlesir: bool = m is ArrayMesh
+		if birlesir: for y in m.get_surface_count(): birlesir = birlesir and m.surface_get_material(y) in dunya
+		for h in bol:
+			var l: Array = bol[h]
+			if birlesir and l.size() < TEKRAR:
+				for y in m.get_surface_count():
+					var no: int = dunya.find(m.surface_get_material(y))
+					# Cam, ışık ve alçak parçalar gölge düşürmez, ayrı ağda durur.
+					var k := [h, alcak or no in [1, 2], no]
+					if not kovalar.has(k):
+						kovalar[k] = [SurfaceTool.new(), PackedVector2Array()]
+					var kv: Array = kovalar[k]
+					for t: Transform3D in l:
+						kv[0].append_from(m, y, t)
+						if no == 3:
+							var yer_ := PackedVector2Array()
+							yer_.resize(m.surface_get_array_len(y))
+							yer_.fill(Vector2(t.origin.x, t.origin.z))
+							kv[1].append_array(yer_)
+				continue
 			var mm := MultiMesh.new()
 			mm.transform_format = MultiMesh.TRANSFORM_3D
 			mm.mesh = m
@@ -758,7 +782,22 @@ func _serp(liste: Dictionary) -> void:
 			for i in l.size(): mm.set_instance_transform(i, l[i])
 			var n := MultiMeshInstance3D.new()
 			n.multimesh = mm
+			if alcak: n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			add_child(n)
+	var aglar := {}
+	for k in kovalar:
+		var d: Array = kovalar[k][0].commit_to_arrays()
+		d[Mesh.ARRAY_TANGENT] = null
+		if k[2] == 3: d[Mesh.ARRAY_TEX_UV2] = kovalar[k][1]
+		var ka := [k[0], k[1]]
+		if not aglar.has(ka): aglar[ka] = ArrayMesh.new()
+		aglar[ka].add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, d)
+		aglar[ka].surface_set_material(aglar[ka].get_surface_count() - 1, dunya[k[2]])
+	for ka in aglar:
+		var n := MeshInstance3D.new()
+		n.mesh = aglar[ka]
+		if ka[1]: n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(n)
 
 ## Olay yüzünden kesilen trafik: çevre caddelerde kuyruk. Tek noktalı olaylarda, geliş yolu dışında kurulur.
 func _trafik() -> void:
@@ -795,7 +834,9 @@ func bina_kur() -> void:
 
 var _golge := {}            # kişi ağlarının gölge kopyası
 var _tam := {}              # yakın kadrajın ayrıntılı ağları
+var _mm_dugum := {}
 var _uzak := false
+var _kal := 1               # bu karedeki görüntü kademesi
 var _kadraj := Rect2()      # ekranda görünen yer; boşsa ayıklama yok
 
 ## Kamera ne görüyorsa ona göre çizilir: uzakta sade ağ, kadraj dışındaki kişiye hiç çizim yok.
@@ -819,10 +860,15 @@ func _kadraj_olc() -> void:
 	_kadraj = _kadraj.grow(7.0) if tamam else Rect2()
 	var orta := o - c.project_ray_normal(e * .5) * (o.y / minf(-.12, c.project_ray_normal(e * .5).y)) if tamam else o
 	var boy := piksel / maxf(1.0, o.distance_to(orta)) if tamam else 999.0
-	var uz := boy < (46.0 if _uzak else 40.0)
+	var uz: bool = boy < [96.0, 66.0, 42.0][_kal] * (1.1 if _uzak else 1.0)
 	if uz == _uzak: return
 	_uzak = uz
-	for ad in _tam: _mm[ad].mesh = _golge[ad].mesh if _uzak else _tam[ad]
+	for ad in _tam: _sadele(ad)
+
+## Uzakta tek sade ağ hem görünür hem gölge düşürür; yakında ayrıntılı ağ ile sade gölge ayrı yazılır.
+func _sadele(ad: String) -> void:
+	_mm[ad].mesh = _golge[ad].mesh if _uzak else _tam[ad]
+	_mm_dugum[ad].cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if _uzak else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 func _gorunur(p: Vector2) -> bool: return not _kadraj.has_area() or _kadraj.has_point(p)
 
@@ -857,7 +903,8 @@ func _coklu(ad: String, m: Mesh, n: int) -> void:
 	add_child(gi)
 	_golge[ad] = g
 	_tam[ad] = m
-	if _uzak: mm.mesh = g.mesh
+	_mm_dugum[ad] = i
+	_sadele(ad)
 
 func _dekor(m: Mesh, p: Vector2, aci: float) -> MeshInstance3D:
 	var n := MeshInstance3D.new()
@@ -1015,14 +1062,16 @@ func _govde_kur() -> void:
 	for a in araclar:
 		if a.hava or a.tip == 7 or not a.indi: continue
 		var o := _olcu(a.tip)
-		_govde.append([a.p, Vector2(-sin(a.ha), -cos(a.ha)), Vector2(cos(a.ha), -sin(a.ha)), o.y * .5 + .3, o.x * .5 + .3])
+		_govde.append([a.p, Vector2(-sin(a.ha), -cos(a.ha)), Vector2(cos(a.ha), -sin(a.ha)), o.y * .5 + .3, o.x * .5 + .3, Vector2(o.x * .5 + .3, o.y * .5 + .3).length_squared()])
 
 ## Gövdeye giren kişiyi en yakın kenara iter. Hedefi öbür yandaysa kenar boyunca kaydırıp dolaştırır.
 ## Uzun süre sıkışan kişi serbest bırakılır: olay hiçbir durumda kilitlenmez.
 func _arac_disi(k: Dictionary, dt: float) -> void:
 	var gider: bool = not k.yol.is_empty() if k.has("yere") else k.gel
 	var girdi := false
+	var kp: Vector2 = k.p
 	for g in _govde:
+		if kp.distance_squared_to(g[0]) > g[5] + 1.0: continue      # çoğu araç uzakta: hızlı eleme
 		var d: Vector2 = k.p - g[0]
 		var u := d.dot(g[1])
 		var v := d.dot(g[2])
@@ -1943,6 +1992,8 @@ func herkes() -> Array:
 
 ## Açılış filminde yalnız görüntü oynar: saat, hasar ve emirler ilerlemez.
 func canlandir(dt: float) -> void:
+	_ara = false
+	_art = 0.0
 	_zaman += dt
 
 ## Film aracı yer değiştirince tekerlek ve yön hesabı eski konuma göre savrulmasın.
@@ -1971,6 +2022,21 @@ func hemen_kazan() -> void:
 	if asama == "son": return
 	if op >= 0: _op_son(true)
 	else: _sonuc(true)
+
+## Kurallar saniyede 30 sabit adımla işler, çizim ekran hızında akar. Araçlar iki adım arasında ara değerle çizilir.
+const ADIM := 1.0 / 30.0
+var _art := 0.0
+var _ara := false
+func ilerlet(dt: float) -> void:
+	_ara = true
+	_art += dt
+	while _art >= ADIM and asama != "son":
+		for a in araclar: a.onc = a.p
+		if ambulans != null: ambulans.onc = ambulans.p
+		for j in isler: if j.arac != null: j.arac.onc = j.arac.p
+		adimla(ADIM)
+		_art -= ADIM
+	if asama == "son": _art = 0.0
 
 func adimla(dt: float) -> void:
 	if asama == "son": return
@@ -2481,14 +2547,18 @@ func _kavga(dt: float, polis: Array) -> void:
 	var isi := 1.28 - .0078 * gerginlik
 	var guclu: bool = q.count >= 12
 	var ustun := araclar.filter(func(a): return a.hava)
+	var yer_ := PackedVector2Array()
+	for x in yetkili: yer_.append(x[0].p)
 	for a in kisiler:
 		var n := 0
 		var guc := 0.0
 		var arac := 0.0
 		var ilk = null
-		for x in yetkili:
-			var d: float = x[0].p.distance_squared_to(a.p)
+		var ap: Vector2 = a.p
+		for i in yer_.size():
+			var d := yer_[i].distance_squared_to(ap)
 			if d > 40.3: continue
+			var x: Array = yetkili[i]
 			n += 1
 			guc += 1.45 if _kalkanli(x[1]) else (1.36 if x[1].tip == "warden" else 1.0)
 			if x[1].tip == "liaison": arac += .18
@@ -3149,10 +3219,15 @@ func _kukla(ad: String, n: int, o: Dictionary, p: Vector2, yon: float, y: float,
 	var yer := Transform3D(t.scaled(Vector3.ONE * 1.12 * o.get("ol", 1.0)), Vector3(c.x, y, c.y))
 	var oz := (Modeller.ozel_birim(ey, faz, x[2], esya_ek[0]) if esya_ek.size() == 1 else Modeller.ozel(ey, faz, x[2], esya_ek[0], esya_ek[1], esya_ek[2], esya_ek[3], esya_ek[4] if esya_ek.size() > 4 else 0))
 	var gc := Color(1, 1, 1, v.eo + v.w * .97)
-	for mm: MultiMesh in ([_mm[ad], _golge[ad]] if Oyun.k.kalite > 0 else [_mm[ad]]):
-		mm.set_instance_transform(n, yer)
-		mm.set_instance_custom_data(n, oz)
-		mm.set_instance_color(n, gc)
+	var mm: MultiMesh = _mm[ad]
+	mm.set_instance_transform(n, yer)
+	mm.set_instance_custom_data(n, oz)
+	mm.set_instance_color(n, gc)
+	if _uzak or _kal == 0: return
+	mm = _golge[ad]
+	mm.set_instance_transform(n, yer)
+	mm.set_instance_custom_data(n, oz)
+	mm.set_instance_color(n, gc)
 
 var _halk_say := {}
 
@@ -3367,7 +3442,7 @@ func _birim_mm(tip: String) -> String:
 
 func _say_yaz(ad: String, n: int) -> void:
 	_mm[ad].visible_instance_count = n
-	_golge[ad].visible_instance_count = n if Oyun.k.kalite > 0 else 0
+	_golge[ad].visible_instance_count = n if _kal > 0 and not _uzak else 0
 
 func _sirala(say: Dictionary, tip: String) -> int:
 	var n: int = mini(199, say.get(tip, 0))
@@ -3375,6 +3450,19 @@ func _sirala(say: Dictionary, tip: String) -> int:
 	return n
 
 func ciz() -> void:
+	_kal = Oyun.kal()
+	_zaman += _art
+	_ciz()
+	_zaman -= _art
+
+## Ekran dışındaki kişinin yalnız yeri tutulur; duruşu ve çizimi hesaplanmaz.
+func _sakla(o: Dictionary, p: Vector2, yon: float) -> void:
+	var v = o.get("_v")
+	if v == null: return
+	v.c = p
+	v.yon = yon
+
+func _ciz() -> void:
 	_cdt = clampf(_zaman - _son_ciz, 0, .2)
 	_son_ciz = _zaman
 	efekt.ilerle(_zaman)
@@ -3385,6 +3473,9 @@ func ciz() -> void:
 	for a in kisiler:
 		if i >= 690: break
 		if a.gecikme > 0 or gizli(a.nokta): continue
+		if not _gorunur(a.p):
+			_sakla(a, a.p + a.itme, a.yon)
+			continue
 		_halk(a, a.p + a.itme, a.yon, 0, _kisi_eylem(a), _gor(a))
 		i += 1
 	var sd := 0
@@ -3406,6 +3497,9 @@ func ciz() -> void:
 	_mm.sedye.visible_instance_count = sd
 	for t in taraftar:
 		if i >= 775: break
+		if not _gorunur(t.p):
+			_sakla(t, t.p, t.yon)
+			continue
 		_halk(t, t.p, t.yon, 0, [Modeller.YUMRUK if t.no % 11 == 0 and fposmod(_zaman + t.no, 5) < 2 else Modeller.YURU, _zaman * 5 + t.no, ""], _sivil(t.no, [16, 19][t.takim]))
 		i += 1
 	if vip != null and not vip.tamam:
@@ -3419,6 +3513,9 @@ func ciz() -> void:
 	var k := 0
 	for e in ekipler:
 		for u in e.u:
+			if u.has("_v") and e.tip != "k9" and not _gorunur(u.p):
+				_sakla(u, u.p, u.yon)
+				continue
 			if not u.has("fark"): u.fark = [Uniforma.fark(e.no * 131 + u.no * 17 + 5)]
 			_kukla(_birim_mm(e.tip), _sirala(say, e.tip) if _gorunur(u.p) else -1, u, u.p, u.yon, 0, _ekip_eylem(e, u), u.fark, u.get("egik", 0.0))
 			if e.tip == "k9" and not u.yere and k < 12:
@@ -3441,14 +3538,18 @@ func ciz() -> void:
 		var hd: Vector2 = noktalar[joh.nisanci].p - joh.nis_p
 		_kukla(_birim_mm("joh"), _sirala(say, "joh"), joh.nis, joh.nis_p, _yone(hd), 0, [Modeller.NISAN, _zaman, Uniforma.BIRIM.joh[3]], [Uniforma.fark(77)])
 	for ad in _mm: if ad.begins_with("u_"): _say_yaz(ad, say.get(ad.substr(2), 0))
-	for a in araclar + ([ambulans] if ambulans != null else []) + isler.filter(func(j): return j.arac != null).map(func(j): return j.arac): _arac_ciz(a, _cdt)
+	for a in araclar + ([ambulans] if ambulans != null else []) + isler.filter(func(j): return j.arac != null).map(func(j): return j.arac):
+		var gp: Vector2 = a.p
+		if _ara and a.has("onc") and gp.distance_squared_to(a.onc) < 9.0: a.p = a.onc.lerp(gp, _art / ADIM)
+		_arac_ciz(a, _cdt)
+		a.p = gp
 	if _cdt > 0: _efekt_ciz(_cdt)
 
 var _cakarli := []          # [araç, lamba renkleri, faz]
 var _vuru: Array[OmniLight3D] = []
 ## Çakarın insanlara ve duvarlara vuran ışığı: görüşe en yakın iki araçta birer kırmızı mavi lamba.
 func cakar_isigi(bak: Vector2) -> void:
-	if not _gece or Oyun.k.kalite == 0 or _cakarli.is_empty():
+	if not _gece or Oyun.kal() == 0 or _cakarli.is_empty():
 		for l in _vuru: l.visible = false
 		return
 	while _vuru.size() < 4:

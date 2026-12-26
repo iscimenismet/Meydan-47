@@ -81,7 +81,7 @@ func _ready() -> void:
 	Oyun.karar_geldi.connect(func(q): _kuyruk.append(func(): _karar(q)))
 	get_viewport().size_changed.connect(_boyut)
 	_boyut()
-	Doga.sade = Oyun.k.kalite == 0
+	Doga.sade = Oyun.kal() == 0
 	_karakol_kur()
 	_kalite()
 	goster("karakol")
@@ -113,27 +113,55 @@ func _pay() -> Vector4:
 	var o := size / w
 	return Vector4(maxf(0, g.position.x) * o.x, maxf(0, g.position.y) * o.y, maxf(0, w.x - g.end.x) * o.x, maxf(0, w.y - g.end.y) * o.y)
 
-## Telefonda kare hızı 24'ün altında kalırsa kalite bir kademe iner. Bir oturumda en çok iki kez olur.
-var _yavas := 0.0
+## Akıcılık bekçisi: telefon yetişemezse önce çözünürlük, en son gölge ve parlama iner; rahatlayınca geri çıkar.
+## Seçilen ayarı değiştirmez. Çözünürlük işe yaramıyorsa (düşük güç modu gibi) görüntüyü boşuna bozmaz.
+const KADEME := [[1.0, 2], [.85, 2], [.72, 2], [.72, 0], [.6, 0]]
+var _kademe := 0
+var _olc := [0.0, 0]          # süre, kare
+var _az := 0
+var _cok := 0
+var _ilk_hiz := 0.0
+var _inis := 0                # art arda inilen kademe
+var _cikti := false           # bir kez geri çıkıldı; yine düşerse orada kalır
+var _kilit := false
 func _hiz_bekcisi(dt: float) -> void:
-	if not telefon or ekran != "saha" or saha == null or sinema != null or Oyun.k.kalite == 0: return
-	var f := Engine.get_frames_per_second()
-	_yavas = _yavas + dt if f > 0 and f < 24 else maxf(0, _yavas - dt * 2)
-	if _yavas < 5: return
-	_yavas = -8.0
-	Oyun.k.kalite -= 1
+	if not telefon or _kilit or ekran != "saha" or saha == null or sinema != null: return
+	_olc[0] += dt
+	_olc[1] += 1
+	if _olc[0] < 2.0: return
+	var h: float = _olc[1] / _olc[0]
+	_olc = [0.0, 0]
+	_az = _az + 1 if h < 48 else 0
+	_cok = _cok + 1 if h > 57 else 0
+	if _az >= 2:
+		_az = 0
+		if _inis == 0: _ilk_hiz = h
+		elif _inis >= 2 and h < _ilk_hiz * 1.08:
+			_kilit = true
+			return _kademe_al(_kademe - _inis)
+		if _kademe == KADEME.size() - 1: return
+		_inis += 1
+		_kademe_al(_kademe + 1)
+	elif _cok >= 10 and _kademe > 0 and not _cikti:
+		_cok = 0
+		_inis = 0
+		_cikti = true
+		_kademe_al(_kademe - 1)
+
+func _kademe_al(n: int) -> void:
+	_kademe = n
+	Oyun.kal_tavan = KADEME[n][1]
 	_kalite()
-	Oyun.kaydet()
-	saha.soyle("Akıcılık için görüntü kalitesi düşürüldü. Menüden değiştirebilirsin.")
 
 ## Görüntü kalitesi: 0 hızlı, 1 dengeli, 2 yüksek.
 func _kalite() -> void:
-	var n: int = Oyun.k.kalite
+	var n: int = Oyun.kal()
 	Doga.sade = n == 0
 	var v := get_viewport()
 	v.msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_4X][n]
-	v.scaling_3d_scale = [.82, 1.0, 1.0][n]
-	Engine.max_fps = [30, 60, 0][n] if telefon else 0
+	v.scaling_3d_scale = minf([.85, 1.0, 1.0][Oyun.k.kalite], KADEME[_kademe][0])
+	# Tarayıcı zaten ekran hızında çağırır; ayrıca sınır koymak kare atlatır.
+	Engine.max_fps = 60 if telefon and not OS.has_feature("web") else 0
 	RenderingServer.directional_shadow_atlas_set_size([1024, 2048, 4096][n], true)
 	for kok in [karakol3b, saha]:
 		if kok == null: continue
@@ -235,7 +263,7 @@ func _karakol_kur() -> void:
 	e.fog_depth_curve = .8
 	e.fog_sky_affect = 0.0
 	Modeller.gokyuzu(false)
-	Isik.ton(e, false, Oyun.k.kalite, 1.0)
+	Isik.ton(e, false, Oyun.kal(), 1.0)
 	we.environment = e
 	karakol3b.add_child(we)
 	var g := DirectionalLight3D.new()
@@ -288,7 +316,7 @@ func _karakol_kur() -> void:
 	kp.position = Vector3(-1.4, 0, 9.8)
 	kp.rotation.y = PI
 	karakol3b.add_child(kp)
-	if Oyun.k.kalite == 0: g.shadow_enabled = false
+	if Oyun.kal() == 0: g.shadow_enabled = false
 
 
 # --- Ekran geçişi ------------------------------------------------------------
@@ -2047,10 +2075,7 @@ func _process(dt: float) -> void:
 		"saha":
 			if saha == null: return
 			if not acik and not durdu and not yerlesim:
-				var k := dt * hiz
-				while k > 0 and saha.asama != "son":
-					saha.adimla(minf(k, .034))
-					k -= .034
+				saha.ilerlet(dt * hiz)
 				if saha.op < 0: Oyun.vardiya_adimi(dt * hiz * .4, false)
 			if saha == null: return
 			saha.ciz()

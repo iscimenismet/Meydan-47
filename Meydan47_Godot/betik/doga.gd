@@ -255,7 +255,7 @@ varying vec3 yp;
 varying vec3 on;
 varying float ton;
 void vertex(){
- vec3 o = MODEL_MATRIX[3].xyz;
+ vec3 o = MODEL_MATRIX[3].xyz + vec3(UV2.x, 0.0, UV2.y);   // birleştirilmiş ağda ağacın yeri UV2'dedir
  ton = fract(o.x * .37 + o.z * .61);
  float r = sin(TIME * 1.3 + o.x * .4 + o.z * .3 + VERTEX.y) * .035 + sin(TIME * 2.9 + VERTEX.x * 3.0 + o.z) * .012;
  VERTEX.xz += r * smoothstep(.4, 3.0, VERTEX.y) * COLOR.a;

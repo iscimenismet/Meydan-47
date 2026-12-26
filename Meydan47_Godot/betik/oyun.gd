@@ -66,6 +66,11 @@ func _ready() -> void:
 
 ## Çakar gölgelendiricisinin TIME değeriyle aynı akan saat.
 var cakar_saat := 0.0
+
+## Geçerli görüntü kademesi: seçilen ayar, telefon yetişemezse geçici olarak daha aşağıda.
+var kal_tavan := 2
+func kal() -> int: return mini(k.kalite, kal_tavan)
+
 func _process(dt: float) -> void:
 	cakar_saat = fmod(cakar_saat + dt, 3600.0)
 	if acik: k.para = SINIRSIZ     # açık sürümde kasa hiç eksilmez
@@ -89,7 +94,7 @@ func yeni_kariyer() -> Dictionary:
 	for g in veri.garaj: filo.append(g[2])
 	var y := {"s": 1, "xp": 0, "para": 500, "guven": 60.0, "vardiya": 0, "filo": filo, "gel": {},
 		"kadro": {0: _amir(1), 1: _amir(1)}, "bolum": 0, "adim": {}, "mektup": false, "madalya": {}, "sayac": {},
-		"son": [], "zorluk": 1, "sezon": 1, "final": 0, "gordu": {}, "rehber": 0, "ceza": 0, "proje": {}, "op": {}, "terfi": 0, "son_gorev": [], "karar": [], "ses": true, "donanim": {}, "joh": {}, "joh_paket": "dengeli", "yerlesim": 0, "sinema": 1, "sinema_gor": {}, "kalite": 1 if telefon() else 2}
+		"son": [], "zorluk": 1, "sezon": 1, "final": 0, "gordu": {}, "rehber": 0, "ceza": 0, "proje": {}, "op": {}, "terfi": 0, "son_gorev": [], "karar": [], "ses": true, "donanim": {}, "joh": {}, "joh_paket": "dengeli", "yerlesim": 0, "sinema": 1, "sinema_gor": {}, "kalite": 1 if telefon() else 2, "kal_yeni": 1, "fps": 0}
 	if acik: _hepsini_ac(y)
 	return y
 
@@ -130,6 +135,9 @@ func _yukle() -> void:
 	if d is Dictionary and d.has("k") and d.k.get("s") == 1:
 		_filo_tamamla(d.k)
 		k.merge(d.k, true)
+		# Eski sürüm takılınca ayarı kalıcı olarak "Hızlı"ya indiriyordu; bir kez geri alınır.
+		if not d.k.has("kal_yeni"): k.kalite = maxi(k.kalite, 1)
+		k.kal_yeni = 1
 		v = d.v
 		if acik: _hepsini_ac(k)
 

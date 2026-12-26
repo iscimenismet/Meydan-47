@@ -76,7 +76,7 @@ func _gece() -> void:
 	for w in kok.find_children("*", "WorldEnvironment", true, false):
 		var e: Environment = w.environment
 		Isik.ortam(e, Color("6f84c4"), Color("55608c"), Color("4a4656"), 1.15, true)
-		Isik.ton(e, true, Oyun.k.kalite, 1.15)
+		Isik.ton(e, true, Oyun.kal(), 1.15)
 		e.fog_light_color = Color("263157")
 	for l in kok.find_children("*", "DirectionalLight3D", true, false):
 		l.light_color = Color("a9bcf0")
