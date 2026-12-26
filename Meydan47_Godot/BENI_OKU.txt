@@ -38,6 +38,12 @@ betik/ses.gd         sesler (koddan üretilir)
 KISAYOLLAR
 Boşluk anons · P durdur · Y araç yerleşimi · R döndür · 1-9 ekip seç · Esc menü · Tekerlek veya iki parmak yakınlaştırma
 
+SÜRÜM 5.4.1
+Ana panelde beş hayati emir: Müdahale, Sakinleştir, Gözaltı, Gaz, Su. Yaralı olunca Ambulans da panele gelir.
+Barikat ve bariyer hep Diğer penceresindedir (ana.gd GERI). Telsiz sağ üst köşededir, önce işe yarayan altı araç görünür.
+Su sık bütün TOMA'lara birden işler; araç seçmek gerekmez.
+Ekipler ve kalabalık binanın içinden yürümez: kesilen sokak yol ağından çıkar, küçük cisim dolanılır (engel.gd kapali, kacin).
+
 SÜRÜM 5.4.0
 Baskında üç giriş: Teslim çağrısı, Flaşla gir, Sessiz gir. Seçince baskın başlar. Ayarlar baskin.gd GIRIS, TESLIM_C, CAGRI.
 Sade saha ekranı: aynı anda en çok üç emir, gerisi Diğer altında. Hız Menü'ye geçti, ◎ yalnız harita kaydırılınca çıkar.

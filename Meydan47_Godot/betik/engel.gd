@@ -22,6 +22,8 @@ var _dar := false               # son sorguda kişi iki cisim arasında sıkış
 var _hucre := {}                # pay -> kapalı ızgara noktaları
 static var _bicim := {}
 
+var surum := 0                 # kutular değiştikçe artar; yol ağı buna göre yenilenir
+
 func _init() -> void:
 	name = "Engel"
 	_yakin.resize(HUCRE.size.x * HUCRE.size.y)
@@ -52,6 +54,7 @@ func sil(ad: String) -> void:
 	_govde.erase(ad)
 	_kutular.erase(ad)
 	_hucre.clear()
+	surum += 1
 
 func kutu(ad: String, p: Vector2, boy: Vector2, aci := 0.0, katman := DUNYA, yuk := 2.6) -> void:
 	if minf(boy.x, boy.y) < .04 or not HUCRE.has_point(Vector2i(p)): return
@@ -70,6 +73,7 @@ func kutu(ad: String, p: Vector2, boy: Vector2, aci := 0.0, katman := DUNYA, yuk
 	var kay := [p, boy, aci, katman]
 	_kutular[ad].append(kay)
 	_hucre.clear()
+	surum += 1
 	# Yakındaki hücreler işaretlenir.
 	var w := absf(boy.x * cos(aci)) + absf(boy.y * sin(aci))
 	var l := absf(boy.x * sin(aci)) + absf(boy.y * cos(aci))
@@ -246,6 +250,74 @@ func hucreler(alan: Rect2i, pay: float) -> Array:
 					if absf(q.x) < y.x and absf(q.y) < y.y: o[Vector2i(x, z)] = true
 	_hucre[ah] = o.keys()
 	return _hucre[ah]
+
+## a-b doğrusunun kutudan geçtiği uzunluk ve giriş oranı.
+func _kesit(a: Vector2, b: Vector2, k: Array, pay: float) -> Array:
+	var p: Vector2 = (a - k[0]).rotated(-k[2])
+	var d: Vector2 = (b - a).rotated(-k[2])
+	var y: Vector2 = k[1] * .5 + Vector2(pay, pay)
+	var t0 := 0.0
+	var t1 := 1.0
+	for i in 2:
+		if absf(d[i]) < .0001:
+			if absf(p[i]) >= y[i]: return [0.0, 1.0]
+			continue
+		var u := (-y[i] - p[i]) / d[i]
+		var v := (y[i] - p[i]) / d[i]
+		t0 = maxf(t0, minf(u, v))
+		t1 = minf(t1, maxf(u, v))
+	return [maxf(0.0, t1 - t0) * d.length(), t0]
+
+## Yol parçası bir binanın ya da uzun duvarın içinden mi geçiyor?
+var _buyuk := []
+var _buyuk_surum := -1
+func kapali(a: Vector2, b: Vector2) -> bool:
+	if _buyuk_surum != surum:
+		_buyuk_surum = surum
+		_buyuk = []
+		for ad in _kutular: for k in _kutular[ad]: if k[3] != HAT and maxf(k[1].x, k[1].y) > 8.0 and minf(k[1].x, k[1].y) > 1.5: _buyuk.append(k)
+	return _buyuk.any(func(k): return _kesit(a, b, k, 0.0)[0] > .5)
+
+## Yolun değdiği küçük cisimlerin köşesinden dolanan nokta ekler.
+func kacin(a: Vector2, y: Array) -> Array:
+	var o := []
+	for b in y:
+		var n := 0
+		var bas := a
+		while n < 5:
+			var en = null
+			var oran := 1.0
+			var gor := {}
+			var uz := bas.distance_to(b)
+			for i in ceili(uz) + 1:
+				var q := bas.move_toward(b, i)
+				if not yakin(q): continue
+				for k in _kova.get(Vector2i(q.floor()), []):
+					var no: int = hash(k[0])
+					if k[3] == HAT or gor.has(no) or maxf(k[1].x, k[1].y) > 8.0: continue
+					gor[no] = 1
+					var c := _kesit(bas, b, k, R + .05)
+					if c[0] > .05 and c[1] < oran and c[1] > .001:
+						oran = c[1]
+						en = k
+				if en != null and i > oran * uz + 2: break
+			if en == null: break
+			var iyi = null
+			var kisa := 1e9
+			for s in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
+				var c: Vector2 = en[0] + (s * (en[1] * .5 + Vector2(R + .15, R + .15))).rotated(en[2])
+				if cikis(c).length() > .02 or _kesit(bas, c, en, R)[0] > .02: continue
+				var m := bas.distance_to(c) + c.distance_to(b) + (0.0 if _kesit(c, b, en, R)[0] < .02 else 1.5)
+				if m < kisa:
+					kisa = m
+					iyi = c
+			if iyi == null: break
+			o.append(iyi)
+			bas = iyi
+			n += 1
+		o.append(b)
+		a = b
+	return o
 
 ## Aracın bu duruşta katı cisimlere ne kadar bindiği. İnce direk ve çiçeklik az, bina çok sayılır.
 func arac_yuku(p: Vector2, aci: float, boy: Vector2, pay := .12) -> float:

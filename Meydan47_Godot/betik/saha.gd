@@ -540,7 +540,7 @@ func _toplan(n: Dictionary) -> void:
 		var a := _kisi(p, can, i)
 		a.taraf = int(s)
 		if uzak:
-			a.p += Vector2.from_angle(aci) * (13 + n.tur * 1.7)
+			a.p = engel.bosalt(yola_cek(a.p + Vector2.from_angle(aci) * (13 + n.tur * 1.7)))      # sokaktan gelirler, binanın içinden değil
 			a.gel = true
 	toplam += n.n
 
@@ -985,7 +985,23 @@ func yola_cek(p: Vector2) -> Vector2:
 	if absf(p.x - x) < absf(p.y - z): return Vector2(x + signf(p.x - x) * (YARI - .5), p.y)
 	return Vector2(p.x, z + signf(p.y - z) * (YARI - .5))
 
-func yol(a: Vector2, b: Vector2) -> Array: return _yol(a, b if tur == "bina" else engel.bosalt(b))
+func yol(a: Vector2, b: Vector2) -> Array:
+	if tur == "bina": return _yol(a, b)
+	var y := _yol(a, engel.bosalt(b))
+	return y if savunma != null else engel.kacin(a, y)
+
+## Bina ya da uzun duvarla kesilen sokak parçaları yol ağından çıkarılır.
+var _ag_surum := -1
+func _ag_yenile() -> void:
+	if _ag_surum == engel.surum: return
+	_ag_surum = engel.surum
+	for x in CADDE.size():
+		for z in range(-8, 8):
+			var i := x * 100 + z + 50
+			for j in ([i + 1] if z < 7 else []) + ([i + 100] if x < CADDE.size() - 1 else []):
+				var on: bool = not engel.kapali(_astar.get_point_position(i), _astar.get_point_position(j))
+				if on and not _astar.are_points_connected(i, j): _astar.connect_points(i, j)
+				elif not on and _astar.are_points_connected(i, j): _astar.disconnect_points(i, j)
 
 func _yol(a: Vector2, b: Vector2) -> Array:
 	if tur == "bina":
@@ -1005,13 +1021,15 @@ func _yol(a: Vector2, b: Vector2) -> Array:
 			for i in 4: if Geometry2D.segment_intersects_segment(a, b, z[i], z[(i + 1) % 4]) != null: return _dolan(a, b, null, .55, false)
 		if engel.keser(a, b): return _dolan(a, b, null, .55, false)
 		return [b]
-	if absf(a.x - b.x) < 5 and absf(_cadde(a.x) - a.x) < YARI and absf(_cadde(b.x) - b.x) < YARI: return [b]
-	if absf(a.y - b.y) < 5 and absf(roundf(a.y / 18) * 18 - a.y) < YARI and absf(roundf(b.y / 18) * 18 - b.y) < YARI: return [b]
+	_ag_yenile()
+	var duz := not engel.kapali(a, b)
+	if duz and absf(a.x - b.x) < 5 and absf(_cadde(a.x) - a.x) < YARI and absf(_cadde(b.x) - b.x) < YARI: return [b]
+	if duz and absf(a.y - b.y) < 5 and absf(roundf(a.y / 18) * 18 - a.y) < YARI and absf(roundf(b.y / 18) * 18 - b.y) < YARI: return [b]
 	var i := _astar.get_closest_point(a)
 	var j := _astar.get_closest_point(b)
 	var y: Array = Array(_astar.get_point_path(i, j))
-	while y.size() > 1 and a.distance_to(y[1]) < y[0].distance_to(y[1]): y.pop_front()
-	while y.size() > 1 and b.distance_to(y[-2]) < y[-1].distance_to(y[-2]): y.pop_back()
+	while y.size() > 1 and a.distance_to(y[1]) < y[0].distance_to(y[1]) and not engel.kapali(a, y[1]): y.pop_front()
+	while y.size() > 1 and b.distance_to(y[-2]) < y[-1].distance_to(y[-2]) and not engel.kapali(b, y[-2]): y.pop_back()
 	var kay := Vector2(clampf(b.x - _cadde(b.x), -4, 4), clampf(b.y - roundf(b.y / 18) * 18, -4, 4)) if not _acik(b) else Vector2.ZERO
 	return y.map(func(p): return p + kay) + [b]
 
@@ -2525,7 +2543,7 @@ func _vur(u: Dictionary, e: Dictionary, n: float) -> void:
 		u.gorev.erase("bek")
 		u.gorev = null
 	yarali += 1
-	soyle("Yaralı var. Sağdaki kırmızı artıya bas, ambulans gelsin.")
+	soyle("Yaralı var. Ambulans’a bas.")
 	Ses.ton(250, 90, .34)
 
 func _saglik(dt: float) -> void:
@@ -2591,10 +2609,15 @@ func _kisi_adim(a: Dictionary, dt: float) -> void:
 			a.yon = atan2(-f.x, -f.y) + (PI if h < 0 and a.et != "su" else 0.0)
 		if d < .5: a.yol.pop_front()
 	elif a.gel:
-		var f: Vector2 = a.ev - a.p
+		# Yolundaki cismi ve binayı dolanır; yer değişince yol yeniden bulunur.
+		if a.get("gy_h") != a.ev:
+			a.gy_h = a.ev
+			a.gy = [a.ev] if tur == "bina" or sokak != null or savunma != null else yol(a.p, a.ev) if engel.kapali(a.p, a.ev) else engel.kacin(a.p, [a.ev])
+		while a.gy.size() > 1 and a.p.distance_to(a.gy[0]) < .35: a.gy.pop_front()
+		var f: Vector2 = (a.gy[0] if a.gy.size() > 1 else a.ev) - a.p
 		var tut := false
 		for d in duvarlar: if d.can > 0 and d.p.distance_to(a.p) < 2.3: tut = true
-		if f.length() < .3 or tut: a.gel = false
+		if a.gy.size() <= 1 and f.length() < .3 or tut: a.gel = false
 		else:
 			a.p += f.normalized() * dt * (.5 if a.it > 0 else (3.6 if taktik != null else 2.3))
 			a.yon = _yone(f)
@@ -2888,6 +2911,7 @@ func _gerginlik(dt: float, yakin: int, yetkili: Array, yontem: String) -> void:
 		var a := _kisi(noktalar[i].p + Vector2((1 if j % 2 else -1) * (1.5 + j % 3 * .7), j / 2 * .7 - 1), kisiler[0].top, i)
 		if sokak == null: a.taraf = 1 if j % 2 else -1
 		a.p += aci
+		if sokak == null and savunma == null and tur != "bina": a.p = engel.bosalt(yola_cek(a.p))
 		if sokak != null:
 			a.ev = sokak._yer(mini(i, sokak.barikatlar.size() - 1), randi() % 18) if i < sokak.barikatlar.size() and not sokak.barikatlar[i].kirik else noktalar[i].p + Vector2(randf_range(-3, 3), randf_range(-6, -4))
 			a.p = a.ev + Vector2(0, -15)
@@ -3284,6 +3308,7 @@ func _dalga_baslat() -> void:
 				a.yol = [] if a.yan else [Vector2(a.p.x, serit), Vector2(uc, serit)]
 				if a.yan: uc = a.p.x
 		a.yol.append(Vector2(uc, CIZGI + 1.5))
+		a.yol = engel.kacin(a.p, a.yol)
 		a.h = 1.12 + randf() * .33 + .035 * minf(op, 6)
 		a.dir = d
 	for j in isler: if j.dalga == dalga + 1: j.bas = saat
