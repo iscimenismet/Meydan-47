@@ -84,6 +84,15 @@ func _cal(w: AudioStream, ses: float) -> void:
 	_kanal[_sira].volume_db = linear_to_db(ses)
 	_kanal[_sira].play()
 
+## Görevlilerin sesli uyarısı: kısa konuşma kaydı.
+var _soz := {}
+func soz(ad: String, ses := .8) -> void:
+	if not Oyun.k.ses or DisplayServer.get_name() == "headless": return
+	if not _soz.has(ad): _soz[ad] = load("res://ses/%s.wav" % ad)
+	if _soz[ad] != null: _cal(_soz[ad], ses)
+func uyari(jandarma := false) -> void: soz("jandarma" if jandarma else "polis", .95)
+func flas_de() -> void: soz("flas", .9)
+
 func tik() -> void: ton(500, 620, .07, .2)
 func hata() -> void: ton(210, 150, .16)
 func telsiz() -> void:

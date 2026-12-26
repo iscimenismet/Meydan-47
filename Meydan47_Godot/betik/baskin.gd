@@ -61,6 +61,8 @@ func hazir(e: Dictionary) -> bool: return e.u.all(func(u): return u.yere or u.go
 func adim(dt: float) -> void:
 	_tik -= dt
 	if s.kusatma != null and s.kusatma.dis: return _toplan(dt)
+	_ihtarlar(dt)
+	_egil(dt)
 	_yuklen(dt)
 	if _tik > 0: return
 	_tik = .25
@@ -167,7 +169,9 @@ func kapiya(e: Dictionary, i: int) -> void:
 	var y := signf(n.p.x)
 	var duvar: bool = s.joh != null and s.joh.giris(e) == "duvar"
 	e.erase("odagir")
-	for u in e.u: u.egik = 0.0
+	for u in e.u:
+		u.egik = 0.0
+		u.erase("uzan")
 	e.p = Vector2(y * (1.5 if not duvar else Joh.DIS), n.p.y)
 	var l: Array = _bosta(e)
 	l.sort_custom(func(a, b): return a.no < b.no)   # öncü kapının dibinde, tim arkasında
@@ -179,7 +183,7 @@ func _bosta(e: Dictionary) -> Array: return s.saglam(e).filter(func(u): return u
 
 ## Kapıdaki timler birlikte girer. Biri gecikirse yerini alanlar beklemez.
 func _yuklen(dt: float) -> void:
-	var b: Array = s.ekipler.filter(func(e): return e.kapi >= 0 and not _bosta(e).is_empty())
+	var b: Array = s.ekipler.filter(func(e): return e.kapi >= 0 and not e.has("ihtar") and not _bosta(e).is_empty())
 	var h := b.filter(hazir)
 	if h.is_empty():
 		_haz = 0.0
@@ -189,6 +193,82 @@ func _yuklen(dt: float) -> void:
 		_haz = 0.0
 		hemen = false
 		s.gir_simdi(h)
+
+const UYAR := 1.5               # sesli uyarıdan flaşa kadar
+const FLAS := .75               # flaşın elden çıkıp patlaması
+const TESLIM := .11             # uyarıyla silahını bırakanlar
+const TESLIM_F := .18           # flaşla sersemleyip teslim olanlar
+
+## Kapıda "Silahını bırak, teslim ol" çağrısı. Oda henüz açılmamıştır; içeridekilerin bir kısmı silahını bırakır.
+func ihtar(e: Dictionary) -> void:
+	var n: Dictionary = s.noktalar[e.kapi]
+	e.flas = false
+	if n.n <= 0 or not s.kisiler.any(func(a): return a.nokta == e.kapi):
+		e.ihtar = [e.kapi, 0.0, "gir"]
+		return
+	e.ihtar = [e.kapi, UYAR, "uyar"]
+	var l := _bosta(e)
+	var p: Vector2 = l[0].p if not l.is_empty() else e.p
+	s.seslen(p, "SİLAHINI BIRAK, TESLİM OL!", 1.9)
+	s.soyle("%s timi uyarıyor: Silahını bırak, teslim ol!" % s.harf(e), 2.5)
+	Ses.uyari(e.tip in ["joh", "joak", "gendarme"])
+
+func _ihtarlar(dt: float) -> void:
+	var gir := []
+	for e in s.ekipler:
+		if not e.has("ihtar"): continue
+		var i: int = e.ihtar[0]
+		if e.kapi != i or _bosta(e).is_empty():
+			e.erase("ihtar")      # tim başka yere yollandı ya da çekildi
+			continue
+		e.ihtar[1] -= dt
+		if e.ihtar[1] > 0: continue
+		if e.ihtar[2] == "uyar":
+			_teslim_dene(i, TESLIM)
+			var n: Dictionary = s.noktalar[i]
+			if s.flas_acik and s.flas_hak > 0:
+				# Kapıya en yakın görevli flaşı içeri atar; oda patlayınca açılır.
+				s.flas_hak -= 1
+				e.flas = true
+				e.ihtar = [i, FLAS, "gir"]
+				var l := _bosta(e)
+				l.sort_custom(func(x, y): return x.p.distance_squared_to(n.p) < y.p.distance_squared_to(n.p))
+				var u: Dictionary = l[-1] if s.oncu(e, l[0]) and l.size() > 1 and l[-1].p.distance_to(n.p) < 7.5 else l[0]
+				u.at = 0.0
+				u.atis = "ses"
+				u.yon = s._yone(n.p - u.p)
+				if not (s.joh != null and s.joh.giris(e) == "duvar"): s._kapi_ac(i)
+				s._efekt.append({"tur": "flas", "p": u.p, "h": n.p + Vector2(0, -.4), "t": -.2, "sn": FLAS - .2})
+				s.seslen(u.p, "FLAŞ!", 1.0, Color("e08a12"))
+				Ses.flas_de()
+				continue
+		e.erase("ihtar")
+		gir.append(e)
+	if not gir.is_empty(): s.dal(gir)
+
+## Uyarıya uyup silahını bırakanlar. Elebaşı teslim olmaz; tek kalan daha çabuk bırakır.
+func _teslim_dene(i: int, pay: float) -> void:
+	var l: Array = s.kisiler.filter(func(a): return a.nokta == i and a.can > 0 and not a.get("lider", false))
+	var k := 0
+	for a in l:
+		if randf() > pay * (1.6 if l.size() == 1 else 1.0) / _zor(): continue
+		a.can = 0.0
+		a.teslim = true
+		k += 1
+		s.seslen(a.p, "Teslim!", 1.6, Color("1d7a4c"))
+	if k: s.teslim_say += k
+
+func flas_sonu(i: int) -> void: _teslim_dene(i, TESLIM_F)
+
+## Bu şüpheliye ateş edilebilir mi? Uyarı süresi dolmadan yalnız ateş açana karşılık verilir.
+func serbest(a: Dictionary) -> bool:
+	if s._zaman - a.get("ates_an", -9.0) < 4.0: return true
+	if _iceride(a, a.nokta): return s._zaman >= s.noktalar[a.nokta].get("serbest", 0.0)
+	# Koridorda karşılaşma: önce kısa uyarı.
+	if not a.has("uyar"):
+		a.uyar = s._zaman
+		s.seslen(a.p, "DUR! AT SİLAHINI!", 1.2)
+	return s._zaman - a.uyar > .8
 
 ## Odaya giriş. Herkes birden dalmaz: ilk ikisi kapı pervazından başını uzatıp ateş eder,
 ## görünen tehdit bitince içeri girer. Sonraki ikisi kapıda, kalanlar koridorda bekler.
@@ -242,6 +322,7 @@ func _dal(e: Dictionary, en_cok := 2) -> void:
 		if g.duvar: k.x = -k.x
 		u.egik = 0.0
 		u.erase("bak")
+		u.erase("uzan")
 		u.gec = j * .22
 		u.yol = s.yol(u.p, n.p + Vector2(k.x * y, k.y))
 		g.ic.append(u)
@@ -256,7 +337,9 @@ func girisler(dt: float) -> void:
 		if not e.has("odagir"): continue
 		var g: Dictionary = e.odagir
 		if e.nokta != g.oda or s.saglam(e).is_empty():
-			for u in e.u: u.egik = 0.0
+			for u in e.u:
+				u.egik = 0.0
+				u.erase("uzan")
 			e.erase("odagir")
 			continue
 		g.sn += dt
@@ -266,18 +349,18 @@ func girisler(dt: float) -> void:
 		var y := signf(s.noktalar[g.oda].p.x)
 		for u in _bosta(e):
 			if u in g.ic: continue
-			if not u in g.kapi or g.duvar or not (u.yol.is_empty() or u.has("bak")):
+			var uzak: bool = u.p.distance_to(_pervaz(g, u.get("yan", 1.0))) > 1.3
+			if not u in g.kapi or g.duvar or uzak or not (u.yol.is_empty() or u.has("bak")):
 				u.egik = 0.0
+				u.erase("uzan")
+				u.erase("bak")
+				if uzak and u in g.kapi and u.yol.is_empty(): u.yol = s.yol(u.p, _pervaz(g, u.yan))
 				if u.yol.is_empty(): u.yon = PI if u.no % 2 else 0.0      # koridorun iki ucunu kollar
 				continue
 			# Bir uzanır, bir çekilir; ikisi aynı anda açıkta kalmaz.
 			var c := fposmod(g.sn + (.62 if u.yan < 0 else 0.0), 1.34)
-			var ac: bool = var_ and c < .86
-			u.bak = move_toward(u.get("bak", 0.0), 1.0 if ac else 0.0, dt * 6.0)
-			var o := smoothstep(0.0, 1.0, u.bak)
-			var q := _pervaz(g, u.yan)
-			u.p = u.p.lerp(q.lerp(Vector2(y * 2.05, s.noktalar[g.oda].p.y + u.yan * .7), o), minf(1, dt * 14))
-			u.egik = u.yan * y * .3 * o
+			u.uzan = var_ and c < .86
+			u.yol = []
 			if not var_: u.yon = s._yone(Vector2(y, -u.yan * .35))
 		if g.faz == "bak":
 			if g.sn > .7 and not var_ or g.sn > BAK: _dal(e)
@@ -285,6 +368,21 @@ func girisler(dt: float) -> void:
 		var bos: int = g.ic.filter(func(u): return u.gorev == null and u.tutsak == null).size()
 		var is_: bool = var_ or s.isaretler.any(func(x): return x.oda == g.oda and not x.tamam and not x.cikis)
 		if is_ and bos < 2 and g.sn > .8: _dal(e, 2 - bos)
+
+## Pervazdan uzanıp çekilme her adımda işlenir, hareket kesik kesik olmaz.
+func _egil(dt: float) -> void:
+	for e in s.ekipler:
+		if not e.has("odagir"): continue
+		var g: Dictionary = e.odagir
+		var n: Dictionary = s.noktalar[g.oda]
+		var y := signf(n.p.x)
+		for u in g.kapi:
+			if u.yere or not u.has("uzan"): continue
+			u.bak = move_toward(u.get("bak", 0.0), 1.0 if u.uzan else 0.0, dt * 6.0)
+			var o := smoothstep(0.0, 1.0, u.bak)
+			var h := _pervaz(g, u.yan).lerp(Vector2(y * 2.0, n.p.y + u.yan * .8), o)
+			u.p = u.p.move_toward(h, dt * 3.6)
+			u.egik = u.yan * y * .3 * o
 
 func _iceride(u: Dictionary, i: int) -> bool:
 	var n: Dictionary = s.noktalar[i]
@@ -343,7 +441,7 @@ func catisma(dt: float) -> void:
 		var h = null
 		for b in hedef:
 			var a: Dictionary = b[0]
-			if b[1] == x[2] and a.can > 0 and (h == null or a.p.distance_to(u.p) + (a.no % 5) * .3 * (u.no % 2) < h.p.distance_to(u.p)): h = a
+			if b[1] == x[2] and a.can > 0 and serbest(a) and not s.engel.keser(u.p, a.p, 1.3) and (h == null or a.p.distance_to(u.p) + (a.no % 5) * .3 * (u.no % 2) < h.p.distance_to(u.p)): h = a
 		if h == null: continue
 		u.yon = s._yone(h.p - u.p)
 		u.nis = u.get("nis", .2) - dt
@@ -393,7 +491,7 @@ func catisma(dt: float) -> void:
 		a.kilit = minf(1.0, a.get("kilit", 0.0) + dt * .5)
 		a.bek -= dt
 		if a.bek > 0: continue
-		a.bek = (.62 if lider else .84) * randf_range(.8, 1.2) * _zor()
+		a.bek = (.58 if lider else .79) * randf_range(.8, 1.2) * _zor()
 		a.ates_an = s._zaman
 		var sans: float = (.76 if lider else .64) + (1 - _zor()) * .4 + a.kilit * .22 - a.p.distance_to(v[0].p) * .015 - (.2 if not a.yol.is_empty() else 0.0)
 		if v[0].has("bak") and v[0].bak > 0: sans *= PERVAZ

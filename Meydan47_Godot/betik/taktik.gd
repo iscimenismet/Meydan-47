@@ -29,10 +29,12 @@ func izinli() -> bool: return not s.satir.yontem in ["", "wait"]
 ## Olay noktalarındaki siper eşyaları.
 func esya() -> void:
 	var b := Modeller.Kurucu.new()
+	b.izle = true
 	var no := {}
 	for n in s.noktalar: no[n.p] = 1
 	for p in no: OpYeri.siperler(b, s.mekan, p)
 	s._dekor(b.bitir(), Vector2.ZERO, 0)
+	s.engel.izler("Siper", b.iz)
 
 # --- Çember ------------------------------------------------------------------
 
@@ -128,6 +130,7 @@ func asama_basla() -> void:
 func _faz(f: String) -> void:
 	faz = f
 	_sn = 0.0
+	if f == "ates": _ihtar()
 	s._sarili = f in ["ilerle", "ates", "temiz"]
 	for e in s.ekipler: e.varis = false
 
@@ -186,7 +189,7 @@ func _akis(dt: float) -> void:
 			var var_: bool = t.all(func(e): return e.get("varis", false))
 			if var_ or _sn > 20:
 				_faz("ates")
-				s.soyle("Tim siperde. Uzaktan çatışıyor." if s.satir.yontem == "gun" else "Tim siperde. Teslim çağrısı yapılıyor.", 3.5)
+				s.soyle("Tim siperde. Önce uyarı, uymazlarsa ateş." if s.satir.yontem == "gun" else "Tim siperde. Teslim çağrısı yapılıyor.", 3.5)
 	if s.kisiler.is_empty() and faz == "ates": _faz("temiz")
 
 func _arac_yurut(a: Dictionary, e: Dictionary, dt: float) -> void:
@@ -270,6 +273,59 @@ func _yolla(l: Array, yer: Callable) -> void:
 		if not u.yol.is_empty() and u.yol[-1].distance_to(h) < .25: continue
 		u.yol = [h] if d < 4.0 else s.yol(u.p, h)
 
+# --- Uyarı ve flaş ------------------------------------------------------------
+
+const UYAR := 2.6               # çatışmadan önce sesli uyarı süresi
+var _uy := 0.0                  # uyarının bittiği an
+var _uy_as := -1                # uyarının yapıldığı aşama
+var flas := 0
+var _uy_bit := -1
+
+## Mevziye varınca önce uyarı yapılır. Ortada sivil varsa ateşten önce flaş atılır.
+func _ihtar() -> void:
+	if _uy_as == s.asama_no or s.kisiler.is_empty(): return
+	_uy_as = s.asama_no
+	_uy = s._zaman + UYAR
+	var t := timler()
+	if t.is_empty(): return
+	var u: Dictionary = s.saglam(t[0])[0]
+	s.seslen(u.p, "SİLAHINI BIRAK, TESLİM OL!", 2.2)
+	Ses.uyari(t[0].tip in ["joh", "joak", "gendarme"])
+	flas = 1 if s.isaretler.any(func(x): return not x.tamam) and t.any(func(e): return e.tip in ["special", "joh", "joak"]) else 0
+
+func _flas_at() -> void:
+	flas = 0
+	for e in timler():
+		if not e.tip in ["special", "joh", "joak"]: continue
+		var l: Array = s.saglam(e).filter(func(u): return u.tutsak == null)
+		if l.is_empty(): continue
+		var u: Dictionary = l[mini(1, l.size() - 1)]
+		u.at = 0.0
+		u.atis = "ses"
+		s._efekt.append({"tur": "flas", "p": u.p, "h": merkez() + Vector2(0, -.6), "t": -.3, "sn": .95})
+		s.seslen(u.p, "FLAŞ!", 1.0, Color("e08a12"))
+		return Ses.flas_de()
+
+func flas_patladi(p: Vector2) -> void:
+	s.flas_patla(p)
+	for a in s.kisiler:
+		if a.p.distance_to(p) > 9.0: continue
+		a.kor = s._zaman + 2.4
+		a.et = "ses"
+		a.et_sn = 2.4
+		a.kilit = 0
+	_birakan(.12)
+
+func _birakan(pay: float) -> void:
+	for a in s.kisiler:
+		if randf() > pay / Oyun.pay_zor(): continue
+		a.can = 0.0
+		s.teslim_say += 1
+		s.seslen(a.p, "Teslim!", 1.6, Color("1d7a4c"))
+
+## Tim ateş edebilir mi? Uyarı bitmeden yalnız ateş açılırsa karşılık verir.
+func serbest() -> bool: return faz == "ates" and s._zaman > _uy or s.kisiler.any(func(a): return s._zaman - a.get("ates_an", -9.0) < 2.5)
+
 # --- Çatışma -----------------------------------------------------------------
 
 func _siper_sec(a: Dictionary) -> void:
@@ -284,6 +340,10 @@ const KULE_MENZIL := 32.0
 
 func catis(dt: float, polis: Array) -> void:
 	if s.tukendi(): return
+	if faz == "ates" and _uy > 0 and s._zaman > _uy - .9 and flas > 0: _flas_at()
+	if faz == "ates" and _uy > 0 and s._zaman > _uy and _uy_bit != s.asama_no:
+		_uy_bit = s.asama_no
+		_birakan(.06)
 	var ic := polis.filter(func(x): return s.giren(x[1]) and not x[0].get("ic", false))
 	var z: float = Oyun.pay_zor()
 	var gun: bool = s.satir.yontem == "gun"
@@ -308,7 +368,7 @@ func catis(dt: float, polis: Array) -> void:
 			a.tas = randf_range(4.0, 8.0) * z
 			_siper_sec(a)
 		a.bek -= dt
-		if a.bek > 0 or a.get("giz", false): continue
+		if a.bek > 0 or a.get("giz", false) or a.get("kor", 0.0) > s._zaman: continue
 		var v = null
 		for x in yakin: if is_same(x[0], a.get("hd_u")): v = x
 		if v == null:
@@ -325,9 +385,10 @@ func catis(dt: float, polis: Array) -> void:
 		a.ates_an = s._zaman
 		if isabet: s._vur(v[0], v[1], HASAR / z)
 		a.bek = ARA * randf_range(.75, 1.25) * z * (1.0 if gun else 1.6)
-	if var_: _kule_ates(dt, gun)
+	var izin := serbest()
+	if var_ and izin: _kule_ates(dt, gun)
 	s._rehin(dt, var_ and faz == "ates")
-	if s.asama == "son" or s.kisiler.is_empty(): return
+	if s.asama == "son" or s.kisiler.is_empty() or not izin: return
 	for x in ic:
 		var u: Dictionary = x[0]
 		if u.get("sira", 0) > 5 or u.tutsak != null: continue

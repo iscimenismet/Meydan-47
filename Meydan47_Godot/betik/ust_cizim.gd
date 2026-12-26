@@ -154,6 +154,7 @@ func _draw() -> void:
 			var et: Array = saha.kusatma.etiket(i)
 			var kp: Vector2 = Kusatma.NOKTA[i][1]
 			if saha.kusatma.dis: _halka(kp, 4.6, et[1].lightened(.25), .1)
+			elif et[0].ends_with("✓"): continue      # içeri girildikten sonra tutulmuş yanın yazısı tim etiketlerini örtmesin
 			nokta_yer.append([etiket(nok(kp, 5.6 if i == 1 else 2.0), et[0], et[1], 15 if saha.kusatma.dis else 12), 100 + i])
 		for a in saha.kusatma.kacak: etiket(nok(a.p, 2.5), "Kaçıyor", Color("b42839"), 14)
 	for a in saha.gelisme.etiketler():
@@ -232,6 +233,13 @@ func _draw() -> void:
 		elif a.tip == 39: etiket(nok(a.p, 4.1), "Yankı" + (" · yayında" if a.su else ""), Color("5a34b0"), 13)
 		elif a.tip in [25, 26]: etiket(nok(a.p, 3.8), "İtfaiye", Color("b11a1a"), 13)
 		if a.get("yolcu", 0) > 0: etiket(nok(a.p, 4.6), "%d gözaltı" % a.yolcu, Color("33506b"), 12)
+	# Flaş ışığı yalnız patlama yerinde parlar, ekranın tamamı beyazlamaz.
+	if not saha.parlama.is_empty():
+		var o: float = 1 - (saha._zaman - saha.parlama[1]) / .4
+		if o > 0:
+			var m := nok(saha.parlama[0], .8)
+			var r := boy(saha.parlama[0])
+			for i in 5: draw_circle(m, r * (1.0 + i * 1.1), Color(1, 1, 1, .34 * o * (1 - i * .17)))
 	if yerlesim: _yerlesim_ciz()
 	if saha.ambulans != null: etiket(nok(saha.ambulans.p, 3.4), "112", Color("b11a34"), 14)
 	for x in saha.ekipler:
@@ -240,6 +248,20 @@ func _draw() -> void:
 		var p := nok(u[0].p, 3.0)
 		for q in ekip_yer: if q[0].grow(2).has_point(p): p.y -= 24
 		ekip_yer.append([etiket(p, "%s · %d%s" % [saha.harf(x), u.size(), " ▪" if x.mod == "bekle" else ""], saha.renk(x).darkened(.15), 16), x.no])
+	# Sözler en üstte durur, tim etiketlerini ve birbirini örtmez.
+	var soz := []
+	for b in saha.baloncuk:
+		var kalan: float = b[2] - saha._zaman
+		if kalan <= 0: continue
+		var p := nok(b[0], 3.2)
+		var g := Arayuz.baslik_font.get_string_size(b[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 18) + Vector2(18, 4)
+		for i in 5:
+			var r := Rect2(p - g / 2, g)
+			var l := ekip_yer.map(func(q): return q[0]) + soz
+			var c := l.filter(func(q): return q.intersects(r))
+			if c.is_empty(): break
+			p.y = c[0].position.y - g.y / 2 - 3
+		soz.append(etiket(p, b[1], Color(b[3], minf(1, kalan * 4)), 18))
 
 ## Araç izleri: yeşil uygun, kırmızı çakışıyor. Ok burnu gösterir.
 func _yerlesim_ciz() -> void:

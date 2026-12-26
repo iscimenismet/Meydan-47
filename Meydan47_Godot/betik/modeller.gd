@@ -288,7 +288,7 @@ class Kurucu:
 			st.add_vertex(v[i])
 	## x,z merkez; y taban. ust: üst yüzeyin daralma oranı.
 	func kutu(x: float, y: float, z: float, w: float, h: float, l: float, renk: Color, ust := 1.0, aci := 0.0) -> void:
-		if izle and y < .3 and h > .3: iz.append([x, z, w, l, aci])
+		if izle and y < .3 and h > .3: iz.append([x, z, w, l, aci, y + h])
 		if pah and k == 0 and minf(w, minf(h, l)) >= .1: return pahli(x, y, z, w, h, l, renk, ust, aci)
 		var t := []
 		for i in 2:

@@ -51,14 +51,17 @@ func kur() -> void:
 		_dugum.add_child(k)
 	# Çevredeki ağaçlar ve otopark girişten sonra da kalır.
 	for a in [[-16.5, 4.5, 1], [16.5, 4.5, 2], [-15.6, -15.5, 3], [15.6, -15.5, 4], [-15.6, .5, 5], [15.6, .5, 6]]:
-		s._dekor(Modeller.agac(true) if kar else Doga.agac(a[2]), Vector2(a[0], a[1]), a[2] * 1.3)
+		var ag: Mesh = Modeller.agac(true) if kar else Doga.agac(a[2])
+		s._dekor(ag, Vector2(a[0], a[1]), a[2] * 1.3)
+		s.engel.ag("Bahce", ag, Vector2(a[0], a[1]), a[2] * 1.3)
 	for a in [[-22.8, -12.0, 93], [-22.8, -3.0, 94], [22.8, -11.0, 95], [22.8, -1.5, 93]]: s._arac_dekor(a[2], Vector2(a[0], a[1]), PI / 2 if a[0] > 0 else -PI / 2)
+	for a in [[-22.8, -12.0], [-22.8, -3.0], [22.8, -11.0], [22.8, -1.5]]: s.engel.kutu("Bahce", Vector2(a[0], a[1]), Vector2(4.4, 1.9))
 	# Üç devriye ekibi arkayı ve yanları tutar, ön kapı giriş yapacak time kalır.
 	for i in 3:
 		var y: float = [-1.0, 1.0, 1.5][i]
 		var e: Dictionary = s._ekip_kur("gendarme" if kar else "police", 4, Vector2(y * 13, 15))
 		e.cevre = true
-		for u in e.u: u.p = Vector2(y * 24, 24 + u.no)
+		for u in e.u: u.p = s.engel.bosalt(Vector2(y * 24, 24 + u.no), 3)
 		e.cev = [2, 3, 1][i]
 		s._diz(e, NOKTA[e.cev][1])
 	s.secili = -1
@@ -100,6 +103,7 @@ func gir() -> void:
 	dis = false
 	tamdi = tutulan() == 4
 	gizle()
+	s.kat_engel()
 	s.baslat()
 	for e in s.ekipler:
 		if e.get("cev", -1) == 0 and not e.get("cevre", false) and not e.get("yedek", false): e.cev = -1

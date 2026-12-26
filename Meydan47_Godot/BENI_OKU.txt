@@ -38,6 +38,10 @@ betik/ses.gd         sesler (koddan üretilir)
 KISAYOLLAR
 Boşluk anons · P durdur · Y araç yerleşimi · R döndür · 1-9 ekip seç · Esc menü · Tekerlek veya iki parmak yakınlaştırma
 
+SÜRÜM 5.3.0
+Katı cisimler (engel.gd): bina, duvar, kapalı kapı, eşya, ağaç, siper ve park etmiş araçlar StaticBody3D'dir. Kişiler fizik uzayına sorarak dışında tutulur ve kenarından kayar. Kuyu gibi dar yerde kilitlenen kişi önce yeni yol arar, olmazsa kısa süre serbest geçer. Oyuncunun bariyeri yalnız görevlileri durdurur (HAT katmanı).
+Uyarı ve flaş: baskında tim kapıda "Silahını bırak, teslim ol" der, içeri flaş atar, sonra girer (baskin.gd ihtar, UYAR, FLAS, TESLIM). Silahlı olayda siperden önce uyarı yapılır, arada sivil varsa flaş atılır (taktik.gd _ihtar). Uyarı süresi dolmadan yalnız ateş açana karşılık verilir. Konuşma kayıtları ses/ klasöründedir.
+
 SÜRÜM 5.2.1
 Düğmeye dokununca seçili birimin düğmenin altındaki yere yürümesi giderildi (5.2 hatası).
 Hiçbir birim seçili olmadan oynanır: Bırak düğmesi ya da seçili karta yeniden dokunmak seçimi kaldırır. Birim seçili değilken Müdahale bütün ekiplere gider, gazı en uygun ekip atar.

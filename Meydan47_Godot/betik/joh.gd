@@ -4,9 +4,9 @@ extends RefCounted
 ## Yalnız "dagilim" alanı olan bina görevlerinde kurulur.
 
 const PAKET := {   # ad, açıklama, flaş, patlayıcı, nişancı, şüphe çarpanı, hasar çarpanı
-	"sessiz": ["Sessiz", "Şüphe yavaş artar, nişancı var. 2 flaş, patlayıcı yok.", 2, 0, true, .6, 1.0],
-	"dengeli": ["Dengeli", "4 flaş, 1 duvar patlayıcısı, nişancı.", 4, 1, true, 1.0, 1.0],
-	"agir": ["Ağır", "4 flaş, 3 patlayıcı, kalın zırh. Nişancı yok, şüphe hızlı.", 4, 3, false, 1.25, .7]}
+	"sessiz": ["Sessiz", "Şüphe yavaş artar, nişancı var. 4 flaş, patlayıcı yok.", 4, 0, true, .6, 1.0],
+	"dengeli": ["Dengeli", "6 flaş, 1 duvar patlayıcısı, nişancı.", 6, 1, true, 1.0, 1.0],
+	"agir": ["Ağır", "6 flaş, 3 patlayıcı, kalın zırh. Nişancı yok, şüphe hızlı.", 6, 3, false, 1.25, .7]}
 const DIS := 12.9               # duvar dışında bekleme çizgisi
 const KONUSMA := 6.0            # bir müzakerenin süresi
 
@@ -48,7 +48,7 @@ func kat() -> void:
 	nisanci = -1
 	nis_sec = false
 	if s.asama_no > 0:
-		s.flas_hak += 2
+		s.flas_hak += 3
 		if paket[3] > 0: patlayici += 1
 	if s.asama_no == s.q.floors.size() - 1:
 		# Son katta en kalabalık odada elebaşı vardır.
