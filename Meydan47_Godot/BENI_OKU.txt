@@ -38,6 +38,12 @@ betik/ses.gd         sesler (koddan üretilir)
 KISAYOLLAR
 Boşluk anons · P durdur · Y araç yerleşimi · R döndür · 1-9 ekip seç · Esc menü · Tekerlek veya iki parmak yakınlaştırma
 
+SÜRÜM 5.2.1
+Düğmeye dokununca seçili birimin düğmenin altındaki yere yürümesi giderildi (5.2 hatası).
+Hiçbir birim seçili olmadan oynanır: Bırak düğmesi ya da seçili karta yeniden dokunmak seçimi kaldırır. Birim seçili değilken Müdahale bütün ekiplere gider, gazı en uygun ekip atar.
+Bariyer kurarken seçim kalkar, Bitti ile çıkılır.
+Saha adımı iki kareye bölünür (_adim_a, _adim_b), adimla ikisini birden çalıştırır. Duran kişiler iki karede bir yenilenir.
+
 SÜRÜM 5.2
 Panel: solda birlik kartları (_birlikler, _kartlari_diz), sağda en çok EMIR=5 simgeli emir (_emirleri_topla: yazı, simge, iş, renk, öncelik). Sığmayan emir Diğer penceresine geçer. Simgeler ikon.gd içinde çizilir. Ambulans yaralı varken sağ sütunda belirir.
 Araç yerleşimi: hazırlıkta Araçlar düğmesi, sonra Diğer penceresi.

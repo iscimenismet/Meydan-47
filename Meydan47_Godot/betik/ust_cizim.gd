@@ -13,7 +13,15 @@ var yerlesim := false      # araç yerleşimi açıkken izler çizilir
 var tutulan = null
 
 func _ready() -> void: mouse_filter = Control.MOUSE_FILTER_IGNORE
-func _process(_d: float) -> void: if is_visible_in_tree(): queue_redraw()
+# Kamera duruyorken etiketler iki karede bir çizilir; kayarken her karede.
+var _kam_son := Transform3D()
+var _tek := false
+func _process(_d: float) -> void:
+	if not is_visible_in_tree(): return
+	_tek = not _tek
+	var oynadi: bool = kam != null and not kam.global_transform.is_equal_approx(_kam_son)
+	if kam != null: _kam_son = kam.global_transform
+	if _tek or oynadi or yerlesim: queue_redraw()
 func nok(p: Vector2, y := 0.0) -> Vector2:
 	# Kameranın arkasında kalan nokta ekran dışına atılır.
 	if (Vector3(p.x, y, p.y) - kam.global_position).dot(-kam.global_basis.z) < .5: return Vector2(-9999, -9999)
