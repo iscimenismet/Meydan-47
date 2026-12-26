@@ -118,14 +118,21 @@ func _pay() -> Vector4:
 const KADEME := [[1.0, 2], [.85, 2], [.72, 2], [.72, 0], [.6, 0]]
 var _kademe := 0
 var _olc := [0.0, 0]          # süre, kare
+var _olc_z := 0.0
 var _az := 0
 var _cok := 0
 var _ilk_hiz := 0.0
 var _inis := 0                # art arda inilen kademe
 var _cikti := false           # bir kez geri çıkıldı; yine düşerse orada kalır
 var _kilit := false
-func _hiz_bekcisi(dt: float) -> void:
-	if not telefon or _kilit or ekran != "saha" or saha == null or sinema != null: return
+func _hiz_bekcisi() -> void:
+	# Gerçek saat kullanılır: oyunun dt değeri kırpılır, çok düşük hızı gizler.
+	var z := Time.get_ticks_msec() / 1000.0
+	var dt := z - _olc_z
+	_olc_z = z
+	if not telefon or _kilit or ekran != "saha" or saha == null or sinema != null or dt > 3.0:
+		_olc = [0.0, 0]
+		return
 	_olc[0] += dt
 	_olc[1] += 1
 	if _olc[0] < 2.0: return
@@ -2164,7 +2171,7 @@ func _process(dt: float) -> void:
 		saha.ciz()
 		Ses.kalabalik(clampf(saha.kisiler.size() / 90.0, .08, .8) if not saha.kisiler.is_empty() and saha.tur in ["fight", "op", "guard", "street", "savun"] else 0.0)
 		return
-	_hiz_bekcisi(dt)
+	_hiz_bekcisi()
 	if not _kuyruk.is_empty() and not pencere_acik(): _kuyruk.pop_front().call()
 	var acik := pencere_acik()
 	match ekran:
