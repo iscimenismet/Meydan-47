@@ -38,6 +38,13 @@ betik/ses.gd         sesler (koddan üretilir)
 KISAYOLLAR
 Boşluk anons · P durdur · Y araç yerleşimi · R döndür · 1-9 ekip seç · Esc menü · Tekerlek veya iki parmak yakınlaştırma
 
+SÜRÜM 5.2
+Panel: solda birlik kartları (_birlikler, _kartlari_diz), sağda en çok EMIR=5 simgeli emir (_emirleri_topla: yazı, simge, iş, renk, öncelik). Sığmayan emir Diğer penceresine geçer. Simgeler ikon.gd içinde çizilir. Ambulans yaralı varken sağ sütunda belirir.
+Araç yerleşimi: hazırlıkta Araçlar düğmesi, sonra Diğer penceresi.
+Akıcılık: kurallar saniyede 30 sabit adım (saha.gd ilerlet), araçlar arası değerle çizilir. "Hızlı" ayarındaki 30 FPS sınırı kalktı.
+Telefon yetişemezse önce çözünürlük, sonra gölge geçici iner (ana.gd _hiz_bekcisi, KADEME); seçilen ayar değişmez. Menü > FPS göstergesi ölçümü ekranda gösterir.
+Çevre: az tekrarlanan parçalar bölge başına tek ağda birleşir (saha.gd _serp).
+
 SÜRÜM 5.1
 Işık: betik/isik.gd gök, yönlü ortam ışığı, ton eğrisi, parlama ve gölge mesafesini kurar. Sahne ruh hâlleri saha.gd _dunya içindedir.
 Çakar: modeller.gd CAKAR deseni tek yerdedir. LED tepe lambası, parıltı, ıslak zeminde yansıma aynı deseni okur; her araç ayrı fazda çalışır.
@@ -79,7 +86,7 @@ Dokunma: sahnede başlayan parmak ana.gd _input içinde izlenir (_parmak). iPhon
 SÜRÜM 4.4.1
 iPhone: "WebAcik" ön ayarı her şeyi açık web sürümünü verir. index.wasm gzip ile motor.bin, index.pck oyun.bin olur; açılış sayfası web_iphone/index.html bunları açar. index.html içindeki MOTOR ve PAKET boyutlarını yeni çıktıya göre güncelle.
 Kilitlenen görevler: noktasını temizleyen ekip 5 sn sonra başında ekip olmayan kavgaya kendi geçer (saha.gd _bostakiler, BOS_BEKLE). Elle yürütülen veya bekletilen ekibe dokunmaz. Derbi gecesinin yıldız süresi 94 sn'den 122 sn'ye çıktı.
-Alt panel: kartlar ve emirler sığarsa tek satır (ana.gd _pad_sigdir, KART). Mesaj panelden çıkıp üstünde ince şerit oldu.
+Alt panel: kartlar ve emirler sığarsa tek satır (5.2 ile değişti). Mesaj panelden çıkıp üstünde ince şerit oldu.
 
 SÜRÜM 4.4.0
 Yürüyüş: zırhlının yanındaki tim ve TOMA hattındaki ekipler artık hareketli yeri izler (saha.gd _izle, izlet). Adım o yerin hızına uyar, varıp varıp durmaz. Tim geride kaldıkça araç yavaşlar.
@@ -191,7 +198,7 @@ Yeni birimler: jandarma devriye, jandarma asayiş (4.4: jandarma çevik), JÖH, 
 Teçhizat: çevik ve asayiş ekipleri kalkan, cop, plastik mermi, gaz fişeği, ses bombası. Ayarlar saha.gd DONANIM ve CEPHANE.
 Önlem görevi: 7 olay (kind "guard"). Riski saha.gd risk() hesaplar, birim etkileri CAYDIRMA tablosunda.
 Bomba imha: 3 olay (kind "bomb"). Ayrıca 4 jandarma olayı.
-Araç yerleşimi: otomatik düzen çakışmayı ve çıkış yolunu gözetir. Elle düzen için Yerleşim düğmesi, varsayılan için Menü.
+Araç yerleşimi: otomatik düzen çakışmayı ve çıkış yolunu gözetir. Elle düzen için Araçlar düğmesi ya da Diğer penceresi, varsayılan için Menü.
 Telefon: büyük düğmeler, çentik payı, geri tuşu, üç görüntü ayarı.
 
 SÜRÜM 2.1

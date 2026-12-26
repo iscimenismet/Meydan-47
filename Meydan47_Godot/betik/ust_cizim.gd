@@ -7,6 +7,8 @@ var kam: Camera3D
 var ekip_yer := []
 var nokta_yer := []
 var is_yer := []
+var sag := 74.0             # sağdaki düğme sütununun kapladığı en
+var sol := 18.0
 var yerlesim := false      # araç yerleşimi açıkken izler çizilir
 var tutulan = null
 
@@ -31,7 +33,7 @@ var _kenarda := []
 func hedef_etiket(p: Vector2, yon: Vector2, yazi: String, renk: Color, b := 17) -> Rect2:
 	var g := Arayuz.baslik_font.get_string_size(yazi, HORIZONTAL_ALIGNMENT_LEFT, -1, b)
 	var alan := Rect2(g.x / 2 + 26, 104, size.x - g.x - 52, size.y - 104 - 150)
-	if Rect2(g.x / 2 + 12, 88, size.x - g.x - 72, size.y - 100).has_point(p) or alan.size.x < 40 or alan.size.y < 60: return etiket(p, yazi, renk, b)
+	if Rect2(g.x / 2 + 12, 88, size.x - g.x - 12 - sag, size.y - 100).has_point(p) or alan.size.x < 40 or alan.size.y < 60: return etiket(p, yazi, renk, b)
 	# Kameranın arkasındaki nokta için yön, haritadaki konumdan bulunur.
 	var h := p if p.x > -9000 else size / 2 + (yon - Vector2(kam.global_position.x, kam.global_position.z)).normalized() * 4000
 	var o := size / 2
@@ -39,7 +41,7 @@ func hedef_etiket(p: Vector2, yon: Vector2, yazi: String, renk: Color, b := 17) 
 	var k := minf(absf((alan.end.x if v.x > 0 else alan.position.x) - o.x) / maxf(absf(v.x), .01), absf((alan.end.y if v.y > 0 else alan.position.y) - o.y) / maxf(absf(v.y), .01))
 	var q := o + v * minf(k, 1.0)
 	# Sağdaki düğme sütununun altında kalmasın.
-	if q.x > size.x - g.x / 2 - 84: q.x = size.x - g.x / 2 - 84
+	q.x = minf(q.x, size.x - g.x / 2 - sag - 10)
 	for i in 6:
 		var r := Rect2(q - g / 2, g).grow(6)
 		if not _kenarda.any(func(x): return x.intersects(r)): break
@@ -85,6 +87,10 @@ func _draw() -> void:
 	is_yer.clear()
 	if saha == null or kam == null: return
 	var t := Time.get_ticks_msec() / 1000.0
+	if Oyun.k.fps == 1:
+		var olcek := roundi(get_viewport().scaling_3d_scale * 100)
+		draw_string_outline(Arayuz.baslik_font, Vector2(sol, 122), "%d FPS · görüntü %%%d" % [Engine.get_frames_per_second(), olcek], HORIZONTAL_ALIGNMENT_LEFT, -1, 14, 6, Color("0b2140"))
+		draw_string(Arayuz.baslik_font, Vector2(sol, 122), "%d FPS · görüntü %%%d" % [Engine.get_frames_per_second(), olcek], HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color("9fe8c0"))
 	var e = saha.secili_ekip()
 	if e != null and saha.araba_secili == null:
 		for u in e.u:
