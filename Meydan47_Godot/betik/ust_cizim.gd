@@ -168,16 +168,6 @@ func _draw() -> void:
 		var su: Dictionary = saha.havaya.saldiri[0]
 		_halka(su.p, 1.0, Color("ffd257"), .15)
 		etiket(nok(su.p, 3.4), "Polise saldırı", Color("b0122a"), 15)
-	if saha.yarma.aktif():
-		var ym: Yarma = saha.yarma
-		var yk := Color("ff3b3b") if ym.orada() < ym._gerek else Color("49d17a")
-		_halka(ym.yer, Yarma.GENIS * (.92 + .08 * sin(t * 7)), yk, .22)
-		var o0 := nok(ym.yer - ym.yon * 2.6)
-		var o1 := nok(ym.yer + ym.yon * 2.2)
-		draw_line(o0, o1, yk, 6, true)
-		var od := (o1 - o0).normalized()
-		draw_colored_polygon(PackedVector2Array([o1 + od * 16, o1 + od.orthogonal() * 11, o1 - od.orthogonal() * 11]), yk)
-		etiket(nok(ym.yer, 3.4), ym.etiket(), Color("b0122a") if ym.orada() < ym._gerek else Color("0a7d5c"), 16)
 	if saha.bicak.k != null:
 		_halka(saha.bicak.k.p, .9, Color("ff3b3b"), .0)
 		etiket(nok(saha.bicak.k.p, 3.9), saha.bicak.etiket(), Color("b0122a"), 16)

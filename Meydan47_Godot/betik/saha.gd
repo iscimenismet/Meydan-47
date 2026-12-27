@@ -115,8 +115,7 @@ var _harf_no := 0
 var halk: Halk
 var gelisme: Gelisme
 var havaya: Havaya          # uyarı ateşi
-var yarma: Yarma            # çemberi yarmaya çalışan grup
-var duzen: Duzen            # çember, sıra ve kendiliğinden atış
+var duzen: Duzen            # sıra, içeri giriş ve kendiliğinden atış
 var grup := ""              # birlikte yönetilen birlikler: "", cevik, polis, kutu
 var kutu := []              # kareyle seçilen ekiplerin numaraları
 var bicak: Bicak            # kavgada bıçak çeken kişi
@@ -162,7 +161,6 @@ func kur_ihbar(r: Dictionary) -> void:
 	halk.kur()
 	gelisme.kur()
 	bicak.kur()
-	yarma.kur()
 	if tur == "armed": taktik.kordon_kur()
 	_oneri = r.birim.duplicate()
 	for i in r.birim.size(): _arac_gonder(r.birim[i], i, r.gecen >= Oyun.YOL_SURESI)
@@ -191,7 +189,6 @@ func kur_op(i: int, filo: Array) -> void:
 	bariyer_hak = 3
 	halk.kur()
 	bicak.kur()
-	yarma.kur()
 	dalga = -1
 	ara = 33.0 if q.get("alert", false) else 17.0   # konvoyun meydana dönüş süresini karşılar
 	soyle("Ekiplerini mavi çizginin önüne yerleştir. İlk dalga yaklaşıyor.", 5)
@@ -203,7 +200,6 @@ func _yardimcilar() -> void:
 	gelisme = Gelisme.new(self)
 	bicak = Bicak.new(self)
 	duzen = Duzen.new(self)
-	yarma = Yarma.new(self)
 	havaya = Havaya.new(self)
 
 ## Aynı görev her seferinde başka bir kalabalıkla oynanır; büyük kalabalıkta elebaşları vardır.
@@ -448,7 +444,7 @@ func _ayril(a: Dictionary) -> void:
 	var t := {"p": a.p, "yon": a.yon, "no": a.no, "ey": Modeller.KELEPCE, "yol": [], "hiz": 2.0, "sn": 90.0, "silah": a.silah, "tut": false, "gor": _gor(a)}
 	if x != null and (a.silah or gozalti.hep or satir.yontem != "calm" or a.no % 3 == 0):
 		_yanina(x, t, "gozalti")
-	elif not (gozalti.hep and duzen.kip() == "sar"):      # çemberdeki kimse yürüyüp gitmez, diz çöküp sırasını bekler
+	else:
 		t.ey = Modeller.YURU
 		var f: Vector2 = (a.p - _merkez).normalized() if a.p.distance_to(_merkez) > .5 else Vector2.RIGHT
 		t.yol = [a.p + f.rotated(randf_range(-.5, .5)) * 15]
@@ -1568,7 +1564,6 @@ func donat(e: Dictionary, d: String) -> void:
 	# Atış yapan teçhizat verilince ekip ayrıca emir beklemez.
 	e.verildi = d in ["plastik", "gazatar", "ses"]
 	e.ates = e.verildi
-	if e.nokta >= 0 and e.has("cem"): noktalar[e.nokta].erase("cem")
 	if tur == "op" and e.get("hat_oto", false): _hat_diz()
 	soyle("%s ekibi %s kuşanıyor." % [harf(e), DONANIM[d][0].to_lower()])
 
@@ -1722,7 +1717,6 @@ func _sutun(e: Dictionary) -> int:
 
 func _diz(e: Dictionary, p: Vector2, izle := false) -> void:
 	e.p = p
-	e.erase("cem")
 	var a := saglam(e)
 	var sut := _sutun(e)
 	for i in a.size():
@@ -2430,11 +2424,10 @@ func _adim_b(dt: float) -> void:
 			_tik = 0.0
 		bicak.adim(dt)
 		if tur in ["fight", "guard", "street", "savun", "op"]: duzen.adim(dt)
-		if tur in ["fight", "guard"]: yarma.adim(dt)
 		if tur in Havaya.KAPSAM: havaya.adim(dt)
 		if satir != null and not tur in ["op", "savun"]:
-			if not bicak.aktif() and not yarma.aktif(): gelisme.adim(dt)      # iki acil olay üst üste binmez
-			if mizac == "gezgin" and not yarma.aktif(): _gezgin_adim(dt)
+			if not bicak.aktif(): gelisme.adim(dt)      # iki acil olay üst üste binmez
+			if mizac == "gezgin": _gezgin_adim(dt)
 	if not tur in ["op", "savun"] and asama == "sahada": _bitis(dt)
 
 ## Gezgin kalabalık arada bir topluca yer değiştirir.
@@ -2517,7 +2510,7 @@ func _bakis() -> void:
 		if u.hed != null and not u.hareket and u.tutsak == null and u.get("kap") == null and u.hd < (MENZIL_BAK if taktik != null and x[1].tip in SALDIRI else 16.0) and u.salla <= 0 and u.at > 1.3: u.yon = _yone(u.hed - u.p)
 		# Cop emrinde görevli hedefe sokulur; grup merkezinden fazla uzaklaşmaz.
 		if u.get("kap") == null and duzen.kip() == "" and tur in ["street"] and u.hk != null and u.get("kos", 0.0) < _zaman and not u.has("hav") and (satir.yontem == "baton" or x[1].don == "cop" and x[1].ates) and x[1].izin and (x[1].nokta >= 0 or sokak != null and sokak.siper(u.hk) == 1) and x[1].mod != "bekle" and u.yol.is_empty() and u.salla <= 0 and u.tutsak == null and not x[1].tip in ["medic", "liaison"]:
-			if u.hd > 1.7 and u.hd < 6 and (u.hk.p.distance_to(x[1].cem) < x[1].cem_r + 3 if x[1].has("cem") else u.hk.p.distance_to(x[1].p) < 7): u.yol = [u.hk.p + (u.p - u.hk.p).normalized().rotated((u.no % 4 - 1.5) * .7) * 1.35]
+			if u.hd > 1.7 and u.hd < 6 and u.hk.p.distance_to(x[1].p) < 7: u.yol = [u.hk.p + (u.p - u.hk.p).normalized().rotated((u.no % 4 - 1.5) * .7) * 1.35]
 	for i in kl.size():
 		if kk[i] == null: continue
 		kl[i].pd = sqrt(kd[i])
@@ -3027,11 +3020,7 @@ func _kavga(dt: float, polis: Array) -> void:
 		if s.is_empty() or s.any(func(u): return not u.yol.is_empty() and u.tutsak == null and u.get("kap") == null): continue
 		for a in kisiler:
 			if a.nokta == e.nokta and not a.gel and not s.any(func(u): return u.p.distance_to(a.p) < 5.9):
-				if e.has("cem"):      # çember bozulmaz, yalnız en yakın görevli gider
-					var en: Dictionary = s[0]
-					for u in s: if u.p.distance_squared_to(a.p) < en.p.distance_squared_to(a.p): en = u
-					if duzen._musait(en): en.yol = yol(en.p, a.p + (en.p - a.p).normalized() * 1.6)
-				else: _diz(e, a.p + Vector2(0, 1.5))
+				_diz(e, a.p + Vector2(0, 1.5))
 				break
 	if vip != null and not vip.tamam:
 		var engel := noktalar.any(func(n): return not n.tamam and n.p.x - vip.p.x < 10)
@@ -3280,7 +3269,6 @@ func kayip_ipucu() -> String:
 	if ekipler.is_empty(): return "Ekip geç kaldı. İhbara daha erken çıkar."
 	if kalan > 0:
 		if g * 2 < kalan: return "%d görevliye %d kişi düştü. Telsiz’den çevik ekip iste." % [g, kalan]
-		if gozalti.alinan == 0: return "%d kişi dağılmadı. Kalabalık yatışınca Gözaltı düzeni’ne bas." % kalan
 		if satir.yontem != "calm": return "%d kişi dağılmadı. Daha erken müdahale et, Telsiz’den takviye iste." % kalan
 		return "%d kişi dağılmadı. Sakinleştir yavaş kalırsa Müdahale et’e geç." % kalan
 	return "Ekipleri işin yanına gönder, yaralı varsa Ambulans’a hemen bas."
@@ -3294,11 +3282,10 @@ func pay() -> int:
 func _sonuc(ok: bool) -> void:
 	asama = "son"
 	dovus.kapat()
-	var kacan: int = (kusatma.kacan_say if kusatma != null else 0) + yarma.kacan
+	var kacan: int = (kusatma.kacan_say if kusatma != null else 0)
 	var temiz := yarali <= pay() and olu == 0 and sivil_yarali == 0 and rehine_yarali == 0 and kacan == 0
 	gelisme.kapat()
 	bicak.kapat()
-	yarma.kapat()
 	havaya.kapat()
 	saat -= _bit
 	var hizli := saat <= hedef and olu == 0
@@ -3308,9 +3295,9 @@ func _sonuc(ok: bool) -> void:
 	if tur in ["fight", "guard", "street", "savun"]:
 		guven = maxf(-6, -gaz_say * (1.6 if q.count < 15 else .45) - minf(2, cop_say * .05)) + (1.5 if gaz_say == 0 and cop_say == 0 and olu == 0 else 0.0) - minf(60, olu * 6) - minf(8, sivil_yarali * 2.0) - minf(2.0, plastik_say * .03)
 	elif satir.yontem == "calm": guven = 1.0
-	guven -= rehine_yarali * 2.5 + (kacan - yarma.kacan) * 1.5
-	guven += gelisme.guven + bicak.guven + yarma.guven + havaya.guven
-	bitti.emit({"ok": ok, "local": true, "stars": 1 + int(temiz) + int(hizli), "temiz": temiz, "hizli": hizli, "trust": guven, "dead": olu, "injuries": yarali, "neden": neden, "ipucu": "" if ok else kayip_ipucu(), "hava": havaya.sayi, "gas": gaz_say, "guns": 1 if olu else 0, "sivil": sivil_yarali, "rehine": rehine_yarali, "esgudum": joh.esgudum if joh != null else 0, "fark": joh != null and joh.alarmda, "kavga": kavga_say, "sure": ceili(saat), "ek": ok and gelisme.sonuc(), "ek_yazi": gelisme.ek_yazi(), "gozalti": gozalti.alinan, "kacan": kacan, "olay": gelisme.biten.map(func(b): return [Gelisme.LISTE[b[0]][0], b[1], Gelisme.LISTE[b[0]][9 if b[1] else 10]]) + bicak.sonuc.map(func(b): return ["Bıçak", b[1], b[0]]) + yarma.sonuc.map(func(b): return ["Çember", b[1], b[0]])})
+	guven -= rehine_yarali * 2.5 + kacan * 1.5
+	guven += gelisme.guven + bicak.guven + havaya.guven
+	bitti.emit({"ok": ok, "local": true, "stars": 1 + int(temiz) + int(hizli), "temiz": temiz, "hizli": hizli, "trust": guven, "dead": olu, "injuries": yarali, "neden": neden, "ipucu": "" if ok else kayip_ipucu(), "hava": havaya.sayi, "gas": gaz_say, "guns": 1 if olu else 0, "sivil": sivil_yarali, "rehine": rehine_yarali, "esgudum": joh.esgudum if joh != null else 0, "fark": joh != null and joh.alarmda, "kavga": kavga_say, "sure": ceili(saat), "ek": ok and gelisme.sonuc(), "ek_yazi": gelisme.ek_yazi(), "gozalti": gozalti.alinan, "kacan": kacan, "olay": gelisme.biten.map(func(b): return [Gelisme.LISTE[b[0]][0], b[1], Gelisme.LISTE[b[0]][9 if b[1] else 10]]) + bicak.sonuc.map(func(b): return ["Bıçak", b[1], b[0]]).map(func(b): return ["Çember", b[1], b[0]])})
 
 ## Uzaktan ekrana dönerken ilerlemeyi satıra yazar.
 func birak() -> void:

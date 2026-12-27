@@ -1,6 +1,7 @@
 class_name Gozalti
 extends RefCounted
-## Gözaltı, tek düğme (hepsi): ekip kalabalığa ikişerli kapma timi sokar, hedefi kelepçeler, araca götürüp bindirir.
+## Kavga ve önlemde ayrı emir yoktur: içeri giren görevli yorulan kişiyi olduğu yerde kelepçeler (saha._ayril).
+## Sokak, savunma ve operasyonda tek düğme (hepsi): ekip kalabalığa ikişerli kapma timi sokar, hedefi kelepçeler, araca götürüp bindirir.
 ## Timdeki görevliler hattan eksilir; kalabalığın içine girmek darbe riski taşır.
 
 const ALIR := ["shield", "rapid", "crisis", "jasayis", "police", "warden", "gendarme", "yunus", "traffic", "soldier", "special", "joh", "joak", "k9", "civil", "responder"]
@@ -12,13 +13,14 @@ var s                       # Saha
 var say := 0                # araca bindirilen
 var alinan := 0             # kelepçelenen
 var _tik := 0.0
-var hep := false            # tek düğme: ekipler kalabalığı sarar ve hepsini alır, sonradan gelen de katılır
-var _sar_sn := 0.0          # çemberin kapanması için tanınan süre
+var hep := false            # tek düğme: ekipler hepsini alır, sonradan gelen de katılır
 var _cagri := 0.0
 
 func _init(saha) -> void: s = saha
 
 func olur() -> bool: return s.tur in ["fight", "guard", "street", "op", "savun"]
+## Gözaltı düğmesi yalnız barikat, savunma ve operasyonda çıkar.
+func dugme() -> bool: return s.tur in ["street", "op", "savun"]
 ## Alınacak biri var mı: önlem görevinde kalabalık gelene kadar düğme çıkmaz.
 func kalabalik() -> bool: return s.kisiler.any(func(a): return a.git == 0)
 func uygun(e) -> bool: return e != null and olur() and e.tip in ALIR
@@ -45,16 +47,14 @@ func hepsi() -> void:
 			if not e.get("goz", false): continue
 			e.goz = false
 			for u in e.u: birak(u, e)
-		return s.soyle("Gözaltı düzeni bozuldu. Alınanlar araca götürülüyor.", 4)
+		return s.soyle("Gözaltı durdu. Alınanlar araca götürülüyor.", 4)
 	if not s.ekipler.any(func(e): return uygun(e) and not s.saglam(e).is_empty()): return s.soyle("Sahada gözaltı yapabilecek ekip yok. Çevik ya da polis çağır.", 4)
 	hep = true
-	_sar_sn = 9.0
 	if s.satir != null and s.satir.yontem in ["", "wait"]: s.emir("calm")
 	s.baslat()
-	if s.duzen.kip() != "": s.dagit()
 	_katil()
 	Ses.telsiz()
-	s.soyle(("Gözaltı düzeni. Ekipler etrafını sarıyor, hepsini alıp %s götürecek." if s.duzen.kip() != "" else "Gözaltı başladı. Ekipler alıp %s götürecek.") % ("otobüse" if s.araclar.any(func(a): return a.tip in [4, 11]) else "araca"), 4)
+	s.soyle("Gözaltı başladı. Ekipler alıp %s götürecek." % ("otobüse" if s.araclar.any(func(a): return a.tip in [4, 11]) else "araca"), 4)
 
 func _katil() -> void:
 	for e in s.ekipler:
@@ -88,11 +88,6 @@ func adim(dt: float) -> void:
 	if hep: _katil()
 	_sahipsiz()
 	_arac_cagir()
-	# Önce çember kapanır, sonra içeri girilir.
-	_sar_sn -= .25
-	if hep and s.duzen.kip() == "sar" and _sar_sn > 0:
-		if not s.duzen.kapali() or _sar_sn > 7.5: return
-		_sar_sn = 0.0
 	for e in s.ekipler:
 		if e.get("goz", false): _hedef_ver(e)
 

@@ -1,13 +1,9 @@
 class_name Duzen
 extends RefCounted
-## Toplumsal olay düzeni. Üç hâli vardır: emir yokken kalabalığın karşısında sıra (hat), Müdahale ve Sakinleştir'de
-## doğrudan içeri giriş (gir), yalnız Gözaltı düzeni emrinde çember (sar).
+## Toplumsal olay düzeni. İki hâli vardır: emir yokken kalabalığın karşısında sıra (hat), Müdahale ve Sakinleştir'de
+## doğrudan içeri giriş (gir).
 ## Teçhizatı atış yapan ekipler (gaz fişeği, ses bombası) emir beklemeden atar.
 
-const ARALIK := 3.2             # çemberde iki görevlinin en çok açılacağı mesafe
-const SIK := .95                # en sık diziliş; sığmayan arka sıraya geçer
-const ARKA := 1.75              # arka çemberin öndekine uzaklığı
-const ORNEK := 72
 const YAKIN := 1.2              # içeri giren görevlinin kişiye uzaklığı
 const ATICI := ["gazatar", "ses", "plastik"]
 const SONRA := 1.1              # ekipler arası atış aralığı
@@ -62,42 +58,25 @@ func _musait(u: Dictionary) -> bool: return not u.yere and u.gorev == null and u
 func ekipleri(i: int) -> Array:
 	return s.ekipler.filter(func(e): return e.nokta == i and e.mod != "bekle" and e.tip != "medic" and not s.geride(e) and not s.saglam(e).is_empty())
 
-## Noktadaki ekipleri yerleştirir: kalabalık varsa sarar, yoksa sıraya dizer.
+## Noktadaki ekipleri yerleştirir: emir varsa içeri sokar, yoksa sıraya dizer.
 func kur(i: int) -> void:
 	var k := kip()
-	if k == "sar" and sar(i): return
 	var o := _olc(i)
-	s.noktalar[i].erase("cem")
-	s.noktalar[i].erase("cem_a")
 	for e in s.ekipler: if e.nokta == i: birak(e)
 	if k == "gir" and not o.is_empty(): return _gir(i)
 	var p: Vector2 = s.noktalar[i].p + Vector2(0, 2.2) if o.is_empty() else o[0] + Vector2(0, o[1] + 4.0)
 	for x in yerler(s.ekipler.filter(func(e): return e.nokta == i and not s.saglam(e).is_empty()), p, 13.0): s._diz(x[0], s.yola_cek(x[1]))
 
-## Kavga ve önlemde o anki düzen: sar, gir ya da hat. Öbür görevlerde boş.
+## Kavga ve önlemde o anki düzen: gir ya da hat. Öbür görevlerde boş.
 func kip() -> String:
 	if s.sokak != null or s.savunma != null or not s.tur in ["fight", "guard"]: return ""
-	if s.gozalti.hep: return "sar"
 	return "gir" if s.satir != null and s.satir.yontem in ["calm", "baton", "plastic", "gas"] else "hat"
 
 ## Ekibin noktasında kavga sürüyor: kelepçeliler diz çöküp bekler, araca nokta temizlenince götürülür.
 func mesgul(e: Dictionary) -> bool: return kip() == "gir" and e.nokta >= 0 and s.kisiler.any(func(a): return a.nokta == e.nokta and a.git == 0)
 
 func birak(e: Dictionary) -> void:
-	e.erase("cem")
-	for u in e.u:
-		u.erase("yuva")
-		u.erase("hdf")
-
-## Çemberde yerini alan görevlilerin oranı yeterli mi.
-func kapali() -> bool:
-	var n := 0
-	var y := 0
-	for x in s.herkes():
-		if not x[0].has("yuva") or not _musait(x[0]): continue
-		n += 1
-		if x[0].p.distance_to(x[0].yuva) < 1.6: y += 1
-	return n == 0 or y >= n * .75
+	for u in e.u: u.erase("hdf")
 
 ## Herkes kalabalıktan birine yönelir. Sakinleştirirken iki tarafın arasına, müdahalede doğrudan kişinin dibine girilir.
 ## Atış yapan ekip karışmaz, geride durur.
@@ -179,7 +158,7 @@ func _yuru(u: Dictionary, h: Vector2, pay: float) -> void:
 	u.yol = s.yol(u.p, h) if d > 10 or s.engel.kapali(u.p, h) or s.engel.keser(u.p, h) else [h]
 	if d > 2.5 and d < 16: u.kos = s._zaman + 1.2
 
-## Kalabalığın ortası ve sarma yarıçapı.
+## Kalabalığın ortası ve yarıçapı.
 func _olc(i: int) -> Array:
 	var l: Array = s.kisiler.filter(func(a): return a.nokta == i and a.git == 0 and a.gecikme <= 0 and not a.silah)
 	if l.is_empty(): return []
@@ -188,82 +167,13 @@ func _olc(i: int) -> Array:
 	c /= l.size()
 	var d: Array = l.map(func(a): return a.ev.distance_to(c))
 	d.sort()
-	var ust: float = d[d.size() / 2] * 1.8 + 2.0      # tek başına uzakta duran çemberi büyütmez
+	var ust: float = d[d.size() / 2] * 1.8 + 2.0      # tek başına uzakta duran ölçüyü büyütmez
 	var r := 0.0
 	for x in d: if x <= ust: r = x
 	return [c, clampf(r + 1.5, 2.7, 10.5)]
 
-func sar(i: int) -> bool:
-	if s.sokak != null or s.savunma != null or not s.tur in ["fight", "guard"]: return false
-	var o := _olc(i)
-	var l := ekipleri(i)
-	if o.is_empty() or l.is_empty(): return false
-	var c: Vector2 = o[0]
-	var on := []
-	var arka := []
-	var kalkanli: bool = l.any(func(e): return onde(e))
-	var yon := Vector2.ZERO
-	for e in sirali(l):
-		e.cem = c
-		e.cem_r = o[1]
-		for u in s.saglam(e):
-			if not _musait(u): continue
-			yon += (u.p - c).normalized()
-			(on if onde(e) or not kalkanli else arka).append(u)
-	var n: Dictionary = s.noktalar[i]
-	if not n.has("cem_a"): n.cem_a = yon.angle() if yon.length() > .3 else PI / 2
-	n.cem = [c, o[1], on.size() + arka.size()]
-	var fazla := _halka(on, c, o[1], n.cem_a)
-	_halka(fazla + arka, c, o[1] + (ARKA if not (fazla + arka).is_empty() else 0.0), n.cem_a)
-	for e in l:
-		var g: Array = s.saglam(e).filter(func(u): return u.has("yuva"))
-		if not g.is_empty(): e.p = g[0].yuva
-	return true
-
-## Görevlileri çembere eşit dağıtır, sığmayanları döndürür.
-func _halka(l: Array, c: Vector2, r: float, a0: float) -> Array:
-	if l.is_empty(): return []
-	var yarim := minf(PI, l.size() * ARALIK / r / 2)
-	var aci := []
-	for j in ORNEK:
-		var a := (j + .5) / ORNEK * TAU - PI
-		if absf(a) > yarim: continue
-		var p := c + Vector2.from_angle(a0 + a) * r
-		if s.yola_cek(p).distance_to(p) < .8 and s.engel.cikis(p).length() < .02 and not s.engel.kapali(c, p): aci.append(a)
-	if aci.is_empty(): aci.append(0.0)
-	var sigar := maxi(1, int(aci.size() * TAU / ORNEK * r / SIK))
-	var fazla := l.slice(sigar)
-	l = l.slice(0, sigar)
-	var ac := func(u): return wrapf((u.p - c).angle() - a0, -PI, PI)
-	l.sort_custom(func(x, y): return ac.call(x) < ac.call(y))
-	for j in l.size():
-		var u: Dictionary = l[j]
-		u.yuva = c + Vector2.from_angle(a0 + aci[int((j + .5) / l.size() * aci.size())]) * r
-		u.erase("izle")
-		u.yuva_a = a0
-		if u.p.distance_to(u.yuva) > .5: u.yol = _dolan(u, c, r)
-	return fazla
-
-## Kalabalığın içinden değil, çevresinden dolaşan yol.
-func _dolan(u: Dictionary, c: Vector2, r: float) -> Array:
-	var a: float = wrapf((u.p - c).angle() - u.yuva_a, -PI, PI)
-	var b: float = wrapf((u.yuva - c).angle() - u.yuva_a, -PI, PI)
-	var y := []
-	if absf(b - a) > .45:
-		var kac := ceili(absf(b - a) / .5)
-		for k in kac: y.append(s.engel.bosalt(s.yola_cek(c + Vector2.from_angle(u.yuva_a + lerpf(a, b, float(k) / kac)) * (r + 1.0))))
-	y.append(u.yuva)
-	# Halka duvarla ya da çitle kesiliyorsa sokak ağından gidilir.
-	var once: Vector2 = u.p
-	for p in y:
-		if s.engel.kapali(once, p): return s.yol(u.p, u.yuva)
-		once = p
-	if u.p.distance_to(y[0]) > 9: return s.yol(u.p, y[0]) + y.slice(1)
-	return s.engel.kacin(u.p, y)
-
 ## İşi biten görevli yerine döner.
 func donus(u: Dictionary, e: Dictionary) -> Array:
-	if e.has("cem") and u.has("yuva"): return _dolan(u, e.cem, e.cem_r)
 	if kip() == "gir" and e.nokta >= 0: return []
 	return s.yol(u.p, e.p)
 
@@ -271,33 +181,16 @@ func adim(dt: float) -> void:
 	_atis -= dt
 	if s.kisiler.size() > 0 and _atis <= 0: _kendi_ates()
 	_tik -= dt
-	if s.yarma.aktif(): return      # gedik kapanana kadar çember yerinde kalır
 	var k_ := kip()
 	if k_ == "": return
 	if k_ != _kip:
 		_kip = k_
 		for i in s.noktalar.size(): if not s.noktalar[i].tamam and not ekipleri(i).is_empty(): kur(i)
 	if _tik > 0: return
-	_tik = .8 if k_ == "sar" else .35
+	_tik = .35
 	if k_ == "gir":
 		for i in s.noktalar.size(): if not s.noktalar[i].tamam: _gir(i)
 		if s.tur == "guard": _sahipsiz()
-	if k_ != "sar": return
-	for i in s.noktalar.size():
-		var n: Dictionary = s.noktalar[i]
-		if n.tamam: continue
-		var l := ekipleri(i).filter(func(e): return e.izin)
-		var o := _olc(i)
-		if l.is_empty() or o.is_empty(): continue
-		var say := 0
-		for e in l: for u in e.u: if _musait(u): say += 1
-		var k: Array = n.get("cem", [])
-		if k.is_empty() or k[0].distance_to(o[0]) > 1.3 or absf(k[1] - o[1]) > .8 or absi(k[2] - say) > 2 or l.any(func(e): return not e.has("cem")):
-			sar(i)
-			continue
-		for e in l: for u in s.saglam(e):
-			if _musait(u) and u.has("yuva") and u.yol.is_empty() and u.salla <= 0 and u.p.distance_to(u.yuva) > 1.3: u.yol = _dolan(u, k[0], k[1])
-
 # --- Kendiliğinden atış --------------------------------------------------------
 
 ## En kalabalık yeri seçer; az kişi kaldıysa cephane harcanmaz.
@@ -325,7 +218,6 @@ func _kendi_ates() -> void:
 			var ne: String = Saha.DONANIM[e.don][0].to_lower()
 			s.donat(e, "kalkan")
 			s.soyle("%s ekibinin cephanesi bitti (%s). Kalkana döndü." % [s.harf(e), ne], 4)
-			if e.nokta >= 0: s.noktalar[e.nokta].erase("cem")
 			return
 		if e.don == "plastik" or e.gaz > 0: continue
 		var a = _hedef(e, 14.0 if e.don == "gazatar" else 10.5)

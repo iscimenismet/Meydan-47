@@ -38,6 +38,11 @@ betik/ses.gd         sesler (koddan üretilir)
 KISAYOLLAR
 Boşluk anons · P durdur · Y araç yerleşimi · R döndür · 1-9 ekip seç · Esc menü · Tekerlek veya iki parmak yakınlaştırma
 
+SÜRÜM 5.4.8
+- "Gözaltı düzeni" ve ona bağlı çember, yarma ve "Gediği kapat" kaldırıldı (yarma.gd silindi). Ekipler içeri girdikten sonra kavga bitene kadar dışarı çıkmaz.
+- Gözaltı kendiliğinden olur: içerideki görevli yorulan kişiyi olduğu yerde kelepçeler. Müdahale'de hemen herkes, Sakinleştir'de bir bölümü alınır.
+- Gözaltı düğmesi yalnız barikat, bina savunması ve operasyonda kaldı; orada çember kurulmaz.
+
 SÜRÜM 5.4.7
 - Üç ayrı davranış (duzen.gd kip): emir yokken ekip kalabalığın dışında hat kurar; Müdahale ve Sakinleştir'de içine girer; yalnız "Gözaltı düzeni" emrinde etrafını sarar ve herkesi alır. Varınca kendiliğinden sarma yok.
 - Sakinleştir'de görevliler iki tarafın arasına girer. Coplu ve sözlü etki yalnız yakındakilere işler; gaz ve plastik mermi menzillidir.
