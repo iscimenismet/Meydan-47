@@ -38,6 +38,11 @@ betik/ses.gd         sesler (koddan üretilir)
 KISAYOLLAR
 Boşluk anons · P durdur · Y araç yerleşimi · R döndür · 1-9 ekip seç · Esc menü · Tekerlek veya iki parmak yakınlaştırma
 
+SÜRÜM 5.5.4
+- Alt panel baştan düzenlendi (ana.gd _pad_doldur, _emir_dugmesi): en çok altı büyük düğme, üçerli iki sıra. Kavgada yerleri sabit (YER): Müdahale, Sakinleştir, Gözaltı / Biber gazı, Havaya ateş, Su ya da Teçhizat.
+- Kavga, önlem ve sokakta ekip kartları yerine tek "Bütün ekipler" düğmesi. Bina, operasyon ve savunmada kartlar durur.
+- Ambulans, araç isteme ve silah çekme, gerekince panelin üstünde ayrı satırda çıkar.
+
 SÜRÜM 5.5.3
 - Biber gazı düğmesi emir sırasından çıktı: sağ altta, hep aynı yerde duran ayrı turuncu düğme (ana.gd _gaz_kur, _gaz_yenile). Sıkarken yeşil, ikmal gerekince kırmızı, gaz ve kamyon yoksa gri.
 - Boşalan yere dik tutarken Teçhizat geri geldi. Acil düğmeler (Ambulans, Otobüs iste) sol başta çıkar, diğerlerinin sırası değişmez.
