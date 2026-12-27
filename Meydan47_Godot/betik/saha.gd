@@ -110,6 +110,7 @@ var rehine_yarali := 0
 var _kapilar := []
 var engel: Engel            # katı cisimler: StaticBody3D
 var gozalti: Gozalti
+var ikmal: Ikmal
 var dovus: Dovus
 var _harf_no := 0
 var halk: Halk
@@ -195,6 +196,7 @@ func kur_op(i: int, filo: Array) -> void:
 
 func _yardimcilar() -> void:
 	gozalti = Gozalti.new(self)
+	ikmal = Ikmal.new(self)
 	dovus = Dovus.new(self)
 	halk = Halk.new(self)
 	gelisme = Gelisme.new(self)
@@ -1556,6 +1558,7 @@ func _ekip_kur(tip: String, n: int, p: Vector2, arac = null) -> Dictionary:
 		e.don = Oyun.donanim(arac.tip if arac != null else 4)
 		e.verildi = arac != null and Oyun.k.donanim.has(arac.tip) and e.don in ["plastik", "gazatar", "ses"]
 		for k in CEPHANE: e.mermi[k] = roundi(CEPHANE[k] * (1 + .15 * Oyun.sv("depo")) * n / 8.0 * (1.0 if k == "plastik" else 8.0 / n))
+	ikmal.ver(e)
 	_diz(e, p)
 	return e
 
@@ -2017,6 +2020,10 @@ func gaz_at(p: Vector2, kaynak: Dictionary) -> bool:
 			soyle(harf(kaynak) + " ekibinin gaz fişeği bitti.")
 			return false
 		kaynak.mermi.gaz -= 1
+	else:
+		if kaynak.tup <= 0: return false
+		kaynak.tup -= 1
+		if kaynak.tup == 0: soyle(harf(kaynak) + " ekibinin biber gazı bitti.")
 	var alt: String = "firlatici" if kaynak.don == "gazatar" else "sprey"
 	# Elden spreyi yan yana üç görevliye kadar sıkar; fırlatıcıyı tek görevli kullanır.
 	var kimler := []
@@ -2072,7 +2079,7 @@ func _biber_adim(dt: float) -> void:
 	if not biber_hep or _biber_sn > 0 or kisiler.is_empty(): return
 	_biber_sn = .3
 	for e in ekipler:
-		if e.don == "gazatar" or e.gaz > 0 or e.degis > 0 or not _gaz_atar(e) or geride(e): continue
+		if e.don == "gazatar" or e.tup <= 0 or e.gaz > 0 or e.degis > 0 or not _gaz_atar(e) or geride(e): continue
 		var g := saglam(e).filter(func(u): return u.tutsak == null and u.get("kap") == null)
 		var en = null
 		var m: float = GAZ.pepper[0] + 1.0
@@ -2091,7 +2098,7 @@ func _gazci():
 	var en = null
 	var m := 1e9
 	for e in ekipler:
-		if e.gaz > 0 or not _gaz_atar(e): continue
+		if e.gaz > 0 or ikmal.kaldi(e) <= 0 or not _gaz_atar(e): continue
 		var u: Vector2 = saglam(e)[0].p
 		for a in kisiler:
 			var d: float = a.p.distance_squared_to(u)
@@ -2107,6 +2114,7 @@ func gaz_sec(ekip = null) -> void:
 	var e = ekip if ekip != null else secili_ekip()
 	if e == null: e = _gazci()
 	if e == null or e.gaz > 0: return
+	if ikmal.kaldi(e) <= 0: return ikmal.neden()
 	var en = null
 	for a in kisiler: if not a.silah and (en == null or a.p.distance_squared_to(e.p) < en.p.distance_squared_to(e.p)): en = a
 	if en == null or not gaz_at(en.p, e):
@@ -2352,8 +2360,11 @@ func konvoy_tasi() -> void:
 func _hileler() -> void:
 	if not Oyun.hile("cephane"): return
 	for e in ekipler:
-		e.gaz = minf(e.gaz, 2.0)
-		for m in e.mermi: e.mermi[m] = maxi(e.mermi[m], 99)
+		# Gaz ayrı hiledir; açık değilse tüp ve fişek sayılıdır.
+		if Oyun.hile("gaz"):
+			e.gaz = minf(e.gaz, 2.0)
+			e.tup = 99
+		for m in e.mermi: if m != "gaz" or Oyun.hile("gaz"): e.mermi[m] = maxi(e.mermi[m], 99)
 	for a in araclar:
 		a.gaz = minf(a.get("gaz", 0.0), 2.0)
 		if a.has("depo"): a.depo = 100.0
@@ -2437,6 +2448,7 @@ func _adim_a(dt: float) -> void:
 	_efektler(dt)
 	gozalti.adim(dt)
 	_biber_adim(dt)
+	ikmal.adim(dt)
 	_sahneler(dt)
 	halk.adim(dt)
 	if kusatma != null: kusatma.adim(dt)

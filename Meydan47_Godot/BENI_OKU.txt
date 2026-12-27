@@ -38,6 +38,11 @@ betik/ses.gd         sesler (koddan üretilir)
 KISAYOLLAR
 Boşluk anons · P durdur · Y araç yerleşimi · R döndür · 1-9 ekip seç · Esc menü · Tekerlek veya iki parmak yakınlaştırma
 
+SÜRÜM 5.5.2
+- Biber gazı sayılı: ekip başına 6 sıkım, depo geliştirmesiyle artar (ikmal.gd TUP). Düğmede kalan sayı yazar.
+- Ekiplerin beşte ikisi bitirince gaz düğmesi "İkmal iste" olur ve Destek kamyonunu çağırır. Kamyon durunca bütün ekiplerin gazı, fişeği ve mermisi dolar. Her kamyon bir kez doldurur.
+- Hileli sürümde "Sınırsız cephane" artık gazı kapsamaz. Ayrı "Sınırsız gaz" hilesi eklendi, kapalı gelir.
+
 SÜRÜM 5.5.1
 - Biber gazı: tek düğme, seçime bakmadan bütün ekiplere işler (saha.gd biber_degis, _biber_adim). Polis, bekçi, jandarma, çevik elindeki gazı sıkar, gaz tüfeği olan fişek atar. Yeniden basınca keser. Her sıkış güven götürür.
 - Araç isteme oyuncuda: gözaltı araçları dolunca "Otobüs iste" düğmesi yanar (gozalti.gd gerek, iste). İstenmezse ya da boş araç yoksa açıkta kalanlar olay sonunda bırakılır, kişi başı 0,15, en çok 4 güven gider.
