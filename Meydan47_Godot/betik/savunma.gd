@@ -426,7 +426,7 @@ func adim(dt: float, polis: Array) -> void:
 			_topla(dalga + 1)
 			ara = 14.0
 			if kalan == 0: s.soyle("Dalga kırıldı. Sıradaki %s sokağından geliyor." % yollar(dalga + 1), 5)
-	elif kalan == 0:
+	elif kalan == 0 and not s.bicak.aktif():
 		_bitti += dt
 		if _bitti > 1.6: s._sonuc(true)
 

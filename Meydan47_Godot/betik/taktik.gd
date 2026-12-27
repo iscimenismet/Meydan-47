@@ -1,6 +1,6 @@
 class_name Taktik
 extends RefCounted
-## Silahlı olay taktiği. Özel birim aracın yanında kalkanlı önde kol olur, zırhlının siperinde ilerler,
+## Silahlı olay taktiği. Özel birim kalkanlı önde tek sıra ilerler; istenirse zırhlının yanında, siperinde gider.
 ## şüphelilere sokulmaz: 13-20 metreden, aracın ya da beton siperin arkasından çatışır.
 ## Şüpheliler siper arkasında saklanır, kalkıp ateş eder, siperden sipere koşar.
 ## Polis ve jandarma yalnız dış çemberi tutar; özel birim yoksa çatışmaya onlar girer.
@@ -11,6 +11,7 @@ const ARA := 1.4                # şüphelinin atış aralığı
 const KALKAN := .78             # şüphelinin kalkanlıya ateş etme payı: sıkı kolda arkadakileri kalkan örter
 const VURUS := 2.3              # timin isabetli atışı
 const HIZ := 2.2                # zırhlının siper hızı
+const SIPER := [0, 2, 9, 12, 15, 16, 17, 32, 33, 34, 41]      # timin yanında yürüyebileceği araçlar
 const KORDON := [Vector2(-32, 5), Vector2(32, 5), Vector2(0, -33)]
 const GERI := [Vector2(-9, 20.5), Vector2(9, 20.5), Vector2(-15, 21), Vector2(15, 21)]
 const KAY := [5.6, -5.6, 12.6, -12.6, 0.0]
@@ -21,6 +22,28 @@ var _sn := 0.0
 var _tik := 0.0
 
 func _init(saha) -> void: s = saha
+
+static var tek_sira := true     # tim araçtan bağımsız, tek sıra yürür. Seçim sonraki göreve de geçer.
+
+## Tek sıra ile araç siperi arasında geçiş; tim o an nerede ise oradan sürer.
+func yuruyus() -> void:
+	tek_sira = not tek_sira
+	for e in s.ekipler:
+		e.yp = e.p
+		e.erase("elle")
+	if faz == "ates": _faz("ilerle")
+	s.soyle("Tim tek sıra ilerliyor, araç geride kalır." if tek_sira else "Tim aracın siperinde ilerliyor.", 4)
+
+const CAGRI := 10.0
+var _cagri := -99.0
+## Teslim çağrısı: megafonla seslenilir, şüphelilerin bir kısmı silahını bırakır.
+func cagri() -> void:
+	if not faz in ["ilerle", "ates"] or s._zaman - _cagri < CAGRI or s.kisiler.is_empty() or timler().is_empty(): return
+	_cagri = s._zaman
+	var e: Dictionary = timler()[0]
+	s.seslen(s.saglam(e)[0].p, "TESLİM OL, ETRAFIN SARILI!", 2.4)
+	Ses.uyari(e.tip in ["joh", "joak", "gendarme"])
+	_birakan(.07)
 
 func merkez() -> Vector2: return s.noktalar[s.asama_no].p
 func timler() -> Array: return s.ekipler.filter(func(e): return s.giren(e) and not s.saglam(e).is_empty())
@@ -80,8 +103,9 @@ static func yaya(p: Vector2, j: int, ates: bool) -> Vector2:
 	return p + Vector2(-.65 if j < 4 else .65, .1) + sira(j % 4) + Vector2(1.3 * (j / 8), 0)
 
 func _arac(e: Dictionary):
+	if tek_sira: return null
 	var a = e.get("kaynak")
-	return null if a == null or a.hava or not a.tip in [0, 2, 9, 12, 15, 16, 17, 32, 33, 34, 41] else a
+	return null if a == null or a.hava or not a.tip in SIPER else a
 
 ## Ateş hattındaki yerler. Kenar noktada ekipler içe doğru açılır.
 func _hat() -> Array:
@@ -183,7 +207,7 @@ func _akis(dt: float) -> void:
 			var hazir: bool = t.all(func(e): return s.saglam(e).all(func(u): return u.yol.is_empty() and not u.get("ic", false) and u.p.distance_to(u.get("izle", u.p)) < .7))
 			if _sn > 2.5 and (tutulan() == 3 and hazir or _sn > 11):
 				_faz("ilerle")
-				s.soyle("Çember kapandı. Kalkanlı önde, tim aracın siperinde ilerliyor.", 4)
+				s.soyle("Çember kapandı. Kalkanlı önde, tim %s ilerliyor." % ("tek sıra" if tek_sira else "aracın siperinde"), 4)
 				Ses.telsiz()
 		"ilerle":
 			var var_: bool = t.all(func(e): return e.get("varis", false))
@@ -239,6 +263,9 @@ func _tim(e: Dictionary, dt: float) -> void:
 	var ates := faz in ["ates", "temiz"]
 	var n := l.size()
 	if a != null:
+		if is_instance_valid(e.get("panel")):
+			e.panel.queue_free()
+			e.panel = null
 		var o: Vector2 = s._olcu(a.tip)
 		e.p = kol(a.p, a.ha, o.y, o.x, e.yan, 0, n)
 		_izlet(l, a.ha, func(j): return siper(a.p, a.ha, o.y, o.x, e.yan, j) if ates else kol(a.p, a.ha, o.y, o.x, e.yan, j, n))
@@ -340,6 +367,7 @@ const KULE_MENZIL := 32.0
 
 func catis(dt: float, polis: Array) -> void:
 	if s.tukendi(): return
+	if s.satir.yontem == "calm" and faz == "ates": cagri()
 	if faz == "ates" and _uy > 0 and s._zaman > _uy - .9 and flas > 0: _flas_at()
 	if faz == "ates" and _uy > 0 and s._zaman > _uy and _uy_bit != s.asama_no:
 		_uy_bit = s.asama_no
@@ -450,7 +478,7 @@ func ipucu() -> String:
 	if s.kisiler.is_empty() and s.yarali > 0 and s.ambulans == null: return "Yaralı görevli var. Olay ambulans gelmeden kapanmaz, ambulans çağır."
 	if s.satir != null and s.satir.yontem == "wait": return s.kayip_yazi() + "Tim araca çekildi, toparlanıyor. Hazır olunca yeniden gir."
 	match faz:
-		"dizil": return "Tim aracın yanında diziliyor. Çember %d/3." % tutulan()
-		"ilerle": return s.kayip_yazi() + "Zırhlı siper olarak ilerliyor, tim yanında."
-		"ates": return s.kayip_yazi() + ("Tim siperden çatışıyor. Yere dokunursan aracıyla yer değiştirir." if s.kayip()[0] == 0 else "Geri çekil, yaralılar toparlansın.")
+		"dizil": return "Tim %s diziliyor. Çember %d/3." % ["tek sıra" if tek_sira else "aracın yanında", tutulan()]
+		"ilerle": return s.kayip_yazi() + ("Kalkanlı önde, tim tek sıra ilerliyor." if tek_sira else "Zırhlı siper olarak ilerliyor, tim yanında.")
+		"ates": return s.kayip_yazi() + ("Tim siperden çatışıyor. Yere dokunursan yer değiştirir." if s.kayip()[0] == 0 else "Geri çekil, yaralılar toparlansın.")
 	return "Şüpheliler teslim. Siviller çıkıyor."

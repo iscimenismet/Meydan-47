@@ -38,6 +38,15 @@ betik/ses.gd         sesler (koddan üretilir)
 KISAYOLLAR
 Boşluk anons · P durdur · Y araç yerleşimi · R döndür · 1-9 ekip seç · Esc menü · Tekerlek veya iki parmak yakınlaştırma
 
+SÜRÜM 5.4.3
+Kavgada, sokakta, önlemde, bina savunmasında ve operasyonda biri bıçak çekebilir (bicak.gd). Silah çek düğmesi çıkar: en yakın dört görevli
+tabancayla uyarır. Kişi bıçağı bırakır ya da saldırır; saldırırsa ateş edilir. Uyarı bitmeden ateş güven götürür, hiç basılmazsa görevli yaralanır.
+Kariyerde bir olay türü ilk kez oynanırken bıçak çıkmaz.
+Silahlı olayda özel birim artık araca bağlı değil, kalkanlı önde tek sıra yürür. Araçla git / Tek sıra düğmesi geçiş yapar (taktik.gd tek_sira).
+Teslim çağrısı sesli yapılır ve on saniyede bir yinelenir, her seferinde birkaç kişi bırakabilir (taktik.gd cagri).
+Teçhizat ana panelde hep görünür. Ekip seçili değilse bütün çevik ekiplere işler; Ateş ve Ses bombası düğmeleri de öyle.
+Bıçak olayı sürerken başka gelişme başlamaz, yönlendirme yazısı ona kilitlenir.
+
 SÜRÜM 5.4.2
 Parlayan düğme artık doğru işi gösterir: küçük kavgada Sakinleştir, sokakta Koçla, Sök, Su sık, operasyonda gelen yardım çağrısı (ana.gd _adim).
 Yaralı varken Ambulans her zaman yanar. Geriye yalnız yaralı kaldıysa ambulans kendiliğinden gelir (saha.gd _bitis).

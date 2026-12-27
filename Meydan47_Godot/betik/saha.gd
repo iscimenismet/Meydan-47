@@ -114,6 +114,7 @@ var dovus: Dovus
 var _harf_no := 0
 var halk: Halk
 var gelisme: Gelisme
+var bicak: Bicak            # kavgada bıçak çeken kişi
 var kusatma: Kusatma = null  # bina görevlerinde dış evre
 var elebasi_al := 0
 var takviye := 0
@@ -154,6 +155,7 @@ func kur_ihbar(r: Dictionary) -> void:
 		hedef += 35
 	halk.kur()
 	gelisme.kur()
+	bicak.kur()
 	if tur == "armed": taktik.kordon_kur()
 	_oneri = r.birim.duplicate()
 	for i in r.birim.size(): _arac_gonder(r.birim[i], i, r.gecen >= Oyun.YOL_SURESI)
@@ -181,6 +183,7 @@ func kur_op(i: int, filo: Array) -> void:
 	for n in q.waves: toplam += n
 	bariyer_hak = 3
 	halk.kur()
+	bicak.kur()
 	dalga = -1
 	ara = 33.0 if q.get("alert", false) else 17.0   # konvoyun meydana dönüş süresini karşılar
 	soyle("Ekiplerini mavi çizginin önüne yerleştir. İlk dalga yaklaşıyor.", 5)
@@ -190,6 +193,7 @@ func _yardimcilar() -> void:
 	dovus = Dovus.new(self)
 	halk = Halk.new(self)
 	gelisme = Gelisme.new(self)
+	bicak = Bicak.new(self)
 
 ## Aynı görev her seferinde başka bir kalabalıkla oynanır; büyük kalabalıkta elebaşları vardır.
 func _mizac_sec() -> void:
@@ -1113,7 +1117,7 @@ func izlet(u: Dictionary, h: Vector2, yon: float) -> void:
 		u.iz_yol = true
 
 func izler(e: Dictionary, u: Dictionary) -> bool:
-	return u.has("izle") and u.yol.is_empty() and u.gorev == null and u.tutsak == null and u.get("kap") == null and (taktik != null or sokak != null and e.get("hatta", true))
+	return u.has("izle") and not u.has("nam") and u.yol.is_empty() and u.gorev == null and u.tutsak == null and u.get("kap") == null and (taktik != null or sokak != null and e.get("hatta", true))
 
 ## Yerdeki araçların gövdesi: [merkez, ileri, yan, yarı boy, yarı en]. Kimse aracın içinden geçmez.
 var _govde := []
@@ -1522,8 +1526,8 @@ func donat(e: Dictionary, d: String) -> void:
 	soyle("%s ekibi %s kuşanıyor." % [harf(e), DONANIM[d][0].to_lower()])
 
 ## Seçili ekibin elindeki teçhizatla yaptığı eylem.
-func silah_kullan() -> void:
-	var e = secili_ekip()
+func silah_kullan(ekip = null) -> void:
+	var e = ekip if ekip != null else secili_ekip()
 	if e == null or e.degis > 0: return
 	match e.don:
 		"kalkan": _kalkan_it(e)
@@ -1839,6 +1843,7 @@ func emir(yontem: String) -> void:
 	if yontem == "wait":
 		return
 	baslat()
+	if taktik != null and yontem == "calm": taktik.cagri()
 	if sokak != null:
 		sokak.ilerle = true
 		return
@@ -2333,8 +2338,9 @@ func _adim_b(dt: float) -> void:
 		if _tik >= .1:
 			_kurallar(_tik)
 			_tik = 0.0
+		bicak.adim(dt)
 		if satir != null and not tur in ["op", "savun"]:
-			gelisme.adim(dt)
+			if not bicak.aktif(): gelisme.adim(dt)      # iki acil olay üst üste binmez
 			if mizac == "gezgin": _gezgin_adim(dt)
 	if not tur in ["op", "savun"] and asama == "sahada": _bitis(dt)
 
@@ -3121,7 +3127,7 @@ func _isaretleme(dt: float, polis: Array) -> void:
 	if tur in ["crash", "bomb"] and isaretler.all(func(s): return s.tamam): _sonraki_asama()
 
 func _bitis(dt: float) -> void:
-	var tamam: bool = kisiler.is_empty() and taraftar.is_empty() and isaretler.all(func(s): return s.tamam) and (tur == "search" or noktalar.all(func(n): return n.tamam or tur == "street" and sokak.aktif() == null and n.p.y > sokak.hat - 14 and not sokak.aralar.any(func(a): return a.durum == 1))) and (vip == null or vip.tamam)
+	var tamam: bool = not bicak.aktif() and kisiler.is_empty() and taraftar.is_empty() and isaretler.all(func(s): return s.tamam) and (tur == "search" or noktalar.all(func(n): return n.tamam or tur == "street" and sokak.aktif() == null and n.p.y > sokak.hat - 14 and not sokak.aralar.any(func(a): return a.durum == 1))) and (vip == null or vip.tamam)
 	var yerde := ekipler.any(func(e): return e.u.any(func(u): return u.yere))
 	if tamam and not yerde:
 		_bit += dt
@@ -3147,6 +3153,7 @@ func _sonuc(ok: bool) -> void:
 	var kacan := kusatma.kacan_say if kusatma != null else 0
 	var temiz := yarali <= pay() and olu == 0 and sivil_yarali == 0 and rehine_yarali == 0 and kacan == 0
 	gelisme.kapat()
+	bicak.kapat()
 	saat -= _bit
 	var hizli := saat <= hedef and olu == 0
 	if tur == "guard": hizli = kavga_say == 0
@@ -3156,8 +3163,8 @@ func _sonuc(ok: bool) -> void:
 		guven = maxf(-6, -gaz_say * (1.6 if q.count < 15 else .45) - minf(2, cop_say * .05)) + (1.5 if gaz_say == 0 and cop_say == 0 and olu == 0 else 0.0) - minf(60, olu * 6) - minf(8, sivil_yarali * 2.0) - minf(2.0, plastik_say * .03)
 	elif satir.yontem == "calm": guven = 1.0
 	guven -= rehine_yarali * 2.5 + kacan * 1.5
-	guven += gelisme.guven
-	bitti.emit({"ok": ok, "local": true, "stars": 1 + int(temiz) + int(hizli), "temiz": temiz, "hizli": hizli, "trust": guven, "dead": olu, "injuries": yarali, "neden": neden, "gas": gaz_say, "guns": 1 if olu else 0, "sivil": sivil_yarali, "rehine": rehine_yarali, "esgudum": joh.esgudum if joh != null else 0, "fark": joh != null and joh.alarmda, "kavga": kavga_say, "sure": ceili(saat), "ek": ok and gelisme.sonuc(), "ek_yazi": gelisme.ek_yazi(), "gozalti": gozalti.alinan, "kacan": kacan, "olay": gelisme.biten.map(func(b): return [Gelisme.LISTE[b[0]][0], b[1], Gelisme.LISTE[b[0]][9 if b[1] else 10]])})
+	guven += gelisme.guven + bicak.guven
+	bitti.emit({"ok": ok, "local": true, "stars": 1 + int(temiz) + int(hizli), "temiz": temiz, "hizli": hizli, "trust": guven, "dead": olu, "injuries": yarali, "neden": neden, "gas": gaz_say, "guns": 1 if olu else 0, "sivil": sivil_yarali, "rehine": rehine_yarali, "esgudum": joh.esgudum if joh != null else 0, "fark": joh != null and joh.alarmda, "kavga": kavga_say, "sure": ceili(saat), "ek": ok and gelisme.sonuc(), "ek_yazi": gelisme.ek_yazi(), "gozalti": gozalti.alinan, "kacan": kacan, "olay": gelisme.biten.map(func(b): return [Gelisme.LISTE[b[0]][0], b[1], Gelisme.LISTE[b[0]][9 if b[1] else 10]]) + bicak.sonuc.map(func(b): return ["Bıçak", b[1], b[0]])})
 
 ## Uzaktan ekrana dönerken ilerlemeyi satıra yazar.
 func birak() -> void:
@@ -3428,7 +3435,7 @@ func _operasyon(dt: float, polis: Array) -> void:
 	_yan_donus()
 	for j in isler: _is(j, dt, polis)
 	if kontrol <= 0: return _op_son(false)
-	if dalga < 0 or not kisiler.is_empty() or ara > 0: return
+	if dalga < 0 or not kisiler.is_empty() or ara > 0 or bicak.aktif(): return
 	if dalga + 1 < q.waves.size():
 		ara = 8.0
 		var y := yan_tehdit()
@@ -3467,6 +3474,8 @@ func _is(j: Dictionary, dt: float, polis: Array) -> void:
 func _op_son(ok: bool) -> void:
 	asama = "son"
 	dovus.kapat()
+	bicak.kapat()
+	if bicak.guven != 0: Oyun.kazan(0, 0, bicak.guven)
 	var zamaninda := isler.all(func(j): return j.hizli)
 	bitti.emit({"ok": ok, "op": op, "stars": 1 + int(gecis == 0) + int(zamaninda), "gecis": gecis, "zamaninda": isler.filter(func(j): return j.hizli).size(), "is": isler.size(), "injuries": yarali, "dead": olu, "sure": ceili(saat)})
 
@@ -3542,7 +3551,7 @@ var _halk_say := {}
 
 ## Sivil figürü, başlığına göre ayrılmış hafif ağa yazılır.
 func _halk(o: Dictionary, p: Vector2, yon: float, y: float, x: Array, gor: Array) -> void:
-	var ad: String = "h:" + gor[0] + (":s" if x[2] in ["tufek", "tabanca", "cop"] else "")
+	var ad: String = "h:" + gor[0] + (":b" if o.has("bicak") else ":s" if x[2] in ["tufek", "tabanca", "cop"] else "")
 	if not _mm.has(ad): _coklu(ad, Modeller.figur(ad), 400)
 	if not _gorunur(p): return _kukla(ad, -1, o, p, yon, y, x, gor)
 	var n: int = _halk_say.get(ad, 0)
@@ -3689,6 +3698,11 @@ func _ekip_eylem(e: Dictionary, u: Dictionary) -> Array:
 	if kalkan: esya = "kalkan"
 	var kavga: bool = tur in ["fight", "guard"]
 	if u.yere: return [Modeller.YATIS, 0.0, ""]
+	if u.has("nam"):
+		var tb := "tufek" if e.tip in UZUN_SILAH and e.don == "" else "tabanca"
+		if u.hareket: return [Modeller.NISAN_YURU, 0.0, tb]
+		var oa: float = _zaman - u.get("ates_an", -9.0)
+		return [Modeller.ATES, oa, tb] if oa < .5 else [Modeller.NISAN, f, tb]
 	if u.tutsak != null:
 		if u.mud > 0 and u.yol.is_empty(): return [Modeller.TEDAVI, _zaman * 7, ""]
 		if u.mud <= 0: return [Modeller.TASI, 0.0, ""]
@@ -3832,6 +3846,7 @@ func _ciz() -> void:
 		i += 1
 	halk.ciz()
 	gelisme.ciz()
+	bicak.ciz()
 	if kusatma != null: kusatma.ciz()
 	for ad in _mm: if ad.begins_with("h:"): _say_yaz(ad, _halk_say.get(ad, 0))
 	var say := {}

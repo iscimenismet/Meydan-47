@@ -1395,7 +1395,7 @@ static func figur(tip := "", sade := false) -> ArrayMesh:
 	b.sade = sade
 	if tip != "":
 		var pr := tip.split(":")
-		b.suz = [20 + BAS[pr[1]], pr.size() > 2]
+		b.suz = [20 + BAS[pr[1]], pr.size() > 2 and pr[2] == "s"]
 	var ak := Color.WHITE
 	for s in [-1, 1]:
 		var L: int = 1 if s < 0 else 2
@@ -1474,7 +1474,12 @@ static func figur(tip := "", sade := false) -> ArrayMesh:
 	for s in [-1, 1]: b.kutu(Vector3(s * .16, 1.02, -.005), Vector3(.05, .4, .35), Color("1f2836"), 0, 0, 51)
 	# eldeki eşyalar. Ön kol aşağı bakarken modellenir, kolla birlikte döner.
 	b.boru(Vector3(.335, .08, 0), Vector3(.335, .62, 0), Vector2(.026, .026), Vector2(.03, .03), Color("0b0f15"), 7, 0, 1, 6)
-	b.boru(Vector3(.335, .02, 0), Vector3(.335, .66, 0), Vector2(.03, .03), Vector2(.024, .024), Color("9a6b3c"), 7, 0, 14, 6)
+	if tip.ends_with(":b"):      # bıçaklı kişi: sopa yerine bıçak
+		b.boru(Vector3(.335, .5, 0), Vector3(.335, .63, 0), Vector2(.024, .024), Vector2(.026, .026), Color("16181c"), 7, 0, 14, 6)
+		b.kutu(Vector3(.335, .495, 0), Vector3(.03, .02, .09), Color("3a3f48"), 7, 0, 14)
+		b.kutu(Vector3(.335, .325, 0), Vector3(.02, .34, .075), Color("eef3f8"), 7, 0, 14)
+		b.kutu(Vector3(.335, .135, -.01), Vector3(.016, .06, .045), Color("eef3f8"), 7, 0, 14)
+	else: b.boru(Vector3(.335, .02, 0), Vector3(.335, .66, 0), Vector2(.03, .03), Vector2(.024, .024), Color("9a6b3c"), 7, 0, 14, 6)
 	Uniforma.silahlar(b, Color("1c222b"), false)
 	b.boru(Vector3(.335, .5, 0), Vector3(.335, .59, 0), Vector2(.05, .05), Vector2(.045, .045), Color("7b8794"), 7, 0, 7, 6)
 	# pankart: yazısız, kırmızı şeritli karton

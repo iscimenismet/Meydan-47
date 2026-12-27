@@ -161,6 +161,9 @@ func _draw() -> void:
 			elif et[0].ends_with("✓"): continue      # içeri girildikten sonra tutulmuş yanın yazısı tim etiketlerini örtmesin
 			nokta_yer.append([etiket(nok(kp, 5.6 if i == 1 else 2.0), et[0], et[1], 15 if saha.kusatma.dis else 12), 100 + i])
 		for a in saha.kusatma.kacak: etiket(nok(a.p, 2.5), "Kaçıyor", Color("b42839"), 14)
+	if saha.bicak.k != null:
+		_halka(saha.bicak.k.p, .9, Color("ff3b3b"), .0)
+		etiket(nok(saha.bicak.k.p, 3.9), saha.bicak.etiket(), Color("b0122a"), 16)
 	for a in saha.gelisme.etiketler():
 		var gp := nok(a[0], 3.0)
 		var gr := etiket(gp, a[1], a[2], 15)

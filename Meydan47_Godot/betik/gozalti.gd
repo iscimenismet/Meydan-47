@@ -91,7 +91,7 @@ func adim(dt: float) -> void:
 func _hedef_ver(e: Dictionary) -> void:
 	if e.degis > 0: return
 	var g: Array = s.saglam(e)
-	var bos := g.filter(func(u): return u.tutsak == null and u.gorev == null and u.get("kap") == null and u.salla <= 0)
+	var bos := g.filter(func(u): return u.tutsak == null and u.gorev == null and u.get("kap") == null and u.salla <= 0 and not u.has("nam"))
 	# Ekibin üçte biri hattı tutar.
 	var hak := maxi(1, g.size() * 2 / 3) - (g.size() - bos.size())
 	if hak <= 0: return
