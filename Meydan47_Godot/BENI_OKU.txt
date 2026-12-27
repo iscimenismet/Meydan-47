@@ -38,6 +38,12 @@ betik/ses.gd         sesler (koddan üretilir)
 KISAYOLLAR
 Boşluk anons · P durdur · Y araç yerleşimi · R döndür · 1-9 ekip seç · Esc menü · Tekerlek veya iki parmak yakınlaştırma
 
+SÜRÜM 5.4.4
+Düzen (duzen.gd): kalkanlı çevik hep önde, atış yapan çevik arkasında, polis en geride. Geliş sırası önemli değil; sonradan gelen kalkanlı öne geçer.
+Kavgada ve önlem görevinde ekipler kalabalığı çember olup sarar, kalabalık yer değiştirdikçe çember yenilenir (duzen.gd sar).
+Aynı türden iki ve daha çok ekip tek kartta toplanır (Çevik, Polis). Karta basıp haritaya dokununca hepsi birlikte gider. Tek tek düğmesi eski listeyi açar.
+Gaz tüfeği, plastik mermi ve ses bombası verilen ekip emir beklemeden atar (duzen.gd _kendi_ates). Kırmızı düğme durdurur, cephanesi biten ekip kalkana döner.
+
 SÜRÜM 5.4.3
 Kavgada, sokakta, önlemde, bina savunmasında ve operasyonda biri bıçak çekebilir (bicak.gd). Silah çek düğmesi çıkar: en yakın dört görevli
 tabancayla uyarır. Kişi bıçağı bırakır ya da saldırır; saldırırsa ateş edilir. Uyarı bitmeden ateş güven götürür, hiç basılmazsa görevli yaralanır.

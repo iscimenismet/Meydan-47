@@ -64,7 +64,7 @@ func birak(u: Dictionary, e: Dictionary) -> void:
 	if u.get("kap") == null: return
 	u.kap.erase("kapan")
 	u.kap = null
-	u.yol = s.yol(u.p, e.p)
+	u.yol = s.duzen.donus(u, e)
 
 func adim(dt: float) -> void:
 	_tik -= dt
@@ -178,7 +178,7 @@ func _yakala(u: Dictionary, e: Dictionary, a: Dictionary) -> void:
 	for o in e.u:
 		if o.get("yardim", false) and is_same(o.get("kap"), a):
 			o.kap = null
-			o.yol = s.yol(o.p, e.p)
+			o.yol = s.duzen.donus(o, e)
 	u.kap = null
 	var t := {"p": a.p, "yon": a.yon, "no": a.no, "ey": Modeller.KELEPCE, "yol": [], "hiz": 2.6, "sn": 120.0, "silah": false, "tut": false, "gor": s._gor(a), "kap": true}
 	t._v = a.get("_v")

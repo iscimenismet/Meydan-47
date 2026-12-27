@@ -198,20 +198,15 @@ func _nokta(h: String) -> int:
 func tut(e: Dictionary, i: int) -> void:
 	if i < 0 or i >= s.noktalar.size(): return
 	var h: String = s.noktalar[i].harf
-	var on: bool = e.tip in Saha.KALKANLI
-	var k := 0
-	var sira := 0
-	for x in s.ekipler:
-		if is_same(x, e) or x.nokta != i or s.saglam(x).is_empty(): continue
-		if (x.tip in Saha.KALKANLI) == on: k += 1
-		if x.tip in Saha.KALKANLI: sira += 1
-	if not on: k += sira
 	e.nokta = i
 	e.izin = true
 	e.mod = ""
 	e.is = null
 	e.erase("bosta")
-	s._diz(e, SOKAK[h].agiz - SOKAK[h].yon * k * 1.7)
+	var l: Array = Duzen.sirali(s.ekipler.filter(func(x): return x.nokta == i and not s.saglam(x).is_empty()))
+	for j in l.size():
+		var yr: Vector2 = SOKAK[h].agiz - SOKAK[h].yon * j * 1.7
+		if is_same(l[j], e) or l[j].p.distance_to(yr) > .4: s._diz(l[j], yr)      # sonradan gelen kalkanlı öne geçer
 	s.baslat()
 
 ## Araçtan inen ekip: aracı bir sokaktaysa orayı tutar, değilse en zayıf sokağa gider.

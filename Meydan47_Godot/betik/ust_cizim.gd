@@ -109,6 +109,7 @@ func _draw() -> void:
 			for p in u[0].yol: y.append(nok(p))
 			for i in y.size() - 1: draw_dashed_line(y[i], y[i + 1], Color(1, 1, 1, .8), 2.5, 8)
 			_halka(u[0].yol[-1], .8, Color.WHITE)
+	for o in saha.grup_ekip(): for u in o.u: if not u.yere: _yay(u.p, .55, saha.renk(o))
 	if saha.araba_secili != null: _halka(saha.araba_secili.p, 3.2, Color("55f0ff"))
 	for s in saha.isaretler:
 		if s.tamam: continue
