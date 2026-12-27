@@ -5,7 +5,7 @@ const A := preload("res://betik/arayuz.gd")
 const SEKME := [["nobet", "Nöbet"], ["gorev", "Görevler"], ["filo", "Filo"], ["kadro", "Kadro"], ["gelistir", "Geliştir"], ["op", "Operasyon"]]
 const REHBER := ["Nöbet buradan başlar. Vardiyayı başlat, şehirden ihbarlar gelecek.",
 	"İlk ihbar düştü. Süre dolmadan Ekip gönder’e dokun.",
-	"Ekip varınca senden emir ister. Konuşmak yavaştır ama güven kazandırır.",
+	"Ekip varınca sarı Emir ver çıkar. Ona dokun, Ayır ve sakinleştir’i seç: yavaştır ama güven kazandırır.",
 	"Bir olaya kendin inebilirsin. Yönet ile sahaya geç, daha çok ödenek ve yıldız kazan.",
 	"Ekip seç ve gideceği yere dokun. Anons gerginliği hızla düşürür.",
 	"Vardiya görevleri sağ üstte. Ödüller vardiya sonunda ödenir."]
@@ -488,11 +488,24 @@ func _s_nobet() -> void:
 	if not q.is_empty():
 		var n := 0
 		for i in q.steps.size(): if Oyun.adim(i) >= q.steps[i].n: n += 1
-		_ek(A.ikili("%d. bölüm · %s" % [Oyun.k.bolum + 1, q.title], "Operasyon hazır" if n == q.steps.size() and not Oyun.k.op.has(q.op) else ("Bölüm ödülünü al" if n == q.steps.size() else "%d / %d görev tamam" % [n, q.steps.size()]), func():
+		_ek(A.ikili("%d. bölüm · %s" % [Oyun.k.bolum + 1, q.title], "Operasyon hazır" if n == q.steps.size() and not Oyun.k.op.has(q.op) else ("Bölüm ödülünü al" if n == q.steps.size() else _siradaki(q)), func():
 			sekme = "gorev"
 			goster("karakol")))
 	if Oyun.k.guven < 35: _ek(A.etiket("Halk güveni düşük. Sıfıra inerse görevden uzaklaştırılırsın. İhbar kaçırma, kavgaları konuşarak çöz.", 15, Color("ffd9d3"), true))
+	elif Oyun.k.vardiya > 0 and Oyun.oneri() >= 0:
+		var i := Oyun.oneri()
+		_ek(A.ikili("Önerilen araç · " + Oyun.veri.arac[i], "%s · %s" % [Oyun.veri.rol[i], Oyun.lira(Oyun.arac_fiyati(i))], func(): pencere(Oyun.veri.arac[i] + " alınsın mı?", "%s\n\nFiyatı %s, kasada %s var." % [Oyun.veri.rol[i], Oyun.lira(Oyun.arac_fiyati(i)), Oyun.kasa()], [["Satın al", func():
+			if Oyun.arac_al(i): Ses.para()
+			kapat_pencere()
+			_karakol_kur()
+			goster("karakol"), "ana"], ["Vazgeç", kapat_pencere, ""]])))
 	elif Oyun.k.para >= 300 and Oyun.k.vardiya > 0: _ek(A.etiket("Kasanda %s var. Filo veya Geliştir sekmesinde değerlendir." % Oyun.kasa(), 15, A.SOLUK, true))
+
+## Bölümde bitmemiş ilk görev.
+func _siradaki(q: Dictionary) -> String:
+	for i in q.steps.size():
+		if Oyun.adim(i) < q.steps[i].n: return "Sıradaki: %s · %d / %d" % [q.steps[i].t, Oyun.adim(i), q.steps[i].n]
+	return ""
 
 func _vardiya_basla() -> void:
 	if Oyun.k.vardiya == 0 and not Oyun.k.mektup:
@@ -854,8 +867,8 @@ func _serbest_sonu(s: Dictionary, r: Dictionary) -> void:
 ## Sonuç ekranında ek hedef, gözaltı ve görevde çıkan gelişmeler.
 func _ek_satirlar(s: Dictionary) -> String:
 	var t := ""
-	if s.get("ek_yazi", "") != "": t += _madde(s.ek, "Ek hedef: %s%s" % [s.ek_yazi, " · ödenek +%15" if s.ek else ""])
-	for o in s.get("olay", []): if o[0] != "İkinci yer": t += _madde(o[1], o[0])
+	if s.get("ek_yazi", "") != "": t += _madde(s.ek, "Ek hedef: %s%s" % [s.ek_yazi, " · %15 fazla ödenek" if s.ek else ""])
+	for o in s.get("olay", []): if o[0] != "İkinci yer": t += _madde(o[1], o[2] if o.size() > 2 and o[2] != "" else o[0])
 	if s.get("kacan", 0) > 0: t += _madde(false, "%d şüpheli kaçtı" % s.kacan)
 	if s.get("gozalti", 0) > 0: t += "\n%d kişi gözaltına alındı" % s.gozalti
 	return t
@@ -1002,13 +1015,13 @@ func _sehir_ekrani() -> void:
 
 func _durum(r: Dictionary) -> String:
 	if is_same(r, Oyun.saha_ihbari): return "Komuta sende"
-	if not Oyun.gitti(r): return "%d sn" % ceili(r.bekle)
+	if not Oyun.gitti(r): return "Kalan %d sn" % ceili(r.bekle)
 	if r.gecen < Oyun.YOL_SURESI: return "Yolda"
 	var k := ceili(Oyun.sabir(r) - r.dur)
 	if not Oyun.yeterli(r): return "Takviye · %d sn" % k
 	if Oyun.izin_ister(r): return "İzin istiyor · %d sn" % k
 	if r.yontem == "wait": return "Bekliyor · %d sn" % k
-	return "%d sn" % ceili((Oyun.sure(r) - r.gecen) / Oyun.hiz(r))
+	return "Çalışıyor · %d sn" % ceili((Oyun.sure(r) - r.gecen) / Oyun.hiz(r))
 
 func _filo_yazi(a: Array) -> String:
 	var g := []
@@ -1057,14 +1070,21 @@ func _ihbar_karti(r: Dictionary) -> Control:
 	s.border_color = c.darkened(.25)
 	s.border_width_left = 5
 	p.add_theme_stylebox_override("panel", s)
-	p.gui_input.connect(func(e): if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT: _ihbar_penceresi(r))
+	# Kart parmak kalkınca açılır; liste kaydırılırken ve kartın düğmesine basınca açılmaz.
+	p.gui_input.connect(func(e):
+		if not (e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT): return
+		if e.pressed: p.set_meta("bas", e.global_position)
+		elif p.has_meta("bas"):
+			var kay: float = e.global_position.distance_to(p.get_meta("bas"))
+			p.remove_meta("bas")
+			if kay < 12: _ihbar_penceresi(r))
 	var ek: String = " · Büyüdü" if r.buyudu else (" · " + Oyun.kosul(r).name if Oyun.kosul(r).has("name") else "")
 	var ad := A.kutudaki([A.baslik(Oyun.veri.bolge[q.district] + ek, 15, A.SOLUK), A.baslik(q.name, 22)])
 	ad.add_theme_constant_override("separation", -4)
 	for x in ad.get_children(): x.clip_text = true
 	var d := A.baslik("", 18, c)
 	var ustu := A.kutudaki([A.esnek(ad), d], false)
-	var f := A.baslik(_filo_yazi(r.birim) + (" · " + Oyun.veri.amir[r.amir][0] if r.amir >= 0 else "") if gider else (_filo_yazi(filo) if not filo.is_empty() else "Uygun ekip yok"), 16, Color("cef0ff"))
+	var f := A.baslik(_filo_yazi(r.birim) + (" · " + Oyun.veri.amir[r.amir][0] if r.amir >= 0 else "") if gider else ("%s · Başarı %%%d" % [_filo_yazi(filo), roundi(Oyun.ihtimal(r, filo) * 100)] if not filo.is_empty() else "Uygun ekip yok"), 16, Color("cef0ff"))
 	f.clip_text = true
 	f.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	var alt := A.kutudaki([A.esnek(f)], false)
@@ -1081,6 +1101,7 @@ func _ihbar_karti(r: Dictionary) -> Control:
 		_rehber_ciz(), "iyi")
 	b.custom_minimum_size.y = 38
 	alt.add_child(b)
+	for x in alt.get_children(): if x is Button: x.mouse_filter = Control.MOUSE_FILTER_STOP
 	var cb := A.cubuk(1, c, 4)
 	var v := A.kutudaki([ustu, alt, cb])
 	v.add_theme_constant_override("separation", 6)
@@ -1120,10 +1141,10 @@ func _ihbar_penceresi(r: Dictionary) -> void:
 	else:
 		if not filo.is_empty():
 			d.append(["Ekip gönder", func():
-				Oyun.ekip_gonder(r, filo, sec[0])
+				if not Oyun.gitti(r): Oyun.ekip_gonder(r, filo, sec[0])
 				kapat_pencere(), "ana"])
 			d.append(["Ben de gideceğim", func():
-				Oyun.ekip_gonder(r, filo, sec[0])
+				if not Oyun.gitti(r): Oyun.ekip_gonder(r, filo, sec[0])
 				_saha_ac(r), "yesil"])
 		else: d.append(["İl merkezinden destek · " + Oyun.lira(Oyun.destek_fiyati(r)), func():
 			if Oyun.destek_al(r, sec[0]): kapat_pencere()
@@ -1699,7 +1720,7 @@ func _emirleri_topla() -> void:
 		ek.call("Otomatik", "arac", s.otomatik_yerles)
 		if s.tur in ["guard", "savun"]: bar.call("Bariyer" if s.tur == "guard" else "Barikat", 5)
 		return
-	var anons := func(onc: int): if s.tur in ["fight", "op", "guard", "street", "savun"]: ek.call("%d sn" % ceili(s.anons) if s.anons > 0 else "Anons", "megafon", s.anons_yap, "", onc)
+	var anons := func(onc: int): if s.tur in ["fight", "op", "guard", "street", "savun"]: ek.call("Anons %d" % ceili(s.anons) if s.anons > 0 else "Anons", "megafon", s.anons_yap, "", onc)
 	if bariyer_mod:
 		ek.call("Bitti · %d" % s.bariyer_hak, "tamam", func(): _bariyer_ac(false), "ana", 0)
 		anons.call(1)
@@ -1740,9 +1761,15 @@ func _emirleri_topla() -> void:
 			var ko = s.sokak.koc_araci()
 			var tel: bool = s.sokak.aktif() != null and s.sokak.aktif().tur == "tel"
 			if ko != null and not tel: ek.call("%d sn" % ceili(ko.koc_bek) if ko.get("koc_bek", 0.0) > 0 else ("Vuruyor" if ko.get("koc", -1.0) >= 0 else "Koçla"), "koc", s.sokak.kocla, "" if ko.get("koc_bek", 0.0) > 0 else "tehlike", 1)
+			if e == null and (tel or ko == null):
+				var sk: bool = s.ekipler.any(func(o): return o.get("sok", false))
+				ek.call("Sökme" if sk else "Sök", "bariyer", func():
+					for o in s.ekipler: if o.get("sok", false) == sk and not s.saglam(o).is_empty() and o.get("hatta", true): s.sokak.sok_degis(o), "yesil" if sk else "", 1)
 			if e != null and (tel or ko == null): ek.call("Sökme" if e.get("sok", false) else "Sök", "bariyer", func(): s.sokak.sok_degis(e), "yesil" if e.get("sok", false) else "", 1)
 		if s.sokak.bariyer_olur() and s.sokak.aralar.any(func(a): return a.durum == 1): bar.call("Bariyer", GERI)
 	elif s.savunma != null or s.op >= 0:
+		var isb = s.bekleyen_is() if s.op >= 0 else null
+		if isb != null: ek.call(Oyun.veri.hizmet[isb.tur][0], "hedef", s.ise_gonder.bind(isb), "", 1)
 		ek.call("Hattı kur", "hat", s.savunma.hat_kur if s.savunma != null else s.hat_kur, "yesil", 0)
 		if s.bariyer_hak > 0: bar.call("Barikat" if s.savunma != null else "Bariyer", GERI)
 	elif s.tur == "guard":
@@ -1901,7 +1928,7 @@ func _saha_yenile() -> void:
 		_u.durum.text = "Dalga %d / %d · %s" % [maxi(1, s.dalga + 1), s.q.waves.size(), "%d sn sonra" % ceili(s.ara) if s.ara > 0 else "%d kişi" % s.kisiler.size()]
 	else:
 		_u.sure.value = 1 - s.saat / s.limit
-		_u.surey.text = "Hedef %d sn" % s.hedef if s.asama == "yol" else ("Hedefe %d sn" % ceili(s.hedef - s.saat) if s.saat < s.hedef else "Kalan %d sn" % ceili(s.limit - s.saat))
+		_u.surey.text = "Yıldız süresi %d" % s.hedef if s.asama == "yol" else ("Yıldıza %d sn" % ceili(s.hedef - s.saat) if s.saat < s.hedef else "Kalan %d sn" % ceili(s.limit - s.saat))
 		if s.tur in ["search", "crash", "fire"]: _u.durum.text = "%s · %d / %d" % [s.q.goal, s.isaretler.filter(func(x): return x.tamam).size(), s.isaretler.size()]
 		elif s.tur == "bomb": _u.durum.text = "%s · %d / %d" % [s.q.goal, s.isaretler.filter(func(x): return x.tamam).size(), s.isaretler.size()]
 		elif s.tur == "guard":
@@ -1933,6 +1960,7 @@ func _saha_yenile() -> void:
 		_u.isi.self_modulate = Color(1, .6, .6) if s.gerginlik > 70 and fmod(s.saat, .8) < .4 else Color.WHITE
 	_u.dur.text = "▶" if durdu else "Ⅱ"
 	_u.odak.visible = not izle
+	if _u.has("telsiz"): _u.telsiz.self_modulate = Color(1.7, 1.7, .9) if _vurgu() == "telsiz" and fmod(Time.get_ticks_msec() / 1000.0, 1.0) < .5 else Color.WHITE
 	_u.mesaj.text = (("Ara sokağın girişine dokun." if s.sokak != null else "Sokağa dokun, barikat boydan boya kurulur." if s.savunma != null else ("Yan bulvara koy, en çok orada işe yarar. Koyduğuna dokununca döner." if s.op >= 0 else "Bariyeri koyacağın yere dokun. Koyduğuna dokununca döner.")) if bariyer_mod else "Aracı sürükle. Seçip Döndür’e dokun. Kırmızı yer uygun değil.") if yerlesim or bariyer_mod else "Zaman durdu. Emir verip ▶ ile devam et." if durdu else (s.mesaj if s._mesaj_sn > 0 else _ipucu_goster())
 	# Uzun mesaj dar ekranda ikinci satıra iner, kısa olan yazısı kadar yer kaplar.
 	var mw: float = _u.mesaj.get_theme_font("font").get_string_size(_u.mesaj.text, HORIZONTAL_ALIGNMENT_LEFT, -1, _u.mesaj.get_theme_font_size("font_size")).x + 8
@@ -1943,6 +1971,7 @@ func _saha_yenile() -> void:
 	if _u.has("sehir"):
 		var n: int = Oyun.satirlar().filter(func(r): return r.birim.is_empty() or Oyun.izin_ister(r)).size()
 		_u.sehir.text = "Şehir · %d" % n if n else "Şehir"
+		_u.sehir.self_modulate = Color(2.0, 1.5, .5) if n else Color.WHITE
 	_pad_yenile()
 
 ## Bir olay türü ilk iki kez oynanırken ne yapılacağı sürekli yazar, basılacak düğme parlar: [yazı, simge].
@@ -1950,23 +1979,47 @@ func _adim() -> Array:
 	var s := saha
 	if s == null or s.asama == "son" or yerlesim or bariyer_mod: return []
 	var emirsiz: bool = Oyun.saha_ihbari != null and Oyun.saha_ihbari.yontem in ["", "wait"] and s.tur in ["fight", "armed"]
+	# Yerde yaralı varken olay kapanmaz: ambulans her zaman ilk iştir.
+	if not emirsiz and s.ambulans == null and s.tur != "crash" and s.ekipler.any(func(e): return e.u.any(func(u): return u.yere)): return ["Yaralı var. Ambulans’a bas, yoksa olay kapanmaz.", "yardim"]
+	var isb = s.bekleyen_is() if s.op >= 0 else null
+	if isb != null: return ["%s yardım istiyor. %s düğmesine bas." % [isb.yer, Oyun.veri.hizmet[isb.tur][0]], "hedef"]
+	if s.sokak != null and not s.sokak.ilerle and not s.ekipler.is_empty() and s.araba_secili == null: return ["İlerle’ye bas, hat barikata yürüsün.", "ileri"]
 	if Oyun.k.get("ogren", {}).get(s.tur, 0) >= 2 and not emirsiz: return []
 	if s.araba_secili != null: return ["Aracın gideceği yere dokun ya da aracın düğmesine bas.", ""]
 	if s.savunma != null and s.savunma.hazirlik > 0: return ["Hattı kur’a bas, ekipler sokakları tutsun. Bitince Hazırım.", "hat" if s.ekipler.all(func(e): return e.nokta < 0) else "tamam"]
 	if s.tur == "guard" and s.hazirlik > 0: return ["Soldan ekip seç, bir noktanın adına dokun. Bitince Hazırım.", "tamam"]
 	if s.ekipler.is_empty(): return ["Ekip yolda, birazdan inecek.", ""]
-	if s.savunma != null or s.op >= 0: return ["Hattı kur’a bas: ekipler gelen kalabalığın önüne dizilir. Her dalgada yeniden bas.", "hat"]
+	if s.op >= 0 and s.dalga + 1 >= s.q.waves.size() and s.kisiler.is_empty(): return ["Meydan güvende. Yardım ekipleri işini bitirince operasyon kapanır.", ""]
+	if s.savunma != null or s.op >= 0:
+		if s.hat_gerek(): return ["Hattı kur’a bas: ekipler gelen kalabalığın önüne dizilir. Her dalgada yeniden bas.", "hat"]
+		if s.gozalti.kalabalik():
+			if s.araclar.any(func(a): return a.tip in [1, 37] and a.get("indi", true) and not a.su): return ["Kalabalık geldi. Su sık’a bas, TOMA geri itsin.", "su"]
+			if s.anons <= 0: return ["Anons’a bas, kalabalığın bir kısmı vazgeçer.", "megafon"]
+		return []
 	var y: String = Oyun.saha_ihbari.yontem if Oyun.saha_ihbari != null else ""
 	var bos_: bool = y in ["", "wait"]
 	match s.tur:
 		"bina": return ["Nasıl girileceğini seç. Gerisini timler yapar.", "hedef" if s.flas_hak > 0 else "kapi"] if not s.baskin.oto else ["Timler yürüyor. Yaralı artarsa Geri çekil.", ""]
 		"armed": return ["Teslim çağrısı güvenli ama yavaş. Silahla gir hızlı ama tehlikeli.", "konus"] if bos_ else ["Tim yaklaşıyor. Yaralı artarsa Geri çekil.", ""]
-		"street": return ["İlerle’ye bas, hat barikata yürüsün.", "ileri"] if not s.sokak.ilerle else ["Hat barikata dayandı. Koçla ya da Sök.", "koc"] if s.sokak.dayandi() else []
-		"crash": return ["Yaralı var: Ambulans’a bas.", "yardim"] if s.ambulans == null else ["Müdahale’ye bas, ekipler yaralıların yanına gitsin.", "kalkan"]
-		"search", "fire", "bomb": return ["Müdahale’ye bas, ekipler işe başlasın.", "kalkan"]
+		"street":
+			var b = s.sokak.aktif()
+			var tm: Array = s.sokak.tomalar()
+			var ko = s.sokak.koc_araci()
+			if not s.sokak.ilerle: return ["İlerle’ye bas, hat barikata yürüsün.", "ileri"]
+			if b == null:
+				if bos_ and s.gozalti.kalabalik(): return ["Barikatlar açıldı. Kalanları dağıtmak için Müdahale et’e bas.", "cop"]
+				return ["Kalanları almak için Gözaltı’na bas.", "kelepce"] if s.gozalti.olur() and s.gozalti.kalabalik() and not s.gozalti.hep else []
+			if b.ates > 0 and not tm.is_empty() and s.sokak.hat < b.p.y + 14 and not tm.any(func(a): return a.su): return ["Barikat yanıyor. Su sık’a bas, sönünce açılır.", "su"]
+			if not s.sokak.dayandi(): return []
+			if ko != null and ko.get("koc_bek", 0.0) <= 0 and ko.get("koc", -1.0) < 0: return ["Hat barikata dayandı. Koçla’ya bas, araç yıksın.", "koc"]
+			return ["Hat barikata dayandı. Sök’e bas, ekipler elle açsın.", "bariyer"] if ko == null and not s.ekipler.any(func(e): return e.get("sok", false)) else []
+		"crash": return ["Yaralı var: Ambulans’a bas.", "yardim"] if s.ambulans == null else ["Müdahale’ye bas, ekipler yaralıların yanına gitsin.", "kalkan"] if s.asama == "yol" else []
+		"search", "fire", "bomb":
+			if s.asama == "yol": return ["Müdahale’ye bas, ekipler işe başlasın.", "kalkan"]
+			return ["Ekip söndürüyor. Telsiz’den polis istersen alev yavaş yayılır.", "telsiz"] if s.tur == "fire" and s.cevresiz() else []
 		"fight", "guard":
 			if not s.gozalti.kalabalik(): return []
-			if bos_ and not s.gozalti.hep: return ["Müdahale et hızlı ve sert. Sakinleştir yavaş ve güvenli. Birini seç.", "cop"]
+			if bos_ and not s.gozalti.hep: return ["Sakinleştir güven kazandırır. Müdahale et hızlıdır ama güven düşürür." if Oyun.guven_bedeli(Oyun.saha_ihbari, "baton") < 0 else "Müdahale et hızlı ve sert. Sakinleştir yavaş ve güvenli. Birini seç.", "konus" if s.q.get("count", 0) < 30 else "cop"]
 			if not s.gozalti.hep: return ["Ekipler çalışıyor. Kalanları almak için Gözaltı’na bas.", "kelepce"]
 	return []
 
@@ -2051,6 +2104,7 @@ func _saha_sonu(s: Dictionary) -> void:
 	if s.sivil > 0: t += "\n[color=#ffb3ad]Plastik mermiyle %d ağır yaralı[/color]" % s.sivil
 	if r.ceza > 0: t += "\nSoruşturma cezası " + Oyun.lira(r.ceza)
 	if s.gas > 0: t += "\n%d gaz kullanımı" % s.gas
+	if g.guven < 0 and r.yontem in ["baton", "plastic", "gas"]: t += "\nZor kullanmak güveni düşürdü. Sakinleştir artırır."
 	t += "\n[color=#ffd257]%s · %d deneyim · Güven %s[/color]" % [Oyun.lira(g.para), g.xp, Oyun.isaret(g.guven)]
 	Ses.zafer()
 	pencere("Olay çözüldü", t, [["Şehir haritası", geri, "ana"]])
@@ -2124,7 +2178,7 @@ const YARDIM := [
 	["Temel", "[b]Vardiya.[/b] İhbarlar süreyle gelir. Süre dolmadan ekip çıkarmazsan güven düşer.\n\n[b]Yöntem.[/b] Kavga ve silahlı olaylarda ekip senden emir bekler. Konuşmak yavaştır ama güven kazandırır. Gaz ve cop hızlıdır, güven götürür.\n\n[b]Saha.[/b] Üç emir yeter: Sakinleştir yavaş ve güvenli, Müdahale et hızlı ve sert, Gözaltı alıp araca bindirir. Hepsi bütün ekiplere işler, yeniden basınca durur. Bir ekibi ayrıca yönlendirmek için seçip gideceği yere dokun. Bırak’a ya da seçili karta yeniden dokununca hiçbir birim seçili kalmaz, haritaya dokunmak kimseyi yürütmez. Gerginlik yükseldikçe kalabalık zor yatışır ve büyür. Anons düşürür. Üç yıldız için yaralı verme, hedef süreyi aşma.\n\n[b]Gelişme.[/b] Ödenekle araç al, amir yetiştir, karakolu büyüt."],
 	["Toplumsal olay", "[b]Önlem görevi.[/b] Maç bitmeden yerleş. Noktadaki ekip, bariyer, araç ve kapıdaki arama kavga riskini düşürür. Sivil ekip ve müzakereciler en etkilisidir.\n\n[b]Sokak açma.[/b] Hat İlerle ile yürür, TOMA barikatı iter. Yanan barikatı önce suyla söndür. Barikatın türü önemlidir: devrik araçları Koçla, dikenli teli ekip seçip Sök. Durursan barikatı onarırlar. Bariyerle ara sokağı kapatabilirsin. Hareketlenen ara sokağın adına dokunup bir ekip yolla, yoksa yandan baskın gelir.\n\n[b]Teçhizat.[/b] Çevik ve asayiş ekipleri kalkan, cop, plastik mermi, gaz fişeği ya da ses bombası kuşanır. Filo sekmesinden varsayılanı, sahada anlık olanı seçersin."],
 	["Silahlı olay", "[b]Silahlı olay.[/b] PÖH veya JÖH aracın yanında kalkanlı önde kol olur, zırhlının siperinde ilerler ve uzaktan çatışır. Tim seçip yere dokunursan aracıyla yer değiştirir. Polis alanın dışında çemberi tutar. Teslim çağrısı yavaş ama daha güvenlidir, Silahla gir hızlı ama tehlikelidir. Yaralı artınca Geri çekil, tim toparlanınca yeniden gir. Çatışma uzarsa siviller yaralanır. İtfaiye yalnız yangın, kaza ve aramada çalışır.\n\n[b]Bina baskını.[/b] Giren görevlilerin yarıya yakını aynı anda yaralanırsa baskın kaybedilir. Ambulansı erken çağır, yaralı artınca Geri çekil, toparlanınca yeniden gir. Giriş biçimini seçince baskın başlar: [b]Teslim çağrısı[/b] yavaştır, çoğu kişi silah bırakır ama kalanlar hazır bekler. [b]Flaşla gir[/b] hızlı uyarı ve flaştır, flaş sayısı sınırlıdır. [b]Sessiz gir[/b] uyarısızdır, şaşırırlar ama teslim olan azalır. Çevre sarılır, timler kapılara dizilir, birlikte girer, odaları ve katları kendisi temizler. İstersen tim seçip odaya dokunarak yön ver. Özel harekât görevlerinde nişancı, duvar patlatma ve müzakere Taktik düğmesindedir."],
-	["Araçlar", "[b]Kumandalı araçlar.[/b] TOMA, gaz aracı ve Yankı’yı soldaki kartlardan ya da haritada üstüne dokunarak seç. Tek gaz aracı vardır: önüne sürekli biber gazı püskürtür, tankı boşalınca bekler. Elden gazı yalnız çevik kuvvet atar. Gaz hızlı dağıtır, güven götürür. Yankı gazsız durdurur. Set çelik duvar kurar.\n\n[b]Araç yerleşimi.[/b] Araçlar kendiliğinden park eder. Diğer penceresindeki Araç yerleşimi ile zamanı durdurup sürükleyebilirsin."],
+	["Araçlar", "[b]Kumandalı araçlar.[/b] TOMA, gaz aracı ve ses aracını soldaki kartlardan ya da haritada üstüne dokunarak seç. Tek gaz aracı vardır: önüne sürekli biber gazı püskürtür, tankı boşalınca bekler. Elden gazı yalnız çevik kuvvet atar. Gaz hızlı dağıtır, güven götürür. Ses aracı gazsız durdurur. Çelik duvar aracı yolu kapatır.\n\n[b]Araç yerleşimi.[/b] Araçlar kendiliğinden park eder. Diğer penceresindeki Araç yerleşimi ile zamanı durdurup sürükleyebilirsin."],
 ]
 const KISAYOL := "\n\n[b]Kısayollar.[/b] Boşluk anons, P durdur, Y araç yerleşimi, R döndür, Esc kapat. Tekerlek veya iki parmak yakınlaştırır."
 
@@ -2253,7 +2307,7 @@ func _rehber_ciz() -> void:
 	if not uygun: return
 	_rehber_kutu = PanelContainer.new()
 	_rehber_kutu.add_theme_stylebox_override("panel", A.kutu(Color.WHITE, 13, Color.TRANSPARENT, 12))
-	var b := A.dugme("Geç", func():
+	var b := A.dugme("Tamam" if n == REHBER.size() - 1 else "Geç", func():
 		Oyun.k.rehber = 99
 		_rehber_ciz())
 	_rehber_kutu.add_child(A.kutudaki([A.etiket(REHBER[n], 16, Color("102340"), true), b], false))
@@ -2324,13 +2378,13 @@ func _process(dt: float) -> void:
 			if saha == null: return
 			if not acik and not durdu and not yerlesim:
 				saha.ilerlet(dt * hiz)
-				if saha.op < 0: Oyun.vardiya_adimi(dt * hiz * .4, false)
+				if saha.op < 0: Oyun.vardiya_adimi(dt * hiz * .25, false)
 			if saha == null: return
 			saha.ciz()
 			if saha.kusatma != null and _dis_evre != saha.kusatma.dis:
 				_dis_evre = saha.kusatma.dis
 				izle = true
-				hedef = Vector2(3.5 if dikey and _dis_evre else 0.0, 1 if _dis_evre else -2)
+				hedef = Vector2(3.5 if dikey and _dis_evre else 0.0, 1 if _dis_evre else (-2 if dikey else -7))      # yatayda üst odalar yıldız çubuğunun altında kalmasın
 				uzaklik = (80.0 if dikey else 58.0) if _dis_evre else (50.0 if dikey else 44.0)
 			if saha.sokak != null and izle: hedef = hedef.lerp(Vector2(0, saha.sokak.hat - 6), minf(1, dt * 2.5))
 			# Savunmada kamera tehdit altındaki sokağın ağzını gösterir; oyuncu haritayı kaydırırsa bırakır.

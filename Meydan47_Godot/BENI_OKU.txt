@@ -38,6 +38,14 @@ betik/ses.gd         sesler (koddan üretilir)
 KISAYOLLAR
 Boşluk anons · P durdur · Y araç yerleşimi · R döndür · 1-9 ekip seç · Esc menü · Tekerlek veya iki parmak yakınlaştırma
 
+SÜRÜM 5.4.2
+Parlayan düğme artık doğru işi gösterir: küçük kavgada Sakinleştir, sokakta Koçla, Sök, Su sık, operasyonda gelen yardım çağrısı (ana.gd _adim).
+Yaralı varken Ambulans her zaman yanar. Geriye yalnız yaralı kaldıysa ambulans kendiliğinden gelir (saha.gd _bitis).
+Operasyonda yardım çağrısı panelde düğme olur, boştaki en yakın ekip gider (saha.gd bekleyen_is, ise_gonder).
+Sahadayken şehirdeki ihbarların süresi daha yavaş akar (ana.gd vardiya_adimi .25), süresi azalan ihbar haber verir.
+Şehir kartında başarı yüzdesi, Nöbet ekranında önerilen araç vardır (oyun.gd ihtimal, oneri).
+Ekip gönder iki kez işlemez. Bazı araç adları sadeleşti (veri/oyun.json arac).
+
 SÜRÜM 5.4.1
 Ana panelde beş hayati emir: Müdahale, Sakinleştir, Gözaltı, Gaz, Su. Yaralı olunca Ambulans da panele gelir.
 Barikat ve bariyer hep Diğer penceresindedir (ana.gd GERI). Telsiz sağ üst köşededir, önce işe yarayan altı araç görünür.

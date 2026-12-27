@@ -563,7 +563,16 @@ func filo_kur(r: Dictionary, hepsi := false) -> Array:
 		var tam := true
 		for a in q.fleet:
 			if kalan[a] < q.fleet.count(a): tam = false
-		if tam: return q.fleet.duplicate()
+		if tam:
+			var f: Array = q.fleet.duplicate()
+			# Kazaya sağlıkçısız, yangına polissiz gidilmez: boşta varsa öneriye eklenir.
+			var ek: Array = {"crash": [[27, 21], ["medic"]], "fire": [[0, 6, 22, 32], ["police", "warden", "gendarme"]]}.get(q.kind, [])
+			if not ek.is_empty() and not f.any(func(a): return veri.ekip[a] in ek[1]):
+				for a in ek[0]:
+					if kalan[a] > 0:
+						f.append(a)
+						break
+			return f
 	var tercih: Array = TERCIH[q.kind]
 	var sec := []
 	if GEREK.has(q.kind) and not r.birim.any(func(a): return a in GEREK[q.kind]):
@@ -583,6 +592,20 @@ func filo_kur(r: Dictionary, hepsi := false) -> Array:
 			kalan[a] -= 1
 			sec.append(a)
 	return sec
+
+## Öneri gönderilirse uzaktan başarı olasılığı.
+func ihtimal(r: Dictionary, birim: Array) -> float:
+	var x := r.duplicate()
+	x.birim = birim
+	x.amir = en_iyi_amir(r)
+	return basari(x, "calm" if emir_ister(r) else r.yontem)
+
+## Kasadaki parayla alınacak en yararlı araç. -1: öneri yok.
+func oneri() -> int:
+	for x in [[27, 1], [35, 1], [11, 1], [28, 1], [1, 1], [9, 1], [37, 1], [22, 2], [27, 2], [33, 1], [34, 1], [15, 1], [39, 1], [6, 2]]:
+		var i: int = x[0]
+		if i in veri.sira and k.filo[i] < mini(x[1], filo_siniri(i)) and rutbe() >= veri.garaj[i][0] and k.para >= arac_fiyati(i): return i
+	return -1
 
 func destek_fiyati(r: Dictionary) -> int:
 	var s := 0.0
@@ -838,7 +861,8 @@ func _uzaktan(r: Dictionary, dt: float) -> void:
 		r.dur = 0.0
 		r.gecen += dt * hiz(r)
 		if r.gecen < sure(r): return
-		if randf() < basari(r, r.yontem): kapat(r, {"ok": true})
+		# İlk vardiyada merkeze bırakılan olay büyümez: oyuncu önce düzeni öğrenir.
+		if randf() < basari(r, r.yontem) or k.vardiya == 0: kapat(r, {"ok": true})
 		elif r.buyudu > 0: kapat(r, {"ok": false})
 		else:
 			r.buyudu = 1
@@ -867,6 +891,7 @@ func vardiya_adimi(dt: float, masada: bool) -> void:
 			continue
 		if is_same(r, saha_ihbari): continue
 		if r.birim.is_empty():
+			if not masada and r.bekle > 25 and r.bekle - dt <= 25: haber.emit("%s bekliyor · Şehir’e bas, ekip gönder." % ihbar(r).name)
 			r.bekle -= dt
 			if sv("kriz") > 1 and r.bekle < r.bekle_top * .35 and kod_no(ihbar(r)) < 2:
 				var f := filo_kur(r)

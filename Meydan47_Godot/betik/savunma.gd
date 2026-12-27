@@ -225,6 +225,7 @@ func yerles(e: Dictionary) -> void:
 
 ## Tek düğme: ekipleri ve boştaki araçları tehdit altındaki sokaklara paylaştırır.
 func hat_kur() -> void:
+	s._hat_dalga = s.hat_dalgasi()
 	var t := tehdit()
 	var l: Array = s.ekipler.filter(func(e): return not s.saglam(e).is_empty() and not s.geride(e) and e.tip != "medic")
 	for e in l:

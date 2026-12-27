@@ -367,7 +367,7 @@ func _yangin(dt: float, polis: Array) -> void:
 			_yayil = 0.0
 			if alev.size() < n.n + (4 if n.n >= 6 else 2):
 				_alev_ekle(isaretler.size() + 1, n)
-				soyle("Alev yayıldı." + ("" if cevre else " Çevreyi tutacak bir ekip gönder."))
+				soyle("Alev yayıldı." + ("" if cevre else " Telsiz’den polis iste, çevreyi tutsun." if cevresiz() else " Çevreyi tutacak bir ekip gönder."))
 	for s in isaretler:
 		if not s.has("insan") or s.tamam: continue
 		s.nefes -= dt
@@ -1769,6 +1769,9 @@ func _yuk(i: int) -> float:
 	return n / maxf(1, noktalar[i].n)
 
 ## Seçili ekibi olaya yollar.
+## Sahada çevreyi tutabilecek ekip yok: tek çare telsiz.
+func cevresiz() -> bool: return not ekipler.any(func(e): return not e.tip in ["medic", "fire", "rescue", "eod"] and not saglam(e).is_empty())
+
 func mudahale() -> void:
 	if sokak != null:
 		if asama == "yol": baslat()
@@ -2147,6 +2150,17 @@ func dal(timler: Array) -> void:
 		soyle("%d tim içeri giriyor." % n)
 		Ses.ton(180, 60, .3)
 
+## Operasyonda yardım bekleyen, henüz kimse yollanmamış ilk ihbar.
+func bekleyen_is():
+	for j in isler:
+		if j.bas < 0 or j.tamam: continue
+		if j.tur in ["post", "bus"]:
+			if j.ekip == null: return j
+		elif j.tur == "air":
+			if not araclar.any(func(h): return h.hava and (h.p.distance_to(j.p) < 6 or not h.yol.is_empty() and h.yol[-1].distance_to(j.p) < 1)): return j
+		elif j.arac == null: return j
+	return null
+
 func ise_gonder(j: Dictionary) -> void:
 	if j.tamam or j.bas < 0: return
 	if HIZMET.has(j.tur) and j.arac == null:
@@ -2160,8 +2174,13 @@ func ise_gonder(j: Dictionary) -> void:
 		h[0].destek = false
 		h[0].yol = [j.p]
 	if j.tur in ["post", "bus"]:
+		# Ekip seçili değilse boştaki en yakın ekip gider.
 		var e = secili_ekip()
-		if e == null: return soyle("Önce bir ekip seç.")
+		if e == null:
+			for o in ekipler:
+				if o.is != null or saglam(o).size() < 2 or o.tip in ["medic", "fire", "eod"]: continue
+				if e == null or o.p.distance_to(j.p) < e.p.distance_to(j.p): e = o
+		if e == null: return soyle("Boşta ekip yok. Telsiz’den destek iste.")
 		ekip_yuru(e, j.p + Vector2(0, 1.5))
 		e.is = j
 		j.ekip = e
@@ -3108,7 +3127,12 @@ func _bitis(dt: float) -> void:
 		_bit += dt
 		if _bit > (16.0 if sahne.any(func(t): return t.get("tut", false) and t.has("arac")) else 5.0 if sahne.any(func(t): return t.get("tut", false)) else .8): _sonuc(true)
 		return
-	elif tamam and ambulans == null and fmod(saat, 6) < dt: soyle("Olay sakin. Yaralı personel için ambulans çağır.")
+	elif tamam and ambulans == null:
+		# Geriye yalnız yaralı kaldıysa olay unutulan bir düğme yüzünden kaybedilmez.
+		_bit += dt
+		if _bit > 8.0:
+			_bit = 0.0
+			ambulans_cagir()
 	if saat >= limit: _sonuc(false)
 
 ## Üç yıldızı bozmayan yaralı sayısı: baskında kat başına, silahlı olayda bölge başına bir.
@@ -3133,7 +3157,7 @@ func _sonuc(ok: bool) -> void:
 	elif satir.yontem == "calm": guven = 1.0
 	guven -= rehine_yarali * 2.5 + kacan * 1.5
 	guven += gelisme.guven
-	bitti.emit({"ok": ok, "local": true, "stars": 1 + int(temiz) + int(hizli), "temiz": temiz, "hizli": hizli, "trust": guven, "dead": olu, "injuries": yarali, "neden": neden, "gas": gaz_say, "guns": 1 if olu else 0, "sivil": sivil_yarali, "rehine": rehine_yarali, "esgudum": joh.esgudum if joh != null else 0, "fark": joh != null and joh.alarmda, "kavga": kavga_say, "sure": ceili(saat), "ek": ok and gelisme.sonuc(), "ek_yazi": gelisme.ek_yazi(), "gozalti": gozalti.alinan, "kacan": kacan, "olay": gelisme.biten.map(func(b): return [Gelisme.LISTE[b[0]][0], b[1]])})
+	bitti.emit({"ok": ok, "local": true, "stars": 1 + int(temiz) + int(hizli), "temiz": temiz, "hizli": hizli, "trust": guven, "dead": olu, "injuries": yarali, "neden": neden, "gas": gaz_say, "guns": 1 if olu else 0, "sivil": sivil_yarali, "rehine": rehine_yarali, "esgudum": joh.esgudum if joh != null else 0, "fark": joh != null and joh.alarmda, "kavga": kavga_say, "sure": ceili(saat), "ek": ok and gelisme.sonuc(), "ek_yazi": gelisme.ek_yazi(), "gozalti": gozalti.alinan, "kacan": kacan, "olay": gelisme.biten.map(func(b): return [Gelisme.LISTE[b[0]][0], b[1], Gelisme.LISTE[b[0]][9 if b[1] else 10]])})
 
 ## Uzaktan ekrana dönerken ilerlemeyi satıra yazar.
 func birak() -> void:
@@ -3331,7 +3355,13 @@ func _yan_var(i: int) -> bool: return kisiler.any(func(k): return k.get("yan", f
 
 ## Boştaki ekipleri dalganın yönüne göre dizer: açık her yan bulvara bir ekip, kalanlar meydan çıkışına.
 ## Dalga sırasında basılırsa yalnız o an kalabalık olan bulvarlar sayılır.
+## Hat, süren ya da sıradaki dalga için kurulmadıysa oyuncuya hatırlatılır.
+var _hat_dalga := -9
+func hat_dalgasi() -> int: return savunma.dalga + int(savunma.ara > 0) if savunma != null else dalga + int(ara > 0 or dalga < 0)
+func hat_gerek() -> bool: return _hat_dalga != hat_dalgasi()
+
 func hat_kur() -> void:
+	_hat_dalga = hat_dalgasi()
 	var bos := ekipler.filter(func(e): return e.is == null and not saglam(e).is_empty())
 	bos.sort_custom(func(a, b): return saglam(a).size() > saglam(b).size())
 	var y := yan_tehdit() if ara > 0 or dalga < 0 else [_yan_var(0), _yan_var(1)]
@@ -3405,7 +3435,7 @@ func _operasyon(dt: float, polis: Array) -> void:
 		soyle("Sıradaki dalga · " + yon_adi(dalga + 1) + (" · Yan bulvar açık, Hattı kur." if y[0] or y[1] else ""), 6)
 	elif isler.all(func(j): return j.tamam):
 		if ekipler.any(func(e): return e.u.any(func(u): return u.yere)):
-			if ambulans == null and fmod(saat, 6) < dt: soyle("Meydan güvende. Yaralılar için ambulans çağır.")
+			if ambulans == null: ambulans_cagir()
 		else: _op_son(true)
 	elif fmod(saat, 8) < dt: soyle("Meydan güvende. Kalan ihbarları tamamla.")
 
@@ -3413,6 +3443,8 @@ func _is(j: Dictionary, dt: float, polis: Array) -> void:
 	if j.arac != null: _surus(j.arac, 13.0, dt)
 	if j.tamam or j.bas < 0: return
 	var yakin := polis.filter(func(x): return x[0].p.distance_to(j.p) < 5.7).size() >= 2
+	# İşe giden ekip geri çağrıldıysa ya da düştüyse iş yeniden boşa çıkar.
+	if j.ekip != null and (not is_same(j.ekip.is, j) or saglam(j.ekip).size() < 2): j.ekip = null
 	var calis := false
 	match j.tur:
 		"air": calis = araclar.any(func(a): return a.hava and a.p.distance_to(j.p) < 6)

@@ -120,7 +120,7 @@ func adim(dt: float) -> void:
 
 func _basla(g: String) -> void:
 	var L: Array = LISTE[g]
-	s.soyle(L[8], 6)
+	s.soyle(L[8] if L[3] == 0 or s.tur == "bina" or not s.cevresiz() else L[1] + " geldi. Telsiz’den ekip iste, çevreyi açsın.", 6)
 	Ses.telsiz()
 	if g == "ikinci":
 		var x: Dictionary = s._isaret(s._merkez + Vector2(4.4, 1.0) if s.tur == "crash" else (Vector2(30, -62) if s._alp else Vector2(-31.75, 18)))

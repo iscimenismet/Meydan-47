@@ -233,11 +233,11 @@ func _draw() -> void:
 		draw_rect(Rect2(kr.position + Vector2(2, kr.size.y + 2), Vector2((kr.size.x - 4) * sv.kapi / 100.0, 5)), Color("49d17a") if sv.kapi > 40 else Color("ff5a52"))
 	if saha.vip != null and not saha.vip.tamam: etiket(nok(saha.vip.p, 2.7), "Konuk", Color("6a3fd0"), 15)
 	# Bina önünde şefin etiketi ön kapı sayacını kapatmasın.
-	if saha.kusatma == null or not saha.kusatma.dis: etiket(nok(saha.sef, 2.5), "Şef", Color("a86a00"), 14)
+	if saha.kusatma == null: etiket(nok(saha.sef, 2.5), "Şef", Color("a86a00"), 14)
 	for a in saha.araclar:
 		if a.tip == 1: etiket(nok(a.p, 3.6), "TOMA" + (" · su" if a.su else ""), Color("1769b5"), 13)
 		elif a.tip == 37: etiket(nok(a.p, 4.1), "Gaz aracı" + (" · sıkıyor" if a.su_sn > 0 else ""), Color("b4530a"), 13)
-		elif a.tip == 39: etiket(nok(a.p, 4.1), "Yankı" + (" · yayında" if a.su else ""), Color("5a34b0"), 13)
+		elif a.tip == 39: etiket(nok(a.p, 4.1), "Ses aracı" + (" · yayında" if a.su else ""), Color("5a34b0"), 13)
 		elif a.tip in [25, 26]: etiket(nok(a.p, 3.8), "İtfaiye", Color("b11a1a"), 13)
 		if a.get("yolcu", 0) > 0: etiket(nok(a.p, 4.6), "%d gözaltı" % a.yolcu, Color("33506b"), 12)
 	# Flaş ışığı yalnız patlama yerinde parlar, ekranın tamamı beyazlamaz.
