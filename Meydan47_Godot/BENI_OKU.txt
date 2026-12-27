@@ -38,6 +38,15 @@ betik/ses.gd         sesler (koddan üretilir)
 KISAYOLLAR
 Boşluk anons · P durdur · Y araç yerleşimi · R döndür · 1-9 ekip seç · Esc menü · Tekerlek veya iki parmak yakınlaştırma
 
+SÜRÜM 5.4.7
+- Üç ayrı davranış (duzen.gd kip): emir yokken ekip kalabalığın dışında hat kurar; Müdahale ve Sakinleştir'de içine girer; yalnız "Gözaltı düzeni" emrinde etrafını sarar ve herkesi alır. Varınca kendiliğinden sarma yok.
+- Sakinleştir'de görevliler iki tarafın arasına girer. Coplu ve sözlü etki yalnız yakındakilere işler; gaz ve plastik mermi menzillidir.
+- İçeri girildiği hâlde kavga sekiz saniye sürerse "Havaya ateş" parlar; atış kavgayı durdurur.
+- Araçsız timin önündeki çelik panel kaldırıldı; önde yalnız kalkanlı görevli yürür.
+- Bomba ihbarında insan yerine paket durur: çanta, koli, düzenek.
+- Görevli kendi bariyerine yaslanıp kalmaz, çevresinden dolanır. Kavga sürerken kelepçeli kişiyi araca götürmek için olay yerini bırakmaz.
+- Önlem görevinde başında kimse olmayan kavgaya en yakın boş ekip kendiliğinden gider.
+
 SÜRÜM 5.4.6
 - Kareyle seçme: haritaya basılı tutup kaydırınca kare açılır, içindeki ekipler birlikte seçilir. Beklemeden kaydırmak haritayı gezdirir.
 - Seçili birlikle kalabalığın üstüne dokunmak o kalabalığı sarar.

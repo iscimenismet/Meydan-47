@@ -122,7 +122,7 @@ func _draw() -> void:
 			elif s.il > .02: etiket(nok(s.yer, s.y + 2.1), "%%%d" % int((1 - s.il) * 100), Color("c2410c"), 12)
 		if saha.tur in ["search", "crash", "bomb"]:
 			var p := nok(s.p, 2.7)
-			etiket(p, {"search": "Sinyal", "crash": "Yaralı", "bomb": "Şüpheli paket"}[saha.tur] + (" %%%d" % int(s.il * 100) if s.il > 0 else ""), Color("057b82"), 14)
+			etiket(p, {"search": "Sinyal", "crash": "Yaralı", "bomb": ["Şüpheli çanta", "Şüpheli koli", "Düzenek"][saha.paket_turu()]}[saha.tur] + (" %%%d" % int(s.il * 100) if s.il > 0 else ""), Color("057b82"), 14)
 	for f in saha.efektler():
 		var o: float = f.t / f.sn
 		match f.tur:
@@ -164,7 +164,7 @@ func _draw() -> void:
 			elif et[0].ends_with("✓"): continue      # içeri girildikten sonra tutulmuş yanın yazısı tim etiketlerini örtmesin
 			nokta_yer.append([etiket(nok(kp, 5.6 if i == 1 else 2.0), et[0], et[1], 15 if saha.kusatma.dis else 12), 100 + i])
 		for a in saha.kusatma.kacak: etiket(nok(a.p, 2.5), "Kaçıyor", Color("b42839"), 14)
-	if saha.havaya.acil():
+	if saha.havaya.acil() and saha.havaya.saldiri != null:
 		var su: Dictionary = saha.havaya.saldiri[0]
 		_halka(su.p, 1.0, Color("ffd257"), .15)
 		etiket(nok(su.p, 3.4), "Polise saldırı", Color("b0122a"), 15)

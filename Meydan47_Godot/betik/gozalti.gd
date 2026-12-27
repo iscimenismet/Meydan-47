@@ -12,7 +12,8 @@ var s                       # Saha
 var say := 0                # araca bindirilen
 var alinan := 0             # kelepçelenen
 var _tik := 0.0
-var hep := false            # tek düğme: bütün ekipler gözaltı yapar, sonradan gelen de katılır
+var hep := false            # tek düğme: ekipler kalabalığı sarar ve hepsini alır, sonradan gelen de katılır
+var _sar_sn := 0.0          # çemberin kapanması için tanınan süre
 var _cagri := 0.0
 
 func _init(saha) -> void: s = saha
@@ -44,14 +45,16 @@ func hepsi() -> void:
 			if not e.get("goz", false): continue
 			e.goz = false
 			for u in e.u: birak(u, e)
-		return s.soyle("Gözaltı durduruldu. Alınanlar araca götürülüyor.", 4)
+		return s.soyle("Gözaltı düzeni bozuldu. Alınanlar araca götürülüyor.", 4)
 	if not s.ekipler.any(func(e): return uygun(e) and not s.saglam(e).is_empty()): return s.soyle("Sahada gözaltı yapabilecek ekip yok. Çevik ya da polis çağır.", 4)
 	hep = true
+	_sar_sn = 9.0
 	if s.satir != null and s.satir.yontem in ["", "wait"]: s.emir("calm")
 	s.baslat()
+	if s.duzen.kip() != "": s.dagit()
 	_katil()
 	Ses.telsiz()
-	s.soyle("Gözaltı başladı. Ekipler alıp %s götürecek." % ("otobüse" if s.araclar.any(func(a): return a.tip in [4, 11]) else "araca"), 4)
+	s.soyle(("Gözaltı düzeni. Ekipler etrafını sarıyor, hepsini alıp %s götürecek." if s.duzen.kip() != "" else "Gözaltı başladı. Ekipler alıp %s götürecek.") % ("otobüse" if s.araclar.any(func(a): return a.tip in [4, 11]) else "araca"), 4)
 
 func _katil() -> void:
 	for e in s.ekipler:
@@ -85,6 +88,11 @@ func adim(dt: float) -> void:
 	if hep: _katil()
 	_sahipsiz()
 	_arac_cagir()
+	# Önce çember kapanır, sonra içeri girilir.
+	_sar_sn -= .25
+	if hep and s.duzen.kip() == "sar" and _sar_sn > 0:
+		if not s.duzen.kapali() or _sar_sn > 7.5: return
+		_sar_sn = 0.0
 	for e in s.ekipler:
 		if e.get("goz", false): _hedef_ver(e)
 
@@ -132,7 +140,7 @@ func _sahipsiz() -> void:
 		if s.kisiler.any(func(a): return a.p.distance_to(t.p) < 5.0): continue
 		var en = null
 		for e in s.ekipler:
-			if not e.tip in ALIR or t.has("tks") and not s.giren(e): continue
+			if not e.tip in ALIR or t.has("tks") and not s.giren(e) or s.duzen.mesgul(e): continue
 			for u in e.u:
 				if u.yere or u.tutsak != null or u.gorev != null or u.get("kap") != null: continue
 				var d: float = u.p.distance_to(t.p)

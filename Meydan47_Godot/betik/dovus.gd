@@ -144,7 +144,7 @@ func esle(dt: float) -> void:
 		a.dv_bek = s._zaman + randf_range(.2, 1.4)
 		en.dv_bek = s._zaman + randf_range(.5, 1.8)
 
-func _sakin(a: Dictionary) -> bool: return a.can < a.top * .4
+func _sakin(a: Dictionary) -> bool: return a.can < a.top * .4 or a.get("dingin", 0.0) > s._zaman
 
 ## Polis dibine geldiyse artık onunla uğraşır.
 func _polisle(a: Dictionary) -> bool: return a.get("pd", 99.0) < 1.75

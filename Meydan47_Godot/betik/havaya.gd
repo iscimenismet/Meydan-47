@@ -9,6 +9,8 @@ const MENZIL := 15.0            # ateş edenle kalabalık arası
 const BEKLE := 14.0
 const SURE := 2.0               # silah havada kalır
 const KENDI := 3.5              # saldırıya uğrayan görevli emir gelmezse kendisi ateş eder
+const INAT := 8.0
+const DUR := 9.0                # ateşten sonra kavga bu kadar durur
 const ETKI := [1.0, .6, .35, .15]
 
 var s                           # Saha
@@ -18,12 +20,16 @@ var guven := 0.0
 var saldiri = null              # [görevli, ekip]: ağır darbe alan
 var _sal_sn := 0.0
 var _ara := 0.0
+var inat := 0.0                 # araya girildiği hâlde süren kavga
 var _atis := []                 # [an, görevli]
 
 func _init(saha) -> void: s = saha
 
 func olur() -> bool: return (s.asama == "sahada" or s.tur == "op") and s.tur in KAPSAM and not s.kisiler.is_empty() and not s.bicak.aktif()
-func acil() -> bool: return saldiri != null and bekle <= 0 and olur()
+func acil() -> bool: return (saldiri != null or ayrilmiyor()) and bekle <= 0 and olur()
+## Ekipler içeride ama kavga sürüyor: havaya ateş haklıdır.
+func ayrilmiyor() -> bool: return inat > INAT and sayi < 3
+func yonlendir() -> Array: return ["Polise saldırıyorlar. Havaya ateş’e bas, geri çekilsinler." if saldiri != null else "Ayrılmıyorlar. Havaya ateş’e bas, kavga dursun.", "havaya"]
 
 func _uygun(x: Array) -> bool: return s.duzen._musait(x[0]) and not x[1].tip in CEKMEZ and not s.geride(x[1]) and not x[0].has("hav") and x[0].salla <= 0
 
@@ -57,11 +63,13 @@ func _at(l: Array) -> void:
 		for j in 2: _atis.append([s._zaman + .55 + i * .22 + j * .55, u])
 	s.seslen(l[0][0].p, "Geri çekilin!", 2.2, Color("1b4fa0"))
 	Ses.uyari(l[0][1].tip in ["jasayis", "gendarme"])
-	var hakli := saldiri != null
+	var hakli := saldiri != null or ayrilmiyor()
+	var inatci := saldiri == null
+	inat = 0.0
 	saldiri = null
-	_urkut(l[0][0].p, hakli)
+	_urkut(l[0][0].p, hakli, inatci)
 
-func _urkut(p: Vector2, hakli: bool) -> void:
+func _urkut(p: Vector2, hakli: bool, inatci: bool) -> void:
 	var k: float = ETKI[mini(sayi, ETKI.size() - 1)]
 	sayi += 1
 	var h := _hedefler(p)
@@ -70,11 +78,11 @@ func _urkut(p: Vector2, hakli: bool) -> void:
 		if randf() < .1 * k and not a.has("elebasi"): c = 1.0      # kararsız olan tümden gider
 		a.urk = [s._zaman + .6 + randf() * .3, c * a.top, p]
 	if h.size() > 2:
-		s.seslen(h.pick_random().p, "Ateş ediyorlar!", 2.0)
+		s.seslen(h.pick_random().p, "Havaya sıktılar, dağılın!", 2.0)
 		s.seslen(h.pick_random().p, "Kaçın!", 2.4)
 	if hakli:
 		if s.gerginlik >= 0: s.gerginlik = maxf(0, s.gerginlik - 5)
-		s.soyle("Polis havaya ateş etti, saldıranlar geri çekiliyor.", 4)
+		s.soyle("Polis havaya ateş etti, kavga durdu." if inatci else "Polis havaya ateş etti, saldıranlar geri çekiliyor.", 4)
 	else:
 		guven -= 1.5
 		if s.gerginlik >= 0: s.gerginlik = minf(95, s.gerginlik + 6)
@@ -112,7 +120,15 @@ func adim(dt: float) -> void:
 		a.kork_p = a.urk[2]
 		a.kork_u = .5 if randf() < .3 else randf_range(1.6, 2.8)      # kimi yere çöker, kimi kaçar
 		a.erase("urk")
+		a.dingin = s._zaman + DUR * ETKI[mini(sayi - 1, ETKI.size() - 1)]
+		a.es = null
 	for x in s.herkes(): if x[0].has("hav") and s._zaman - x[0].hav > SURE: x[0].erase("hav")
+	if s.duzen.kip() == "gir" and bekle <= 0:
+		var es := 0
+		for a in s.kisiler: if a.get("es") != null: es += 1
+		var ic := 0
+		for x in s.herkes(): if x[0].hd < 2.6: ic += 1
+		inat = inat + dt if es >= 4 and ic >= 2 else maxf(0, inat - dt)
 	if saldiri == null: return
 	if s.bicak.aktif() or s.kisiler.is_empty():
 		saldiri = null

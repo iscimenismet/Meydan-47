@@ -97,7 +97,7 @@ static func siper(p: Vector2, ha: float, boy: float, en: float, yan: float, j: i
 	if j < 6: return p - f * (boy * .5 + .75) + r * (.2 + (j - 4) * 1.0)
 	return p + f * (((j - 6) % 3) * .9 - 1.4) + r * (en * .5 + .85 + ((j - 6) / 3) * .8)
 
-## Araçsız tim: tek sıra ilerler; ateşte beton siperin arkasında iki kola ayrılır.
+## Araçsız tim: tek sıra ilerler; ateşte balistik kalkanlının arkasında iki kola ayrılır.
 static func yaya(p: Vector2, j: int, ates: bool) -> Vector2:
 	if not ates: return p + sira(j)
 	return p + Vector2(-.65 if j < 4 else .65, .1) + sira(j % 4) + Vector2(1.3 * (j / 8), 0)
@@ -263,9 +263,6 @@ func _tim(e: Dictionary, dt: float) -> void:
 	var ates := faz in ["ates", "temiz"]
 	var n := l.size()
 	if a != null:
-		if is_instance_valid(e.get("panel")):
-			e.panel.queue_free()
-			e.panel = null
 		var o: Vector2 = s._olcu(a.tip)
 		e.p = kol(a.p, a.ha, o.y, o.x, e.yan, 0, n)
 		_izlet(l, a.ha, func(j): return siper(a.p, a.ha, o.y, o.x, e.yan, j) if ates else kol(a.p, a.ha, o.y, o.x, e.yan, j, n))
@@ -276,12 +273,6 @@ func _tim(e: Dictionary, dt: float) -> void:
 		e.p = e.yp
 		if faz == "ilerle" and e.yp.distance_to(hd) < .3: e.varis = true
 		_izlet(l, 0.0, func(j): return yaya(e.yp, j, ates))
-		# Araçsız tim siperini kendi taşır.
-		if ates and not is_instance_valid(e.get("panel")):
-			e.panel = s._dekor(Modeller.celik_panel(), e.yp + Vector2(0, -1.0), 0)
-		elif not ates and is_instance_valid(e.get("panel")):
-			e.panel.queue_free()
-			e.panel = null
 	for j in l.size():
 		l[j].sira = j
 		l[j].diz = ates and j in [4, 6, 7]
