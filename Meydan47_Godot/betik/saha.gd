@@ -3269,6 +3269,7 @@ func kayip_ipucu() -> String:
 	if ekipler.is_empty(): return "Ekip geç kaldı. İhbara daha erken çıkar."
 	if kalan > 0:
 		if g * 2 < kalan: return "%d görevliye %d kişi düştü. Telsiz’den çevik ekip iste." % [g, kalan]
+		if gozalti.alinan == 0: return "%d kişi dağılmadı. Ekipler içerideyken Gözaltı’na bas." % kalan
 		if satir.yontem != "calm": return "%d kişi dağılmadı. Daha erken müdahale et, Telsiz’den takviye iste." % kalan
 		return "%d kişi dağılmadı. Sakinleştir yavaş kalırsa Müdahale et’e geç." % kalan
 	return "Ekipleri işin yanına gönder, yaralı varsa Ambulans’a hemen bas."

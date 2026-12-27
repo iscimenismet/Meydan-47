@@ -1,13 +1,16 @@
 class_name Gozalti
 extends RefCounted
-## Kavga ve önlemde ayrı emir yoktur: içeri giren görevli yorulan kişiyi olduğu yerde kelepçeler (saha._ayril).
-## Sokak, savunma ve operasyonda tek düğme (hepsi): ekip kalabalığa ikişerli kapma timi sokar, hedefi kelepçeler, araca götürüp bindirir.
+## Kavga ve önlemde ekip kalabalığın içinden çıkmaz: görevli yanındakini bastırıp kelepçeler, diz çöktürür, sıradakine geçer.
+## Alınanlar olay yatışınca araca götürülür. Sokak, savunma ve operasyonda ekip kalabalığa ikişerli kapma timi sokar, hedefi kelepçeler, araca götürüp bindirir.
 ## Timdeki görevliler hattan eksilir; kalabalığın içine girmek darbe riski taşır.
 
 const ALIR := ["shield", "rapid", "crisis", "jasayis", "police", "warden", "gendarme", "yunus", "traffic", "soldier", "special", "joh", "joak", "k9", "civil", "responder"]
 const SIGA := {4: 24, 11: 16, 13: 12, 29: 4, 6: 8, 0: 3, 8: 3, 22: 3, 32: 3, 28: 3, 36: 3, 2: 6, 9: 4, 12: 5, 15: 6, 16: 8, 33: 8, 34: 5, 41: 6, 10: 4}
 const KOSU := 5.3
 const MENZIL := 15.0
+const DIP := 5.0            # içerideyken görevli bundan uzaktakine gitmez
+const BASTIR := .13         # saniyede kırılan direnç payı; beşte ikinin altına inen kelepçelenir
+const BOGUS := 2.0          # en kısa boğuşma
 
 var s                       # Saha
 var say := 0                # araca bindirilen
@@ -19,8 +22,13 @@ var _cagri := 0.0
 func _init(saha) -> void: s = saha
 
 func olur() -> bool: return s.tur in ["fight", "guard", "street", "op", "savun"]
-## Gözaltı düğmesi yalnız barikat, savunma ve operasyonda çıkar.
-func dugme() -> bool: return s.tur in ["street", "op", "savun"]
+## Kavgada yeni emir verilince gözaltı biter; sessizce kapanır.
+func kapa() -> void:
+	hep = false
+	for e in s.ekipler:
+		e.goz = false
+		for u in e.u: birak(u, e)
+func ic() -> bool: return s.duzen.kip() == "gir"
 ## Alınacak biri var mı: önlem görevinde kalabalık gelene kadar düğme çıkmaz.
 func kalabalik() -> bool: return s.kisiler.any(func(a): return a.git == 0)
 func uygun(e) -> bool: return e != null and olur() and e.tip in ALIR
@@ -54,7 +62,7 @@ func hepsi() -> void:
 	s.baslat()
 	_katil()
 	Ses.telsiz()
-	s.soyle("Gözaltı başladı. Ekipler alıp %s götürecek." % ("otobüse" if s.araclar.any(func(a): return a.tip in [4, 11]) else "araca"), 4)
+	s.soyle(("Gözaltı başladı. Ekipler yanındakini alıyor, olay yatışınca %s götürecek." if s.duzen.kip() != "" else "Gözaltı başladı. Ekipler alıp %s götürecek.") % ("otobüse" if s.araclar.any(func(a): return a.tip in [4, 11]) else "araca"), 4)
 
 func _katil() -> void:
 	for e in s.ekipler:
@@ -82,7 +90,12 @@ func adim(dt: float) -> void:
 				birak(u, e)
 				if u.yere: u.yol = []
 				continue
-			if u.p.distance_to(a.p) < 1.25 and not u.get("yardim", false): _yakala(u, e, a)
+			if u.p.distance_to(a.p) < 1.25 and not u.get("yardim", false):
+				u.bog = u.get("bog", 0.0) + dt
+				if ic() and (a.can > a.top * .4 or u.bog < BOGUS):      # direnen önce bastırılır
+					a.can = maxf(a.top * .1, a.can - a.top * BASTIR * dt)
+					u.yon = s._yone(a.p - u.p)
+				else: _yakala(u, e, a)
 			elif yenile: u.yol = yol(u.p, a.p + (u.p - a.p).normalized() * (.6 if not u.get("yardim", false) else 1.1))
 	if not yenile or not olur() or s.asama == "yol": return
 	if hep: _katil()
@@ -97,6 +110,7 @@ func _hedef_ver(e: Dictionary) -> void:
 	var bos := g.filter(func(u): return u.tutsak == null and u.gorev == null and u.get("kap") == null and u.salla <= 0 and not u.has("nam"))
 	# Ekibin üçte biri hattı tutar.
 	var hak := maxi(1, g.size() * 2 / 3) - (g.size() - bos.size())
+	if ic(): hak = bos.size()
 	if hak <= 0: return
 	var var_ := false
 	while hak > 0 and not bos.is_empty():
@@ -109,6 +123,7 @@ func _hedef_ver(e: Dictionary) -> void:
 			var u: Dictionary = bos.pop_front()
 			u.kap = h
 			u.kap_sn = 0.0
+			u.bog = 0.0
 			u.yardim = i > 0
 			u.yol = yol(u.p, h.p)
 			hak -= 1
@@ -117,7 +132,7 @@ func _hedef_ver(e: Dictionary) -> void:
 		if e.goz_bos > 3:
 			e.goz_bos = 0.0
 			if not hep and s.kisiler.is_empty(): e.goz = false
-			elif s.sokak == null and e.is == null: _yaklas(e)
+			elif s.sokak == null and e.is == null and not ic(): _yaklas(e)
 	else: e.goz_bos = 0.0
 
 ## Menzilde kimse yoksa ekip en yakın kalabalığa kendisi yürür.
@@ -166,7 +181,7 @@ func _hedef(e: Dictionary, p: Vector2):
 		if a.silah or a.git != 0 or a.gecikme > 0 or a.has("kapan") or a.can <= 0: continue
 		if s.sokak != null and s.sokak.siper(a) < .44: continue      # barikat hiç açılmadıysa arkasına geçilmez
 		var d: float = a.p.distance_to(p)
-		if d > (MENZIL + 6 if a.has("elebasi") else MENZIL): continue
+		if d > (DIP if ic() else MENZIL + 6 if a.has("elebasi") else MENZIL): continue
 		d -= 12.0 if a.has("elebasi") else (3.0 if a.has("otur") else 0.0)
 		if d < puan:
 			puan = d
