@@ -890,6 +890,7 @@ func _ek_satirlar(s: Dictionary) -> String:
 	if s.get("ek_yazi", "") != "": t += _madde(s.ek, "Ek hedef: %s%s" % [s.ek_yazi, " · %15 fazla ödenek" if s.ek else ""])
 	for o in s.get("olay", []): if o[0] != "İkinci yer": t += _madde(o[1], o[2] if o.size() > 2 and o[2] != "" else o[0])
 	if s.get("kacan", 0) > 0: t += _madde(false, "%d şüpheli kaçtı" % s.kacan)
+	if s.get("serbest", 0) > 0: t += _madde(false, "%d kişi araç yetmediği için bırakıldı" % s.serbest)
 	if s.get("gozalti", 0) > 0: t += "\n%d kişi gözaltına alındı" % s.gozalti
 	return t
 
@@ -1553,7 +1554,7 @@ func _pad_yenile() -> void:
 	for e in s.ekipler: im += "g" if e.get("goz", false) else "-"
 	if s.kusatma != null: im += str(s.kusatma.dis, s.kusatma.tutulan())
 	if s.baskin != null: im += str(s.baskin.oto)
-	im += str(s.gozalti.hep)
+	im += str(s.gozalti.hep, s.gozalti.gerek(), s.biber_acik())
 	if s.joh != null: im += "%s%d%d%s%s%s" % [s.joh.nis_sec, s.joh.patlayici, s.joh.muzakere, s.alarm < 0, s.joh.nisanci_var(), s.ekipler.map(func(e): return s.joh.giris(e))]
 	if s.sokak != null:
 		if bariyer_mod and not s.sokak.bariyer_olur(): bariyer_mod = false
@@ -1699,7 +1700,7 @@ func _emir_dugmesi(x: Array, ilk: bool) -> Button:
 	var ik := Ikon.new(x[1], renk, 28 if ilk else 25)
 	ik.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	v.add_child(ik)
-	var y := A.baslik({"Müdahale et": "Müdahale", "Teslim çağrısı": "Teslim ol"}.get(x[0], x[0]) if dikey and _emirler.size() > 3 else x[0], 13 if dikey else 15 if ilk else 14, renk)
+	var y := A.baslik({"Müdahale et": "Müdahale", "Teslim çağrısı": "Teslim ol", "Biber gazı": "Gaz sık"}.get(x[0], x[0]) if dikey and _emirler.size() > 3 else x[0], 13 if dikey else 15 if ilk else 14, renk)
 	y.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	y.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	v.add_child(y)
@@ -1711,6 +1712,7 @@ func _emir_dugmesi(x: Array, ilk: bool) -> Button:
 	b.custom_minimum_size.x = maxf(b.custom_minimum_size.x, y.get_minimum_size().x + (4 if dikey else 12))
 	return b
 
+var _tec_acik := false
 func _pad_doldur() -> void:
 	bosalt(_u.kartlar)
 	bosalt(_u.isler)
@@ -1722,7 +1724,10 @@ func _pad_doldur() -> void:
 	if vur != "": for x in _emirler: if x[1] == vur: x[4] = mini(x[4], 0)
 	var sira := range(_emirler.size())
 	sira.sort_custom(func(a, b): return _emirler[a][4] < _emirler[b][4] or _emirler[a][4] == _emirler[b][4] and a < b)
-	var gor := sira.filter(func(i): return _emirler[i][4] < GERI).slice(0, EMIR - int(dikey and _techizat_var()))
+	# Dikeyde yer dardır: kavga düğmeleri sığmıyorsa Teçhizat Diğer penceresine geçer.
+	var onemli: int = sira.filter(func(i): return _emirler[i][4] <= 3).size()
+	_tec_acik = _techizat_var() and not (dikey and onemli >= EMIR)
+	var gor := sira.filter(func(i): return _emirler[i][4] < GERI).slice(0, EMIR - int(dikey and _tec_acik))
 	_fazla = []
 	for i in _emirler.size(): if not i in gor: _fazla.append(_emirler[i])
 	gor.sort()
@@ -1735,7 +1740,7 @@ func _pad_doldur() -> void:
 		if dikey: A.esnek(b)
 		_u.isler.add_child(b)
 		en += b.custom_minimum_size.x + 5
-	if _techizat_var():
+	if _tec_acik:
 		var b := _emir_dugmesi(["Teçhizat", "kask", _techizat, "", 9], false)
 		_u.isler.add_child(b)
 		en += b.custom_minimum_size.x + 5
@@ -1830,19 +1835,20 @@ func _emirleri_topla() -> void:
 	if not hazirlik and s.gozalti.olur() and (kalabalik or s.gozalti.hep): ek.call("Durdur" if s.gozalti.hep else "Gözaltı", "kelepce", s.gozalti.hepsi, "yesil" if s.gozalti.hep else "", 3)
 	if s.tur in ["fight", "op", "guard", "street", "savun"] and kalabalik and not hazirlik:
 		# Seçim yoksa düğme aynı silahı taşıyan bütün ekiplere işler.
-		var sl := _techizat_ekip().filter(func(o): return o.don in ["plastik", "gazatar", "ses"])
+		if not s.gazcilar().is_empty():
+			var gz: bool = s.biber_acik()
+			ek.call("Gazı kes" if gz else "Biber gazı", "gaz", s.biber_degis, "yesil" if gz else "", 3)
+		var sl := _techizat_ekip().filter(func(o): return o.don in ["plastik", "ses"])
 		if not sl.is_empty():
 			var o1: Dictionary = sl[0]
 			sl = sl.filter(func(o): return o.don == o1.don)
 			var x: Array = Saha.DONANIM[o1.don]
 			var ates: bool = sl.any(func(o): return o.ates)
-			var yazi: String = ({"gazatar": "Gazı kes", "ses": "Atışı kes"}.get(o1.don, "Ateşi kes") if ates else x[1]) + " · %d" % sl.reduce(func(t, o): return t + o.mermi[x[4]], 0)
+			var yazi: String = ({"ses": "Atışı kes"}.get(o1.don, "Ateşi kes") if ates else x[1]) + " · %d" % sl.reduce(func(t, o): return t + o.mermi[x[4]], 0)
 			if sl.all(func(o): return o.degis > 0): yazi = "Kuşanıyor"
-			ek.call(yazi, "gaz" if o1.don == "gazatar" else "hedef", func():
+			ek.call(yazi, "hedef", func():
 				for o in sl: if o.ates == ates: s.silah_kullan(o), "tehlike", 1)
-		else:
-			var gz: float = e.gaz if e != null else s.gaz_bekle()
-			if gz < 90: ek.call("%d sn" % ceili(gz) if gz > 0 else "Gaz at", "gaz", s.gaz_sec, "", 1 if e != null else 4)
+	if s.gozalti.gerek(): ek.call(s.gozalti.istenen()[1], "arac", s.gozalti.iste, "tehlike", 0)
 	if s.havaya.olur() and kalabalik and not hazirlik:
 		# Polise saldırı varsa öne çıkar ve parlar; yoksa sıradan bir düğmedir.
 		var ac: bool = s.havaya.acil()
@@ -1890,6 +1896,7 @@ func _diger_liste() -> Array:
 	for x in _fazla: l.append([x[0], ACIKLAMA.get(x[1], "Şimdi uygula"), func():
 		x[2].call()
 		kapat_pencere()])
+	if _techizat_var() and not _tec_acik: l.append(["Teçhizat", "Kalkan, cop, plastik mermi, gaz tüfeği", _techizat])
 	if Oyun.acik: l.append(["Hile", "Ölümsüz ekip, görevi kazan", _hile])
 	if s.tur == "bina": return l
 	if s.sokak != null:
@@ -2037,7 +2044,7 @@ func _adim() -> Array:
 	if ad != _adim_ad or z < _adim_an:
 		_adim_ad = ad
 		_adim_an = z
-	if a.is_empty() or _acemi() or saha.bicak.aktif() or ad in ["yardim", "havaya"]: return a
+	if a.is_empty() or _acemi() or saha.bicak.aktif() or saha.gozalti.gerek() or ad in ["yardim", "havaya"]: return a
 	if z - _soru_an < 12.0 and z >= _soru_an: return a
 	return a if ad != "" and z - _adim_an >= DURAKSA else []
 
@@ -2062,6 +2069,7 @@ func _adim_tam() -> Array:
 	var emirsiz: bool = Oyun.saha_ihbari != null and Oyun.saha_ihbari.yontem in ["", "wait"] and s.tur in ["fight", "armed"]
 	# Yerde yaralı varken olay kapanmaz: ambulans her zaman ilk iştir.
 	if not emirsiz and s.ambulans == null and s.tur != "crash" and s.ekipler.any(func(e): return e.u.any(func(u): return u.yere)): return ["Yaralı var. Ambulans’a bas, yoksa olay kapanmaz.", "yardim"]
+	if s.gozalti.gerek(): return ["Araçlar doldu, %d kişi bekliyor. %s’ye bas." % [s.gozalti.acikta(), s.gozalti.istenen()[1]], "arac"]
 	var isb = s.bekleyen_is() if s.op >= 0 else null
 	if isb != null: return ["%s yardım istiyor. %s düğmesine bas." % [isb.yer, Oyun.veri.hizmet[isb.tur][0]], "hedef"]
 	if s.sokak != null and not s.sokak.ilerle and not s.ekipler.is_empty() and s.araba_secili == null: return ["İlerle’ye bas, hat barikata yürüsün.", "ileri"]
@@ -2262,7 +2270,7 @@ func _karar(q: Array) -> void:
 ## Yardım kısa sayfalara bölünür; tek uzun metin telefonda okunmuyor.
 const YARDIM := [
 	["Temel", "[b]Kareyle seçme.[/b] Haritaya basılı tut, sonra kaydır: kare açılır, içindeki birlikler seçilir. Gidecekleri yere dokun. Kalabalığın üstüne dokunursan oraya giderler. Beklemeden kaydırmak haritayı gezdirir.\n\n[b]Takıldın mı?[/b] Sağdaki ? düğmesine bas. Ne yapacağını yazar, basılacak düğmeyi parlatır. Bir süre beklersen düğme kendiliğinden de parlar.\n\n[b]Vardiya.[/b] İhbarlar süreyle gelir. Süre dolmadan ekip çıkarmazsan güven düşer.\n\n[b]Yöntem.[/b] Kavga ve silahlı olaylarda ekip senden emir bekler. Konuşmak yavaştır ama güven kazandırır. Gaz ve cop hızlıdır, güven götürür.\n\n[b]Saha.[/b] İki emir yeter: Sakinleştir yavaş ve güvenli, Müdahale et hızlı ve sert. İkisi de bütün ekiplere işler, yeniden basınca durur. Bir ekibi ayrıca yönlendirmek için seçip gideceği yere dokun. Bırak’a ya da seçili karta yeniden dokununca hiçbir birim seçili kalmaz, haritaya dokunmak kimseyi yürütmez. Gerginlik yükseldikçe kalabalık zor yatışır ve büyür. Anons düşürür. Üç yıldız için yaralı verme, hedef süreyi aşma.\n\n[b]Gelişme.[/b] Ödenekle araç al, amir yetiştir, karakolu büyüt."],
-	["Toplumsal olay", "[b]Havaya ateş.[/b] Kalabalık ürker ve geri çekilir, siviller kaçışır. Polise saldırı varken ya da araya girildiği hâlde kavga sürerken haklıdır; yoksa güven düşürür. Art arda yapılırsa etkisi azalır. Ağır darbe alan görevli emir gelmezse kendisi havaya ateş eder.\n\n[b]Düzen.[/b] Kalkanlı çevik hep önde durur, atış yapan çevik arkasında, polis en geridedir. Ekipler geldiğinde kalabalığın karşısında sıra olur ve emrini bekler.\n\n[b]Müdahale et.[/b] Ekipler doğrudan kalabalığın içine girer.\n\n[b]Sakinleştir.[/b] Ekipler iki tarafın arasına girip ayırır. Ayrılmazlarsa Havaya ateş’e bas, kavga durur.\n\n[b]Gözaltı.[/b] Ekipler kalabalığın içinde kalır: herkes yanındakini bastırıp kelepçeler, sıradakine geçer. Olay yatışınca alınanlar araca götürülür. Müdahale et ya da Sakinleştir’e basarsan gözaltı durur.\n\n[b]Çevik kartı.[/b] İki ve daha çok çevik ekip tek kartta toplanır. Karta bas, sonra haritaya dokun: hepsi birlikte gider. Tek ekip için Tek tek düğmesine ya da haritadaki harfine bas.\n\n[b]Kendiliğinden atış.[/b] Gaz tüfeği, plastik mermi ya da ses bombası verilen ekip emir beklemeden atar. Üç kişiden az kalınca gaz ve ses bombası atmaz. Durdurmak için kırmızı düğmeye bas. Cephanesi biten ekip kalkana döner.\n\n[b]Önlem görevi.[/b] Maç bitmeden yerleş. Noktadaki ekip, bariyer, araç ve kapıdaki arama kavga riskini düşürür. Sivil ekip ve müzakereciler en etkilisidir.\n\n[b]Sokak açma.[/b] Hat İlerle ile yürür, TOMA barikatı iter. Yanan barikatı önce suyla söndür. Barikatın türü önemlidir: devrik araçları Koçla, dikenli teli ekip seçip Sök. Durursan barikatı onarırlar. Bariyerle ara sokağı kapatabilirsin. Hareketlenen ara sokağın adına dokunup bir ekip yolla, yoksa yandan baskın gelir.\n\n[b]Teçhizat.[/b] Çevik ve asayiş ekipleri kalkan, cop, plastik mermi, gaz fişeği ya da ses bombası kuşanır. Sahada alttaki Teçhizat düğmesinden, önceden Filo sekmesinden seçersin.\n\n[b]Bıçak.[/b] Kavgada ya da isyanda biri bıçak çekerse Silah çek düğmesi çıkar. Polis tabancayla uyarır, çoğu bırakır. Saldırırsa Ateş et. Uyarı bitmeden ateş etmek güven götürür. Hiç basmazsan görevliler yaralanır."],
+	["Toplumsal olay", "[b]Havaya ateş.[/b] Kalabalık ürker ve geri çekilir, siviller kaçışır. Polise saldırı varken ya da araya girildiği hâlde kavga sürerken haklıdır; yoksa güven düşürür. Art arda yapılırsa etkisi azalır. Ağır darbe alan görevli emir gelmezse kendisi havaya ateş eder.\n\n[b]Düzen.[/b] Kalkanlı çevik hep önde durur, atış yapan çevik arkasında, polis en geridedir. Ekipler geldiğinde kalabalığın karşısında sıra olur ve emrini bekler.\n\n[b]Müdahale et.[/b] Ekipler doğrudan kalabalığın içine girer.\n\n[b]Sakinleştir.[/b] Ekipler iki tarafın arasına girip ayırır. Ayrılmazlarsa Havaya ateş’e bas, kavga durur.\n\n[b]Gözaltı.[/b] Ekipler kalabalığın içinde kalır: herkes yanındakini bastırıp kelepçeler, sıradakine geçer. Olay yatışınca alınanlar araca götürülür. Araçlar dolarsa Otobüs iste düğmesi yanar; basmazsan yer bulamayanlar bırakılır ve güven düşer. Müdahale et ya da Sakinleştir’e basarsan gözaltı durur.\n\n[b]Biber gazı.[/b] Tek dokunuşla bütün ekipler sıkar, yeniden basınca keser. Gaz tüfeği olan ekip fişek atar. Güven götürür.\n\n[b]Çevik kartı.[/b] İki ve daha çok çevik ekip tek kartta toplanır. Karta bas, sonra haritaya dokun: hepsi birlikte gider. Tek ekip için Tek tek düğmesine ya da haritadaki harfine bas.\n\n[b]Kendiliğinden atış.[/b] Gaz tüfeği, plastik mermi ya da ses bombası verilen ekip emir beklemeden atar. Üç kişiden az kalınca gaz ve ses bombası atmaz. Durdurmak için kırmızı düğmeye bas. Cephanesi biten ekip kalkana döner.\n\n[b]Önlem görevi.[/b] Maç bitmeden yerleş. Noktadaki ekip, bariyer, araç ve kapıdaki arama kavga riskini düşürür. Sivil ekip ve müzakereciler en etkilisidir.\n\n[b]Sokak açma.[/b] Hat İlerle ile yürür, TOMA barikatı iter. Yanan barikatı önce suyla söndür. Barikatın türü önemlidir: devrik araçları Koçla, dikenli teli ekip seçip Sök. Durursan barikatı onarırlar. Bariyerle ara sokağı kapatabilirsin. Hareketlenen ara sokağın adına dokunup bir ekip yolla, yoksa yandan baskın gelir.\n\n[b]Teçhizat.[/b] Çevik ve asayiş ekipleri kalkan, cop, plastik mermi, gaz fişeği ya da ses bombası kuşanır. Sahada Teçhizat düğmesinden (dik tutarken kavgada Diğer’in içinde), önceden Filo sekmesinden seçersin.\n\n[b]Bıçak.[/b] Kavgada ya da isyanda biri bıçak çekerse Silah çek düğmesi çıkar. Polis tabancayla uyarır, çoğu bırakır. Saldırırsa Ateş et. Uyarı bitmeden ateş etmek güven götürür. Hiç basmazsan görevliler yaralanır."],
 	["Silahlı olay", "[b]Silahlı olay.[/b] PÖH veya JÖH kalkanlı önde tek sıra ilerler ve uzaktan çatışır. Araçla git dersen zırhlının siperinde yürür. Tim seçip yere dokunursan yer değiştirir. Polis alanın dışında çemberi tutar. Teslim çağrısı yavaş ama daha güvenlidir, Silahla gir hızlı ama tehlikelidir. Yaralı artınca Geri çekil, tim toparlanınca yeniden gir. Çatışma uzarsa siviller yaralanır. İtfaiye yalnız yangın, kaza ve aramada çalışır.\n\n[b]Bina baskını.[/b] Giren görevlilerin yarıya yakını aynı anda yaralanırsa baskın kaybedilir. Ambulansı erken çağır, yaralı artınca Geri çekil, toparlanınca yeniden gir. Giriş biçimini seçince baskın başlar: [b]Teslim çağrısı[/b] yavaştır, çoğu kişi silah bırakır ama kalanlar hazır bekler. [b]Flaşla gir[/b] hızlı uyarı ve flaştır, flaş sayısı sınırlıdır. [b]Sessiz gir[/b] uyarısızdır, şaşırırlar ama teslim olan azalır. Çevre sarılır, timler kapılara dizilir, birlikte girer, odaları ve katları kendisi temizler. İstersen tim seçip odaya dokunarak yön ver. Özel harekât görevlerinde nişancı, duvar patlatma ve müzakere Taktik düğmesindedir."],
 	["Araçlar", "[b]Kumandalı araçlar.[/b] TOMA, gaz aracı ve ses aracını soldaki kartlardan ya da haritada üstüne dokunarak seç. Tek gaz aracı vardır: önüne sürekli biber gazı püskürtür, tankı boşalınca bekler. Elden gazı yalnız çevik kuvvet atar. Gaz hızlı dağıtır, güven götürür. Ses aracı gazsız durdurur. Çelik duvar aracı yolu kapatır.\n\n[b]Araç yerleşimi.[/b] Araçlar kendiliğinden park eder. Diğer penceresindeki Araç yerleşimi ile zamanı durdurup sürükleyebilirsin."],
 ]

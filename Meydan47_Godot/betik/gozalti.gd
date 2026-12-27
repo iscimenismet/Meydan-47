@@ -17,7 +17,6 @@ var say := 0                # araca bindirilen
 var alinan := 0             # kelepçelenen
 var _tik := 0.0
 var hep := false            # tek düğme: ekipler hepsini alır, sonradan gelen de katılır
-var _cagri := 0.0
 
 func _init(saha) -> void: s = saha
 
@@ -100,7 +99,6 @@ func adim(dt: float) -> void:
 	if not yenile or not olur() or s.asama == "yol": return
 	if hep: _katil()
 	_sahipsiz()
-	_arac_cagir()
 	for e in s.ekipler:
 		if e.get("goz", false): _hedef_ver(e)
 
@@ -148,6 +146,7 @@ func _sahipsiz() -> void:
 		t.sn = maxf(t.sn, 20.0)
 		if t.has("tks") and not s.kisiler.is_empty(): continue
 		if s.kisiler.any(func(a): return a.p.distance_to(t.p) < 5.0): continue
+		if not t.has("tks") and yersiz(): continue
 		var en = null
 		for e in s.ekipler:
 			if not e.tip in ALIR or t.has("tks") and not s.giren(e) or s.duzen.mesgul(e): continue
@@ -163,16 +162,26 @@ func _sahipsiz() -> void:
 		en.mud = .8
 		en.yol = yol(en.p, en.yol[-1])
 
-## Bütün araçlar dolunca merkezden boş otobüs istenir.
-func _arac_cagir() -> void:
-	_cagri -= .25
-	if _cagri > 0 or s.satir == null or alinan == 0 or arac(s.sef) != null: return
-	if s.araclar.any(func(a): return SIGA.has(a.tip) and not a.indi): return
-	for i in [4, 11, 13, 0]:
-		if Oyun.bos(i) <= 0: continue
-		_cagri = 25.0
-		s.destek_cagir(i)
-		return s.soyle("Araçlar doldu. %s yola çıktı." % Oyun.veri.arac[i], 4)
+## Araç istemek oyuncunun işidir: yer kalmayınca düğme çıkar, istenmezse açıkta kalanlar olay sonunda bırakılır.
+const ISTE := [[4, "Otobüs iste"], [11, "Midibüs iste"], [13, "Kamyon iste"], [0, "Araç iste"]]
+func acikta() -> int:
+	if alinan == 0 or s.satir == null or not olur(): return 0
+	var n := 0
+	for t in s.sahne: if not t.has("tks") and not t.has("arac") and not t.has("sedye") and (t.ey == Modeller.KELEPCE or t.get("kelepce", false)): n += 1
+	# Yoldaki araç da sayılır.
+	for a in s.araclar: if not a.hava and SIGA.has(a.tip): n -= maxi(0, SIGA[a.tip] - a.get("yolcu", 0) - a.get("gelen", 0))
+	return maxi(0, n)
+func yersiz() -> bool: return s.satir != null and olur() and arac(s.sef) == null
+func istenen() -> Array:
+	for x in ISTE: if Oyun.bos(x[0]) > 0: return x
+	return []
+func gerek() -> bool: return acikta() > 0 and not istenen().is_empty()
+func iste() -> void:
+	var x := istenen()
+	if x.is_empty(): return
+	s.destek_cagir(x[0])
+	Ses.telsiz()
+	s.soyle("%s yola çıktı. Bekleyenler onunla götürülecek." % Oyun.veri.arac[x[0]], 4)
 
 func _hedef(e: Dictionary, p: Vector2):
 	var en = null

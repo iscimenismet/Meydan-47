@@ -38,6 +38,12 @@ betik/ses.gd         sesler (koddan üretilir)
 KISAYOLLAR
 Boşluk anons · P durdur · Y araç yerleşimi · R döndür · 1-9 ekip seç · Esc menü · Tekerlek veya iki parmak yakınlaştırma
 
+SÜRÜM 5.5.1
+- Biber gazı: tek düğme, seçime bakmadan bütün ekiplere işler (saha.gd biber_degis, _biber_adim). Polis, bekçi, jandarma, çevik elindeki gazı sıkar, gaz tüfeği olan fişek atar. Yeniden basınca keser. Her sıkış güven götürür.
+- Araç isteme oyuncuda: gözaltı araçları dolunca "Otobüs iste" düğmesi yanar (gozalti.gd gerek, iste). İstenmezse ya da boş araç yoksa açıkta kalanlar olay sonunda bırakılır, kişi başı 0,15, en çok 4 güven gider.
+- Dikey ekranda kavga düğmeleri sığmıyorsa Teçhizat Diğer penceresine geçer.
+- 5.4.8 ve 5.4.9'da olay raporundaki bıçak satırı yanlış yazıyordu, düzeltildi.
+
 SÜRÜM 5.4.9
 - Kavga ve önlemde Gözaltı düğmesi geri geldi, çember yok (gozalti.gd). Ekipler kalabalığın içinde kalır: görevli en çok 5 metre içindekine gider, en az 2 saniye boğuşup kelepçeler, diz çöktürür, sıradakine geçer.
 - Alınanlar o noktadaki kavga bitince araca götürülür. Müdahale ya da Sakinleştir'e basmak gözaltını durdurur.
