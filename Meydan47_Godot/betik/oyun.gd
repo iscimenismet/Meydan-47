@@ -53,6 +53,7 @@ func yeni_sezon() -> void:
 	kaydet()
 
 func hile(ad: String) -> bool: return acik and k.get("hile", {}).get(ad, false)
+func seri_payi() -> float: return .05 * clampi(k.get("temiz_seri", 0) - 1, 0, 5)
 func kasa() -> String: return "₺ Sınırsız" if acik else lira(k.para)
 
 
@@ -754,6 +755,10 @@ func kapat(r: Dictionary, s: Dictionary) -> Dictionary:
 		xp = DENEYIM[t] * (1.6 if buyuk(q) else 1.0) * m.get("xp", 1.0) * ([0, 1.1, 1.3, 1.5][yildiz] if yerel else 1.0)
 		guven = ([0, .5, 1.5, 2.5][yildiz] if yerel else 1.0) + s.get("trust", guven_bedeli(r, r.yontem))
 	else: guven = -([3.0, 4.5, 6.5] if kacti else [3.5, 5.0, 7.0])[kod_no(q)] + s.get("trust", 0.0)
+	# Üç yıldızlı görevler art arda geldikçe ödenek artar, en çok yüzde 25.
+	if yerel:
+		k.temiz_seri = k.get("temiz_seri", 0) + 1 if ok and yildiz == 3 else 0
+		para *= 1.0 + seri_payi()
 	if s.get("ek", false):
 		para *= 1.15
 		xp *= 1.15

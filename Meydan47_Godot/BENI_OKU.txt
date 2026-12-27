@@ -38,6 +38,13 @@ betik/ses.gd         sesler (koddan üretilir)
 KISAYOLLAR
 Boşluk anons · P durdur · Y araç yerleşimi · R döndür · 1-9 ekip seç · Esc menü · Tekerlek veya iki parmak yakınlaştırma
 
+SÜRÜM 5.4.5
+Sarılan kalabalık çemberin en zayıf yerine yüklenir (yarma.gd). Gediği kapat düğmesi en yakın görevlileri oraya koşturur; elle ekip göndermek de sayılır.
+Gedik dolarsa öne çıkanlar gözaltına alınır, dolmazsa bir grup kaçar ve yaralı/kaçan yıldızı gider. Yeterli görevli gelmeden başlamaz.
+Sağda ? düğmesi: ne yapılacağını yazar, basılacak düğmeyi parlatır (ana.gd _ne_yapayim).
+Üç görev kazanıldıktan sonra yönlendirme sönük kalır, oyuncu altı saniye duraksarsa geri gelir. Acil düğmeler hep parlar. Parlayan düğme Diğer penceresinde kalmaz (ana.gd _adim).
+Kaybedilen olayda tek somut öneri yazar (saha.gd kayip_ipucu). Üç yıldız art arda geldikçe ödenek yüzde 5 artar, en çok yüzde 25 (oyun.gd seri_payi).
+
 SÜRÜM 5.4.4
 Düzen (duzen.gd): kalkanlı çevik hep önde, atış yapan çevik arkasında, polis en geride. Geliş sırası önemli değil; sonradan gelen kalkanlı öne geçer.
 Kavgada ve önlem görevinde ekipler kalabalığı çember olup sarar, kalabalık yer değiştirdikçe çember yenilenir (duzen.gd sar).

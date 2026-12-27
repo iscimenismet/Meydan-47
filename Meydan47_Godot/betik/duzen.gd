@@ -153,6 +153,7 @@ func adim(dt: float) -> void:
 	_atis -= dt
 	if s.kisiler.size() > 0 and _atis <= 0: _kendi_ates()
 	_tik -= dt
+	if s.yarma.aktif(): return      # gedik kapanana kadar çember yerinde kalır
 	if _tik > 0 or s.sokak != null or s.savunma != null or not s.tur in ["fight", "guard"]: return
 	_tik = .8
 	for i in s.noktalar.size():

@@ -97,7 +97,7 @@ func _basla(a: Dictionary) -> void:
 	if s.gerginlik >= 0: s.gerginlik = minf(95, s.gerginlik + 5)
 
 func _tetik() -> void:
-	if _plan.is_empty() or s.saat < _plan[0] or s._bit > 0: return
+	if _plan.is_empty() or s.saat < _plan[0] or s._bit > 0 or s.yarma.aktif(): return
 	if s.kisiler.size() < 2:
 		if s.tur in ["fight", "street"]: _plan.clear()
 		return
