@@ -968,7 +968,7 @@ void fragment(){ vec2 p = UV * 2.0 - 1.0; float r = length(p); float a = atan(p.
 # --- Animasyonlu figür -------------------------------------------------------
 # Tek ağ, kemik yerine köşe kimlikleri: UV.x = parça, UV.y = boya türü, UV2.x = takılı eşya grubu.
 # Hareketi gölgelendirici hesaplar; bu yüzden yüzlerce kişi tek çizimle canlanır.
-enum { DUR, YURU, KALKAN, COP, NISAN, TESLIM, SAKIN, TEDAVI, FIRLAT, KAVGA, YATIS, KELEPCE, HORTUM, ANONS, YUMRUK, COMEL, TRAFIK, TASI, KELEPCE_YURU, SARSIL, GOZ, SU, SPREY, SURUS, KOSU, ATES, DIZ_NISAN, BOMBA, KUSAN, DIZ_ATES, NISAN_YURU, SOK, GARD, HAMLE, BLOK, DUS, ZORLA, TAHRIK, KALKAN_VUR, SELAM }
+enum { DUR, YURU, KALKAN, COP, NISAN, TESLIM, SAKIN, TEDAVI, FIRLAT, KAVGA, YATIS, KELEPCE, HORTUM, ANONS, YUMRUK, COMEL, TRAFIK, TASI, KELEPCE_YURU, SARSIL, GOZ, SU, SPREY, SURUS, KOSU, ATES, DIZ_NISAN, BOMBA, KUSAN, DIZ_ATES, NISAN_YURU, SOK, GARD, HAMLE, BLOK, DUS, ZORLA, TAHRIK, KALKAN_VUR, SELAM, HAVA }
 const DEGDI := .42          # vuruş pozlarında temas anı (ilerlemenin kesri)
 const CEK := NISAN          # telefonla çeker: boş elle nişan duruşu
 const KORKULUK := SAKIN     # korkuluğa yaslanır
@@ -1030,6 +1030,8 @@ float silah(int ey, float f, int esya, float bukme, float govde, out vec3 G, out
   A = tb ? vec4(-.75, .15, 0.0, on) : vec4(-.5 + z*.02, 1.0 + z*.03, .12, on);
   return 1.0;
  }
+ // Havaya ateş: tabanca sağ elde, baş üstünde, namlu gökte.
+ if (ey == 40) { float gt = exp(-f*9.0); G = vec3(.24, 1.86 - gt*.05, -.1); A = vec4(1.42 + gt*.12, 0.0, 0.0, on); return 1.0; }
  if (ey == 24) { G = tb ? vec3(.06, .98 + sn*.03, -.33) : vec3(.16 + sn*.02, .95 + sn*.02, -.29); A = vec4(tb ? -.5 : .55, tb ? .2 : 1.0 + sn*.08, 0.0, on); return 1.0; }
  G = tb ? vec3(.3, .7, .0) : vec3(.06, 1.08, .3); A = tb ? vec4(-1.57, 0.0, 0.0, on) : vec4(-.85, 1.57, 0.0, on);
  return 0.0;
@@ -1207,6 +1209,8 @@ void poz(int ey, float f, int esya, float ki, out vec4 k, out vec4 d, out vec4 b
  }
  // Barikat sökme: eğilip kavrar, geriye yaslanarak çeker.
  if (ey == 31) { float v = fract(f), c = gec(.3, .72, v) * (1.0 - gec(.86, 1.0, v)), yn = mod(floor(f), 2.0) < .5 ? 1.0 : -1.0; b.z = .56 - c*.66; k.x = 1.2 - c*.35; k.y = 1.2 - c*.35; d.x = .12 + c*1.0; d.y = .12 + c*1.0; k.z = .12; k.w = -.12; d.z = .62 - c*.1; b.x = .75 - c*.3; d.w = -.32 - c*.12; b.y = .3 + c*.4; b.w = -.14 + c*.03; g.x = yn*c*.28; g.y = -g.x*.6; y.z = .12; }
+ // Sol el "geri dur" der, baş kalabalıkta.
+ if (ey == 40) { d.z = .22; d.w = -.2; b.x = .12; b.y = .1; k.x = 1.35 + sn*.05; d.x = .28; k.z = -.12; y.z = .04; b.z = -.03; }
  if (ey == 23) { d.z = 1.25; d.w = 1.25; b.x = 1.35; b.y = 1.35; k.x = 1.05; k.y = 1.05; d.x = .35; d.y = .35; b.z = .3; y.z = -.2; k.z = -.1; k.w = .1; }
  if (esya == 3 && (ey == 0 || ey == 1 || ey == 3 || ey == 4 || ey == 6 || ey == 8 || ey == 24 || ey == 25 || ey == 30)) { if (ey == 4 || ey == 25 || ey == 30) { g.x = -.18; g.y = .16; k.y = 1.4; d.y = .1; k.w = -.12; y.y = .1; b.z = .16; } k.x = 1.0 + (ey == 3 ? 0.0 : sn*.04); d.x = .55; k.z = .02; if (ey == 0) { k.y = .3; d.y = .9; } }
  // Pankart ve meşale baş üstünde, sopa omuz hizasında sallanır.
@@ -1270,6 +1274,7 @@ void vertex(){
   if (sol) h = mix(h, vec3(-.2, .8, -.24), cep(ey, f, esya));
   if (sol) kol(oL, dL, vec3(-.335, .57, 0.0), h, vec3(-.55, -1.0, .1), parca == 6, pi, ni);
   else kol(oR, dR, vec3(.335, .57, 0.0), h, vec3(.75, -1.0, .2), parca == 7, pi, ni);
+  if (ey == 40 && sol) el = 0.0;
   p = mix(p, pi, el); n = mix(n, ni, el);
  }
  // Selam: sağ el şakakta, dirsek yana açık.

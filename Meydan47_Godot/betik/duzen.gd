@@ -52,7 +52,7 @@ func yerler(l: Array, p: Vector2, en: float) -> Array:
 		der += kat * 1.05 + .7
 	return y
 
-func _musait(u: Dictionary) -> bool: return not u.yere and u.gorev == null and u.tutsak == null and u.get("kap") == null and not u.has("nam")
+func _musait(u: Dictionary) -> bool: return not u.yere and u.gorev == null and u.tutsak == null and u.get("kap") == null and not u.has("nam") and not u.has("hav")
 
 func ekipleri(i: int) -> Array:
 	return s.ekipler.filter(func(e): return e.nokta == i and e.mod != "bekle" and e.tip != "medic" and not s.geride(e) and not s.saglam(e).is_empty())

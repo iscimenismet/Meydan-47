@@ -74,7 +74,7 @@ func _olay() -> Vector2: return Vector2(0, s.sokak.hat - 6) if s.sokak != null e
 ## Yakında gaz, patlama ya da silah var mı.
 func _tehlike(p: Vector2) -> bool:
 	for f in s._efekt: if f.tur in ["gaz", "ates"] and f.t > 0 and f.p.distance_to(p) < (11.0 if f.tur == "gaz" else 5.0): return true
-	return s._zaman - s.son_patlama < 1.5 and s.son_patlama_yer.distance_to(p) < 22
+	return s._zaman - s.son_patlama < 1.5 and s.son_patlama_yer.distance_to(p) < s.son_patlama_r
 
 func _hedef(g: Dictionary) -> Vector2:
 	if g.has("yan"):

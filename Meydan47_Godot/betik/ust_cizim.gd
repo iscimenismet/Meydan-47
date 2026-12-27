@@ -11,6 +11,8 @@ var sag := 74.0             # sağdaki düğme sütununun kapladığı en
 var sol := 18.0
 var yerlesim := false      # araç yerleşimi açıkken izler çizilir
 var tutulan = null
+var kare = null            # kareyle seçerken ekrandaki alan
+var kare_ekip := []
 
 func _ready() -> void: mouse_filter = Control.MOUSE_FILTER_IGNORE
 # Kamera duruyorken etiketler iki karede bir çizilir; kayarken her karede.
@@ -21,7 +23,7 @@ func _process(_d: float) -> void:
 	_tek = not _tek
 	var oynadi: bool = kam != null and not kam.global_transform.is_equal_approx(_kam_son)
 	if kam != null: _kam_son = kam.global_transform
-	if _tek or oynadi or yerlesim: queue_redraw()
+	if _tek or oynadi or yerlesim or kare != null: queue_redraw()
 func nok(p: Vector2, y := 0.0) -> Vector2:
 	# Kameranın arkasında kalan nokta ekran dışına atılır.
 	if (Vector3(p.x, y, p.y) - kam.global_position).dot(-kam.global_basis.z) < .5: return Vector2(-9999, -9999)
@@ -162,6 +164,10 @@ func _draw() -> void:
 			elif et[0].ends_with("✓"): continue      # içeri girildikten sonra tutulmuş yanın yazısı tim etiketlerini örtmesin
 			nokta_yer.append([etiket(nok(kp, 5.6 if i == 1 else 2.0), et[0], et[1], 15 if saha.kusatma.dis else 12), 100 + i])
 		for a in saha.kusatma.kacak: etiket(nok(a.p, 2.5), "Kaçıyor", Color("b42839"), 14)
+	if saha.havaya.acil():
+		var su: Dictionary = saha.havaya.saldiri[0]
+		_halka(su.p, 1.0, Color("ffd257"), .15)
+		etiket(nok(su.p, 3.4), "Polise saldırı", Color("b0122a"), 15)
 	if saha.yarma.aktif():
 		var ym: Yarma = saha.yarma
 		var yk := Color("ff3b3b") if ym.orada() < ym._gerek else Color("49d17a")
@@ -286,6 +292,13 @@ func _draw() -> void:
 		soz.append(etiket(p, b[1], Color(b[3], minf(1, kalan * 4)), 18))
 
 ## Araç izleri: yeşil uygun, kırmızı çakışıyor. Ok burnu gösterir.
+	if kare != null:
+		for x in kare_ekip: for u in saha.ekipler[x].u: if not u.yere: _yay(u.p, .6, Color.WHITE)
+		draw_rect(kare, Color(.33, .8, 1, .16))
+		draw_rect(kare, Color("8fe3ff"), false, 2.5)
+		var n: int = kare_ekip.reduce(func(t_, x): return t_ + saha.saglam(saha.ekipler[x]).size(), 0)
+		if n > 0: etiket(Vector2(kare.get_center().x, kare.position.y - 14), "%d ekip · %d görevli" % [kare_ekip.size(), n], Color("1769b5"), 16)
+
 func _yerlesim_ciz() -> void:
 	for a in saha.araclar:
 		if a.hava: continue

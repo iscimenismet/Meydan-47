@@ -38,6 +38,12 @@ betik/ses.gd         sesler (koddan üretilir)
 KISAYOLLAR
 Boşluk anons · P durdur · Y araç yerleşimi · R döndür · 1-9 ekip seç · Esc menü · Tekerlek veya iki parmak yakınlaştırma
 
+SÜRÜM 5.4.6
+- Kareyle seçme: haritaya basılı tutup kaydırınca kare açılır, içindeki ekipler birlikte seçilir. Beklemeden kaydırmak haritayı gezdirir.
+- Seçili birlikle kalabalığın üstüne dokunmak o kalabalığı sarar.
+- Havaya ateş: kalabalık ürker, kimi çöker, kimi kaçar, siviller uzaklaşır. Polise saldırı varken haklıdır; yoksa güven düşürür. Yinelendikçe etkisi azalır.
+- Ağır darbe alan görevli işaretlenir ve düğme parlar. Emir gelmezse kendisi havaya ateş eder.
+
 SÜRÜM 5.4.5
 Sarılan kalabalık çemberin en zayıf yerine yüklenir (yarma.gd). Gediği kapat düğmesi en yakın görevlileri oraya koşturur; elle ekip göndermek de sayılır.
 Gedik dolarsa öne çıkanlar gözaltına alınır, dolmazsa bir grup kaçar ve yaralı/kaçan yıldızı gider. Yeterli görevli gelmeden başlamaz.
