@@ -951,11 +951,11 @@
    "insan": 2
   },
   {
-   "name": "Orman yangını",
+   "name": "Yamaçta orman yangını",
    "district": 2,
    "kind": "fire",
    "icon": "fire",
-   "brief": "Rüzgâr alevi köye taşıyor. Evleri boşalt, alevin önünü kes. Alevin arkasından koşan geç kalır.",
+   "brief": "Rüzgâr alevi köye taşıyor. Evleri boşalt, alevin önünü kes. Alevin arkasından koşan geç kalır. Arazi yamaç: alev yokuş yukarı hızlanır.",
    "fleet": [
     25,
     25,
@@ -964,7 +964,7 @@
    "count": 8,
    "goal": "Yangını söndür",
    "seconds": 130,
-   "orman": true,
+   "arazi": "yamac", "orman": true,
    "ev": 2,
    "hiz": 0.8,
    "ruzgar": 0.6,
@@ -2291,11 +2291,11 @@
    "kademe": 5
   },
   {
-   "name": "Büyük orman yangını",
+   "name": "Vadide büyük orman yangını",
    "district": 2,
    "kind": "fire",
    "icon": "fire",
-   "brief": "Alev geniş bir cepheyle üç eve doğru iniyor. Kara ekipleri köyü tutsun, helikopter ve uçak alevin önüne su bıraksın.",
+   "brief": "Alev geniş bir cepheyle üç eve doğru iniyor. Kara ekipleri köyü tutsun, helikopter ve uçak alevin önüne su bıraksın. Arazi vadi: alev yamaçlara tırmanırken hızlanır.",
    "fleet": [
     25,
     25,
@@ -2306,9 +2306,9 @@
    "count": 15,
    "goal": "Yangını söndür",
    "seconds": 190,
-   "orman": true,
+   "arazi": "vadi", "orman": true,
    "ev": 3,
-   "hiz": 1.0,
+   "hiz": 0.92,
    "ruzgar": 0.85,
    "limit": 300,
    "major": true
@@ -2365,11 +2365,11 @@
    "tabela": "KİMYA SANAYİ"
   },
   {
-   "name": "İki cepheli orman yangını",
+   "name": "Dağda iki cepheli orman yangını",
    "district": 2,
    "kind": "fire",
    "icon": "fire",
-   "brief": "Gece iki ayrı noktadan başlayan yangın dört eve iniyor. Hangi cepheyi önce keseceğine sen karar ver.",
+   "brief": "Gece iki ayrı noktadan başlayan yangın dört eve iniyor. Hangi cepheyi önce keseceğine sen karar ver. Arazi dağ: zirveye çıkan alev çok hızlıdır.",
    "fleet": [
     25,
     25,
@@ -2382,7 +2382,7 @@
    "count": 20,
    "goal": "Yangını söndür",
    "seconds": 200,
-   "orman": true,
+   "arazi": "dag", "orman": true,
    "ev": 4,
    "cephe": 2,
    "hiz": 1.05,

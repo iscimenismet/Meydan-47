@@ -861,7 +861,7 @@ func _kadraj_olc() -> void:
 		var q := o - d * (o.y / d.y)
 		_kadraj = Rect2(Vector2(q.x, q.z), Vector2.ZERO) if _kadraj.size == Vector2.ZERO and k == Vector2.ZERO else _kadraj.expand(Vector2(q.x, q.z))
 	# Pay: boy, uzun akşam gölgesi ve kameranın bir kare geriden gelmesi.
-	_kadraj = _kadraj.grow(7.0) if tamam else Rect2()
+	_kadraj = _kadraj.grow(27.0 if yangin != null and yangin.orman else 7.0) if tamam else Rect2()
 	var orta := o - c.project_ray_normal(e * .5) * (o.y / minf(-.12, c.project_ray_normal(e * .5).y)) if tamam else o
 	var boy := piksel / maxf(1.0, o.distance_to(orta)) if tamam else 999.0
 	var uz: bool = boy < [96.0, 66.0, 42.0][_kal] * (1.1 if _uzak else 1.0)
@@ -1750,6 +1750,9 @@ func _kalanlar() -> void:
 		e.uzak = saat
 		ekip_yuru(e, yola_cek(en.p))
 
+## Zeminin yüksekliği; yalnız orman görevinde sıfırdan farklıdır.
+func yer_y(p: Vector2) -> float: return yangin.yer_y(p) if yangin != null else 0.0
+
 func _yuk(i: int) -> float:
 	var n := .01
 	for e in ekipler: if e.nokta == i: n += saglam(e).size()
@@ -2365,7 +2368,8 @@ func _adim_a(dt: float) -> void:
 				u.hareket = false
 				continue
 			var once: Vector2 = u.p
-			if izler(e, u): _izle(u, 3.4, dt)
+			if yangin != null and yangin.tut(u, e): pass
+			elif izler(e, u): _izle(u, 3.4, dt)
 			else: _yuru(u, (4.2 if u.gorev.has("bek") else 3.0) if u.gorev != null else (4.9 if tur == "bina" and (e.kapi >= 0 or e.nokta >= 0) else 2.3 if sokak != null and e.get("hatta", true) and u.tutsak == null and u.get("kap") == null and not u.yol.is_empty() and u.p.distance_to(u.yol[-1]) < 1.6 else ((5.2 if u.get("kos", 0.0) > _zaman else h) if u.get("kap") == null else Gozalti.KOSU)), dt)
 			if u.gorev != null and tur == "bina" and not u.gorev.has("bek"): u.gorev.p = u.gorev.p.lerp(u.p - Vector2(sin(u.yon), cos(u.yon)) * -.75, minf(1, dt * 8))
 			if u.p != once: engel.carp(u, once, dt, 3)
@@ -3654,7 +3658,7 @@ func _kukla(ad: String, n: int, o: Dictionary, p: Vector2, yon: float, y: float,
 	var t := Basis(Vector3.UP, v.yon)
 	var c: Vector2 = v.c + o.get("kay", Vector2.ZERO)
 	if egik != 0: t = t * Basis(Vector3.BACK, egik)
-	var yer := Transform3D(t.scaled(Vector3.ONE * 1.12 * o.get("ol", 1.0)), Vector3(c.x, y, c.y))
+	var yer := Transform3D(t.scaled(Vector3.ONE * 1.12 * o.get("ol", 1.0)), Vector3(c.x, y + yer_y(c), c.y))
 	var oz := (Modeller.ozel_birim(ey, faz, x[2], esya_ek[0]) if esya_ek.size() == 1 else Modeller.ozel(ey, faz, x[2], esya_ek[0], esya_ek[1], esya_ek[2], esya_ek[3], esya_ek[4] if esya_ek.size() > 4 else 0))
 	var gc := Color(1, 1, 1, v.eo + v.w * .97)
 	var mm: MultiMesh = _mm[ad]
@@ -4125,7 +4129,7 @@ func _arac_ciz(a: Dictionary, dt: float) -> void:
 			if g.ivme < -4.5 and hz > 1.5:
 				var geri := Vector2(sin(g.yon), cos(g.yon)) * L * .34
 				for s in [-.8, .8]: efekt.toz(efekt.v3(a.p + geri + geri.orthogonal().normalized() * s, .1), efekt.v3(f / dt * .25), efekt.adet(14, dt), Color(.85, .87, .9, .3) if kar_ else Color(.74, .74, .74, .24), 1.5)
-	d.position = Vector3(a.p.x, a.get("yuk", 0.0) + (sin(_zaman * 1.5 + a.get("sira", 0)) * .25 if hava else 0.0), a.p.y)
+	d.position = Vector3(a.p.x, yer_y(a.p) + a.get("yuk", 0.0) + (sin(_zaman * 1.5 + a.get("sira", 0)) * .25 if hava else 0.0), a.p.y)
 	d.rotation.y = g.yon
 	if a.tip == 7 and a.get("indi", false): g.egim = g.egim.lerp(Vector2(0, .2), minf(1, dt * 4))
 	ic.rotation = Vector3(g.egim.x, 0, g.egim.y)
@@ -4135,10 +4139,10 @@ func _arac_ciz(a: Dictionary, dt: float) -> void:
 		for n in kok.get_children():
 			if n.name.begins_with("Pervane"): n.rotation.y = _zaman * (31.0 if a.tip != 30 else 47.0)
 			elif n.name == "Kuyruk": n.rotation = Vector3(_zaman * 43.0, 0, PI / 2)
-		if a.tip != 30 and dt > 0:
+		if not a.tip in [30, Yangin.UCAK] and dt > 0:
 			for i in efekt.adet(9, dt):
 				var y := Vector2.from_angle(randf() * TAU)
-				efekt.toz(efekt.v3(a.p + y * randf_range(1.5, 3.5), .1), efekt.v3(y * 5), 1, Color(.95, .97, 1, .22) if kar_ else Color(.8, .77, .7, .13), 2.2)
+				efekt.toz(efekt.v3(a.p + y * randf_range(1.5, 3.5), .1 + yer_y(a.p)), efekt.v3(y * 5), 1, Color(.95, .97, 1, .22) if kar_ else Color(.8, .77, .7, .13), 2.2)
 		return
 	Modeller.deger(d, "donme", g.donme)
 	Modeller.deger(d, "direksiyon", g.dir)
@@ -4272,7 +4276,7 @@ func _efekt_ciz(dt: float) -> void:
 				if u.alev != null and not u.hareket and u.has("_v"):
 					var il := Vector2(-sin(u._v.yon), -cos(u._v.yon))
 					var s: Dictionary = u.alev
-					if not s.tamam: efekt.su_huzmesi(efekt.v3(u.p + il * .9 + Vector2(-il.y, il.x) * .2, 1.15), Vector3(s.yer.x, s.y + .3, s.yer.y), dt * .7, true)
+					if not s.tamam: efekt.su_huzmesi(efekt.v3(u.p + il * .9 + Vector2(-il.y, il.x) * .2, 1.15 + yer_y(u.p)), Vector3(s.yer.x, s.y + .3 + yer_y(s.yer), s.yer.y), dt * .7, true)
 			_hortum_ciz(e)
 
 ## Araçtan ilk itfaiyeciye uzanan su hortumu.
@@ -4300,9 +4304,9 @@ func _hortum_ciz(e: Dictionary) -> void:
 		var p := a + f * o + yan * sin(o * TAU * 1.25) * 1.1 * sin(o * PI)
 		var y := .1 + .9 * pow(1 - o, 14) + .95 * pow(o, 16)
 		im.surface_set_normal(Vector3.UP)
-		im.surface_add_vertex(efekt.v3(p + yan * .09, y))
+		im.surface_add_vertex(efekt.v3(p + yan * .09, y + yer_y(p)))
 		im.surface_set_normal(Vector3.UP)
-		im.surface_add_vertex(efekt.v3(p - yan * .09, y))
+		im.surface_add_vertex(efekt.v3(p - yan * .09, y + yer_y(p)))
 	im.surface_end()
 
 func efektler() -> Array: return _efekt

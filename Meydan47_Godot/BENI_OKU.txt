@@ -39,6 +39,13 @@ betik/ses.gd         sesler (koddan üretilir)
 KISAYOLLAR
 Boşluk anons · P durdur · Y araç yerleşimi · R döndür · 1-9 ekip seç · Esc menü · Tekerlek veya iki parmak yakınlaştırma
 
+SÜRÜM 5.7.0
+- Yangın uçağı: daha yavaş ve alçaktan geçer, burnunu eğip kaldırır, karnından kalın beyaz su perdesi iner.
+- Yangın helikopteri: uzun halatlı kaburgalı turuncu kova. Gölette kovayı daldırır, hedefte 2 saniye ileri süzülerek boşaltır.
+- İtfaiyeci alevin içinden yürümez: önündeki alevde durur, söndürür, ilerler. Kurtarmaya giden ekip hariç.
+- Orman yangınlarında gerçek yükseltili arazi: yamaç, dereli vadi, dağ. Alev yokuş yukarı hızlanır.
+- Fabrika çatısının ortasına hortum yetişir; ulaşamayan ekip artık donup kalmaz.
+
 SÜRÜM 5.6.0
 - Yangın sistemi baştan yazıldı. Ekip kendiliğinden söndürmez: aleve dokun ya da Söndür'e bas.
 - Alev rüzgârla ilerler, rüzgâr görev sırasında döner. Araçların suyu biter, Su iste ile dolar.

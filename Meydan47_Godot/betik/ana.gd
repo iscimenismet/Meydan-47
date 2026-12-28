@@ -1280,8 +1280,8 @@ func _saha_ac(r, op := -1, filo := []) -> void:
 	if saha.yangin != null:
 		atis = ""
 		if saha.yangin.orman:
-			hedef = Vector2(0, -20)
-			uzaklik = 104.0 if dikey else 82.0
+			hedef = Vector2(0, -25)      # yamaç ve sırt yukarı taşar, alevin geldiği yer ekranda kalsın
+			uzaklik = 120.0 if dikey else 100.0
 		elif saha.yangin.fabrika:
 			hedef = Vector2(0, -7)
 			uzaklik = 82.0 if dikey else 58.0
@@ -2590,7 +2590,7 @@ func _process(dt: float) -> void:
 					_tut.hp += it * dt * uzaklik * .45
 			kam.h_offset = 0
 			kam.v_offset = 0
-			var h := Vector3(hedef.x, 0, hedef.y + (4 if dikey else (5 if telefon else 2)))
+			var h := Vector3(hedef.x, saha.yer_y(hedef), hedef.y + (4 if dikey else (5 if telefon else 2)))
 			kam.near = clampf(uzaklik * .12, .5, 8.0)
 			Isik.golge(saha.gunes, uzaklik)
 			saha.cakar_isigi(hedef)
@@ -2611,6 +2611,13 @@ func _yer(p: Vector2) -> Vector2:
 	var y := kam.project_ray_normal(p)
 	if y.y > -.01: return hedef
 	var v := o + y * (-o.y / y.y)
+	if saha != null and saha.yangin != null and saha.yangin.orman:
+		# Yükseltili arazide parmağın değdiği ilk yer aranır.
+		var t := 0.0
+		for i in 600:
+			t += .6
+			var q := o + y * t
+			if q.y <= saha.yer_y(Vector2(q.x, q.z)): return Vector2(q.x, q.z)
 	return Vector2(v.x, v.z)
 
 var _ilk := Vector2.ZERO

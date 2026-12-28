@@ -11,15 +11,19 @@ const MENZIL := 10.5                # hortumun ulaştığı uzaklık
 const TOP_MENZIL := 19.0            # araç üstü su topu
 const KOVA := 6.0                   # helikopter kovasının ıslattığı yarıçap
 const HAT := Vector2(36, 10)        # uçağın su şeridi
-const UCAK_HIZ := 50.0
+const UCAK_HIZ := 30.0
 const UCAK_BEKLE := 34.0
 const DOLUM := 11.0                 # araç deposunun dolma süresi
 const ORMAN_X := 42
 const ORMAN_Z0 := -62
+const KACIN := 4.6                  # itfaiyeci yanan noktaya bundan fazla yaklaşmaz
+const KOVA_DOK := 2.2               # kovanın boşalma süresi
+const ARAZI := {"yamac": "Yamaç", "vadi": "Vadi", "dag": "Dağ"}
 
 var s: Saha
 var orman := false
 var fabrika := false
+var arazi := ""                      # orman arazisi: "yamac", "vadi", "dag"
 var h := []                         # yanabilen noktalar
 var tanklar := []
 var evler := []                     # {p, ad, no, yandi}
@@ -40,6 +44,56 @@ func _init(sh: Saha) -> void:
 	s = sh
 	orman = s.q.get("orman", false)
 	fabrika = s.q.get("fabrika", false)
+	if orman: arazi = s.q.get("arazi", "yamac")
+
+# --- Arazi -------------------------------------------------------------------
+
+## Zeminin yüksekliği. Yalnız çizim ve alevin tırmanışı bunu kullanır; yürüyüş düzlemde kalır.
+## Güneydeki yol ve köy her arazide düzdür, gölet de düzlükte durur.
+func yer_y(p: Vector2) -> float:
+	if not orman: return 0.0
+	var kuzey := clampf((-p.y - 3.0) / 14.0, 0.0, 1.0)
+	if kuzey <= 0: return 0.0
+	var h_ := 0.0
+	match arazi:
+		"yamac": h_ = clampf((-p.y - 5.0) / 62.0, 0.0, 1.5) * 13.0
+		"vadi":
+			h_ = smoothstep(6.0, 36.0, absf(p.x - dere_x(p.y))) * 15.0 * kuzey
+		"dag":
+			var a: Vector2 = (p - Vector2(-4, -46)) / Vector2(27, 25)
+			var b: Vector2 = (p - Vector2(38, -62)) / Vector2(22, 24)
+			h_ = (17.0 * exp(-a.length_squared()) + 10.0 * exp(-b.length_squared())) * kuzey
+	h_ += sin(p.x * .19) * cos(p.y * .15) * .7 * kuzey
+	return maxf(0.0, h_) * smoothstep(13.0, 30.0, p.distance_to(gol))
+
+## Vadinin dibinden kıvrılarak akan dere.
+func dere_x(z: float) -> float: return sin(z * .07) * 5.0
+
+func _v(p: Vector2, y := 0.0) -> Vector3: return Vector3(p.x, y + yer_y(p), p.y)
+
+func _toprak(p: Vector2) -> Color:
+	var y := yer_y(p)
+	var n := fposmod(sin(p.x * 12.9 + p.y * 78.2) * 43758.5, 1.0)
+	# Yükseldikçe açılır: dipte koyu yeşil, sırtta kuru ot, dağın tepesinde çıplak kaya.
+	var c := Color("4d5a30").lerp(Color("8a7c48"), clampf(y / 12.0, 0, 1))
+	if arazi == "dag": c = c.lerp(Color("a49c90"), smoothstep(10.0, 15.0, y))
+	# İki metrede bir eşyükselti bandı: kuşbakışında da eğim okunur.
+	if y > 1.0 and int(y / 2.5) % 2 == 1: c = c.darkened(.13)
+	return c.lightened(n * .07) if n > .5 else c.darkened(n * .09)
+
+## Yükseltili zemin: 3 metrelik kareler, yüz başına düz gölge.
+func _arazi_agi(b) -> void:
+	for x in range(-114, 114, 3):
+		for z in range(-135, -3, 3):
+			var k := [Vector2(x, z), Vector2(x + 3, z), Vector2(x + 3, z + 3), Vector2(x, z + 3)]
+			var c := Color(_toprak(k[0] + Vector2(1.5, 1.5)), Doga.CIM)
+			b.yuz(_v(k[0]), _v(k[1]), _v(k[2]), _v(k[3]), c)
+	if arazi != "vadi": return
+	for i in 66:
+		var z0 := -2.0 - i * 2.0
+		var z1 := z0 - 2.0
+		for q in [[2.0, .11, Color("8d8777")], [1.25, .14, Color("3d86a8")]]:
+			b.yuz(_v(Vector2(dere_x(z0) - q[0], z0), q[1]), _v(Vector2(dere_x(z1) - q[0], z1), q[1]), _v(Vector2(dere_x(z1) + q[0], z1), q[1]), _v(Vector2(dere_x(z0) + q[0], z0), q[1]), q[2])
 
 # --- Kurulum -----------------------------------------------------------------
 
@@ -212,7 +266,10 @@ const EV_YER := [[-21, 13, .25], [22, 14, -.3], [-35, 18, .6], [35, 20, -.5]]
 
 ## Yaz ormanı: toprak yol, servis yolu, köy meydanı.
 func zemin(b) -> void:
-	b.kutu(0, -.2, -30, 320, .2, 320, Doga.renk("59633a", Doga.CIM))
+	gol = Vector2(66, -26)
+	_arazi_agi(b)
+	b.kutu(0, -.2, 76, 320, .2, 158, Doga.renk("59633a", Doga.CIM))      # güney düzlük
+	for x in [-137, 137]: b.kutu(x, -.2, -69, 46, .2, 132, Doga.renk("59633a", Doga.CIM))
 	b.kutu(0, 0, 4, 230, .03, 6.5, Color("a48c66"))
 	for z in [2.6, 5.4]: b.kutu(0, .031, z, 230, .008, .7, Color("937b57"))
 	b.kutu(0, 0, 38, 11, .035, 74, Color("a08a68"))
@@ -220,15 +277,53 @@ func zemin(b) -> void:
 
 func manzara(ekle: Callable, rs: RandomNumberGenerator, gece: bool) -> void:
 	gol = Vector2(66, -26)
-	for i in 330:
+	# Yüksekte duran ağaç, kaya ve maki arazinin üstüne oturur.
+	var dik := {}
+	var koy := func(m: Mesh, p: Vector2, aci: float, o: float):
+		if not dik.has(m): dik[m] = []
+		dik[m].append(Transform3D(Basis(Vector3.UP, aci).scaled(Vector3.ONE * o), _v(p, -.15)))
+	for i in 420:
 		var p := Vector2(rs.randf_range(-112, 112), rs.randf_range(-135, 62))
 		if absf(p.x) < 47 and p.y > -67 and p.y < 9 or absf(p.y - 4) < 6 or absf(p.x) < 9 and p.y > 0 or absf(p.x) < 42 and p.y > 0 and p.y < 27 or ((p - gol) / Vector2(20, 17)).length() < 1: continue
-		if i % 17 == 1: ekle.call(Sehir.kaya(), p, rs.randf() * TAU, Vector3.ONE * rs.randf_range(.6, 1.4))
-		elif i % 5 == 1: ekle.call(Doga.agac(i, true), p, rs.randf() * TAU, Vector3.ONE * rs.randf_range(.9, 1.4))
-		else: ekle.call(cam(), p, rs.randf() * TAU, Vector3.ONE * rs.randf_range(.85, 1.5))
+		if i % 17 == 1 or yer_y(p) > 12.0 and i % 3 == 0: koy.call(Sehir.kaya(), p, rs.randf() * TAU, rs.randf_range(.6, 1.6))
+		elif i % 5 == 1: koy.call(Doga.agac(i, true), p, rs.randf() * TAU, rs.randf_range(.9, 1.4))
+		else: koy.call(cam(), p, rs.randf() * TAU, rs.randf_range(.85, 1.5))
+	# Orman tabanı: maki, kaya, devrik kütük. Yanabilen alanın içinde de vardır, yolu kesmez.
+	for i in 260:
+		var p := Vector2(rs.randf_range(-48, 48), rs.randf_range(-70, -4))
+		if i % 7 == 0: koy.call(Sehir.kaya(), p, rs.randf() * TAU, rs.randf_range(.25, .7) * (1.8 if arazi == "dag" else 1.0))
+		elif i % 11 == 3: koy.call(kutuk(), p, rs.randf() * TAU, rs.randf_range(.8, 1.2))
+		else: koy.call(maki(), p, rs.randf() * TAU, rs.randf_range(.6, 1.35))
+	if arazi == "vadi":
+		for i in 90: koy.call(Sehir.kaya(), Vector2(sin(-(i * .72 + 8) * .07) * 5.0 + (2.3 if i % 2 else -2.3), -(i * .72 + 8)), i * 1.7, .22 + (i % 5) * .05)
+	for m in dik:
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.mesh = m
+		mm.instance_count = dik[m].size()
+		for i in dik[m].size(): mm.set_instance_transform(i, dik[m][i])
+		var d := MultiMeshInstance3D.new()
+		d.multimesh = mm
+		s.add_child(d)
+	if arazi != "yamac":
+		for i in 9: ekle.call(Modeller.dag(), Vector2(-104 + i * 26, -128 - (i % 3) * 9), i * 1.3, Vector3.ONE * (9.0 + (i % 4) * 2.5))
 	var n: int = s.q.get("ev", 3)
 	for i in n: ekle.call(Sehir.koyevi(i + 1, gece), Vector2(EV_YER[i][0], EV_YER[i][1]), EV_YER[i][2], Vector3.ONE)
 	for i in 5: ekle.call(Sehir.cit(), Vector2(-12.6, 9 + i * 3), PI / 2, Vector3.ONE)
+
+static func maki() -> ArrayMesh:
+	return Sehir._al("maki", func(b):
+		for q in [[0, 0, .62, .55, "44602c"], [.45, .2, .45, .42, "557236"], [-.4, -.15, .4, .38, "3a5427"]]:
+			var c := Color(q[4])
+			b.koni(q[0], 0, q[1], q[2], q[3], c, 6, c.lightened(.12))
+	)
+
+static func kutuk() -> ArrayMesh:
+	return Sehir._al("kutuk", func(b):
+		b.kutu(0, 0, 0, 1.9, .28, .3, Color("6d4a33"), .8)
+		b.kutu(.3, .18, .1, .12, .3, .12, Color("5a3d2a"), .6)
+		for x in [-.96, .96]: b.kutu(x, .02, 0, .04, .22, .24, Color("b88a5c"))
+	)
 
 ## Kızılçam: seyrek gövde, üst üste üç taç.
 static func cam() -> ArrayMesh:
@@ -254,7 +349,15 @@ func _orman_kur() -> void:
 			c.ag = yer.size()
 			for i in 3:
 				var o := rs.randf_range(.85, 1.35)
-				yer.append(Transform3D(Basis(Vector3.UP, rs.randf() * TAU).scaled(Vector3(o, o * rs.randf_range(.9, 1.2), o)), Vector3(p.x, 0, p.y) + Vector3(cos(i * 2.1 + x), 0, sin(i * 2.1 + x)) * rs.randf_range(1.2, 2.5)))
+				var yon := rs.randf() * TAU
+				var boy := o * rs.randf_range(.9, 1.2)
+				var q := p + Vector2(cos(i * 2.1 + x), sin(i * 2.1 + x)) * rs.randf_range(1.2, 2.5)
+				# Derenin yatağı açık kalır; dağın tepesindeki ağaç bodurdur.
+				if arazi == "vadi" and absf(q.x - dere_x(q.y)) < 3.0: q.x = dere_x(q.y) + (3.0 if q.x > dere_x(q.y) else -3.0)
+				if arazi == "dag" and yer_y(q) > 12.0:
+					o *= .55
+					boy *= .5
+				yer.append(Transform3D(Basis(Vector3.UP, yon).scaled(Vector3(o, boy, o)), _v(q, -.1)))
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.use_colors = true
@@ -271,16 +374,27 @@ func _orman_kur() -> void:
 	_yer_g = Image.create(15, 11, false, Image.FORMAT_RGBA8)
 	_yer_g.fill(Color(.07, .06, .055, 0))
 	_yer = ImageTexture.create_from_image(_yer_g)
-	var pm := PlaneMesh.new()
-	pm.size = Vector2(15, 11) * 6
+	# Yanık izi araziyi izler: aynı doku, yükseltili bir örtüye serilir.
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var boy := Vector2(15, 11) * 6
+	var bas := Vector2(-boy.x / 2, ORMAN_Z0 + 30 - boy.y / 2)
+	for x in 30:
+		for z in 22:
+			for q in [[0, 0], [1, 0], [1, 1], [0, 0], [1, 1], [0, 1]]:
+				var uv := Vector2((x + q[0]) / 30.0, (z + q[1]) / 22.0)
+				st.set_uv(uv)
+				st.set_normal(Vector3.UP)
+				st.add_vertex(_v(bas + uv * boy, .09))
+	var pm := st.commit()
 	var mt := StandardMaterial3D.new()
 	mt.albedo_texture = _yer
 	mt.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	mt.roughness = 1.0
-	pm.material = mt
+	mt.cull_mode = BaseMaterial3D.CULL_DISABLED
+	pm.surface_set_material(0, mt)
 	var y := MeshInstance3D.new()
 	y.mesh = pm
-	y.position = Vector3(0, .02, ORMAN_Z0 + 30)
 	y.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	s.add_child(y)
 	Mekan._su(s, gol, Vector2(34, 28), s.q.get("night", false), .03)
@@ -386,6 +500,7 @@ func _yay(dt: float, polis: Array) -> void:
 			if o.guc > 0 or o.yandi or o.islak > .55: continue
 			var r := maxf(.12, 1 + 2.3 * sert * ruzgar.dot(x[1]))
 			if o.tip == "ev": r *= .55
+			elif orman: r *= clampf(1 + (yer_y(o.yer) - yer_y(c.yer)) * .3, .7, 1.8)      # yokuş yukarı hızlı, aşağı yavaş
 			elif not orman and o.y > c.y + .5: r *= 1.7        # alev yukarı tırmanır
 			if randf() < k * r * c.guc * x[2] * (1 - o.islak) * dt:
 				tutustur(o, .16)
@@ -435,7 +550,7 @@ func _pompa_adim(a: Dictionary, dt: float, kat: float) -> void:
 	var c = _yakin(a.p, TOP_MENZIL)
 	if c == null or not _harca(a, dt * .9): return
 	c.su += (.06 if a.tip == 1 else .03) * kat
-	a.su_hedef = Vector3(c.yer.x, c.y + .3, c.yer.y)
+	a.su_hedef = _v(c.yer, c.y + .3)
 	a.su_sn = .3
 
 func su_iste() -> void:
@@ -454,21 +569,31 @@ func hava_adim(a: Dictionary, dt: float) -> void:
 	if not a.has("hal"):
 		a.hal = "gel"
 		a.bek = 0.0
-	s._surus(a, 25.0, dt)
+	if a.hal != "dok": s._surus(a, 29.0, dt)
+	# Yolda yüksek uçar, gölette kovayı suya daldırır.
+	a.yuk = move_toward(a.yuk, 7.3 if a.hal == "dol" else 12.0 if a.hal == "dok" else 13.5, dt * (4.0 if a.hal in ["dol", "don"] else 5.0))
 	match a.hal:
 		"gel": if a.yol.is_empty():
 			a.indi = true
 			a.hal = "hazir"
 			s.soyle("Yangın helikopteri hazır. Helikopter’e bas, suyun düşeceği yere dokun.", 5)
 		"git": if a.yol.is_empty():
-			var p: Vector2 = a.hed
-			var n := sula(func(q): return q.distance_to(p) < KOVA, .8)
-			a.dus = .9
-			a.dus_p = p
-			a.hal = "don"
-			a.yol = [gol]
-			s.soyle("Kova boşaldı, %d alev söndü." % n if n > 0 else "Su boşa gitti. Alevin üstüne dokun.")
-			Ses.gurultu("su", .8, .5, .4)
+			a.hal = "dok"
+			a.bek = KOVA_DOK
+			a.vurdu = false
+			Ses.gurultu("su", KOVA_DOK, .5, .4)
+		"dok":
+			a.bek -= dt
+			# Boşaltırken ileri süzülür: su perdesi hedefin üstünden geçer.
+			a.p += a.dus_yon * 2.6 * dt
+			if not a.vurdu and a.bek <= KOVA_DOK - .9:
+				a.vurdu = true
+				var p: Vector2 = a.hed
+				var n := sula(func(q): return q.distance_to(p) < KOVA, .8)
+				s.soyle("Kova boşaldı, %d alev söndü." % n if n > 0 else "Su boşa gitti. Alevin üstüne dokun.")
+			if a.bek <= 0:
+				a.hal = "don"
+				a.yol = [gol]
 		"don": if a.yol.is_empty():
 			a.hal = "dol"
 			a.bek = 3.5
@@ -477,9 +602,6 @@ func hava_adim(a: Dictionary, dt: float) -> void:
 			if a.bek <= 0:
 				a.hal = "hazir"
 				a.yol = [a.hed + (gol - a.hed).normalized() * 16.0]
-	if a.has("dus"):
-		a.dus -= dt
-		if a.dus <= 0: a.erase("dus")
 
 func heliler() -> Array: return s.araclar.filter(func(a): return a.tip == HELI)
 func ucaklar() -> Array: return s.araclar.filter(func(a): return a.tip == UCAK)
@@ -492,6 +614,7 @@ func bekleme(l: Array) -> int:
 			match a.hal:
 				"hazir": n = 0
 				"git": n = 14
+				"dok": n = 12
 				"don": n = ceili(a.p.distance_to(gol) / 22.0 + 3.5)
 				"dol": n = maxi(1, ceili(a.bek))
 				"ucus": n = int(UCAK_BEKLE) + 5
@@ -504,7 +627,9 @@ func heli_at(p: Vector2) -> void:
 	if l.is_empty(): return s.soyle("Kova doluyor, %d saniye." % maxi(1, bekleme(heliler())))
 	l.sort_custom(func(a, b): return a.p.distance_to(p) < b.p.distance_to(p))
 	l[0].hed = p
-	l[0].yol = [p]
+	var yon: Vector2 = (p - l[0].p).normalized()
+	l[0].dus_yon = yon
+	l[0].yol = [p - yon * 2.9]
 	l[0].hal = "git"
 	s.baslat()
 	Ses.telsiz()
@@ -517,7 +642,7 @@ func ucak_at(p: Vector2) -> void:
 	if d.x < 0: d = -d
 	hat = {"c": p, "d": d}
 	l[0].hal = "ucus"
-	l[0].u = -230.0
+	l[0].u = -140.0
 	l[0].dugum.visible = true
 	s.baslat()
 	Ses.telsiz()
@@ -528,6 +653,9 @@ func _serit(q: Vector2) -> bool:
 	var f: Vector2 = q - hat.c
 	return absf(f.dot(hat.d)) < HAT.x / 2 and absf(f.cross(hat.d)) < HAT.y / 2
 func _altinda() -> bool: return s.herkes().any(func(x): return _serit(x[0].p))
+
+## Atışa alçalır, bıraktıktan sonra tırmanır.
+func ucak_yuk(u: float) -> float: return 10.5 + minf(24.0, maxf(0.0, absf(u) - 16.0) * .19)
 
 func _ucak_adim(a: Dictionary, dt: float) -> void:
 	a.destek = false
@@ -549,9 +677,9 @@ func _ucak_adim(a: Dictionary, dt: float) -> void:
 			var once: float = a.u
 			a.u += UCAK_HIZ * dt
 			a.p = hat.c + hat.d * a.u
-			a.yuk = 9.5 + minf(26, absf(a.u) * .11)
+			a.yuk = ucak_yuk(a.u)
 			a.g.yon = s._yone(hat.d)
-			if once < 0 and a.u >= 0:
+			if once < 14 and a.u >= 14:      # su yere indiğinde söndürür
 				var n := sula(_serit, .85)
 				var vur := {}
 				for x in s.herkes():
@@ -560,13 +688,47 @@ func _ucak_adim(a: Dictionary, dt: float) -> void:
 						s._vur(x[0], x[1], 999)
 				s.soyle("Tonlarca su ekibin üstüne düştü! Atıştan önce ekibi çek." if not vur.is_empty() else "Uçak suyu bıraktı, %d alev söndü." % n if n > 0 else "Su boşa gitti. Alevin üstüne dokun.", 4)
 				Ses.gurultu("su", 1.4, .4, .6)
-			if a.u > 200:
+			if a.u > 140:
 				a.hal = "dol"
 				a.bek = UCAK_BEKLE
 				hat = null
 				a.p = Vector2(0, -900)
 
 # --- Ekipler -----------------------------------------------------------------
+
+## p'ye en yakın, zemin hizasında yanan nokta (menzil içinde).
+func _alev_onu(p: Vector2, menzil: float):
+	var b = null
+	var en := menzil
+	for c in h:
+		if c.guc <= .1 or c.y >= 3: continue
+		var d: float = c.yer.distance_to(p)
+		if d < en:
+			en = d
+			b = c
+	return b
+
+## İtfaiyeci alevin içinden yürümez: önündeki alevde durur, sıkar, söndükçe ilerler. Saha yürütmeden önce sorar.
+## Kurtarmaya giden ekip bunun dışındadır, yoksa mahsur kalana ulaşamaz.
+func tut(u: Dictionary, e: Dictionary) -> bool:
+	u.tutuk = null
+	if e.tip != "fire" or _is(e).is == "kurtar": return false
+	if u.yol.is_empty():
+		# Dibinde alev parlayan bekleyen görevli geri çekilir.
+		var y = _alev_onu(u.p, KACIN - 1.4)
+		if y != null and u.get("cekil", 0.0) < s._zaman:
+			u.cekil = s._zaman + 1.5
+			var g: Vector2 = u.p + (u.p - y.yer).normalized() * 2.6
+			if not s.engel.icinde(g): u.yol = [g]
+		return false
+	var on: Vector2 = u.p + (u.yol[0] - u.p).limit_length(1.0)
+	var c = _alev_onu(on, KACIN)
+	if c == null or c.yer.distance_to(on) >= c.yer.distance_to(u.p) - .01: return false
+	u.tutuk = c
+	u.yon = s._yone(c.yer - u.p)
+	u.hareket = false
+	return true
+
 
 func _kaynak(e: Dictionary):
 	var k = e.kaynak
@@ -580,6 +742,9 @@ func _is(e: Dictionary) -> Dictionary:
 	if not e.has("yg"): e.yg = {"is": "", "h": null}
 	return e.yg
 
+## Fabrika çatısına basınçlı su daha uzaktan yetişir; yoksa arka orta sıraya hiçbir yerden ulaşılamaz.
+func _menzil(c: Dictionary) -> float: return MENZIL + (5.5 if fabrika and c.y > 3 else 0.0)
+
 ## Hedefe hortum boyu yaklaşır; alevin ve binanın içinde durmaz.
 func _yanas(e: Dictionary, p: Vector2, r := 7.0) -> void:
 	var en := 1e9
@@ -589,7 +754,11 @@ func _yanas(e: Dictionary, p: Vector2, r := 7.0) -> void:
 		var q := p + Vector2.from_angle(i * TAU / 12) * r
 		if s.engel.icinde(q) or not orman and s.yola_cek(q).distance_to(q) > .6: continue
 		var d: float = q.distance_to(e.p)
-		for c in yk: if c.y < 3: d += maxf(0, 5.5 - c.yer.distance_to(q)) * 9
+		for c in yk:
+			if c.y >= 3: continue
+			d += maxf(0, 6.0 - c.yer.distance_to(q)) * 9
+			# Yolu alevin içinden geçen yer yerine dışarıdan ulaşılan yer seçilir.
+			if Geometry2D.get_closest_point_to_segment(c.yer, e.p, q).distance_to(c.yer) < 3.5: d += 2.5
 		for t in tanklar: if t.isi > 70 and not t.pat and t.p.distance_to(q) < 6: d += 14
 		for o in s.ekipler: if not is_same(o, e) and o.p.distance_to(q) < 2.6: d += 8
 		if d < en:
@@ -620,20 +789,33 @@ func _ekip_adim(e: Dictionary, dt: float, kat: float) -> void:
 					if not yanan().is_empty(): s.soyle("%s ekibi cephesini söndürdü, yeni hedef bekliyor." % s.harf(e), 4)
 				else:
 					w.h = c
-					if c.yer.distance_to(e.p) > MENZIL: _yanas(e, c.yer)
+					w.dene = 0
+					if c.yer.distance_to(e.p) > _menzil(c): _yanas(e, c.yer)
 			if w.is != "": hed = w.h
-	if g.any(func(u): return not u.yol.is_empty()): return
+	# Alevin önünde duran, yoluna devam edebilmek için onu söndürür.
+	for u in g:
+		var on = u.get("tutuk")
+		if on == null or on.guc <= 0: continue
+		if k == null or not _harca(k, dt * .3): break
+		u.alev = on
+		on.su += .024 * kat
+	if g.any(func(u): return not u.yol.is_empty() and u.get("tutuk") == null): return
 	if hed == null: hed = _yakin(g[0].p, MENZIL)
 	if hed == null: return
-	if g.all(func(u): return u.p.distance_to(hed.yer) > MENZIL + 1):
+	if g.all(func(u): return u.p.distance_to(hed.yer) > _menzil(hed) + 1):
 		var c = _yakin(g[0].p, MENZIL)
 		if w.is != "" and w.get("dene", 0) < 3:
 			w.dene = w.get("dene", 0) + 1
 			return _yanas(e, hed.yer)
-		if c == null: return
+		if c == null:
+			# Ulaşamadığı alevin karşısında "söndürüyor" diye donup kalmaz, yeni emir bekler.
+			if w.is == "sondur":
+				w.is = ""
+				s.soyle("%s ekibi o aleve yetişemiyor, yeni hedef bekliyor." % s.harf(e), 4)
+			return
 		hed = c
 	for u in g:
-		if u.p.distance_to(hed.yer) > MENZIL + 1: continue
+		if u.alev != null or u.p.distance_to(hed.yer) > _menzil(hed) + 1: continue
 		if k == null or not _harca(k, dt * .3): break
 		u.alev = hed
 		hed.su += .024 * kat
@@ -653,7 +835,7 @@ func _ver(e: Dictionary, is_: String, x: Dictionary) -> void:
 	e.nokta = -1
 	e.cevre = false
 	if is_ == "kurtar": s._diz(e, x.p)
-	elif x.yer.distance_to(e.p) > MENZIL - 1.5 or is_ == "sondur" and x.yer.distance_to(e.p) < 4: _yanas(e, x.yer)
+	elif x.yer.distance_to(e.p) > _menzil(x) - 1.5 or is_ == "sondur" and x.yer.distance_to(e.p) < 4: _yanas(e, x.yer)
 	s.baslat()
 
 func sondur() -> void:
@@ -931,7 +1113,7 @@ func ciz(dt: float) -> void:
 	var pay := minf(1.0, 20.0 / maxf(1, y.size()))
 	var ruz := Vector3(ruzgar.x, 0, ruzgar.y) * sert
 	for c in y:
-		var v := Vector3(c.yer.x, c.y, c.yer.y)
+		var v := _v(c.yer, c.y)
 		if orman:
 			v.y += .7 * c.guc
 			s.efekt.alev(v + s.efekt.rast(1.1) * Vector3(1, 0, 1), 1.2 + 1.7 * c.guc, dt * pay, .8, false)
@@ -942,18 +1124,69 @@ func ciz(dt: float) -> void:
 		if t.pat: s.efekt.alev(Vector3(t.p.x, .6, t.p.y), 1.1, dt * .6, .8)
 		elif t.isi > 55: s.efekt.buhar(Vector3(t.p.x, 2.8, t.p.y), (t.isi - 50) * .25, dt, Color(.85, .85, .85, .35))
 	for a in s.araclar:
-		if a.tip == HELI:
-			var kv: Node3D = a.dugum.get_node_or_null("Govde/Ic/Kova") if a.dugum != null else null
-			if kv != null: kv.rotation.x = sin(s._zaman * 2.2) * .07
-			if a.has("dus"):
-				var b := Vector3(a.p.x, a.yuk - 3.6, a.p.y)
-				for i in s.efekt.adet(420, dt): s.efekt.at("su", b + s.efekt.rast(.9), Vector3(randf_range(-2.6, 2.6), -7, randf_range(-2.6, 2.6)), .75, .34, .7, Color(.86, .95, 1, .7), 3, -9, 0, 0, .06)
-				for i in s.efekt.adet(60, dt): s.efekt.at("duman", s.efekt.v3(a.dus_p + Vector2.from_angle(randf() * TAU) * randf() * 5, .6), Vector3(randf_range(-2, 2), 1.4, randf_range(-2, 2)), 1.6, 1.0, 3.6, Color(.93, .97, 1, .4), 0, 0, 1, .7)
-		elif a.tip == UCAK and a.get("hal", "") == "ucus" and absf(a.u) < HAT.x / 2 + 4 and dt > 0:
-			for i in s.efekt.adet(620, dt):
-				var q: Vector2 = a.p + hat.d.orthogonal() * randf_range(-1.6, 1.6) - hat.d * randf() * UCAK_HIZ * dt
-				s.efekt.at("su", s.efekt.v3(q, a.yuk - .6), s.efekt.v3(hat.d * 13 + hat.d.orthogonal() * randf_range(-3.6, 3.6), -5), 1.0, .5, 1.3, Color(.88, .95, 1, .6), 3, -9, 0, 0, .05)
-			for i in s.efekt.adet(150, dt): s.efekt.at("duman", s.efekt.v3(a.p + hat.d.orthogonal() * randf_range(-2.5, 2.5), a.yuk - 1.5), s.efekt.v3(hat.d * 9, -5.5), 1.9, 1.2, 5.0, Color(.92, .96, 1, .42), 0, -1, .5, .8)
+		if a.tip == HELI: _kova_ciz(a, dt)
+		elif a.tip == UCAK and a.get("hal", "") == "ucus":
+			if a.dugum != null:
+				a.dugum.scale = Vector3.ONE * 1.25
+				a.dugum.rotation.x = clampf((ucak_yuk(a.u + 4) - ucak_yuk(a.u - 4)) / 12.0, -.12, .12)
+			if absf(a.u) < HAT.x / 2 + 2 and dt > 0: _perde(a, dt)
+
+## Kova: uzun halatın ucunda sallanır, gölette dolar, boşalırken devrilip suyu sütun hâlinde döker.
+func _kova_ciz(a: Dictionary, dt: float) -> void:
+	if a.dugum == null or not a.has("hal"): return
+	var kv: Node3D = a.dugum.get_node_or_null("Govde/Ic/Kova")
+	var dok: bool = a.hal == "dok"
+	if kv != null:
+		var yat := .0
+		if a.hal in ["git", "don"] and not a.yol.is_empty(): yat = -.22      # hızlanınca geride kalır
+		kv.rotation.x = lerpf(kv.rotation.x, yat + sin(s._zaman * 2.2) * .05, minf(1, dt * 3))
+		kv.rotation.z = sin(s._zaman * 1.7) * .04
+		var govde: Node3D = kv.get_node("Torba")
+		govde.rotation.x = lerpf(govde.rotation.x, -.5 if dok else 0.0, minf(1, dt * 4))
+	if dt <= 0: return
+	var ef := s.efekt
+	if a.hal == "dol":
+		# Suya dalan kovanın çevresinde halka halka sıçrama.
+		for i in ef.adet(70, dt):
+			var y := Vector2.from_angle(randf() * TAU)
+			ef.at("su", ef.v3(a.p + y * randf_range(.8, 1.8), .2), ef.v3(y * randf_range(1, 3.5), randf_range(1.5, 4)), .6, .16, .4, Color(.85, .95, 1, .7), 3, -10, 0, 0, .03)
+		for i in ef.adet(14, dt): ef.at("kopuk", ef.v3(a.p + Vector2.from_angle(randf() * TAU) * 1.5, .3), Vector3(randf_range(-1, 1), .6, randf_range(-1, 1)), 1.2, .8, 2.6, Color(.93, .97, 1, .35), 0, 0, 1, .4)
+		return
+	if not dok or a.bek < .25: return
+	var agiz := _v(a.p, a.yuk - 6.4)
+	var ileri := ef.v3(a.dus_yon)
+	var yuk: float = maxf(2.0, a.yuk - 6.4)
+	var sure := sqrt(2.0 * yuk / 9.0)
+	# Sık su sütunu
+	for i in ef.adet(640, dt):
+		ef.at("su", agiz + ef.rast(.45), ileri * randf_range(1.0, 4.5) + Vector3(randf_range(-1.4, 1.4), randf_range(-5, -2), randf_range(-1.4, 1.4)), sure * randf_range(.7, 1.0), .35, randf_range(.8, 1.5), Color(.92, .97, 1, .9), 3, -8, 0, 0, .09)
+	# Açılarak dağılan beyaz perde
+	for i in ef.adet(170, dt):
+		ef.at("kopuk", agiz + ef.rast(.5) - Vector3(0, randf() * 2.0, 0), ileri * randf_range(.5, 3.5) + Vector3(randf_range(-1.5, 1.5), randf_range(-6, -2.5), randf_range(-1.5, 1.5)), randf_range(1.6, 2.8), .8, randf_range(3.4, 5.6), Color(.95, .98, 1, .6), 0, -1.6, .9, .5)
+	# Yere çarpınca yayılan su ve buhar
+	for i in ef.adet(70, dt):
+		var y := Vector2.from_angle(randf() * TAU)
+		var q: Vector2 = a.p + y * randf_range(.3, 2.5)
+		ef.at("kopuk", _v(q, .5), ef.v3(y * randf_range(2, 6), randf_range(.4, 2.6)), randf_range(1.4, 2.4), 1.0, randf_range(2.8, 4.6), Color(.94, .97, 1, .42), 0, -.6, 1.6, .7, 0, sure * .8)
+
+## Uçağın karnından boşalan su: çekirdekte ağır su, çevresinde yayılıp asılı kalan beyaz perde.
+func _perde(a: Dictionary, dt: float) -> void:
+	var ef := s.efekt
+	var d: Vector2 = hat.d
+	var yan := d.orthogonal()
+	var ust: float = a.yuk - .2
+	for i in ef.adet(700, dt):
+		var q: Vector2 = a.p + yan * randf_range(-1.2, 1.2) - d * (1.0 + randf() * UCAK_HIZ * dt)
+		ef.at("su", _v(q, ust), ef.v3(d * randf_range(5, 13) + yan * randf_range(-2.4, 2.4), randf_range(-11, -4)), randf_range(.8, 1.2), .6, randf_range(1.3, 2.4), Color(.92, .97, 1, .85), 3, -8, .3, .2, .12)
+	# Aşağı doğru kabaran, ardında asılı kalan perde
+	for i in ef.adet(330, dt):
+		var q: Vector2 = a.p + yan * randf_range(-1.6, 1.6) - d * (1.5 + randf() * UCAK_HIZ * dt)
+		var in_ := randf()
+		ef.at("kopuk", _v(q, ust - randf() * 1.5), ef.v3(d * randf_range(2, 11) + yan * randf_range(-3.0, 3.0), -3.0 - in_ * 11.0), randf_range(2.0, 3.4), 1.0, 3.2 + in_ * 4.5, Color(.95, .97, 1, randf_range(.4, .68)), 0, -1.6, 1.0, .5)
+	for i in ef.adet(120, dt):
+		var y := Vector2.from_angle(randf() * TAU)
+		var q: Vector2 = a.p - d * randf_range(0, 5) + yan * randf_range(-4, 4)
+		ef.at("kopuk", _v(q, .5), ef.v3(d * randf_range(2, 6) + y * 2.5, randf_range(.5, 2.6)), randf_range(2.0, 3.2), 1.2, randf_range(3.8, 6.2), Color(.93, .96, 1, .42), 0, -.3, 1.3, .8, 0, .9)
 
 func ciz_ust(u, t: float) -> void:
 	for ta in tanklar:

@@ -739,12 +739,14 @@ static func arac_dugum(k: int) -> MeshInstance3D:
 		5, 14, 42:
 			if k == 42:
 				var kv := Kurucu.new()
-				kv.kutu(0, -1.0, 0, .04, 1.4, .04, Color("20262d"))
-				for x in [-.4, .4]: kv.kutu(x, -2.0, 0, .04, 1.1, .04, Color("20262d"))
-				kv.kutu(0, -3.0, 0, 1.15, 1.1, 1.15, Color("f07a1c"), 1.22)
-				kv.kutu(0, -1.93, 0, 1.42, .08, 1.42, Color("ffd23c"))
-				kv.kutu(0, -1.9, 0, 1.2, .06, 1.2, Color("3f86b8"))
-				parca.call("Kova", kv.bitir(), Vector3(0, .3, 0))
+				kv.kutu(0, -3.6, 0, .05, 3.6, .05, Color("20262d"))          # ana halat
+				kv.kutu(0, -3.75, 0, .2, .2, .2, Color("8fa3b5"), .8)        # döner kanca
+				var n: Node3D = parca.call("Kova", kv.bitir(), Vector3(0, .3, 0))
+				var t := MeshInstance3D.new()
+				t.name = "Torba"
+				t.mesh = kova()
+				t.position.y = -3.7
+				n.add_child(t)
 			parca.call("Pervane", pervane(), Vector3(0, 3.0, .1))
 			parca.call("Disk", disk(), Vector3(0, 3.02, .1))
 			var a = parca.call("Kuyruk", pervane(true), Vector3(.24, 2.35, 5.3))
@@ -960,6 +962,34 @@ static func pervane(kucuk := false) -> ArrayMesh:
 			b.kutu(0, -.1, 0, .5, .24, .5, Color("8fa3b5"), .8)
 		_bellek[ad] = b.bitir()
 	return _bellek[ad]
+
+## Yangın kovası: askı ipleri, üstte açık ağız, aşağı daralan kaburgalı turuncu torba, altta boşaltma vanası.
+## Başlangıç noktası askı kancasıdır.
+static func kova() -> ArrayMesh:
+	if _bellek.has("kova"): return _bellek.kova
+	var b := Kurucu.new()
+	var n := 12
+	var halka := func(i: int, r: float, y: float) -> Vector3: return Vector3(cos(TAU * i / n) * r, y, sin(TAU * i / n) * r)
+	for i in n:
+		var renk := Color("e8541c") if i % 2 else Color("ff7426")
+		for q in [[1.15, -1.5, 1.05, -2.3], [1.05, -2.3, .55, -3.0]]:
+			var v := [halka.call(i, q[2], q[3]), halka.call(i + 1, q[2], q[3]), halka.call(i + 1, q[0], q[1]), halka.call(i, q[0], q[1])]
+			b.yuz(v[0], v[1], v[2], v[3], renk)
+			b.yuz(v[1], v[0], v[3], v[2], renk.darkened(.35))
+		var a: Vector3 = halka.call(i, 1.2, -1.5)
+		var c: Vector3 = halka.call(i + 1, 1.2, -1.5)
+		b.yuz(a, c, c + Vector3(0, .13, 0), a + Vector3(0, .13, 0), Color("ffc23c"))
+		b.yuz(c, a, a + Vector3(0, .13, 0), c + Vector3(0, .13, 0), Color("ffc23c"))
+		b.ucgen(halka.call(i, 1.05, -1.55), halka.call(i + 1, 1.05, -1.55), Vector3(0, -1.55, 0), Color("3f86b8"))
+		b.ucgen(halka.call(i + 1, .55, -3.0), halka.call(i, .55, -3.0), Vector3(0, -3.05, 0), Color("20262d"))
+		if i % 2 == 0:
+			var u: Vector3 = halka.call(i, 1.15, -1.45)
+			var w := Vector3(-sin(TAU * i / n), 0, cos(TAU * i / n)) * .028
+			for f in [1, -1]:
+				b.yuz(u - w * f, u + w * f, w * f, -w * f, Color("20262d"))
+	b.kutu(0, -3.3, 0, .34, .3, .34, Color("20262d"), 1.2)
+	_bellek.kova = b.bitir()
+	return _bellek.kova
 
 ## Dönen ana rotorun hareket bulanıklığı.
 static func disk() -> PlaneMesh:

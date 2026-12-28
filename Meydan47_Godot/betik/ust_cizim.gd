@@ -25,6 +25,7 @@ func _process(_d: float) -> void:
 	if kam != null: _kam_son = kam.global_transform
 	if _tek or oynadi or yerlesim or kare != null: queue_redraw()
 func nok(p: Vector2, y := 0.0) -> Vector2:
+	if saha != null: y += saha.yer_y(p)
 	# Kameranın arkasında kalan nokta ekran dışına atılır.
 	if (Vector3(p.x, y, p.y) - kam.global_position).dot(-kam.global_basis.z) < .5: return Vector2(-9999, -9999)
 	return kam.unproject_position(Vector3(p.x, y, p.y))

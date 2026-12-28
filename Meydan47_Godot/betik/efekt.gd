@@ -104,7 +104,7 @@ func kur(gece: bool, kar: bool) -> void:
 	d[Mesh.ARRAY_COLOR] = PackedColorArray([Color.WHITE, Color.WHITE, Color.WHITE, Color.WHITE])
 	d[Mesh.ARRAY_INDEX] = PackedInt32Array([0, 1, 2, 0, 2, 3])
 	dort.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, d)
-	for x in [["duman", 1300, "blend_mix", 2], ["su", 900, "blend_mix", 1], ["alev", 900, "blend_mix", 3], ["parlama", 260, "blend_add", 4]]:
+	for x in [["duman", 1300, "blend_mix", 2], ["su", 1500, "blend_mix", 1], ["kopuk", 900, "blend_mix", 3], ["alev", 900, "blend_mix", 3], ["parlama", 260, "blend_add", 4]]:
 		_katman(x[0], dort, x[1], PARCA.replace("KARISIM", x[2]), x[3], doku)
 		_mat[-1].set_shader_parameter("isik", .88 if gece else 1.0)
 	var p := PlaneMesh.new()
