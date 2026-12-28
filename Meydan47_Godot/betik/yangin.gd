@@ -6,12 +6,14 @@ extends RefCounted
 
 const HELI := 42
 const UCAK := 43
-const POMPA := [25, 26, 1]          # su taşıyan araçlar
+const TANKER := 44                   # su tankeri: topu yoktur, yakınındaki araçları besler
+const POMPA := [25, 26, 44, 45, 1]   # su taşıyan araçlar
+const DEPO_KAT := {44: 3.5, 45: .75}  # deponun arazöze göre büyüklüğü
 const MENZIL := 10.5                # hortumun ulaştığı uzaklık
 const TOP_MENZIL := 19.0            # araç üstü su topu
 const KOVA := 6.0                   # helikopter kovasının ıslattığı yarıçap
 const HAT := Vector2(36, 10)        # uçağın su şeridi
-const UCAK_HIZ := 30.0
+const UCAK_HIZ := 26.0
 const UCAK_BEKLE := 34.0
 const DOLUM := 11.0                 # araç deposunun dolma süresi
 const ORMAN_X := 42
@@ -74,49 +76,33 @@ func dere_x(z: float) -> float: return sin(z * .07) * 5.0
 
 # --- Toprak yollar -------------------------------------------------------------
 
-const YOL_ARA := -30.0               # iki orman yolunu bağlayan ara yolun hizası
 
-## Orman yolunun x'i: araziye uyarak kıvrılır. Vadide derenin iki kıyısını izler.
-func yol_x(yan: int, z: float) -> float:
-	if arazi == "vadi": return dere_x(z) + yan * 7.0 + sin(z * .19 + yan * 2.1) * 1.6
-	return yan * 19.0 + sin(z * .115 + yan * 1.9) * 4.2 + sin(z * .29 + yan) * 1.3
+## Orman yolunun x'i: araziye uyarak kıvrılır. Vadide derenin kıyısını izler.
+func yol_x(z: float) -> float:
+	if arazi == "vadi": return dere_x(z) + 7.0 + sin(z * .19 + 2.1) * 1.6
+	return sin(z * .085) * 12.0 + sin(z * .23) * 2.4
 
-## Ara yolun z'si.
-func ara_z(x: float) -> float: return YOL_ARA + sin(x * .16 + .6) * 3.6 + sin(x * .39) * 1.1
-
-## Güneydeki ana yol, ormana giren iki yol ve aralarındaki bağlantı.
+## Güneydeki ana yol ve ormana giren tek toprak yol; iki cepheli yangında bir de çatal.
 var _yollar := []
 func yollar() -> Array:
 	if not _yollar.is_empty(): return _yollar
-	# Kavşaklar iki yolun da üstünde birer nokta olmalı, yoksa ağ kopar.
-	var kav := {}
-	for yan in [-1, 1]:
-		var z := YOL_ARA
-		for i in 24: z = lerpf(z, ara_z(yol_x(yan, z)), .5)
-		kav[yan] = Vector2(yol_x(yan, z), z)
 	var ana := []
-	var xs := [-46.0, -38.0, -30.0, -23.0, -15.0, -8.0, 0.0, 8.0, 15.0, 23.0, 30.0, 38.0, 46.0, yol_x(-1, 4), yol_x(1, 4)]
+	var xs := [-46.0, -38.0, -30.0, -23.0, -15.0, -8.0, 0.0, 8.0, 15.0, 23.0, 30.0, 38.0, 46.0, yol_x(4)]
 	xs.sort()
 	for x in xs: ana.append(Vector2(x, 4))
 	_yollar.append(ana)
-	for yan in [-1, 1]:
-		var zz := [4.0, kav[yan].y]
-		for i in 26:
-			var z := 1.5 - i * 2.5
-			if absf(z - kav[yan].y) > 1.0: zz.append(z)
-		zz.sort()
-		zz.reverse()
-		_yollar.append(zz.map(func(z): return Vector2(yol_x(yan, z), z)))
-	var a: float = kav[-1].x
-	var b: float = kav[1].x
-	var ara := []
-	for i in range(6, 0, -1): ara.append(Vector2(a - i * 2.5, ara_z(a - i * 2.5)))
-	ara.append(kav[-1])
-	var n := ceili((b - a) / 2.5)
-	for i in range(1, n): ara.append(Vector2(lerpf(a, b, float(i) / n), ara_z(lerpf(a, b, float(i) / n))))
-	ara.append(kav[1])
-	for i in range(1, 7): ara.append(Vector2(b + i * 2.5, ara_z(b + i * 2.5)))
-	_yollar.append(ara)
+	var iz := []
+	for i in 27:
+		var z := 4.0 - i * 2.5
+		iz.append(Vector2(yol_x(z), z))
+	_yollar.append(iz)
+	if s.q.get("cephe", 1) == 2:
+		var bas: Vector2 = iz[11]
+		var catal := []
+		for i in 15:
+			var t := i / 14.0
+			catal.append(bas.lerp(Vector2(-31, -50), t) + Vector2(0, sin(t * PI * 2) * 3.5))
+		_yollar.append(catal)
 	return _yollar
 
 ## p'nin yola en yakın noktası.
@@ -679,7 +665,7 @@ func _harca(a: Dictionary, n: float) -> bool:
 	if Oyun.hile("gaz"): return true
 	if a.has("dol"): return false
 	var once := depo(a)
-	a.tank = maxf(0, once - n)
+	a.tank = maxf(0, once - n / DEPO_KAT.get(a.tip, 1.0))
 	if once > 25 and a.tank <= 25: s.soyle("%s: su azaldı. Su iste’ye bas." % Oyun.veri.arac[a.tip], 4)
 	if once > 0 and a.tank <= 0: Ses.hata()
 	return once > 0
@@ -706,6 +692,10 @@ func _pompa_adim(a: Dictionary, dt: float, kat: float) -> void:
 		return
 	if orman and a.tip != 1: _arac_surus(a)
 	if not a.yol.is_empty(): return
+	if a.tip == TANKER:
+		for o in pompalar():
+			if o.tip != TANKER and not o.has("dol") and depo(o) < 99 and o.p.distance_to(a.p) < 18 and _harca(a, dt * 2.0): o.tank = minf(100, depo(o) + dt * 2.0)
+		return
 	# Araç üstü topu ekip çalıştırır: ekibi boş bekleyen araç su sıkmaz. Ormana elle sürülen araç sıkar.
 	if a.tip != 1 and not (orman and a.get("elle", false) and a.p.y < 0) and not s.ekipler.any(func(e): return e.tip == "fire" and is_same(e.kaynak, a) and _is(e).is != ""): return
 	var c = _yakin(a.p, TOP_MENZIL)
@@ -804,6 +794,11 @@ func ucak_at(p: Vector2) -> void:
 	hat = {"c": p, "d": d}
 	l[0].hal = "ucus"
 	l[0].u = -140.0
+	l[0].p = p - d * 140.0
+	l[0].yuk = ucak_irtifa(p, d)
+	if l[0].has("g"):
+		l[0].g.son = l[0].p
+		l[0].g.yon = s._yone(d)
 	l[0].dugum.visible = true
 	s.baslat()
 	Ses.telsiz()
@@ -815,8 +810,11 @@ func _serit(q: Vector2) -> bool:
 	return absf(f.dot(hat.d)) < HAT.x / 2 and absf(f.cross(hat.d)) < HAT.y / 2
 func _altinda() -> bool: return s.herkes().any(func(x): return _serit(x[0].p))
 
-## Atışa alçalır, bıraktıktan sonra tırmanır.
-func ucak_yuk(u: float) -> float: return 10.5 + minf(24.0, maxf(0.0, absf(u) - 16.0) * .19)
+## Geçiş boyunca tek irtifa: atış bölgesindeki en yüksek zeminin 11 metre üstü. Alçalıp yükselmez.
+func ucak_irtifa(c: Vector2, d: Vector2) -> float:
+	var en := 0.0
+	for i in range(-6, 7): en = maxf(en, yer_y(c + d * i * 5.0))
+	return maxf(14.0, en + 11.0)
 
 func _ucak_adim(a: Dictionary, dt: float) -> void:
 	a.destek = false
@@ -838,7 +836,6 @@ func _ucak_adim(a: Dictionary, dt: float) -> void:
 			var once: float = a.u
 			a.u += UCAK_HIZ * dt
 			a.p = hat.c + hat.d * a.u
-			a.yuk = ucak_yuk(a.u)
 			a.g.yon = s._yone(hat.d)
 			if once < 14 and a.u >= 14:      # su yere indiğinde söndürür
 				var n := sula(_serit, .85)
@@ -1339,14 +1336,15 @@ func _perde(a: Dictionary, dt: float) -> void:
 	var d: Vector2 = hat.d
 	var yan := d.orthogonal()
 	var ust: float = a.yuk - .2
+	var dusus: float = maxf(1.0, (ust - yer_y(a.p)) / 11.0)      # yüksekten atışta su daha hızlı iner
 	for i in ef.adet(700, dt):
 		var q: Vector2 = a.p + yan * randf_range(-1.2, 1.2) - d * (1.0 + randf() * UCAK_HIZ * dt)
-		ef.at("su", _v(q, ust), ef.v3(d * randf_range(5, 13) + yan * randf_range(-2.4, 2.4), randf_range(-11, -4)), randf_range(.8, 1.2), .6, randf_range(1.3, 2.4), Color(.92, .97, 1, .85), 3, -8, .3, .2, .12)
+		ef.at("su", Vector3(q.x, ust, q.y), ef.v3(d * randf_range(5, 13) + yan * randf_range(-2.4, 2.4), randf_range(-11, -4) * dusus), randf_range(.8, 1.2), .6, randf_range(1.3, 2.4), Color(.92, .97, 1, .85), 3, -8, .3, .2, .12)
 	# Aşağı doğru kabaran, ardında asılı kalan perde
 	for i in ef.adet(330, dt):
 		var q: Vector2 = a.p + yan * randf_range(-1.6, 1.6) - d * (1.5 + randf() * UCAK_HIZ * dt)
 		var in_ := randf()
-		ef.at("kopuk", _v(q, ust - randf() * 1.5), ef.v3(d * randf_range(2, 11) + yan * randf_range(-3.0, 3.0), -3.0 - in_ * 11.0), randf_range(2.0, 3.4), 1.0, 3.2 + in_ * 4.5, Color(.95, .97, 1, randf_range(.4, .68)), 0, -1.6, 1.0, .5)
+		ef.at("kopuk", Vector3(q.x, ust - randf() * 1.5, q.y), ef.v3(d * randf_range(2, 11) + yan * randf_range(-3.0, 3.0), (-3.0 - in_ * 11.0) * dusus), randf_range(2.0, 3.4), 1.0, 3.2 + in_ * 4.5, Color(.95, .97, 1, randf_range(.4, .68)), 0, -1.6, 1.0, .5)
 	for i in ef.adet(120, dt):
 		var y := Vector2.from_angle(randf() * TAU)
 		var q: Vector2 = a.p - d * randf_range(0, 5) + yan * randf_range(-4, 4)

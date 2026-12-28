@@ -959,7 +959,7 @@ func _filo_secici(plan: Dictionary, sinir: Callable, degisti := Callable()) -> C
 	var g := GridContainer.new()
 	g.columns = 1 if dikey else 2
 	s.add_child(A.esnek(g))
-	var liste: Array = plan.keys() + Oyun.veri.sira.filter(func(a): return not plan.has(a) and (not a in Oyun.YANGIN_HAVA or plan.has(25) or plan.has(26)))
+	var liste: Array = plan.keys() + Oyun.veri.sira.filter(func(a): return not plan.has(a) and (not a in Oyun.YANGIN_HAVA or Oyun.ITFAIYE.any(func(x): return plan.has(x))))
 	for a in liste:
 		if sinir.call(a) <= 0: continue
 		var say := A.baslik("", 20, A.ALTIN)

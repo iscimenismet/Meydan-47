@@ -1177,8 +1177,8 @@ func _surus(a: Dictionary, vmax: float, dt: float) -> void:
 func _park_hedef(tip: int) -> Vector2:
 	if taktik != null and not Oyun.veri.ekip[tip] in SALDIRI: return Vector2(18.5, 20)      # destek araçları geride durur
 	if tip in [27, 21, 90]: return Vector2(8.5, 18)
-	if yangin != null and yangin.fabrika and tip in [25, 26]: return Vector2(6.5, 8.5)
-	if tip in [25, 26]: return Vector2(6.5, 11) if tur == "fire" else Vector2(21, 21)
+	if yangin != null and yangin.fabrika and tip in Oyun.ITFAIYE: return Vector2(6.5, 8.5)
+	if tip in Oyun.ITFAIYE: return Vector2(6.5, 11) if tur == "fire" else Vector2(21, 21)
 	if tip == 24 and not tur in ["search", "crash", "fire"]: return Vector2(21, 21)
 	if tip in [1, 17, 19, 20, 23, 37, 38, 39, 40]: return Vector2(8.5, 10.5)
 	if tip in [2, 9, 12, 15, 16, 33, 34, 35, 41]: return Vector2(12.5, 11)
@@ -4099,7 +4099,7 @@ func _arac_ciz(a: Dictionary, dt: float) -> void:
 			var hv := f / dt if yol_ > 0 else Vector2.ZERO
 			g.ivh = g.ivh.lerp((hv - g.hv) / dt, minf(1, dt * 4))
 			g.hv = hv
-			if hz > .6: g.yon = lerp_angle(g.yon, _yone(f), 1 - exp(-2.6 * dt))
+			if hz > .6 and a.tip != Yangin.UCAK: g.yon = lerp_angle(g.yon, _yone(f), 1 - exp(-2.6 * dt))
 			# Gövde gittiği yöne burun verir, frenlerken geriye yaslanır.
 			var ileri := Vector2(-sin(g.yon), -cos(g.yon))
 			var it: Vector2 = hv * .017 + g.ivh * .012
@@ -4132,6 +4132,7 @@ func _arac_ciz(a: Dictionary, dt: float) -> void:
 				var geri := Vector2(sin(g.yon), cos(g.yon)) * L * .34
 				for s in [-.8, .8]: efekt.toz(efekt.v3(a.p + geri + geri.orthogonal().normalized() * s, .1), efekt.v3(f / dt * .25), efekt.adet(14, dt), Color(.85, .87, .9, .3) if kar_ else Color(.74, .74, .74, .24), 1.5)
 	d.position = Vector3(a.p.x, yer_y(a.p) + a.get("yuk", 0.0) + (sin(_zaman * 1.5 + a.get("sira", 0)) * .25 if hava else 0.0), a.p.y)
+	if a.tip == Yangin.UCAK: d.position.y = a.get("yuk", 14.0)      # araziyi izlemez, sallanmaz
 	d.rotation.y = g.yon
 	if not hava and yangin != null and yangin.orman:
 		# Yamaçtaki araç zemine oturur.
@@ -4147,6 +4148,8 @@ func _arac_ciz(a: Dictionary, dt: float) -> void:
 		for n in kok.get_children():
 			if n.name.begins_with("Pervane"): n.rotation.y = _zaman * (31.0 if a.tip != 30 else 47.0)
 			elif n.name == "Kuyruk": n.rotation = Vector3(_zaman * 43.0, 0, PI / 2)
+			elif n.name == "KuyrukModel": n.rotation.x = _zaman * 43.0
+			elif n.name.begins_with("Pal"): n.rotation.z = _zaman * 37.0
 		if dt > 0: _motor_sesi(a)
 		if not a.tip in [30, Yangin.UCAK] and dt > 0:
 			for i in efekt.adet(9, dt):

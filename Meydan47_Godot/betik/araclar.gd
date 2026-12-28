@@ -572,12 +572,9 @@ static func otobus(b, k: int, L: float, W: float, H: float, g: Color) -> void:
 	Modeller._tepe(b, H, -.42 * L, W * .55, Color("ff3247"), Color("2f8bff"))
 
 
-static func heli(b, asker: bool, yangin := false) -> void:
+static func heli(b, asker: bool) -> void:
 	var g := Color("1c56b4") if not asker else Color("5d7036")
 	var ak := Color("f4f8fc") if not asker else Color("8a9a5c")
-	if yangin:
-		g = Color("c4302a")
-		ak = Color("ffd23c")
 	var kes := func(z: float, w: float, y0: float, y1: float) -> Array: return [z, [[w * .55, y0], [w, lerpf(y0, y1, .35)], [w, lerpf(y0, y1, .6)], [w * .6, y1]]]
 	var c := orgu(b, [kes.call(-2.9, .25, .85, 1.1), kes.call(-2.5, .68, .5, 1.4), kes.call(-1.5, .96, .32, 2.12), kes.call(-.9, 1.02, .3, 2.32), kes.call(1.0, 1.02, .3, 2.34), kes.call(1.9, .72, .62, 2.14), kes.call(2.6, .34, 1.3, 2.0), kes.call(5.4, .17, 1.72, 2.0)], g)
 	for i in [0, 1]:
@@ -607,37 +604,6 @@ static func heli(b, asker: bool, yangin := false) -> void:
 	b.kutu(0, .24, -1.7, .26, .08, .26, Color("fff6cf"))
 	b.uv = Vector2(0, 1)
 	b.kutu(0, .22, 1.6, .2, .1, .2, Color("ff3247"))
-	b.k = 0
-	b.uv = Vector2.ZERO
-
-## Çift motorlu amfibi yangın uçağı: tekne gövde, tepede düz kanat, T kuyruk. Burun -z.
-static func ucak(b) -> void:
-	var g := Color("f3b81f")
-	var k := Color("c4302a")
-	var kes := func(z: float, w: float, y0: float, y1: float) -> Array: return [z, [[w * .35, y0], [w, lerpf(y0, y1, .3)], [w, lerpf(y0, y1, .72)], [w * .6, y1]]]
-	var c := orgu(b, [kes.call(-6.6, .3, .75, 1.25), kes.call(-5.9, .75, .35, 1.7), kes.call(-4.6, 1.1, .12, 2.15), kes.call(-3.6, 1.22, .02, 2.85), kes.call(1.2, 1.22, 0, 2.9), kes.call(3.2, 1.0, .55, 2.8), kes.call(6.2, .5, 1.5, 2.6), kes.call(8.0, .22, 2.0, 2.6)], g)
-	cam(b, c.ust[2], .06, .94, .1, .92, .04, false)
-	cam(b, c.yan[2][2], .1, .9, .05, .95, .04)
-	for s in [-1, 1]:
-		b.kutu(s * 1.23, .95, -.9, .03, .42, 5.6, k)
-		for i in 4: b.kutu(s * 1.235, 1.55, -2.6 + i * 1.25, .03, .42, .5, Color("1c2733"))
-		# kanat, motor, kanat ucu şamandırası
-		b.kutu(s * 4.9, 3.05, -1.3, 9.6, .2, 2.3, g)
-		b.kutu(s * 8.6, 3.045, -1.3, 2.2, .215, 2.32, k)
-		b.kutu(s * 4.9, 3.04, .1, 9.4, .12, .55, g.darkened(.14))
-		silindir(b, s * 2.9, 3.2, -3.3, .4, .5, g)
-		silindir(b, s * 2.9, 3.2, -3.55, -3.3, .3, SIYAH)
-		b.kutu(s * 2.9, 2.62, -1.6, .5, .3, 2.6, g.darkened(.1), .8)
-		b.kutu(s * 7.9, 1.55, -1.3, .12, 1.5, .6, GRI)
-		orgu_yan(b, s * 7.9, 1.25, -1.3, k)
-		b.kutu(s * 1.6, 4.75, 7.3, 3.3, .13, 1.25, g)
-		b.kutu(s * 2.9, 4.745, 7.3, .75, .145, 1.27, k)
-		b.kutu(s * .75, .1, .3, .3, .5, .9, SIYAH)
-	orgu(b, [[5.4, [[.12, 2.5], [.1, 2.8]]], [6.5, [[.13, 2.4], [.1, 4.7]]], [8.2, [[.1, 2.3], [.08, 4.8]]]], k)
-	b.kutu(0, 3.0, -1.3, 1.5, .22, 2.3, g)
-	b.k = 2
-	b.uv = Vector2(0, 1)
-	b.kutu(0, 4.85, 7.9, .16, .14, .16, Color("ff3247"))
 	b.k = 0
 	b.uv = Vector2.ZERO
 
@@ -715,8 +681,8 @@ static func _kapali_kasa(b, L: float, W: float, H: float, g: Color, z0: float) -
 
 static func yap(b, k: int) -> void:
 	if k in [5, 14]: return heli(b, k == 14)
-	if k == 42: return heli(b, false, true)
-	if k == 43: return ucak(b)
+	if k in [42, 43]: return                       # hazır model, Itfaiye.hava kurar
+	if k in Itfaiye.KARA: return Itfaiye.yap(b, k)
 	if k == 7: return motor(b)
 	var a: Array = Modeller.ARAC[k]
 	var L: float = a[0]

@@ -957,10 +957,10 @@
    "icon": "fire",
    "brief": "Rüzgâr alevi köye taşıyor. Evleri boşalt, alevin önünü kes. Alevin arkasından koşan geç kalır. Arazi yamaç: alev yokuş yukarı hızlanır.",
    "fleet": [
-    25,
-    25,
-    24
-   ],
+      25,
+      45,
+      24
+    ],
    "count": 12,
    "goal": "Yangını söndür",
    "seconds": 130,
@@ -2297,12 +2297,13 @@
    "icon": "fire",
    "brief": "Alev geniş bir cepheyle üç eve doğru iniyor. Kara ekipleri köyü tutsun, helikopter ve uçak alevin önüne su bıraksın. Arazi vadi: alev yamaçlara tırmanırken hızlanır.",
    "fleet": [
-    25,
-    25,
-    32,
-    42,
-    43
-   ],
+      25,
+      45,
+      44,
+      32,
+      42,
+      43
+    ],
    "count": 20,
    "goal": "Yangını söndür",
    "seconds": 190,
@@ -2371,21 +2372,22 @@
    "icon": "fire",
    "brief": "Gece iki ayrı noktadan başlayan yangın dört eve iniyor. Hangi cepheyi önce keseceğine sen karar ver. Arazi dağ: zirveye çıkan alev çok hızlıdır.",
    "fleet": [
-    25,
-    25,
-    25,
-    32,
-    42,
-    42,
-    43
-   ],
-   "count": 28,
+      25,
+      25,
+      45,
+      44,
+      32,
+      42,
+      42,
+      43
+    ],
+   "count": 32,
    "goal": "Yangını söndür",
    "seconds": 200,
    "arazi": "dag", "sicrama": 3, "orman": true,
    "ev": 4,
    "cephe": 2,
-   "hiz": 1.45,
+   "hiz": 1.55,
    "ruzgar": 0.9,
    "limit": 320,
    "major": true,
@@ -4398,7 +4400,9 @@
    7,
    5200,
    0
-  ]
+  ],
+  [2, 900, 1],
+  [1, 640, 1]
  ],
  "sira": [
   0,
@@ -4421,6 +4425,8 @@
   35,
   11,
   26,
+  45,
+  44,
   42,
   43,
   5,
@@ -4485,7 +4491,9 @@
   3,
   3,
   2,
-  1
+  1,
+  4,
+  5
  ],
  "guc": [
   4,
@@ -4531,7 +4539,9 @@
   0,
   12,
   9,
-  12
+  12,
+  5,
+  8
  ],
  "arac": [
   "Polis aracı",
@@ -4577,7 +4587,9 @@
   "Çelik duvar",
   "JÖAK zırhlısı",
   "Yangın helikopteri",
-  "Yangın uçağı"
+  "Yangın uçağı",
+  "Su tankeri",
+  "Orman arazözü"
  ],
  "rol": [
   "4 polis",
@@ -4623,7 +4635,9 @@
   "Çelik duvar · yol kapatır",
   "Jandarma Özel Asayiş · 8 kişi",
   "Yangın · su kovası",
-  "Yangın · geniş su şeridi"
+  "Yangın · geniş su şeridi",
+  "Yangın · su ikmali, 2 itfaiyeci",
+  "Yangın · arazi, 3 itfaiyeci"
  ],
  "kod": [
   [
@@ -4937,7 +4951,9 @@
   0,
   8,
   0,
-  0
+  0,
+  2,
+  3
  ],
  "ekip": [
   "police",
@@ -4982,6 +4998,8 @@
   "liaison",
   "police",
   "joak",
+  "fire",
+  "fire",
   "fire",
   "fire"
  ],

@@ -12,6 +12,7 @@ betik/saha.gd        saha simülasyonu ve 3B dünya
 betik/yangin.gd      yangın olayı: alevin yayılması, su, kurtarma, tank, helikopter ve uçak
 betik/modeller.gd    ortak model kurucu, sivil, bina, kişi hareketleri
 betik/araclar.gd     araç gövdeleri
+betik/itfaiye.gd     itfaiye araçları; helikopter ve uçak ağlarını model/ klasöründen yükler
 betik/govde.gd       araç gövde kalıbı: kesitten pahlı kabuk, kesik tekerlek yuvası, kapı, cam, panjur, far
 betik/zirhli.gd      zırhlılar: Kirpi tipi, Vuran tipi, Ejder tipi, Hızır tipi, 8x8, TOMA, polis panzeri, PÖH arazi, destek
 betik/kaporta.gd     binek, SUV, pikap ve panelvan gövdesi, trafik araçları
@@ -38,6 +39,13 @@ betik/ses.gd         sesler (koddan üretilir)
 
 KISAYOLLAR
 Boşluk anons · P durdur · Y araç yerleşimi · R döndür · 1-9 ekip seç · Esc menü · Tekerlek veya iki parmak yakınlaştırma
+
+SÜRÜM 5.9.0
+- Yangın helikopteri ve uçağı yeni modellerle geldi (model/*.res; kaynağı depoda kaynak/model/).
+- İtfaiye araçları yenilendi: sürgülü kapaklı arazöz, kafes merdivenli araç.
+- İki yeni araç: Su tankeri (yanındaki arazözlere su verir) ve Orman arazözü (arazi tipi, kuleli).
+- Ormanda tek toprak yol var; iki cepheli yangında ikinci kol ayrılır.
+- Uçak tek irtifada düz geçer; alçalıp yükselmez, sallanmaz.
 
 SÜRÜM 5.8.0
 - Orman yangınları zorlaştı: daha çok alev, daha hızlı yayılma, görev sırasında kor sıçramasıyla yeni ocaklar.

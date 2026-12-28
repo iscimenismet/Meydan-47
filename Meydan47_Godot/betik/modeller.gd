@@ -581,6 +581,7 @@ const ARAC := {
 	24: [5.4, 2.1, 1.95, "ff6a22", "ffffff", "ff6a22", "pikap", "KURTARMA"], 25: [7.8, 2.45, 2.95, "d8232c", "f6e23a", "d8232c", "itfaiye", "İTFAİYE"], 26: [9.0, 2.45, 2.7, "d8232c", "f4f8fc", "d8232c", "merdiven", "İTFAİYE"],
 	27: [5.8, 2.15, 2.6, "ffffff", "e8324a", "f6e23a", "minibus", "AMBULANS"], 28: [5.0, 2.05, 2.15, "f4f8fc", "1557c9", "ffb02e", "minibus", "KÖPEKLİ TİM"], 29: [8.6, 2.45, 3.0, "17324f", "53e6cc", "17324f", "komuta", "KOMUTA"],
 	31: [6.8, 2.3, 2.3, "ffb02e", "1b2736", "ffb02e", "cekici", "ÇEKİCİ"], 90: [5.8, 2.15, 2.6, "ffffff", "e8324a", "f6e23a", "minibus", "AMBULANS"], 91: [7.8, 2.45, 2.95, "d8232c", "f6e23a", "d8232c", "itfaiye", "İTFAİYE"],
+	44: [8.6, 2.45, 3.0, "d8232c", "f6e23a", "d8232c", "sutankeri", "İTFAİYE"], 45: [6.2, 2.35, 2.9, "d8232c", "f6e23a", "d8232c", "ormanaraci", "İTFAİYE"],
 	92: [8.4, 2.4, 2.8, "10a08f", "ffffff", "10a08f", "otobus", "TAHLİYE"], 32: [4.8, 2.0, 1.9, "f4f8fc", "1d3f7a", "d8342f", "suv", "JANDARMA"], 33: [6.2, 2.55, 2.78, "5d6b45", "8fb4e6", "", "zirh", "JANDARMA"],
 	41: [6.0, 2.5, 2.66, "4b5259", "2c5fa8", "", "zirh", "JÖAK"],
 	34: [7.4, 2.6, 2.94, "7f7d62", "", "", "zirh", "JÖH"], 35: [5.9, 2.15, 2.6, "223049", "ffb02e", "1b2736", "minibus", "BOMBA İMHA"], 36: [4.5, 1.84, 1.44, "59626d", "", "", "sedan", ""], 93: [4.4, 1.82, 1.42, "d94a3f", "", "", "sedan", ""], 94: [4.3, 1.82, 1.5, "eab02c", "", "", "suv", ""], 95: [4.4, 1.82, 1.42, "4f7fae", "", "", "sedan", ""], 96: [4.8, 1.95, 2.1, "8fa3b5", "", "", "minibus", ""]}
@@ -731,11 +732,7 @@ static func arac_dugum(k: int) -> MeshInstance3D:
 		ic.add_child(n)
 		return n
 	match k:
-		43:
-			for x in [-1, 1]:
-				var dv = parca.call("Disk%d" % x, disk(), Vector3(x * 2.9, 3.2, -3.62))
-				dv.rotation.x = PI / 2
-				dv.scale = Vector3.ONE * .46
+		43: Itfaiye.hava(43, parca)
 		5, 14, 42:
 			if k == 42:
 				var kv := Kurucu.new()
@@ -747,10 +744,12 @@ static func arac_dugum(k: int) -> MeshInstance3D:
 				t.mesh = kova()
 				t.position.y = -3.7
 				n.add_child(t)
-			parca.call("Pervane", pervane(), Vector3(0, 3.0, .1))
-			parca.call("Disk", disk(), Vector3(0, 3.02, .1))
-			var a = parca.call("Kuyruk", pervane(true), Vector3(.24, 2.35, 5.3))
-			a.rotation.z = PI / 2
+			if k == 42: Itfaiye.hava(42, parca)
+			else:
+				parca.call("Pervane", pervane(), Vector3(0, 3.0, .1))
+				parca.call("Disk", disk(), Vector3(0, 3.02, .1))
+				var a = parca.call("Kuyruk", pervane(true), Vector3(.24, 2.35, 5.3))
+				a.rotation.z = PI / 2
 		30:
 			for x in [-1, 1]: for z in [-1, 1]:
 				parca.call("Pervane%d%d" % [x + 1, z + 1], pervane(true), Vector3(x * .66, .47, z * .66))
@@ -765,14 +764,16 @@ static func arac_dugum(k: int) -> MeshInstance3D:
 				ku.add_child(pv)
 		40:
 			for s in [-1, 1]: parca.call("Kanat%d" % s, kule(140 if s > 0 else 141), Vector3(s * 1.27, .12, -3.98 if s > 0 else -4.14)).rotation.y = s * PI
-		25, 91: parca.call("Kule", kule(25), Vector3(0, 2.86, -2.3))
+		25, 91: parca.call("Kule", kule(25), Vector3(0, 3.03, -.95))
+		45: parca.call("Kule", kule(25), Vector3(0, 2.62, -.1))
 		26:
-			var m = parca.call("Merdiven", merdiven(0), Vector3(0, 1.95, 2.6))
+			var m = parca.call("Merdiven", merdiven(0), Vector3(0, 2.62, 2.6))
 			var u := MeshInstance3D.new()
 			u.name = "Uzanti"
 			u.mesh = merdiven(1)
 			m.add_child(u)
-	if not ARAC.has(k) or ARAC[k][7] == "": return d
+	if k in Itfaiye.KARA: Itfaiye.yazilar(ic, k)
+	if k in Itfaiye.KARA or not ARAC.has(k) or ARAC[k][7] == "": return d
 	var a: Array = ARAC[k]
 	if a[6] in ["kamyon", "apv", "zirh", "kama"] or k == 9:
 		Zirh.yazilar(ic, k, a)
@@ -861,21 +862,7 @@ static func merdiven(i: int) -> ArrayMesh:
 	var ad := "mrd%d" % i
 	if not _bellek.has(ad):
 		var b := Kurucu.new()
-		var ak := Color("eef3f7")
-		var gri := Color("8fa3b5")
-		var x := .42 if i == 0 else .32
-		var l := 6.6 if i == 0 else 6.3
-		var y := .28 if i == 0 else .42
-		if i == 0: b.kutu(0, -.2, .1, 1.2, .55, 1.1, Color("1b2736"), .85)
-		for s in [-1, 1]:
-			b.kutu(s * x, y, -l * .5 + .2, .09, .1, l, ak if i == 0 else gri)
-			b.kutu(s * x, y + .32, -l * .5 + .2, .07, .07, l, ak if i == 0 else gri)
-			for j in 9: b.kutu(s * x, y, -.3 - j * l / 9.4, .05, .34, .05, gri)
-		for j in 15: b.kutu(0, y + .02, -.2 - j * l / 15.2, x * 2, .06, .07, gri)
-		if i == 1:
-			b.kutu(0, y - .25, -l - .3, 1.25, .1, .9, Color("d8232c"))
-			for s in [-1, 1]: b.kutu(s * .6, y - .2, -l - .3, .06, .85, .9, Color("dfe7ee"))
-			b.kutu(0, y - .2, -l - .73, 1.25, .85, .06, Color("dfe7ee"))
+		Itfaiye.merdiven(b, i)
 		_bellek[ad] = b.bitir()
 	return _bellek[ad]
 

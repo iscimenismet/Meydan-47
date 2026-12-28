@@ -73,7 +73,7 @@ godot --headless --audio-driver Dummy -s /yol/tek.gd -- 0          # 0 = görev 
 
 ## Mimari
 
-**Her şey koddan kurulur.** `ana.tscn` tek sahnedir. Modeller, binalar, araçlar, düğme ikonları ve seslerin çoğu çalışma anında üretilir; 3B model dosyası yoktur. Dosya olarak yalnız yazı tipleri, uygulama simgeleri ve `ses/` içindeki üç kayıt durur.
+**Neredeyse her şey koddan kurulur.** `ana.tscn` tek sahnedir. Modeller, binalar, araçlar, düğme ikonları ve seslerin çoğu çalışma anında üretilir. Tek istisna yangın helikopteri ve uçağıdır: `model/*.res` ağları `kaynak/model/` altındaki USD dosyalarından `cevir.py` ve `paketle.gd` ile üretilir (komutlar `cevir.py` başında). Dosya olarak yalnız yazı tipleri, uygulama simgeleri ve `ses/` içindeki üç kayıt durur.
 
 **Üç katman:**
 - `betik/oyun.gd` (autoload `Oyun`): kurallar, ekonomi, vardiya, kayıt. `Oyun.veri` = `veri/oyun.json`, `Oyun.k` = oyuncunun kaydı, `Oyun.v` = açık vardiya.

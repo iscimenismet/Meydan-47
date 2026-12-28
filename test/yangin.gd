@@ -37,7 +37,7 @@ func _g():
 						if yy.pompalar().any(func(a): return yy.depo(a) < 30 and not a.has("dol")): yy.su_iste()
 						var al = yy.yanan()
 						if al.is_empty(): continue
-						var best = null; var pu := -1.0
+						var best = null; var pu := -1e9
 						for a in al:
 							var m := 0.0
 							for b in al: if b.yer.distance_to(a.yer) < 6.6: m += b.guc

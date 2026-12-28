@@ -250,7 +250,7 @@ func _draw() -> void:
 		if a.tip == 1: etiket(nok(a.p, 3.6), "TOMA" + (" · su" if a.su else ""), Color("1769b5"), 13)
 		elif a.tip == 37: etiket(nok(a.p, 4.1), "Gaz aracı" + (" · sıkıyor" if a.su_sn > 0 else ""), Color("b4530a"), 13)
 		elif a.tip == 39: etiket(nok(a.p, 4.1), "Ses aracı" + (" · yayında" if a.su else ""), Color("5a34b0"), 13)
-		elif a.tip in [25, 26] and (saha.yangin == null or not a.indi or Oyun.hile("gaz")): etiket(nok(a.p, 3.8), "İtfaiye", Color("b11a1a"), 13)
+		elif a.tip in Oyun.ITFAIYE and (saha.yangin == null or not a.indi or Oyun.hile("gaz")): etiket(nok(a.p, 3.8), "İtfaiye", Color("b11a1a"), 13)
 		if a.get("yolcu", 0) > 0: etiket(nok(a.p, 4.6), "%d gözaltı" % a.yolcu, Color("33506b"), 12)
 	# Flaş ışığı yalnız patlama yerinde parlar, ekranın tamamı beyazlamaz.
 	if not saha.parlama.is_empty():
