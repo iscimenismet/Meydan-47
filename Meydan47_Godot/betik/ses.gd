@@ -84,6 +84,55 @@ func _cal(w: AudioStream, ses: float) -> void:
 	_kanal[_sira].volume_db = linear_to_db(ses)
 	_kanal[_sira].play()
 
+## Hava araçlarının sürekli sesi. Her karede istenir; istenmezse (duraklama, görev sonu) kendiliğinden söner.
+var _motor := {}
+func motor(ad: String, ses: float) -> void:
+	if not Oyun.k.ses or DisplayServer.get_name() == "headless": return
+	if not _motor.has(ad):
+		var p := AudioStreamPlayer.new()
+		p.stream = _motor_dalga(ad)
+		add_child(p)
+		_motor[ad] = {"p": p, "simdi": 0.0, "hedef": 0.0, "kare": -1}
+	var m: Dictionary = _motor[ad]
+	var kare := Engine.get_process_frames()
+	m.hedef = maxf(m.hedef, ses) if m.kare == kare else ses
+	m.kare = kare
+
+func _process(dt: float) -> void:
+	for m in _motor.values():
+		var hedef: float = m.hedef if Engine.get_process_frames() - m.kare < 4 and Oyun.k.ses else 0.0
+		m.simdi = move_toward(m.simdi, hedef, dt * 1.4)
+		var p: AudioStreamPlayer = m.p
+		if m.simdi <= .001:
+			if p.playing: p.stop()
+			continue
+		p.volume_db = linear_to_db(m.simdi)
+		if not p.playing: p.play()
+
+## Bir saniyelik döngü; bütün frekanslar tam sayı olduğu için ek yeri duyulmaz.
+func _motor_dalga(ad: String) -> AudioStreamWAV:
+	var d := PackedByteArray()
+	d.resize(HZ * 2)
+	var x := 0.0
+	var y := 0.0
+	for i in HZ:
+		var t := float(i) / HZ
+		var h := randf_range(-1, 1)
+		var v := 0.0
+		if ad == "heli":
+			# Saniyede on bir pala vuruşu, üstünde ince türbin ıslığı.
+			x = lerpf(x, h, .12)
+			var vur := pow(maxf(0.0, sin(TAU * 11 * t)), 6)
+			v = x * (.5 + 4.2 * vur) + sin(TAU * 55 * t) * vur * .55 + sin(TAU * 165 * t) * vur * .3 + sin(TAU * 1240 * t) * .035
+		else:
+			# Pervaneli uçak: kalın uğultu, harmonikleri ve iki motorun vuruşması.
+			x = lerpf(x, h, .2)
+			y = lerpf(y, h, .02)
+			for k in 6: v += (2.0 * fposmod(92.0 * (k + 1) * t, 1.0) - 1.0) * .2 / (k + 1) + sin(TAU * (92 * (k + 1) + 4) * t) * .16 / (k + 1)
+			v = v * (1.0 + .18 * sin(TAU * 8 * t)) + x * .25 + y * 1.2
+		d.encode_s16(i * 2, int(clampf(v * .8, -1, 1) * 24000))
+	return _dalga(d, true)
+
 ## Görevlilerin sesli uyarısı: kısa konuşma kaydı.
 var _soz := {}
 func soz(ad: String, ses := .8) -> void:

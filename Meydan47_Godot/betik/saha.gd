@@ -2149,7 +2149,9 @@ func arac_yuru(p: Vector2) -> void:
 		a.yol = [p]
 		return
 	var h := yola_cek(p)
-	if yangin != null and yangin.orman: h = Vector2(clampf(p.x, -46, 46), 4)      # araç orman yolundan çıkmaz
+	if yangin != null and yangin.orman:      # araç orman yollarından çıkmaz
+		a.elle = true
+		return yangin.yola_sur(a, p)
 	if savunma != null:
 		h = Savunma.cek(p, _olcu(a.tip).x * .5 + .3)
 		return yerlestir(a, h, _yone(Savunma.cephe(h)))
@@ -4131,7 +4133,13 @@ func _arac_ciz(a: Dictionary, dt: float) -> void:
 				for s in [-.8, .8]: efekt.toz(efekt.v3(a.p + geri + geri.orthogonal().normalized() * s, .1), efekt.v3(f / dt * .25), efekt.adet(14, dt), Color(.85, .87, .9, .3) if kar_ else Color(.74, .74, .74, .24), 1.5)
 	d.position = Vector3(a.p.x, yer_y(a.p) + a.get("yuk", 0.0) + (sin(_zaman * 1.5 + a.get("sira", 0)) * .25 if hava else 0.0), a.p.y)
 	d.rotation.y = g.yon
+	if not hava and yangin != null and yangin.orman:
+		# Yamaçtaki araç zemine oturur.
+		var n := Vector3(yer_y(a.p - Vector2(1.5, 0)) - yer_y(a.p + Vector2(1.5, 0)), 3.0, yer_y(a.p - Vector2(0, 1.5)) - yer_y(a.p + Vector2(0, 1.5))).normalized()
+		d.basis = Basis(Quaternion(Vector3.UP, n)) * Basis(Vector3.UP, g.yon)
+		d.position.y += .2 if a.p.y < 0 else 0.0
 	if a.tip == 7 and a.get("indi", false): g.egim = g.egim.lerp(Vector2(0, .2), minf(1, dt * 4))
+	if a.tip == Yangin.UCAK: g.egim = Vector2.ZERO      # uçak hızından burun vermez, düz süzülür
 	ic.rotation = Vector3(g.egim.x, 0, g.egim.y)
 	Modeller.deger(d, "egim", g.egim)
 	if hava:
@@ -4139,6 +4147,7 @@ func _arac_ciz(a: Dictionary, dt: float) -> void:
 		for n in kok.get_children():
 			if n.name.begins_with("Pervane"): n.rotation.y = _zaman * (31.0 if a.tip != 30 else 47.0)
 			elif n.name == "Kuyruk": n.rotation = Vector3(_zaman * 43.0, 0, PI / 2)
+		if dt > 0: _motor_sesi(a)
 		if not a.tip in [30, Yangin.UCAK] and dt > 0:
 			for i in efekt.adet(9, dt):
 				var y := Vector2.from_angle(randf() * TAU)
@@ -4148,6 +4157,13 @@ func _arac_ciz(a: Dictionary, dt: float) -> void:
 	Modeller.deger(d, "direksiyon", g.dir)
 	Modeller.deger(d, "fren", 1.0 if g.ivme < -1.5 or g.hz < .05 and not a.get("indi", true) else 0.0)
 	if dt > 0: _su_topu(a, d, dt)
+
+## Helikopter pervanesi ve uçak motoru: yaklaşırken yükselir, uzaklaşırken söner.
+func _motor_sesi(a: Dictionary) -> void:
+	if a.tip == 30: return
+	if a.tip != Yangin.UCAK: return Ses.motor("heli", .3 if a.yol.is_empty() and a.get("hal", "") != "dok" else .6)
+	if a.get("hal", "") == "ucus": Ses.motor("ucak", clampf(1.0 - absf(a.u) / 165.0, .12, 1.0) * .85)
+	elif a.get("hal", "") == "gel" and a.bek < 5: Ses.motor("ucak", .04 + (5.0 - a.bek) * .025)
 
 ## TOMA ve itfaiye su topu hedefe döner, namlu hizalanınca su çıkar. Merdiven yangında kalkar.
 func _su_topu(a: Dictionary, d: MeshInstance3D, dt: float) -> void:
@@ -4184,6 +4200,7 @@ func _su_topu(a: Dictionary, d: MeshInstance3D, dt: float) -> void:
 	if not a.su_hiz: return
 	if a.tip == 1: for s in [-.22, .22]: efekt.su_huzmesi(n.global_transform * (uc + Vector3(s, 0, 0)), hd + n.global_basis.x * s * 3.0, dt * .6, false)
 	else: efekt.su_huzmesi(n.global_transform * uc, hd, dt, true)
+	if yangin != null and yangin.orman and a.tip != 1: efekt.su_huzmesi(n.global_transform * (uc + Vector3(.2, 0, 0)), hd + n.global_basis.x, dt, true)      # ağaçların arasından seçilsin
 	if randf() < dt * .4: efekt.leke(Vector2(hd.x, hd.z) + Vector2(randf_range(-1, 1), randf_range(-1, 1)), Vector2.ONE * randf_range(2.5, 4.5), randf() * TAU, 22, Color(.1, .16, .26, .13 if _gece else .2))
 
 ## Dönen taret: hedefi izler, atışta geri teper. Biber topu ve ses paneli de buradan çizilir.

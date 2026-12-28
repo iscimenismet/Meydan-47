@@ -39,6 +39,13 @@ betik/ses.gd         sesler (koddan üretilir)
 KISAYOLLAR
 Boşluk anons · P durdur · Y araç yerleşimi · R döndür · 1-9 ekip seç · Esc menü · Tekerlek veya iki parmak yakınlaştırma
 
+SÜRÜM 5.8.0
+- Orman yangınları zorlaştı: daha çok alev, daha hızlı yayılma, görev sırasında kor sıçramasıyla yeni ocaklar.
+- Ormanda kıvrımlı toprak yollar var. Ekibi aleve verilen arazöz yoldan içeri girer, kulesi su sıkar.
+  Araca dokunup yola dokunarak elle de sürülür.
+- Yangın uçağı burnu aşağıda değil, düz uçar.
+- Helikopter ve uçak sesi: yaklaşırken yükselir, uzaklaşırken söner.
+
 SÜRÜM 5.7.0
 - Yangın uçağı: daha yavaş ve alçaktan geçer, burnunu eğip kaldırır, karnından kalın beyaz su perdesi iner.
 - Yangın helikopteri: uzun halatlı kaburgalı turuncu kova. Gölette kovayı daldırır, hedefte 2 saniye ileri süzülerek boşaltır.

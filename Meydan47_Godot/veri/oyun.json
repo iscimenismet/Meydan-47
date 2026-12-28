@@ -961,14 +961,14 @@
     25,
     24
    ],
-   "count": 8,
+   "count": 12,
    "goal": "Yangını söndür",
    "seconds": 130,
-   "arazi": "yamac", "orman": true,
+   "arazi": "yamac", "sicrama": 2, "orman": true,
    "ev": 2,
-   "hiz": 0.8,
+   "hiz": 1.12,
    "ruzgar": 0.6,
-   "limit": 240
+   "limit": 300
   },
   {
    "name": "Antrepo yangını",
@@ -2303,12 +2303,12 @@
     42,
     43
    ],
-   "count": 15,
+   "count": 20,
    "goal": "Yangını söndür",
    "seconds": 190,
-   "arazi": "vadi", "orman": true,
+   "arazi": "vadi", "sicrama": 3, "orman": true,
    "ev": 3,
-   "hiz": 0.92,
+   "hiz": 1.15,
    "ruzgar": 0.85,
    "limit": 300,
    "major": true
@@ -2379,13 +2379,13 @@
     42,
     43
    ],
-   "count": 20,
+   "count": 28,
    "goal": "Yangını söndür",
    "seconds": 200,
-   "arazi": "dag", "orman": true,
+   "arazi": "dag", "sicrama": 3, "orman": true,
    "ev": 4,
    "cephe": 2,
-   "hiz": 1.05,
+   "hiz": 1.45,
    "ruzgar": 0.9,
    "limit": 320,
    "major": true,
