@@ -120,6 +120,10 @@ func _draw() -> void:
 		if s.oda < 0 and saha.yangin == null: _halka(s.p, 1.1 + .15 * sin(t * 4), Color("1fd6c4"))
 		if saha.tur in ["search", "crash", "bomb"]:
 			var p := nok(s.p, 2.7)
+			if s.has("alindi"): continue
+			if s.has("sik"):
+				etiket(p, "Sıkışmış" + (" %%%d" % int(s.sik.il * 100) if s.sik.il > 0 else " · %d" % ceili(s.durum)), Color("b42839"), 14)
+				continue
 			etiket(p, {"search": "Sinyal", "crash": "Yaralı", "bomb": ["Şüpheli çanta", "Şüpheli koli", "Düzenek"][saha.paket_turu()]}[saha.tur] + (" %%%d" % int(s.il * 100) if s.il > 0 else ""), Color("057b82"), 14)
 	if saha.yangin != null:
 		saha.yangin.ciz_ust(self, t)

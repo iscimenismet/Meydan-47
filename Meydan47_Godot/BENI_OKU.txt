@@ -12,6 +12,8 @@ betik/saha.gd        saha simülasyonu ve 3B dünya
 betik/yangin.gd      yangın olayı: alevin yayılması, su, kurtarma, tank, helikopter ve uçak
 betik/modeller.gd    ortak model kurucu, sivil, bina, kişi hareketleri
 betik/araclar.gd     araç gövdeleri
+betik/saglik.gd      kazada sedye ekipleri ve ambulans seferi
+betik/kurtarma.gd    araca sıkışan yaralı, merdivenli kurtarma
 betik/itfaiye.gd     itfaiye araçları; helikopter ve uçak ağlarını model/ klasöründen yükler
 betik/govde.gd       araç gövde kalıbı: kesitten pahlı kabuk, kesik tekerlek yuvası, kapı, cam, panjur, far
 betik/zirhli.gd      zırhlılar: Kirpi tipi, Vuran tipi, Ejder tipi, Hızır tipi, 8x8, TOMA, polis panzeri, PÖH arazi, destek
@@ -39,6 +41,14 @@ betik/ses.gd         sesler (koddan üretilir)
 
 KISAYOLLAR
 Boşluk anons · P durdur · Y araç yerleşimi · R döndür · 1-9 ekip seç · Esc menü · Tekerlek veya iki parmak yakınlaştırma
+
+SÜRÜM 5.10.0
+- Kazalarda yaralıların bir kısmı araca sıkışır. İtfaiye ya da kurtarma ekibi keserek çıkarır; çıkmadan taşınamaz.
+  Filoda itfaiye yoksa "İtfaiye" düğmesiyle çağrılır. Geç kalınırsa yaralı ağırlaşır.
+- Ambulanstan iki sedye ekibi iner, müdahale eder, yaralıyı araca taşır. Dört yaralıda bir hastaneye gider.
+  Bekleyen çoksa ikinci ambulans istenebilir.
+- Bina yangınında bazıları balkonda bekler. Merdivenli araç Kurtar’da en acil olanı sepetle indirir;
+  üst kattaki alevlere de üstten su sıkar. Araç yoksa "Merdivenli" düğmesiyle istenir.
 
 SÜRÜM 5.9.0
 - Yangın helikopteri ve uçağı yeni modellerle geldi (model/*.res; kaynağı depoda kaynak/model/).

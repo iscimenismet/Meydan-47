@@ -286,6 +286,14 @@ func _bina_kur(n: Dictionary) -> void:
 	for k in [2, 3, 2, 4][tur]:
 		for x in 5: _nokta(n.p + Vector2((x - 2) * 1.75, -5.3), .7 + k * 1.9, 400, "bina", n.p + Vector2((x - 2) * 1.75, -3.3)).bolge = no
 	_kisiler(n.p, -2.4)
+	# Bir kısmı üst kat penceresindedir: ekip merdivenden çıkar, merdivenli araç doğrudan alır.
+	var i := 0
+	for k in s.isaretler:
+		if not k.has("insan") or k.has("kat") or k.p.distance_to(n.p) > 9: continue
+		k.kat = 4.5 if i % 2 == 1 and tur in [1, 3] else 2.6      # pencere sıraları
+		k.pen = Vector2(k.p.x, n.p.y - 5.0)
+		_balkon(k.pen, k.kat - 1.0)
+		i += 1
 
 func _kisiler(p: Vector2, z: float) -> void:
 	for i in s.q.get("insan", 0):
@@ -294,6 +302,19 @@ func _kisiler(p: Vector2, z: float) -> void:
 		k.kisi = 1
 		k.nefes = 62.0 + i * 9.0 + (18.0 if fabrika else 0.0)
 		s.isaretler.append(k)
+
+## Pencerede bekleyenin bastığı küçük balkon: döşeme ve korkuluk.
+func _balkon(p: Vector2, y: float) -> void:
+	var b := Modeller.Kurucu.new()
+	var tas := Color("c9c0ae")
+	var demir := Color("2b3036")
+	b.kutu(0, y - .14, -.1, 1.35, .14, 1.0, tas)
+	b.kutu(0, y + .72, .36, 1.35, .06, .06, demir)
+	for x in 6: b.kutu(-.64 + x * .256, y, .36, .04, .72, .04, demir)
+	for x in [-.66, .66]:
+		b.kutu(x, y + .72, -.08, .06, .06, .92, demir)
+		for z in [-.45, -.04]: b.kutu(x, y, z, .04, .72, .04, demir)
+	s._dekor(b.bitir(), p, 0)
 
 const FAB := Vector2(26, 13)
 func _fabrika_kur() -> void:
@@ -699,8 +720,10 @@ func _pompa_adim(a: Dictionary, dt: float, kat: float) -> void:
 	# Araç üstü topu ekip çalıştırır: ekibi boş bekleyen araç su sıkmaz. Ormana elle sürülen araç sıkar.
 	if a.tip != 1 and not (orman and a.get("elle", false) and a.p.y < 0) and not s.ekipler.any(func(e): return e.tip == "fire" and is_same(e.kaynak, a) and _is(e).is != ""): return
 	var c = _yakin(a.p, TOP_MENZIL)
+	if a.tip == 26:      # merdivenli araç üstten sıkar: önce en yüksekteki alev
+		for x in h: if x.guc > 0 and x.y >= 3 and x.yer.distance_to(a.p) < TOP_MENZIL + 4 and (c == null or x.y > c.y): c = x
 	if c == null or not _harca(a, dt * .9): return
-	c.su += (.06 if a.tip == 1 else .03) * kat
+	c.su += (.06 if a.tip == 1 else .05 if a.tip == 26 else .03) * kat
 	a.su_hedef = _v(c.yer, c.y + .3)
 	a.su_sn = .3
 
@@ -1020,12 +1043,20 @@ func sondur() -> void:
 func kisiler() -> Array: return s.isaretler.filter(func(k): return k.has("insan") and not k.tamam)
 func kurtar(kim = null) -> void:
 	var l := kisiler() if kim == null else [kim]
+	l = l.filter(func(k): return not k.has("merdiven"))
+	if l.is_empty(): return
+	l.sort_custom(func(a, b): return a.nefes < b.nefes)
+	# Merdivenli araç varsa en acil penceredekini o alır, ekipler kalanlara gider.
+	for k in l.duplicate():
+		var m = s.kurtarma.merdivenli(k)
+		if m == null: continue
+		s.kurtarma.merdivenle(m, k)
+		l.erase(k)
 	if l.is_empty(): return
 	# Tahliyeye önce polis gider; yoksa itfaiye hortumu bırakır.
 	var e_ := _ekipler(false) if orman else []
 	if e_.is_empty(): e_ = _ekipler()
 	if e_.is_empty(): return s.soyle("Gönderecek ekip yok.")
-	l.sort_custom(func(a, b): return a.nefes < b.nefes)
 	if s.secililer().is_empty() and not orman:
 		# Seçim yoksa tek ekip gider, ötekiler söndürmeyi bırakmaz.
 		e_.sort_custom(func(a, b): return a.p.distance_to(l[0].p) + (30 if _is(a).is == "kurtar" else 0) < b.p.distance_to(l[0].p) + (30 if _is(b).is == "kurtar" else 0))
@@ -1067,12 +1098,11 @@ func _kisi_adim(dt: float) -> void:
 			if k.nefes <= 0: _kayip(k)
 		else:
 			var once: float = k.nefes
-			k.nefes -= dt * (1.0 + .4 * minf(2, ates))
+			k.nefes -= dt * (1.0 + .4 * minf(2, ates)) * (.4 if k.has("merdiven") else 1.0)
 			if once > 20 and k.nefes <= 20: s.soyle("Mahsur kişinin nefesi azaldı. Kurtar’a bas.", 4)
 			if k.nefes <= 0: _kayip(k)
-		if k.tamam or gorevli == 0: continue
-		var merdiven := not orman and s.araclar.any(func(a): return a.tip == 26 and a.indi)
-		k.il += dt * (.05 * gorevli + (.12 if merdiven else 0.0)) / (1 + .5 * minf(2, ates))
+		if k.tamam or gorevli == 0 or k.has("merdiven"): continue
+		k.il += dt * .05 * gorevli / (1 + .5 * minf(2, ates))
 		if k.il < 1: continue
 		k.tamam = true
 		for i in k.kisi: s.sahne.append({"p": k.p + Vector2(i * .9, 0), "yon": 0.0, "no": randi() % 1000, "ey": Modeller.YURU, "yol": [k.p + Vector2(i, 4), Vector2(3.5 + i, 26 if orman else 12)], "hiz": 3.0, "sn": 14.0 if orman else 6.0})
@@ -1190,6 +1220,10 @@ func dugmeler(mod: String, mod_ac: Callable) -> Array:
 	if not ta.is_empty():
 		var en: float = ta.reduce(func(m, t): return maxf(m, t.isi), 0.0)
 		l.append(["Soğut", "tank", sogut, "tehlike" if en > 60 else "yesil" if "sogut" in is_ else "", 1, "Tank %%%d" % en])
+	if not orman and k.any(func(x): return x.has("kat")) and not s.araclar.any(func(a): return a.tip == 26) and Oyun.bos(26) > 0:
+		l.append(["Merdivenli", "kurtar", func():
+			s.destek_cagir(26)
+			Ses.siren(), "", 2, "Merkezden iste"])
 	var buyuk: bool = orman or fabrika or Oyun.buyuk(s.q)
 	for x in [["heli", "Helikopter", heliler(), HELI], ["ucak", "Uçak", ucaklar(), UCAK]]:
 		var b := bekleme(x[2])
@@ -1217,7 +1251,7 @@ func dokun(p: Vector2, nok: Callable) -> bool:
 	var x = null
 	var ne := ""
 	for k in kisiler():
-		var d: float = nok.call(k.p, 1.6).distance_to(p)
+		var d: float = nok.call(k.pen if k.has("kat") else k.p, k.get("kat", 1.6)).distance_to(p)
 		if d < en: en = d; x = k; ne = "kurtar"
 	for t in tanklar:
 		var d: float = nok.call(t.p, 1.8).distance_to(p)
@@ -1355,7 +1389,7 @@ func ciz_ust(u, t: float) -> void:
 		if not ta.pat: u.etiket(u.nok(ta.p, 3.4), "Tank %%%d" % ta.isi, Color("b42839") if ta.isi > 60 and (ta.isi < 85 or sin(t * 12) > -.3) else Color("c2410c") if ta.isi > 35 else Color("3b5168"), 13)
 	for k in kisiler():
 		var y := "%d kişi" % k.kisi if k.has("ev") else "%d sn" % ceili(k.nefes)
-		u.etiket(u.nok(k.p, 2.6), y if k.il <= 0 else "%%%d" % int(minf(1, k.il) * 100), Color("b42839") if k.nefes < 25 else Color("057b82"), 13)
+		u.etiket(u.nok(k.pen if k.has("kat") else k.p, k.get("kat", 1.0) + 1.6), y if k.il <= 0 else "%%%d" % int(minf(1, k.il) * 100), Color("b42839") if k.nefes < 25 else Color("057b82"), 13)
 		u._halka(k.p, 1.1 + .15 * sin(t * 4), Color("1fd6c4"))
 	for e in evler:
 		if e.c.guc > 0: u.etiket(u.nok(e.p, 5.4), "Ev yanıyor", Color("b42839"), 14)

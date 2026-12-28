@@ -1893,7 +1893,10 @@ func _emirleri_topla() -> void:
 		if s.bariyer_hak > 0: bar.call("Barikat" if s.savunma != null else "Bariyer", GERI)
 	elif s.tur == "guard":
 		if s.bariyer_hak > 0: bar.call("Bariyer", GERI)
-	elif s.tur == "crash" and s.ambulans == null: ek.call("Ambulans", "yardim", s.ambulans_cagir, "tehlike", 0)
+	elif s.tur == "crash":
+		if s.ambulans == null: ek.call("Ambulans", "yardim", s.ambulans_cagir, "tehlike", 0)
+		elif s.saglik.ikinci_olur(): ek.call("2. ambulans", "yardim", s.saglik.ikinci, "", 1)
+		if s.kurtarma.cagirilir(): ek.call("İtfaiye", "kurtar", s.kurtarma.cagir, "tehlike", 0)
 	elif not s.tur in ["fight", "armed", "crash"]: ek.call("Müdahale", "kalkan", s.mudahale, "yesil", 0)
 	if s.tur == "crash": ek.call("Müdahale", "kalkan", s.mudahale, "yesil", 1)
 	if yerlesir and (hazirlik or s.ekipler.is_empty()): ek.call("Araçlar", "arac", func(): _yerlesim_ac(true), "", 1)
@@ -2187,7 +2190,7 @@ func _adim_tam() -> Array:
 			if not s.sokak.dayandi(): return []
 			if ko != null and ko.get("koc_bek", 0.0) <= 0 and ko.get("koc", -1.0) < 0: return ["Hat barikata dayandı. Koçla’ya bas, araç yıksın.", "koc"]
 			return ["Hat barikata dayandı. Sök’e bas, ekipler elle açsın.", "bariyer"] if ko == null and not s.ekipler.any(func(e): return e.get("sok", false)) else []
-		"crash": return ["Yaralı var: Ambulans’a bas.", "yardim"] if s.ambulans == null else ["Müdahale’ye bas, ekipler yaralıların yanına gitsin.", "kalkan"] if s.asama == "yol" else []
+		"crash": return ["Yaralı var: Ambulans’a bas.", "yardim"] if s.ambulans == null else ["Araçta sıkışan var: İtfaiye’ye bas.", "kurtar"] if s.kurtarma.cagirilir() else ["Müdahale’ye bas, ekipler yaralıların yanına gitsin.", "kalkan"] if s.asama == "yol" else []
 		"fire":
 			if atis != "": return ["Suyun düşeceği yere dokun." if atis == "heli" else "Alevin önüne dokun. Altında ekip kalmasın.", atis]
 			if s.araba_secili != null: return ["Suyun düşeceği yere dokun." if s.araba_secili.hava else "Aracın gideceği yere dokun. Su topu 19 metreye ulaşır.", ""]
@@ -2223,7 +2226,7 @@ func _ipucu() -> String:
 	match s.tur:
 		"fight" when s.mizac != "": return s.giris_metni()
 		"fight": return "Bir bölge adına dokunarak ekip gönder." if s.noktalar.size() > 1 else "Ekibi yönlendirmek için yola dokun. Anonsla destekle."
-		"crash": return "Yaralılar için ambulans çağır." if s.ambulans == null else "Yaralıların yanında en az iki görevli kalsın."
+		"crash": return "Yaralılar için ambulans çağır." if s.ambulans == null else "İtfaiye sıkışanı çıkarır. Yaralının yanında iki polis durursa müdahale hızlanır."
 		"search": return "Ekipler en yakın sinyali tarıyor. Yeni nokta için haritaya dokun."
 		"fire": return "Aleve dokun, ekip oraya gitsin." + ("" if s.yangin.orman else " Polis çevreyi tutarsa yangın yavaş yayılır.")
 		"armed": return s.silahli_ipucu()
