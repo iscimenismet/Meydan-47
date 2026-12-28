@@ -1,0 +1,93 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+Meydan 47: Godot 4.7.2 (GDScript, `gl_compatibility`) ile yazılmış polis / çevik kuvvet saha komuta oyunu. Kod, yorumlar, commit mesajları ve oyun metni Türkçedir. Oyun projesi `Meydan47_Godot/`, tarayıcıda (iPhone) çalışan sayfa `web_iphone/` içindedir.
+
+## Komutlar
+
+`godot` komutları `Meydan47_Godot/` içinden çalışır.
+
+```bash
+godot --headless --import                                          # yeni dosya, class_name ya da kaynak eklenince
+godot                                                              # oyunu aç
+godot --headless --export-release "WebAcik" ../cikti/web_acik/index.html
+```
+
+Export ön ayarları: `Web`, `Android` (normal) ve `WebAcik`, `AndroidAcik`. Sondakiler `acik` özelliğini taşır: her şey açık, para sınırsız, hile menüsü var (`Oyun.acik`, `Oyun.hile(ad)`). Android imzası `imza/` içindedir ve git'e girmez.
+
+### iPhone sayfasını güncelleme
+
+`web_iphone/` Godot'nun ürettiği sayfa değildir. `index.html`, `fetch`'i sarar: `index.pck` yerine `oyun.bin`, `index.wasm` yerine gzip'li `motor.bin` verir. `*.bin` git'te yoktur.
+
+```bash
+# WebAcik dışa aktarımından sonra, depo kökünde
+cp cikti/web_acik/index.pck web_iphone/oyun.bin
+sed -i "s/PAKET = [0-9]*/PAKET = $(stat -c %s web_iphone/oyun.bin)/" web_iphone/index.html
+gzip -dc web_iphone/motor.bin | cmp - cikti/web_acik/index.wasm    # fark varsa motor.bin'i ve MOTOR boyutunu da yenile
+```
+
+### Sürüm çıkarma
+
+Sürüm numarası üç yerde değişir: `project.godot` (`config/version`) ve `export_presets.cfg` içinde iki Android ön ayarı (`version/name`, `version/code`). `BENI_OKU.txt`'nin en üstüne yeni "SÜRÜM x.y.z" bölümü eklenir; dosya aynı zamanda sürüm geçmişi ve dosya listesidir.
+
+### Test
+
+Birim testi ya da lint yoktur. Doğrulama, `-s` ile çalışan `SceneTree` botlarıyla yapılır; botlar `test/` içindedir. Kabuk betikleri depo kökünden, `-s` komutları `Meydan47_Godot/` içinden çalışır:
+
+```bash
+bash test/tum.sh 0/8 1/8 2/8 3/8         # görev taraması, sonra 4/8 … 7/8
+bash test/yangin.sh hic,iyi 1 90 91      # yangın dengesi: yöntemler, tekrar, görevler
+godot --headless --audio-driver Dummy -s ../test/eski_kayit.gd       # eski kayıt, hava aracı kısıtı
+godot --headless --fixed-fps 30 --resolution 390x844 --audio-driver Dummy -s ../test/arayuz.gd -- 41 90 acik dikey ob   # dokunarak oynar
+xvfb-run -a godot --rendering-driver opengl3 --audio-driver Dummy -s ../test/hiz.gd -- 90   # adım/çizim süresi, çizim çağrısı
+node test/web.js y                       # web_iphone sayfası (y yatay, d dikey); görüntüler CIKTI klasörüne
+```
+
+`tum.sh` botu yangın emri vermez, savunma ve bazı operasyonları da oynayamaz; bunlarda `ok=false` beklenir.
+
+Tek görevi ekransız çalıştırmak için:
+
+```gdscript
+extends SceneTree
+func _initialize(): _g.call_deferred()
+func _g():
+	var O = root.get_node("Oyun"); O.kayit_acik = false; O.k.ses = false   # gerçek kayda dokunma
+	var id := int(OS.get_cmdline_user_args()[0])
+	var r = O.yeni_satir(id); r.yontem = "calm"; r.birim = O.veri.ihbar[id].fleet.duplicate()
+	var s = load("res://betik/saha.gd").new(); root.add_child(s); O.saha_ihbari = r; s.kur_ihbar(r)
+	for i in 3000:
+		s.adimla(.0333)
+		if i % 60 == 0: await process_frame
+	print("SON ", id, " asama=", s.asama, " saat=", snappedf(s.saat, .1)); quit()
+```
+
+```bash
+godot --headless --audio-driver Dummy -s /yol/tek.gd -- 0          # 0 = görev numarası
+```
+
+- Script hatası çıkış kodunu bozmaz; çıktıda `SCRIPT ERROR` ara.
+- `saha.gd`'yi yükleyen betik `ana.gd`'yi yüklemez. `ana.gd` değişince arayüzü de aç, yoksa oradaki ayrıştırma hatası görünmez.
+- Ekran görüntüsü `--headless` ile alınmaz: `xvfb-run -a godot --rendering-driver opengl3 …`.
+- Yangında ekip emir almadan çalışmaz; emir vermeyen bot yangın görevlerini kaybeder.
+
+## Mimari
+
+**Her şey koddan kurulur.** `ana.tscn` tek sahnedir. Modeller, binalar, araçlar, düğme ikonları ve seslerin çoğu çalışma anında üretilir; 3B model dosyası yoktur. Dosya olarak yalnız yazı tipleri, uygulama simgeleri ve `ses/` içindeki üç kayıt durur.
+
+**Üç katman:**
+- `betik/oyun.gd` (autoload `Oyun`): kurallar, ekonomi, vardiya, kayıt. `Oyun.veri` = `veri/oyun.json`, `Oyun.k` = oyuncunun kaydı, `Oyun.v` = açık vardiya.
+- `betik/saha.gd` (`Saha`, Node3D): sahadaki simülasyon ve 3B dünya. Girişi `kur_ihbar(r)` ya da `kur_op(i, filo)`. `adimla(dt)` simülasyonu, `ciz()` görüntüyü ilerletir; ikisi ayrıdır, simülasyon ekransız koşar.
+- `betik/ana.gd` (Control): bütün ekranlar, dokunma ve emir paneli. Sahanın üstündeki etiketleri `ust_cizim.gd` çizer.
+
+**Saha yardımcıları.** Olay türüne özgü kurallar `saha.gd`'den ayrılmış `RefCounted` sınıflardadır; sahayı `s` ile tutar, kendi adımlarını sahadan alırlar. Bir kısmı her görevde vardır (`Gozalti`, `Ikmal`, `Dovus`, `Halk`, `Gelisme`, `Bicak`, `Duzen`, `Havaya`), bir kısmı yalnız ilgili olayda kurulur ve öteki görevlerde `null`'dır (`sokak`, `savunma`, `taktik`, `baskin`, `kusatma`, `yangin`). Yeni olay kuralı `saha.gd`'yi büyütmek yerine böyle bir sınıfa yazılır; `yangin.gd` düğmelerini, dokunuşunu ve üst çizimini de kendi verir.
+
+**Veri biçimi.** Kişi, ekip, araç ve olay noktaları sınıf değil `Dictionary`'dir. Saha düzlemi `Vector2`'dir (x, z); yükseklik yalnız çizimde eklenir. `_zaman` hep işler, görev süresi `saat` ise yalnız `asama == "sahada"` iken.
+
+**`veri/oyun.json` sıra numarasıyla çalışır.**
+- Araç kimliği dizindeki sıradır; `arac`, `garaj`, `sinir`, `guc`, `rol`, `koltuk`, `ekip` aynı sırayı paylaşır. Kayıttaki `filo` da sırayla tutulur. Yeni araç hepsinin sonuna eklenir, araya girmez, silinmez (`Oyun.EMEKLI`).
+- Görev kimliği `ihbar` içindeki sıradır; `mekan.gd` içindeki `GOREV` tablosu haritayı bu numarayla seçer.
+- Mağazada ve listelerde görünme sırası `sira`'dır.
+- Yeni araç için modeli de eklemek gerekir (`Modeller.arac_dugum`). Araç öneren yerler: `Oyun.TERCIH`, `Oyun.filo_kur`, `ana.gd` `_filo_secici` ve `_telsiz_penceresi`; araç yalnız bir olaya aitse hepsinde sınırlanır (örnek: `YANGIN_HAVA`).
+
+**Emir paneli.** En çok altı büyük düğme, üçerli iki sıra; yerleri görev içinde sabit kalır. Yatay ve dikey ekran ayrı ölçülür, değişiklik ikisinde de denenir (844×390 ve 390×844).
