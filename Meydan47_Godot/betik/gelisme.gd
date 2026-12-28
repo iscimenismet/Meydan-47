@@ -46,7 +46,7 @@ func kur() -> void:
 	if s.satir == null: return
 	var son: Array = Oyun.k.get("gelisme_son", [])
 	var n: int = s.q.get("count", 1)
-	var aday := LISTE.keys().filter(func(x): return s.tur in LISTE[x][5] and (x != "karsit" or s.noktalar.size() == 1) and (x != "kundak" or n >= 5) and (x != "yagma" or s.q.district != 2))
+	var aday := LISTE.keys().filter(func(x): return s.tur in LISTE[x][5] and (x != "karsit" or s.noktalar.size() == 1) and (x != "kundak" or n >= 5) and (x != "yagma" or s.q.district != 2) and not (x == "merak" and s.q.get("orman", false)))
 	var kac := 0 if aday.is_empty() else (2 if n >= 24 and s.tur in ["fight", "guard", "street"] else 1)
 	for i in kac:
 		var g := _sec(aday, son)

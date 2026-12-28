@@ -731,7 +731,20 @@ static func arac_dugum(k: int) -> MeshInstance3D:
 		ic.add_child(n)
 		return n
 	match k:
-		5, 14:
+		43:
+			for x in [-1, 1]:
+				var dv = parca.call("Disk%d" % x, disk(), Vector3(x * 2.9, 3.2, -3.62))
+				dv.rotation.x = PI / 2
+				dv.scale = Vector3.ONE * .46
+		5, 14, 42:
+			if k == 42:
+				var kv := Kurucu.new()
+				kv.kutu(0, -1.0, 0, .04, 1.4, .04, Color("20262d"))
+				for x in [-.4, .4]: kv.kutu(x, -2.0, 0, .04, 1.1, .04, Color("20262d"))
+				kv.kutu(0, -3.0, 0, 1.15, 1.1, 1.15, Color("f07a1c"), 1.22)
+				kv.kutu(0, -1.93, 0, 1.42, .08, 1.42, Color("ffd23c"))
+				kv.kutu(0, -1.9, 0, 1.2, .06, 1.2, Color("3f86b8"))
+				parca.call("Kova", kv.bitir(), Vector3(0, .3, 0))
 			parca.call("Pervane", pervane(), Vector3(0, 3.0, .1))
 			parca.call("Disk", disk(), Vector3(0, 3.02, .1))
 			var a = parca.call("Kuyruk", pervane(true), Vector3(.24, 2.35, 5.3))

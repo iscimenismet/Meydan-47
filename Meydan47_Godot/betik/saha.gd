@@ -69,11 +69,11 @@ var _sorul := false
 var taktik: Taktik = null   # silahlı olay düzeni
 var mekan := "meydan"        # Mekan.VERI anahtarı
 var _alp := false
+var yangin: Yangin
 var _mm := {}
 var _efekt: Array = []
 var _isik: Node3D
 var sahne: Array = []       # gözaltı, sedye ve olay yerinden ayrılanlar (yalnız görüntü)
-var _yayil := 0.0
 var _bak := 0.0
 var efekt: Efekt
 var taraftar: Array = []    # önlem görevinde maçtan çıkan, henüz kavgaya karışmamış kalabalık
@@ -143,7 +143,10 @@ func kur_ihbar(r: Dictionary) -> void:
 		tur = "savun"
 		savunma = Savunma.new(self, q)
 	mekan = Mekan.sec(self)
-	_alp = q.district == 2 and tur in ["search", "crash", "fire"] or mekan == "yayla"
+	if tur == "fire": yangin = Yangin.new(self)
+	var orman: bool = yangin != null and yangin.orman
+	if orman: mekan = "orman"
+	_alp = q.district == 2 and tur in ["search", "crash", "fire"] or mekan == "yayla" or orman
 	if q.get("building", false): tur = "bina"
 	_yardimcilar()
 	_dunya(q.district, q.get("night", false))
@@ -275,7 +278,7 @@ func _olay_kur() -> void:
 		"fire":
 			var parca: Array = q.get("parts", [q.count])
 			for i in parca.size(): noktalar.append({"ad": q.stages[i] if q.has("stages") else q.goal, "p": Vector2([0, 31.75][i], [0, -36][i]) if i else Vector2.ZERO, "n": parca[i], "tamam": false})
-			_yangin_kur()
+			yangin.kur()
 		"guard": _onlem_kur()
 		"bomb":
 			noktalar.append({"ad": q.goal, "p": Vector2(0, -3), "n": q.count, "tamam": false})
@@ -337,97 +340,6 @@ func _bitir_isaret(s: Dictionary) -> void:
 	if s.get("dugum") != null:
 		s.dugum.queue_free()
 		s.dugum = null
-
-func _yangin_kur() -> void:
-	var n: Dictionary = noktalar[asama_no]
-	_merkez = n.p
-	if q.get("arac", false):
-		for i in n.n: _arac_dekor(93 + i, n.p + Vector2(-2.4 + i * 4.8, -2.6), .3 + i * .5)
-	elif not _alp:
-		var ad: String = q.name + (n.ad if noktalar.size() > 1 else "")
-		var tur := 3 if ad.containsn("otel") else 2 if ad.containsn("antrepo") or ad.containsn("depo") else 1 if ad.containsn("apartman") else 0
-		var ev := _dekor(Sehir.yanan(tur), n.p + Vector2(0, -8.2), 0)
-		if tur in [0, 3]:
-			var ya := Modeller._yazi("OTEL" if tur == 3 else "MOBİLYA", Color("f4ead2"), .0056)
-			ya.position = Vector3(0, 2.23, 2.56)
-			ev.add_child(ya)
-	for i in n.n: _alev_ekle(i, n)
-	for i in q.get("insan", 0):
-		var s := _isaret(n.p + Vector2((i - (q.insan - 1) / 2.0) * 1.7, -2.4))
-		s.insan = true
-		s.nefes = 34.0
-		isaretler.append(s)
-
-func _alev_ekle(i: int, n: Dictionary) -> void:
-	var s: Dictionary
-	if _alp: s = _isaret(n.p + Vector2((i % 4 - 1.5) * 3.4, -2.5 - 2.8 * (i / 4) + (i % 2) * 1.1))
-	elif q.get("arac", false): s = _isaret(n.p + Vector2(-2.4 + (i % 2) * 4.8, -2.4 + (i / 2) * 1.6))
-	else: s = _isaret(n.p + Vector2(((i * 3) % 5 - 2) * 1.75, -3.3))
-	s.alev = true
-	s.y = .3 if _alp or q.get("arac", false) else .7 + (i % 3) * 1.9
-	s.dugum = null
-	if q.get("arac", false) or _alp: efekt.leke(s.p, Vector2(3.4, 2.8), randf() * TAU, 9999, Color(.06, .06, .08, .5))
-	else: s.yer = s.p + Vector2(0, -2.0)   # alev cephededir, müdahale noktası önünde kalır
-	if not s.has("yer"): s.yer = s.p
-	isaretler.append(s)
-
-func _yangin(dt: float, polis: Array) -> void:
-	var itfaiye := polis.filter(func(x): return x[1].tip == "fire")
-	var alev := isaretler.filter(func(s): return s.has("alev") and not s.tamam)
-	for s in alev: s.g = 0.0
-	var en := func(p: Vector2, menzil: float):
-		var b = null
-		for s in alev: if s.p.distance_to(p) < menzil and (b == null or s.p.distance_to(p) < b.p.distance_to(p)): b = s
-		return b
-	for x in itfaiye:
-		var s = en.call(x[0].p, 9.0)
-		x[0].alev = s
-		if s == null or x[0].hareket: continue
-		s.g += .034
-	for a in araclar:
-		if not a.indi or not a.tip in [1, 25, 26]: continue
-		var s = en.call(a.p, 19.0)
-		if s == null: continue
-		s.g += .09 if a.tip == 1 else .04
-		a.su_hedef = Vector3(s.yer.x, s.y + .3, s.yer.y)
-		a.su_sn = .3
-	# Menzilinde alev kalmayan itfaiye en yakın aleve ilerler; "Bekle" emri bunu durdurur.
-	for e in ekipler:
-		if e.tip != "fire" or e.mod == "bekle" or alev.is_empty(): continue
-		var g := saglam(e)
-		if g.is_empty() or g.any(func(u): return not u.yol.is_empty() or u.alev != null): continue
-		var s = en.call(g[0].p, 200.0)
-		_diz(e, yola_cek(s.p + Vector2(0, 5)))
-	var kat := (1 + Oyun.amir_gucu(satir.amir, satir)) * beceri()
-	for s in alev:
-		s.il = clampf(s.il + dt * (s.g * kat if s.g > 0 else -.02), 0, 1)
-		if s.il >= 1: _bitir_isaret(s)
-	alev = alev.filter(func(s): return not s.tamam)
-	var n: Dictionary = noktalar[asama_no]
-	if not alev.is_empty():
-		var cevre := polis.filter(func(x): return x[1].tip != "fire" and x[0].p.distance_to(n.p) < 11).size() >= 2
-		_yayil += dt * (.45 if cevre else 1.0)
-		if _yayil > (6.0 if n.n >= 6 else 9.0):
-			_yayil = 0.0
-			if alev.size() < n.n + (4 if n.n >= 6 else 2):
-				_alev_ekle(isaretler.size() + 1, n)
-				soyle("Alev yayıldı." + ("" if cevre else " Telsiz’den polis iste, çevreyi tutsun." if cevresiz() else " Çevreyi tutacak bir ekip gönder."))
-	for s in isaretler:
-		if not s.has("insan") or s.tamam: continue
-		s.nefes -= dt
-		if s.nefes <= 0 and s.nefes + dt > 0:
-			yarali += 1
-			soyle("Mahsur kişi dumandan etkilendi. Takviye itfaiye veya merdivenli araç iste.", 4)
-		if alev.size() > ceili(n.n / 2.0): continue
-		if itfaiye.any(func(x): return x[0].p.distance_to(s.p) < 8): s.il += dt * (.3 if araclar.any(func(a): return a.tip == 26 and a.indi) else .16) * kat
-		if s.il >= 1:
-			s.tamam = true
-			sahne.append({"p": s.p, "yon": 0.0, "no": randi() % 1000, "ey": Modeller.YURU, "yol": [s.p + Vector2(0, 4), s.p + Vector2(7, 11)], "hiz": 3.0, "sn": 6.0})
-			soyle("Bir kişi kurtarıldı.")
-			Ses.telsiz()
-	if isaretler.all(func(s): return s.tamam):
-		for x in polis: x[0].alev = null
-		_sonraki_asama()
 
 
 # --- Müdahale sahneleri ------------------------------------------------------
@@ -600,6 +512,7 @@ func _hedef_sure() -> float:
 	if tur == "guard": return q.get("hazirlik", 45) + 80.0
 	if tur == "bomb": return 45.0 + q.count * 24
 	var parca: int = q.parts.size() if q.has("parts") else 1
+	if tur == "fire": return roundf(limit * .6)
 	if tur == "fight":
 		if noktalar.size() > 1: return roundf(limit * (.5 if noktalar[0].turlar > 1 else .35))
 		return roundf(30 + q.count * .9)
@@ -623,7 +536,7 @@ func _dunya(bolge: int, gece: bool) -> void:
 			if x < CADDE.size() - 1: _astar.connect_points(x * 100 + z + 50, (x + 1) * 100 + z + 50)
 	engel = Engel.new()
 	add_child(engel)
-	var kar := bolge == 2
+	var kar := bolge == 2 and not (yangin != null and yangin.orman)
 	_gece = gece
 	kar_ = kar
 	Modeller.gokyuzu(gece, kar)
@@ -660,6 +573,7 @@ func _dunya(bolge: int, gece: bool) -> void:
 		sokak.zemin(b)
 		if sokak.o.tema == "liman": Mekan._su(self, Vector2(90, -30), Vector2(131, 330), gece, -.03, true)
 	elif savunma != null: savunma.zemin(b, kar)
+	elif yangin != null and yangin.orman: yangin.zemin(b)
 	elif _alp:
 		b.kutu(0, -.2, -30, 320, .2, 320, Color("c3ced6"))
 		b.kutu(0, 0, 4, 12, .03, 12, Doga.renk("6d7680", Doga.ASFALT))
@@ -720,6 +634,7 @@ func _dunya(bolge: int, gece: bool) -> void:
 	rs.seed = 47 + bolge
 	if sokak != null: sokak.binalar(ekle, gece)
 	elif savunma != null: savunma.binalar(ekle, gece, kar)
+	elif yangin != null and yangin.orman: yangin.manzara(ekle, rs, gece)
 	elif _alp:
 		for i in 190:
 			var p := Vector2(rs.randf_range(-105, 105), rs.randf_range(-130, 50))
@@ -1262,6 +1177,7 @@ func _surus(a: Dictionary, vmax: float, dt: float) -> void:
 func _park_hedef(tip: int) -> Vector2:
 	if taktik != null and not Oyun.veri.ekip[tip] in SALDIRI: return Vector2(18.5, 20)      # destek araçları geride durur
 	if tip in [27, 21, 90]: return Vector2(8.5, 18)
+	if yangin != null and yangin.fabrika and tip in [25, 26]: return Vector2(6.5, 8.5)
 	if tip in [25, 26]: return Vector2(6.5, 11) if tur == "fire" else Vector2(21, 21)
 	if tip == 24 and not tur in ["search", "crash", "fire"]: return Vector2(21, 21)
 	if tip in [1, 17, 19, 20, 23, 37, 38, 39, 40]: return Vector2(8.5, 10.5)
@@ -1757,6 +1673,7 @@ func ekip_yuru(e: Dictionary, p: Vector2) -> void:
 		return
 	e.nokta = -1
 	e.is = null
+	if e.has("yg"): e.yg.is = ""
 	e.hat_oto = false
 	e.hatta = false
 	e.ara = -1
@@ -1771,6 +1688,13 @@ func bolgeye(e: Dictionary, i: int) -> void:
 	if savunma != null: return savunma.tut(e, i)
 	if i < 0 or i >= noktalar.size() or noktalar[i].tamam: return
 	e.izin = true
+	if yangin != null:
+		if e.has("yg"): e.yg.is = ""
+		if e.tip == "fire":
+			var y := yangin.yanan()
+			if y.is_empty(): return
+			y.sort_custom(func(a, b): return a.p.distance_to(noktalar[i].p) < b.p.distance_to(noktalar[i].p))
+			return yangin._ver(e, "sondur", y[0])
 	if tur in ["fight", "guard"]:
 		e.erase("bosta")
 		e.mod = ""
@@ -1850,6 +1774,7 @@ func mudahale() -> void:
 	soyle(harf(e) + " ekibi ilerliyor.")
 
 func _mudahale_et(e: Dictionary) -> void:
+	if yangin != null and e.tip == "fire": return yangin.sondur()
 	match tur:
 		"fight", "armed", "crash", "fire", "guard":
 			var i := asama_no
@@ -2191,7 +2116,7 @@ func _taret_hedefi(a: Dictionary, m: float):
 	return en
 
 ## Karttan ya da üstüne dokunarak seçilen araçlar.
-func kumandali(a: Dictionary) -> bool: return a.tip == 1 or a.hava or a.tip in Oyun.KUMANDALI and tur in ["fight", "guard", "op", "street", "savun"]
+func kumandali(a: Dictionary) -> bool: return a.tip == 1 or a.hava and a.tip != Yangin.UCAK or yangin != null and a.tip in Yangin.POMPA or a.tip in Oyun.KUMANDALI and tur in ["fight", "guard", "op", "street", "savun"]
 
 func su_ac() -> void:
 	if araba_secili != null and araba_secili.tip in [37, 39]:
@@ -2216,10 +2141,12 @@ func arac_yuru(p: Vector2) -> void:
 	if a == null: return
 	if sokak != null and not a.hava: return soyle("Araçlar hatla birlikte ilerler.")
 	a.destek = false
+	if yangin != null and a.tip == Yangin.HELI: return yangin.heli_at(p)
 	if a.hava:
 		a.yol = [p]
 		return
 	var h := yola_cek(p)
+	if yangin != null and yangin.orman: h = Vector2(clampf(p.x, -46, 46), 4)      # araç orman yolundan çıkmaz
 	if savunma != null:
 		h = Savunma.cek(p, _olcu(a.tip).x * .5 + .3)
 		return yerlestir(a, h, _yone(Savunma.cephe(h)))
@@ -2599,6 +2526,7 @@ func _sirayla_in(e: Dictionary, a: Dictionary, ilk := 0) -> void:
 func _arac_adimi(a: Dictionary, dt: float) -> void:
 	a.gaz = maxf(0, a.gaz - dt)
 	a.su_sn = maxf(0, a.su_sn - dt)
+	if yangin != null and a.tip in [Yangin.HELI, Yangin.UCAK]: return yangin.hava_adim(a, dt)
 	_surus(a, 15.0 if a.hava else (2.3 if sokak != null and a.indi else _takip(a)), dt)
 	if a.hava:
 		if a.destek and a.yol.is_empty() and not kisiler.is_empty() and randf() < dt:
@@ -2677,7 +2605,7 @@ func _arac_adimi(a: Dictionary, dt: float) -> void:
 	elif tur in ["search", "crash", "fire"]:
 		if not secimsiz and ekipler.size() == 1: secili = e.no
 		if tur == "search": _aramaya(e)
-		else: bolgeye(e, asama_no)
+		elif e.tip != "fire" or yangin == null: bolgeye(e, asama_no)      # itfaiye emir bekler
 		baslat()
 	elif satir != null:
 		if satir.yontem == "":
@@ -2850,7 +2778,7 @@ func _kurallar(dt: float) -> void:
 	if tur in ["fight", "guard", "street", "savun"]: _duvarlar(dt, polis)
 	if tur in ["fight", "guard", "op", "street", "savun"]: _plastik_ates(dt)
 	if tur in ["search", "crash", "bomb"]: _isaretleme(dt, polis)
-	if tur == "fire": _yangin(dt, polis)
+	if tur == "fire": yangin.adim(dt, polis)
 	if tur in ["fight", "guard"] and q.count >= 12 or tur in ["op", "street", "savun"]: _firlat(dt, polis)
 	for a in araclar:
 		if a.tip == 1 and a.su and (a.yol.is_empty() or sokak != null and a.indi): _su(a, dt)
@@ -3159,7 +3087,6 @@ func _sonraki_asama() -> void:
 	if asama_no + 1 >= noktalar.size(): return
 	asama_no += 1
 	if tur == "armed": _silahli_kur()
-	elif tur == "fire": _yangin_kur()
 	else: _kaza_kur()
 	soyle("%s · Ekipler yeni noktaya geçiyor." % noktalar[asama_no].ad, 4)
 	if tur == "armed": return taktik.asama_basla()
@@ -3319,7 +3246,7 @@ func kayip_ipucu() -> String:
 	if tur == "armed": return "Zırhlı araçla ve özel birimle git. Önce Teslim çağrısı yap, yaralı artınca Geri çekil."
 	if tur == "savun": return "Kalabalık gelmeden Hattı kur’a bas, her dalgada yeniden bas. TOMA varsa Su sık."
 	if tur == "street" and sokak.aktif() != null: return "Barikat açılamadı. TOMA ya da zırhlı araç götür, hat dayanınca Koçla’ya bas."
-	if tur == "fire" and cevresiz(): return "Çevreyi tutan yoktu, alev hızlı yayıldı. Yanına polis de çağır."
+	if yangin != null: return yangin.kayip_ipucu()
 	if ekipler.is_empty(): return "Ekip geç kaldı. İhbara daha erken çıkar."
 	if kalan > 0:
 		if g * 2 < kalan: return "%d görevliye %d kişi düştü. Telsiz’den çevik ekip iste." % [g, kalan]
@@ -4197,7 +4124,7 @@ func _arac_ciz(a: Dictionary, dt: float) -> void:
 			g.donme = fposmod(g.donme + yol_, 1000.0)
 			if g.ivme < -4.5 and hz > 1.5:
 				var geri := Vector2(sin(g.yon), cos(g.yon)) * L * .34
-				for s in [-.8, .8]: efekt.toz(efekt.v3(a.p + geri + geri.orthogonal().normalized() * s, .1), efekt.v3(f / dt * .25), efekt.adet(14, dt), Color(.85, .87, .9, .3) if q.get("district", 0) == 2 else Color(.74, .74, .74, .24), 1.5)
+				for s in [-.8, .8]: efekt.toz(efekt.v3(a.p + geri + geri.orthogonal().normalized() * s, .1), efekt.v3(f / dt * .25), efekt.adet(14, dt), Color(.85, .87, .9, .3) if kar_ else Color(.74, .74, .74, .24), 1.5)
 	d.position = Vector3(a.p.x, a.get("yuk", 0.0) + (sin(_zaman * 1.5 + a.get("sira", 0)) * .25 if hava else 0.0), a.p.y)
 	d.rotation.y = g.yon
 	if a.tip == 7 and a.get("indi", false): g.egim = g.egim.lerp(Vector2(0, .2), minf(1, dt * 4))
@@ -4211,7 +4138,7 @@ func _arac_ciz(a: Dictionary, dt: float) -> void:
 		if a.tip != 30 and dt > 0:
 			for i in efekt.adet(9, dt):
 				var y := Vector2.from_angle(randf() * TAU)
-				efekt.toz(efekt.v3(a.p + y * randf_range(1.5, 3.5), .1), efekt.v3(y * 5), 1, Color(.95, .97, 1, .22) if q.get("district", 0) == 2 else Color(.8, .77, .7, .13), 2.2)
+				efekt.toz(efekt.v3(a.p + y * randf_range(1.5, 3.5), .1), efekt.v3(y * 5), 1, Color(.95, .97, 1, .22) if kar_ else Color(.8, .77, .7, .13), 2.2)
 		return
 	Modeller.deger(d, "donme", g.donme)
 	Modeller.deger(d, "direksiyon", g.dir)
@@ -4334,11 +4261,7 @@ func _efekt_ciz(dt: float) -> void:
 				efekt.cisim(f, "molotof" if f.ne == "ates" else f.ne, y, _zaman * 11)
 				if f.ne == "ates":
 					for i in efekt.adet(50, dt): efekt.at("alev", y + Vector3(0, .15, 0), efekt.rast(.4) + Vector3(0, .8, 0), .35, .45, .1, Color.WHITE, 2, 1, 0, .4)
-	for s in isaretler:
-		if not s.has("alev") or s.tamam: continue
-		var b: float = 1.2 - .8 * s.il
-		efekt.alev(Vector3(s.yer.x, s.y, s.yer.y), b, dt, .5)
-		if s.get("g", 0.0) > 0: efekt.buhar(Vector3(s.yer.x, s.y + .3, s.yer.y), 9 * s.il + 2, dt)
+	if yangin != null: yangin.ciz(dt)
 	if sokak != null: sokak.ciz(dt)
 	for p in _tuten: efekt.buhar(efekt.v3(p, .95), 5, dt, Color(.85, .87, .9, .25))
 	if tur == "fire":

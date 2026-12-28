@@ -116,13 +116,13 @@ func _draw() -> void:
 	for s in saha.isaretler:
 		if s.tamam: continue
 		if saha.sokak != null: etiket(nok(s.p, 2.5), "Mahsur" + (" %%%d" % int(s.il * 100) if s.il > 0 else ""), Color("057b82"), 13)
-		if s.oda < 0 and not s.has("alev"): _halka(s.p, 1.1 + .15 * sin(t * 4), Color("1fd6c4"))
-		if saha.tur == "fire":
-			if s.has("insan"): etiket(nok(s.p, 2.6), "%d sn" % ceili(s.nefes) if s.nefes > 0 else "!", Color("057b82") if s.nefes > 12 else Color("b42839"), 13)
-			elif s.il > .02: etiket(nok(s.yer, s.y + 2.1), "%%%d" % int((1 - s.il) * 100), Color("c2410c"), 12)
+		if s.oda < 0 and saha.yangin == null: _halka(s.p, 1.1 + .15 * sin(t * 4), Color("1fd6c4"))
 		if saha.tur in ["search", "crash", "bomb"]:
 			var p := nok(s.p, 2.7)
 			etiket(p, {"search": "Sinyal", "crash": "Yaralı", "bomb": ["Şüpheli çanta", "Şüpheli koli", "Düzenek"][saha.paket_turu()]}[saha.tur] + (" %%%d" % int(s.il * 100) if s.il > 0 else ""), Color("057b82"), 14)
+	if saha.yangin != null:
+		saha.yangin.ciz_ust(self, t)
+		if saha.yangin.orman or saha.yangin.fabrika: saha.yangin.ruzgar_ciz(self, Vector2(sol + 20, 118 if size.y < size.x else 104))
 	for f in saha.efektler():
 		var o: float = f.t / f.sn
 		match f.tur:
@@ -181,7 +181,8 @@ func _draw() -> void:
 	for i in saha.noktalar.size():
 		if saha.kusatma != null and saha.kusatma.dis: break
 		var n: Dictionary = saha.noktalar[i]
-		if saha.tur in ["armed", "crash", "fire"] and i != saha.asama_no: continue
+		if saha.tur in ["armed", "crash"] and i != saha.asama_no: continue
+		if saha.yangin != null and saha.noktalar.size() < 2: continue
 		if saha.sokak != null:
 			var et: Array = saha.sokak.etiket(i)
 			if not et.is_empty():
@@ -248,7 +249,7 @@ func _draw() -> void:
 		if a.tip == 1: etiket(nok(a.p, 3.6), "TOMA" + (" · su" if a.su else ""), Color("1769b5"), 13)
 		elif a.tip == 37: etiket(nok(a.p, 4.1), "Gaz aracı" + (" · sıkıyor" if a.su_sn > 0 else ""), Color("b4530a"), 13)
 		elif a.tip == 39: etiket(nok(a.p, 4.1), "Ses aracı" + (" · yayında" if a.su else ""), Color("5a34b0"), 13)
-		elif a.tip in [25, 26]: etiket(nok(a.p, 3.8), "İtfaiye", Color("b11a1a"), 13)
+		elif a.tip in [25, 26] and (saha.yangin == null or not a.indi or Oyun.hile("gaz")): etiket(nok(a.p, 3.8), "İtfaiye", Color("b11a1a"), 13)
 		if a.get("yolcu", 0) > 0: etiket(nok(a.p, 4.6), "%d gözaltı" % a.yolcu, Color("33506b"), 12)
 	# Flaş ışığı yalnız patlama yerinde parlar, ekranın tamamı beyazlamaz.
 	if not saha.parlama.is_empty():

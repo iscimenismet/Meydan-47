@@ -9,6 +9,7 @@ ana.tscn             tek sahne, gerisi koddan kurulur
 veri/oyun.json       ihbarlar, operasyonlar, hikâye, fiyatlar, rütbe eşikleri (dengeyi buradan ayarla)
 betik/oyun.gd        kurallar, vardiya, ekonomi, görevler, kayıt (Oyun autoload)
 betik/saha.gd        saha simülasyonu ve 3B dünya
+betik/yangin.gd      yangın olayı: alevin yayılması, su, kurtarma, tank, helikopter ve uçak
 betik/modeller.gd    ortak model kurucu, sivil, bina, kişi hareketleri
 betik/araclar.gd     araç gövdeleri
 betik/govde.gd       araç gövde kalıbı: kesitten pahlı kabuk, kesik tekerlek yuvası, kapı, cam, panjur, far
@@ -37,6 +38,14 @@ betik/ses.gd         sesler (koddan üretilir)
 
 KISAYOLLAR
 Boşluk anons · P durdur · Y araç yerleşimi · R döndür · 1-9 ekip seç · Esc menü · Tekerlek veya iki parmak yakınlaştırma
+
+SÜRÜM 5.6.0
+- Yangın sistemi baştan yazıldı. Ekip kendiliğinden söndürmez: aleve dokun ya da Söndür'e bas.
+- Alev rüzgârla ilerler, rüzgâr görev sırasında döner. Araçların suyu biter, Su iste ile dolar.
+- Kurtar / Tahliye, Soğut, Helikopter, Uçak düğmeleri. Isınan gaz tankı patlar.
+- Yeni araçlar: Yangın helikopteri (su kovası), Yangın uçağı (geniş su şeridi).
+- Yeni görevler: Büyük orman yangını, Dokuma fabrikasında yangın, Kimya tesisinde yangın, İki cepheli orman yangını.
+- Orman yangını artık karlı dağda değil, köy kıyısındaki yaz ormanında geçer.
 
 SÜRÜM 5.5.4
 - Alt panel baştan düzenlendi (ana.gd _pad_doldur, _emir_dugmesi): en çok altı büyük düğme, üçerli iki sıra. Kavgada yerleri sabit (YER): Müdahale, Sakinleştir, Gözaltı / Biber gazı, Havaya ateş, Su ya da Teçhizat.

@@ -1,0 +1,992 @@
+class_name Yangin
+extends RefCounted
+## Yangın olayı. Yanabilen her yer bir noktadır: alev büyür, rüzgârla komşuya geçer, su görünce söner.
+## Ekip kendiliğinden işe girişmez: kimin nereye su sıkacağına, kimin kurtarılacağına ve havadan suyun
+## nereye düşeceğine oyuncu karar verir.
+
+const HELI := 42
+const UCAK := 43
+const POMPA := [25, 26, 1]          # su taşıyan araçlar
+const MENZIL := 10.5                # hortumun ulaştığı uzaklık
+const TOP_MENZIL := 19.0            # araç üstü su topu
+const KOVA := 6.0                   # helikopter kovasının ıslattığı yarıçap
+const HAT := Vector2(36, 10)        # uçağın su şeridi
+const UCAK_HIZ := 50.0
+const UCAK_BEKLE := 34.0
+const DOLUM := 11.0                 # araç deposunun dolma süresi
+const ORMAN_X := 42
+const ORMAN_Z0 := -62
+
+var s: Saha
+var orman := false
+var fabrika := false
+var h := []                         # yanabilen noktalar
+var tanklar := []
+var evler := []                     # {p, ad, no, yandi}
+var ruzgar := Vector2(0, 1)
+var sert := 0.0                     # rüzgâr gücü 0-1
+var hat = null                      # uçağın su bırakacağı şerit: {c, d}
+var gol := Vector2(-78, -70)        # helikopterin su aldığı yer
+var patlayan := 0
+var _donus := 1e9
+var _sn := 0.0
+var _agac: Array = []               # [çoklu ağ, noktanın ilk ağacı]
+var _yer: ImageTexture
+var _yer_g: Image
+var _yer_kirli := false
+var _boya := {}
+
+func _init(sh: Saha) -> void:
+	s = sh
+	orman = s.q.get("orman", false)
+	fabrika = s.q.get("fabrika", false)
+
+# --- Kurulum -----------------------------------------------------------------
+
+func _nokta(yer: Vector2, y: float, yakit: float, tip: String, p = null) -> Dictionary:
+	var c := {"p": p if p != null else yer, "yer": yer, "y": y, "yakit": yakit, "guc": 0.0, "islak": 0.0, "yandi": false, "tip": tip, "kom": [], "no": h.size(),
+		"il": 0.0, "tamam": true, "oda": -1, "cikis": false, "alev": true, "dugum": null, "var": false, "su": 0.0}
+	h.append(c)
+	return c
+
+func kur() -> void:
+	sert = s.q.get("ruzgar", .85 if orman else .35)
+	ruzgar = Vector2(0, 1).rotated(randf_range(-.5, .5)) if orman else Vector2.from_angle(randf() * TAU)
+	_donus = randf_range(50, 75) if orman or fabrika else 1e9
+	s._merkez = s.noktalar[0].p
+	if orman: _orman_kur()
+	elif fabrika: _fabrika_kur()
+	else: for n in s.noktalar: _bina_kur(n)
+	_komsula()
+	_baslat()
+	if s.q.has("limit"): s.limit = float(s.q.limit)
+
+func _komsula() -> void:
+	for a in h:
+		for b in h:
+			if a.no == b.no: continue
+			var d := Vector3(a.yer.x - b.yer.x, a.y - b.y, a.yer.y - b.yer.y).length()
+			var m: float = 17.5 if b.tip == "ev" and a.tip == "agac" else 8.8 if a.tip == "agac" and b.tip == "agac" else 5.9 if a.tip == "fabrika" else 5.0 if a.tip == "arac" else 2.7
+			if (a.tip == "ev" or a.tip != b.tip) and b.tip != "ev": continue
+			if d < m: a.kom.append([b.no, (b.yer - a.yer).normalized(), 1.0 if d < m * .75 else .6])
+
+func _baslat() -> void:
+	if orman:
+		var n := int(s.q.count)
+		var l := h.filter(func(c): return c.tip == "agac")
+		var odak: Array = [Vector2(randf_range(-10, 10), -48)] if s.q.get("cephe", 1) == 1 else [Vector2(-30, -46), Vector2(28, -52)]
+		for i in odak.size():
+			l.sort_custom(func(a, b): return a.yer.distance_to(odak[i]) < b.yer.distance_to(odak[i]))
+			for j in ceili(float(n) / odak.size()): tutustur(l[j], randf_range(.55, .95))
+	else:
+		for i in s.noktalar.size():
+			var n: Dictionary = s.noktalar[i]
+			var l := h.filter(func(c): return c.bolge == i)
+			var o: Dictionary = l.pick_random()
+			l.sort_custom(func(a, b): return a.yer.distance_to(o.yer) + absf(a.y - o.y) < b.yer.distance_to(o.yer) + absf(b.y - o.y))
+			for j in mini(n.n, l.size()): tutustur(l[j], randf_range(.55, .95))
+
+func _bina_kur(n: Dictionary) -> void:
+	var no: int = s.noktalar.find(n)
+	if s.q.get("arac", false):
+		for i in n.n:
+			s._arac_dekor(93 + i, n.p + Vector2(-2.4 + i * 4.8, -2.6), .3 + i * .5)
+			for z in [-3.6, -1.6]: _nokta(n.p + Vector2(-2.4 + i * 4.8, z), .5, 400, "arac", n.p + Vector2(-2.4 + i * 4.8, z)).bolge = no
+		return
+	var ad: String = s.q.name + (n.ad if s.noktalar.size() > 1 else "")
+	var tur := 3 if ad.containsn("otel") else 2 if ad.containsn("antrepo") or ad.containsn("depo") else 1 if ad.containsn("apartman") else 0
+	var ev := s._dekor(Sehir.yanan(tur), n.p + Vector2(0, -8.2), 0)
+	if tur in [0, 3]:
+		var ya := Modeller._yazi("OTEL" if tur == 3 else "MOBİLYA", Color("f4ead2"), .0056)
+		ya.position = Vector3(0, 2.23, 2.56)
+		ev.add_child(ya)
+	# Pencerelerle aynı hiza: x 1,75 m, y 1,9 m.
+	for k in [2, 3, 2, 4][tur]:
+		for x in 5: _nokta(n.p + Vector2((x - 2) * 1.75, -5.3), .7 + k * 1.9, 400, "bina", n.p + Vector2((x - 2) * 1.75, -3.3)).bolge = no
+	_kisiler(n.p, -2.4)
+
+func _kisiler(p: Vector2, z: float) -> void:
+	for i in s.q.get("insan", 0):
+		var k := s._isaret(p + Vector2((i - (s.q.insan - 1) / 2.0) * 1.7, z))
+		k.insan = true
+		k.kisi = 1
+		k.nefes = 62.0 + i * 9.0 + (18.0 if fabrika else 0.0)
+		s.isaretler.append(k)
+
+const FAB := Vector2(26, 13)
+func _fabrika_kur() -> void:
+	var o := Vector2(-3, -15.5)
+	s._merkez = Vector2(0, -8)
+	s._dekor(_fabrika_agi(), o, 0)
+	s.engel.kutu("Fabrika", o, FAB)
+	var ya := Modeller._yazi(s.q.get("tabela", "DOKUMA FABRİKASI"), Color("f4ead2"), .013)
+	ya.position = Vector3(o.x, 4.42, o.y + FAB.y / 2 + .24)
+	s.add_child(ya)
+	for x in 7:
+		for z in 3: _nokta(o + Vector2((x - 3) * 3.9, (z - 1) * 4.0), 6.4, 400, "fabrika", Vector2(o.x + (x - 3) * 3.9, o.y + 8.4)).bolge = 0
+		_nokta(o + Vector2((x - 3) * 3.9, 6.9), 1.6, 400, "fabrika", Vector2(o.x + (x - 3) * 3.9, o.y + 8.4)).bolge = 0
+	for i in s.q.get("tank", 3):
+		var p := Vector2(16.5 + (i / 3) * 5.4, -21.0 + (i % 3) * 5.4)
+		s._dekor(_tank_agi(), p, 0)
+		s.engel.kutu("Tank%d" % i, p, Vector2(4.4, 2.6))
+		tanklar.append({"p": p, "yer": p, "y": 1.7, "isi": 12.0, "pat": false, "tamam": false, "no": i, "su": 0.0})
+	_kisiler(Vector2(-3, 0), -6.6)
+
+static func _fabrika_agi() -> ArrayMesh:
+	return Sehir._al("yangin_fabrika", func(b):
+		var W := FAB.x
+		var D := FAB.y
+		var tu := Color("9a5b45")
+		var be := Color("b9b2a4")
+		b.kutu(0, 0, 0, W, 5.4, D, tu)
+		b.kutu(0, 0, 0, W + .2, .7, D + .2, be.darkened(.3))
+		b.kutu(0, 4.7, 0, W + .16, .3, D + .16, be)
+		for i in 8: b.kutu(-W / 2 + .3 + i * (W - .6) / 7, .7, D / 2 + .06, .5, 4.0, .16, tu.darkened(.14))
+		for i in 7:
+			var x := (i - 3) * 3.63
+			if i in [1, 5]:
+				b.kutu(x, .1, D / 2 + .08, 2.6, 3.0, .12, Color("5d6a70"))
+				for q in 9: b.kutu(x, .3 + q * .3, D / 2 + .15, 2.5, .05, .03, Color("414c52"))
+			else:
+				b.kutu(x, 1.5, D / 2 + .06, 2.5, 2.5, .1, be)
+				b.kutu(x, 1.6, D / 2 + .1, 2.3, 2.3, .08, Color("17191a"))
+				for q in 3: b.kutu(x - .75 + q * .75, 1.6, D / 2 + .16, .06, 2.3, .04, Color("6b6f70"))
+				b.kutu(x, 2.7, D / 2 + .16, 2.3, .06, .04, Color("6b6f70"))
+		# testere dişi çatı: dik yüzü camlı
+		for i in 5:
+			var z0 := -D / 2 + i * D / 5
+			var z1 := z0 + D / 5
+			for a in [[z0, z1]]:
+				b.yuz(Vector3(-W / 2, 5.4, a[0]), Vector3(W / 2, 5.4, a[0]), Vector3(W / 2, 7.0, a[1] - .1), Vector3(-W / 2, 7.0, a[1] - .1), Color("7b8286") if i % 2 else Color("6f767b"))
+				b.yuz(Vector3(W / 2, 7.0, a[1] - .1), Vector3(W / 2, 5.4, a[1]), Vector3(-W / 2, 5.4, a[1]), Vector3(-W / 2, 7.0, a[1] - .1), Color("3b4a55"))
+				for s_ in [-1, 1]:
+					var x: float = s_ * W / 2
+					b.yuz(Vector3(x, 5.4, a[0]), Vector3(x, 5.4, a[1]), Vector3(x, 7.0, a[1] - .1), Vector3(x, 7.0, a[1] - .1), tu.darkened(.1))
+					b.yuz(Vector3(x, 7.0, a[1] - .1), Vector3(x, 7.0, a[1] - .1), Vector3(x, 5.4, a[1]), Vector3(x, 5.4, a[0]), tu.darkened(.1))
+		for z in [-3.4, .4]:
+			var x := -W / 2 - 1.1
+			b.kutu(x, 0, z, 1.7, 13.5, 1.7, tu.darkened(.12), .68)
+			b.kutu(x, 13.0, z, 1.4, .5, 1.4, Color("e4dfd2"))
+			b.kutu(x, 10.6, z, 1.42, .7, 1.42, Color("c8423a"))
+		b.kutu(8.5, 5.6, 2, 2.4, 1.5, 2.0, Color("9aa3a8"))
+		b.kutu(3.0, 5.6, -1.5, 1.6, 1.3, 1.6, Color("8a9398"))
+	)
+
+static func _tank_agi() -> ArrayMesh:
+	return Sehir._al("yangin_tank", func(b):
+		for z in [-1.3, 1.3]: b.kutu(z, 0, 0, .5, .9, 1.9, Color("8d877c"))
+		var n := 14
+		for i in n:
+			var a := TAU * i / n
+			var c := TAU * (i + 1) / n
+			var r := 1.05
+			var p := Vector3(0, 1.75 + sin(a) * r, cos(a) * r)
+			var q := Vector3(0, 1.75 + sin(c) * r, cos(c) * r)
+			var u := Vector3(1.75, 0, 0)
+			var k := Color("eceff0")
+			b.yuz(p - u, q - u, q + u, p + u, k)
+			var o := Vector3(0, 1.75, 0)
+			for x in [-.75, .75]:
+				var kp := (p - o) * 1.03 + o + Vector3(x, 0, 0)
+				var kq := (q - o) * 1.03 + o + Vector3(x, 0, 0)
+				var ke := Vector3(.13, 0, 0)
+				b.yuz(kp - ke, kq - ke, kq + ke, kp + ke, Color("d8342f"))
+			for t in [-1, 1]:
+				var ic := Vector3(t * .4, 0, 0)
+				var p2: Vector3 = o + (p - o) * .55 + u * t + ic
+				var q2: Vector3 = o + (q - o) * .55 + u * t + ic
+				if t > 0:
+					b.yuz(p + u, q + u, q2, p2, k.darkened(.05))
+					b.yuz(p2, q2, o + u + ic * 1.3, o + u + ic * 1.3, k.darkened(.08))
+				else:
+					b.yuz(q - u, p - u, p2, q2, k.darkened(.05))
+					b.yuz(q2, p2, o - u + ic * 1.3, o - u + ic * 1.3, k.darkened(.08))
+		b.kutu(0, 2.75, 0, .5, .35, .5, Color("7d8890"))
+		b.kutu(0, .55, 1.6, 4.4, .1, .1, Color("e3b22f"))
+		for x in [-2.1, 0, 2.1]: b.kutu(x, 0, 1.6, .1, .95, .1, Color("e3b22f"))
+	)
+
+# --- Orman -------------------------------------------------------------------
+
+const EV_YER := [[-21, 13, .25], [22, 14, -.3], [-35, 18, .6], [35, 20, -.5]]
+
+## Yaz ormanı: toprak yol, servis yolu, köy meydanı.
+func zemin(b) -> void:
+	b.kutu(0, -.2, -30, 320, .2, 320, Doga.renk("59633a", Doga.CIM))
+	b.kutu(0, 0, 4, 230, .03, 6.5, Color("a48c66"))
+	for z in [2.6, 5.4]: b.kutu(0, .031, z, 230, .008, .7, Color("937b57"))
+	b.kutu(0, 0, 38, 11, .035, 74, Color("a08a68"))
+	b.kutu(0, 0, 15, 24, .036, 18, Color("a8926d"))
+
+func manzara(ekle: Callable, rs: RandomNumberGenerator, gece: bool) -> void:
+	gol = Vector2(66, -26)
+	for i in 330:
+		var p := Vector2(rs.randf_range(-112, 112), rs.randf_range(-135, 62))
+		if absf(p.x) < 47 and p.y > -67 and p.y < 9 or absf(p.y - 4) < 6 or absf(p.x) < 9 and p.y > 0 or absf(p.x) < 42 and p.y > 0 and p.y < 27 or ((p - gol) / Vector2(20, 17)).length() < 1: continue
+		if i % 17 == 1: ekle.call(Sehir.kaya(), p, rs.randf() * TAU, Vector3.ONE * rs.randf_range(.6, 1.4))
+		elif i % 5 == 1: ekle.call(Doga.agac(i, true), p, rs.randf() * TAU, Vector3.ONE * rs.randf_range(.9, 1.4))
+		else: ekle.call(cam(), p, rs.randf() * TAU, Vector3.ONE * rs.randf_range(.85, 1.5))
+	var n: int = s.q.get("ev", 3)
+	for i in n: ekle.call(Sehir.koyevi(i + 1, gece), Vector2(EV_YER[i][0], EV_YER[i][1]), EV_YER[i][2], Vector3.ONE)
+	for i in 5: ekle.call(Sehir.cit(), Vector2(-12.6, 9 + i * 3), PI / 2, Vector3.ONE)
+
+## Kızılçam: seyrek gövde, üst üste üç taç.
+static func cam() -> ArrayMesh:
+	return Sehir._al("kizilcam", func(b):
+		b.kutu(0, 0, 0, .3, 2.0, .3, Color("7a4f38"), .7)
+		for i in 4:
+			var r: float = [1.35, 1.12, .84, .5][i]
+			var y: float = [1.0, 1.75, 2.5, 3.2][i]
+			var c := Color(["3f5a2c", "48662f", "527234", "5c7d3a"][i])
+			b.koni(0, y, 0, r, 1.35, c, 8, c.lightened(.1))
+	)
+
+func _orman_kur() -> void:
+	s._merkez = Vector2(0, -12)
+	var rs := RandomNumberGenerator.new()
+	rs.seed = 47 + int(s.q.count)
+	var yer := []
+	for x in range(-ORMAN_X, ORMAN_X + 1, 6):
+		for z in range(ORMAN_Z0, -1, 6):
+			var p := Vector2(x + rs.randf_range(-1, 1), z + rs.randf_range(-1, 1))
+			var c := _nokta(p, .5, rs.randf_range(34, 52), "agac")
+			c.bolge = 0
+			c.ag = yer.size()
+			for i in 3:
+				var o := rs.randf_range(.85, 1.35)
+				yer.append(Transform3D(Basis(Vector3.UP, rs.randf() * TAU).scaled(Vector3(o, o * rs.randf_range(.9, 1.2), o)), Vector3(p.x, 0, p.y) + Vector3(cos(i * 2.1 + x), 0, sin(i * 2.1 + x)) * rs.randf_range(1.2, 2.5)))
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_colors = true
+	mm.mesh = cam()
+	mm.instance_count = yer.size()
+	for i in yer.size():
+		mm.set_instance_transform(i, yer[i])
+		mm.set_instance_color(i, Color.WHITE)
+	var d := MultiMeshInstance3D.new()
+	d.multimesh = mm
+	s.add_child(d)
+	_agac = [mm]
+	# Yanan yerin izi: küçük bir doku, noktalar arasında yumuşak geçer.
+	_yer_g = Image.create(15, 11, false, Image.FORMAT_RGBA8)
+	_yer_g.fill(Color(.07, .06, .055, 0))
+	_yer = ImageTexture.create_from_image(_yer_g)
+	var pm := PlaneMesh.new()
+	pm.size = Vector2(15, 11) * 6
+	var mt := StandardMaterial3D.new()
+	mt.albedo_texture = _yer
+	mt.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mt.roughness = 1.0
+	pm.material = mt
+	var y := MeshInstance3D.new()
+	y.mesh = pm
+	y.position = Vector3(0, .02, ORMAN_Z0 + 30)
+	y.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	s.add_child(y)
+	Mekan._su(s, gol, Vector2(34, 28), s.q.get("night", false), .03)
+	for i in s.q.get("ev", 3):
+		var p := Vector2(EV_YER[i][0], EV_YER[i][1])
+		var c := _nokta(p, 3.2, 38, "ev", p + Vector2(0, -5))
+		c.bolge = 0
+		s.engel.kutu("Ev%d" % i, p, Vector2(6.8, 4.6), EV_YER[i][2])
+		var k := s._isaret(p + Vector2(-signf(p.x) * 5.0, 1.5))
+		k.insan = true
+		k.kisi = 2 + i % 3
+		k.ev = c
+		k.nefes = 99.0
+		s.isaretler.append(k)
+		evler.append({"p": p, "c": c, "no": i + 1})
+
+# --- Alev --------------------------------------------------------------------
+
+func yanan() -> Array: return h.filter(func(c): return c.guc > 0)
+func tutustur(c: Dictionary, g: float) -> void:
+	if c.yandi: return
+	c.guc = maxf(c.guc, g)
+	c.tamam = false
+	c.il = 0.0
+	if not c.var:
+		c.var = true
+		s.isaretler.append(c)
+	_iz(c, .45)
+
+func _sondur(c: Dictionary) -> void:
+	c.guc = 0.0
+	c.tamam = true
+	c.il = 1.0
+	c.islak = 1.0
+
+## Yanan ağaç kararır, altındaki yer is tutar.
+func _iz(c: Dictionary, o: float) -> void:
+	if c.tip != "agac" or _agac.is_empty(): return
+	for i in 3: _agac[0].set_instance_color(c.ag + i, Color.WHITE.lerp(Color(.16, .13, .12), o))
+	var x := int(c.no / 11)
+	_yer_g.set_pixel(x, c.no % 11, Color(.07, .06, .055, o * .92))
+	_yer_kirli = true
+
+## Dairenin içine su düşer. Döner: söndürdüğü alev sayısı.
+func sula(ic: Callable, guc: float) -> int:
+	var n := 0
+	for c in h:
+		if not ic.call(c.yer): continue
+		c.islak = 1.0
+		if c.guc <= 0: continue
+		c.guc -= guc
+		if c.guc <= .05:
+			_sondur(c)
+			n += 1
+	for t in tanklar: if not t.pat and ic.call(t.p): t.isi = maxf(8, t.isi - 62)
+	return n
+
+func adim(dt: float, polis: Array) -> void:
+	_sn += dt
+	if _sn > _donus:
+		_donus = _sn + randf_range(55, 85)
+		ruzgar = ruzgar.rotated((1 if randf() < .5 else -1) * randf_range(.6, 1.1))
+		if orman and ruzgar.y < .1: ruzgar = Vector2(signf(ruzgar.x) * .75, .66).normalized()
+		s.soyle("Rüzgâr döndü. Alev artık başka yöne ilerliyor, ekiplerin yerini gözden geçir.", 4)
+		Ses.telsiz()
+	for c in h: c.su = 0.0
+	for t in tanklar: t.su = 0.0
+	var kat: float = (1 + Oyun.amir_gucu(s.satir.amir, s.satir)) * s.beceri()
+	for a in s.araclar: _pompa_adim(a, dt, kat)
+	for e in s.ekipler: if e.tip == "fire": _ekip_adim(e, dt, kat)
+	_yay(dt, polis)
+	_kisi_adim(dt)
+	_tank_adim(dt)
+	_yanik_adim(dt)
+	_bitti()
+
+func _yay(dt: float, polis: Array) -> void:
+	var hiz: float = s.q.get("hiz", 1.0) * Oyun.veri.zorluk[Oyun.k.zorluk][2]
+	# Çevreyi tutan polis şehirde alevin beslenmesini yavaşlatır: kapılar kapalı, yol açık kalır.
+	if not orman and polis.filter(func(x): return x[1].tip != "fire" and x[0].p.distance_to(s._merkez) < 13).size() >= 2: hiz *= .6
+	var k: float = (.021 if orman else .02 if fabrika else .019) * hiz
+	for c in h:
+		if c.islak > 0: c.islak = maxf(0, c.islak - dt / 70.0)
+		if c.guc <= 0: continue
+		c.guc = clampf(c.guc + (dt * (.045 if orman else .03) * hiz if c.su <= 0 else -c.su * dt), 0, 1)
+		if c.su > 0: for x in c.kom: h[x[0]].islak = minf(1, h[x[0]].islak + dt * .16)
+		if c.guc <= 0:
+			_sondur(c)
+			continue
+		c.il = 1 - c.guc
+		c.yakit -= dt * c.guc
+		_iz(c, clampf(.45 + (1 - c.yakit / 34.0) * .55, .45, 1.0))
+		if c.yakit <= 0:
+			_sondur(c)
+			c.yandi = true
+			_iz(c, 1.0)
+			if c.tip == "ev": s.soyle("Bir ev tamamen yandı.", 4)
+			continue
+		if c.guc < .45 or c.su > 0: continue
+		if orman and c.guc > .8 and randf() < .0035 * sert * hiz * dt: _kivilcim(c)
+		for x in c.kom:
+			var o: Dictionary = h[x[0]]
+			if o.guc > 0 or o.yandi or o.islak > .55: continue
+			var r := maxf(.12, 1 + 2.3 * sert * ruzgar.dot(x[1]))
+			if o.tip == "ev": r *= .55
+			elif not orman and o.y > c.y + .5: r *= 1.7        # alev yukarı tırmanır
+			if randf() < k * r * c.guc * x[2] * (1 - o.islak) * dt:
+				tutustur(o, .16)
+				if o.tip == "ev": s.soyle("Köyde bir ev tutuştu!", 4)
+
+## Rüzgâr koru öne taşır: hattın gerisinde yeni ocak açılır.
+func _kivilcim(c: Dictionary) -> void:
+	var p: Vector2 = c.yer + ruzgar.rotated(randf_range(-.35, .35)) * randf_range(13, 21)
+	for o in h: if o.tip == "agac" and o.guc <= 0 and not o.yandi and o.islak < .4 and o.yer.distance_to(p) < 4: return tutustur(o, .16)
+
+# --- Araçlar -----------------------------------------------------------------
+
+func depo(a: Dictionary) -> float: return a.get("tank", 100.0)
+func pompalar() -> Array: return s.araclar.filter(func(a): return a.tip in POMPA and a.indi)
+func _harca(a: Dictionary, n: float) -> bool:
+	if Oyun.hile("gaz"): return true
+	if a.has("dol"): return false
+	var once := depo(a)
+	a.tank = maxf(0, once - n)
+	if once > 25 and a.tank <= 25: s.soyle("%s: su azaldı. Su iste’ye bas." % Oyun.veri.arac[a.tip], 4)
+	if once > 0 and a.tank <= 0: Ses.hata()
+	return once > 0
+
+func _yakin(p: Vector2, menzil: float):
+	var b = null
+	var en := menzil
+	for c in h:
+		if c.guc <= 0: continue
+		var d: float = c.yer.distance_to(p)
+		if d < en:
+			en = d
+			b = c
+	return b
+
+func _pompa_adim(a: Dictionary, dt: float, kat: float) -> void:
+	if not a.tip in POMPA or not a.indi: return
+	if a.has("dol"):
+		a.dol -= dt
+		if a.dol <= 0:
+			a.erase("dol")
+			a.tank = 100.0
+			s.soyle("%s suyunu doldurdu." % Oyun.veri.arac[a.tip])
+		return
+	if not a.yol.is_empty(): return
+	# Araç üstü topu ekip çalıştırır: ekibi boş bekleyen araç su sıkmaz.
+	if a.tip != 1 and not s.ekipler.any(func(e): return e.tip == "fire" and is_same(e.kaynak, a) and _is(e).is != ""): return
+	var c = _yakin(a.p, TOP_MENZIL)
+	if c == null or not _harca(a, dt * .9): return
+	c.su += (.06 if a.tip == 1 else .03) * kat
+	a.su_hedef = Vector3(c.yer.x, c.y + .3, c.yer.y)
+	a.su_sn = .3
+
+func su_iste() -> void:
+	var l := pompalar().filter(func(a): return not a.has("dol") and depo(a) < 95)
+	if l.is_empty(): return s.soyle("Araçların suyu dolu.")
+	# Hepsi birden susmasın: önce en boş yarısı dolar.
+	l.sort_custom(func(a, b): return depo(a) < depo(b))
+	for a in l.slice(0, ceili(pompalar().size() / 2.0)): a.dol = DOLUM
+	Ses.telsiz()
+	s.soyle("Araç dolarken ona bağlı ekip su sıkamaz. %d saniye sürer." % int(DOLUM), 4)
+
+## Hava araçları kendi uçuşunu yapar. Her adımda çağrılır.
+func hava_adim(a: Dictionary, dt: float) -> void:
+	if a.tip == UCAK: return _ucak_adim(a, dt)
+	a.destek = false
+	if not a.has("hal"):
+		a.hal = "gel"
+		a.bek = 0.0
+	s._surus(a, 25.0, dt)
+	match a.hal:
+		"gel": if a.yol.is_empty():
+			a.indi = true
+			a.hal = "hazir"
+			s.soyle("Yangın helikopteri hazır. Helikopter’e bas, suyun düşeceği yere dokun.", 5)
+		"git": if a.yol.is_empty():
+			var p: Vector2 = a.hed
+			var n := sula(func(q): return q.distance_to(p) < KOVA, .8)
+			a.dus = .9
+			a.dus_p = p
+			a.hal = "don"
+			a.yol = [gol]
+			s.soyle("Kova boşaldı, %d alev söndü." % n if n > 0 else "Su boşa gitti. Alevin üstüne dokun.")
+			Ses.gurultu("su", .8, .5, .4)
+		"don": if a.yol.is_empty():
+			a.hal = "dol"
+			a.bek = 3.5
+		"dol":
+			a.bek -= dt
+			if a.bek <= 0:
+				a.hal = "hazir"
+				a.yol = [a.hed + (gol - a.hed).normalized() * 16.0]
+	if a.has("dus"):
+		a.dus -= dt
+		if a.dus <= 0: a.erase("dus")
+
+func heliler() -> Array: return s.araclar.filter(func(a): return a.tip == HELI)
+func ucaklar() -> Array: return s.araclar.filter(func(a): return a.tip == UCAK)
+## Kaç saniye sonra hazır; 0 hazır, -1 yok.
+func bekleme(l: Array) -> int:
+	var en := -1
+	for a in l:
+		var n := 9
+		if a.has("hal"):
+			match a.hal:
+				"hazir": n = 0
+				"git": n = 14
+				"don": n = ceili(a.p.distance_to(gol) / 22.0 + 3.5)
+				"dol": n = maxi(1, ceili(a.bek))
+				"ucus": n = int(UCAK_BEKLE) + 5
+				"gel": n = maxi(1, ceili(a.bek)) if a.tip == UCAK else 5
+		if en < 0 or n < en: en = n
+	return en
+
+func heli_at(p: Vector2) -> void:
+	var l := heliler().filter(func(a): return a.get("hal", "") == "hazir")
+	if l.is_empty(): return s.soyle("Kova doluyor, %d saniye." % maxi(1, bekleme(heliler())))
+	l.sort_custom(func(a, b): return a.p.distance_to(p) < b.p.distance_to(p))
+	l[0].hed = p
+	l[0].yol = [p]
+	l[0].hal = "git"
+	s.baslat()
+	Ses.telsiz()
+
+func ucak_at(p: Vector2) -> void:
+	var l := ucaklar().filter(func(a): return a.get("hal", "") == "hazir")
+	if l.is_empty(): return s.soyle("Uçak su alıyor, %d saniye." % maxi(1, bekleme(ucaklar())))
+	# Şerit alevin cephesi boyunca uzanır: rüzgâra dik.
+	var d := ruzgar.orthogonal() if orman else Vector2.RIGHT
+	if d.x < 0: d = -d
+	hat = {"c": p, "d": d}
+	l[0].hal = "ucus"
+	l[0].u = -230.0
+	l[0].dugum.visible = true
+	s.baslat()
+	Ses.telsiz()
+	s.soyle("Uçak geliyor. Şeridin altındaki ekibi hemen çek!" if _altinda() else "Uçak atışa geliyor.", 4)
+
+func _serit(q: Vector2) -> bool:
+	if hat == null: return false
+	var f: Vector2 = q - hat.c
+	return absf(f.dot(hat.d)) < HAT.x / 2 and absf(f.cross(hat.d)) < HAT.y / 2
+func _altinda() -> bool: return s.herkes().any(func(x): return _serit(x[0].p))
+
+func _ucak_adim(a: Dictionary, dt: float) -> void:
+	a.destek = false
+	a.yol = []
+	if not a.has("hal"):
+		a.hal = "gel"
+		a.bek = 9.0
+		a.p = Vector2(0, -900)
+		a.yuk = 17.0
+	match a.hal:
+		"gel", "dol":
+			a.bek -= dt
+			if a.dugum != null: a.dugum.visible = false
+			if a.bek <= 0:
+				if a.hal == "gel": s.soyle("Yangın uçağı hazır. Uçak’a bas, suyu bırakacağı yere dokun.", 5)
+				a.hal = "hazir"
+				a.indi = true
+		"ucus":
+			var once: float = a.u
+			a.u += UCAK_HIZ * dt
+			a.p = hat.c + hat.d * a.u
+			a.yuk = 9.5 + minf(26, absf(a.u) * .11)
+			a.g.yon = s._yone(hat.d)
+			if once < 0 and a.u >= 0:
+				var n := sula(_serit, .85)
+				var vur := {}
+				for x in s.herkes():
+					if _serit(x[0].p) and vur.get(x[1].no, 0) < 1:
+						vur[x[1].no] = 1
+						s._vur(x[0], x[1], 999)
+				s.soyle("Tonlarca su ekibin üstüne düştü! Atıştan önce ekibi çek." if not vur.is_empty() else "Uçak suyu bıraktı, %d alev söndü." % n if n > 0 else "Su boşa gitti. Alevin üstüne dokun.", 4)
+				Ses.gurultu("su", 1.4, .4, .6)
+			if a.u > 200:
+				a.hal = "dol"
+				a.bek = UCAK_BEKLE
+				hat = null
+				a.p = Vector2(0, -900)
+
+# --- Ekipler -----------------------------------------------------------------
+
+func _kaynak(e: Dictionary):
+	var k = e.kaynak
+	if k != null and k.tip in POMPA: return k
+	var l := pompalar()
+	if l.is_empty(): return null
+	l.sort_custom(func(a, b): return a.p.distance_to(e.p) < b.p.distance_to(e.p))
+	return l[0]
+
+func _is(e: Dictionary) -> Dictionary:
+	if not e.has("yg"): e.yg = {"is": "", "h": null}
+	return e.yg
+
+## Hedefe hortum boyu yaklaşır; alevin ve binanın içinde durmaz.
+func _yanas(e: Dictionary, p: Vector2, r := 7.0) -> void:
+	var en := 1e9
+	var y: Vector2 = e.p
+	var yk := yanan()
+	for i in 12:
+		var q := p + Vector2.from_angle(i * TAU / 12) * r
+		if s.engel.icinde(q) or not orman and s.yola_cek(q).distance_to(q) > .6: continue
+		var d: float = q.distance_to(e.p)
+		for c in yk: if c.y < 3: d += maxf(0, 5.5 - c.yer.distance_to(q)) * 9
+		for t in tanklar: if t.isi > 70 and not t.pat and t.p.distance_to(q) < 6: d += 14
+		for o in s.ekipler: if not is_same(o, e) and o.p.distance_to(q) < 2.6: d += 8
+		if d < en:
+			en = d
+			y = q
+	s._diz(e, y)
+
+func _ekip_adim(e: Dictionary, dt: float, kat: float) -> void:
+	var g := s.saglam(e)
+	for u in e.u: u.alev = null
+	if g.is_empty(): return
+	var w := _is(e)
+	var k = _kaynak(e)
+	var hed = null
+	match w.is:
+		"kurtar": return      # kişiyi _kisi_adim işler
+		"sogut":
+			if w.h.pat or w.h.isi <= 14:
+				w.is = ""
+				if not w.h.pat: s.soyle("Tank soğudu. %s ekibi yeni emir bekliyor." % s.harf(e))
+			else: hed = w.h
+		"sondur":
+			if w.h.guc <= 0:
+				# Kendi cephesinde kalan aleve geçer; uzaktakine gitmek oyuncunun kararıdır.
+				var c = _yakin(w.h.yer, 10.0)
+				if c == null:
+					w.is = ""
+					if not yanan().is_empty(): s.soyle("%s ekibi cephesini söndürdü, yeni hedef bekliyor." % s.harf(e), 4)
+				else:
+					w.h = c
+					if c.yer.distance_to(e.p) > MENZIL: _yanas(e, c.yer)
+			if w.is != "": hed = w.h
+	if g.any(func(u): return not u.yol.is_empty()): return
+	if hed == null: hed = _yakin(g[0].p, MENZIL)
+	if hed == null: return
+	if g.all(func(u): return u.p.distance_to(hed.yer) > MENZIL + 1):
+		var c = _yakin(g[0].p, MENZIL)
+		if w.is != "" and w.get("dene", 0) < 3:
+			w.dene = w.get("dene", 0) + 1
+			return _yanas(e, hed.yer)
+		if c == null: return
+		hed = c
+	for u in g:
+		if u.p.distance_to(hed.yer) > MENZIL + 1: continue
+		if k == null or not _harca(k, dt * .3): break
+		u.alev = hed
+		hed.su += .024 * kat
+
+## Seçili itfaiye ekipleri; seçim yoksa hepsi.
+func _ekipler(yangin := true) -> Array:
+	var l := s.secililer()
+	if l.is_empty(): l = s.ekipler
+	return l.filter(func(e): return (e.tip == "fire") == yangin and not e.tip in ["medic", "eod"] and not s.saglam(e).is_empty())
+
+func _ver(e: Dictionary, is_: String, x: Dictionary) -> void:
+	var w := _is(e)
+	w.is = is_
+	w.h = x
+	w.dene = 0
+	e.mod = ""
+	e.nokta = -1
+	e.cevre = false
+	if is_ == "kurtar": s._diz(e, x.p)
+	elif x.yer.distance_to(e.p) > MENZIL - 1.5 or is_ == "sondur" and x.yer.distance_to(e.p) < 4: _yanas(e, x.yer)
+	s.baslat()
+
+func sondur() -> void:
+	var y := yanan()
+	var l := _ekipler()
+	if l.is_empty(): return s.soyle("İtfaiye ekibi yolda." if s.ekipler.all(func(e): return e.tip != "fire") else "Önce bir itfaiye ekibi seç.")
+	if y.is_empty(): return
+	# Ekipler ayrı alevlere dağılır.
+	var al := []
+	for e in l:
+		var b = null
+		var en := 1e9
+		for c in y:
+			var d: float = c.yer.distance_to(e.p) - (12.0 if c.tip == "ev" else 0.0)
+			for o in al: d += maxf(0, 9 - o.yer.distance_to(c.yer)) * 2.0
+			if d < en:
+				en = d
+				b = c
+		al.append(b)
+		_ver(e, "sondur", b)
+	s.soyle("%s ekibi aleve gidiyor." % s.harf(l[0]) if l.size() == 1 else "%d ekip aleve dağılıyor." % l.size())
+
+func kisiler() -> Array: return s.isaretler.filter(func(k): return k.has("insan") and not k.tamam)
+func kurtar(kim = null) -> void:
+	var l := kisiler() if kim == null else [kim]
+	if l.is_empty(): return
+	# Tahliyeye önce polis gider; yoksa itfaiye hortumu bırakır.
+	var e_ := _ekipler(false) if orman else []
+	if e_.is_empty(): e_ = _ekipler()
+	if e_.is_empty(): return s.soyle("Gönderecek ekip yok.")
+	l.sort_custom(func(a, b): return a.nefes < b.nefes)
+	if s.secililer().is_empty() and not orman:
+		# Seçim yoksa tek ekip gider, ötekiler söndürmeyi bırakmaz.
+		e_.sort_custom(func(a, b): return a.p.distance_to(l[0].p) + (30 if _is(a).is == "kurtar" else 0) < b.p.distance_to(l[0].p) + (30 if _is(b).is == "kurtar" else 0))
+		e_ = e_.slice(0, 1)
+	var bos := l.duplicate()
+	for e in e_:
+		if bos.is_empty(): break
+		if orman: bos.sort_custom(func(a, b): return a.p.distance_to(e.p) < b.p.distance_to(e.p))
+		_ver(e, "kurtar", bos.pop_front())
+	s.soyle("%s ekibi %s gidiyor." % [s.harf(e_[0]), "tahliyeye" if orman else "mahsur kalanlara"])
+
+func sogut(t = null) -> void:
+	var l := tanklar.filter(func(x): return not x.pat)
+	if t == null:
+		if l.is_empty(): return
+		l.sort_custom(func(a, b): return a.isi > b.isi)
+		t = l[0]
+	var e_ := _ekipler()
+	if e_.is_empty(): return s.soyle("Önce bir itfaiye ekibi seç.")
+	if s.secililer().is_empty():
+		e_.sort_custom(func(a, b): return a.p.distance_to(t.p) + (40 if _is(a).is == "sogut" else 0) < b.p.distance_to(t.p) + (40 if _is(b).is == "sogut" else 0))
+		e_ = e_.slice(0, 1)
+	for e in e_: _ver(e, "sogut", t)
+	s.soyle("%s ekibi tankı soğutuyor." % s.harf(e_[0]))
+
+func _kisi_adim(dt: float) -> void:
+	for k in s.isaretler:
+		if not k.has("insan") or k.tamam: continue
+		var gorevli := 0
+		for e in s.ekipler:
+			if not e.has("yg") or e.yg.is != "kurtar" or not is_same(e.yg.h, k): continue
+			var g := s.saglam(e)
+			gorevli += g.filter(func(u): return u.p.distance_to(k.p) < 4.5).size()
+			if gorevli == 0 and not g.is_empty() and g.all(func(u): return u.yol.is_empty()) and g[0].p.distance_to(k.p) > 4.5: s._diz(e, k.p)
+		var ates: float = k.ev.guc if k.has("ev") else h.filter(func(c): return c.guc > .6 and c.y < 3 and c.yer.distance_to(k.p) < 4).size()
+		if k.has("ev"):
+			if ates > .5:
+				k.nefes -= dt * 5
+			if k.nefes <= 0: _kayip(k)
+		else:
+			var once: float = k.nefes
+			k.nefes -= dt * (1.0 + .4 * minf(2, ates))
+			if once > 20 and k.nefes <= 20: s.soyle("Mahsur kişinin nefesi azaldı. Kurtar’a bas.", 4)
+			if k.nefes <= 0: _kayip(k)
+		if k.tamam or gorevli == 0: continue
+		var merdiven := not orman and s.araclar.any(func(a): return a.tip == 26 and a.indi)
+		k.il += dt * (.05 * gorevli + (.12 if merdiven else 0.0)) / (1 + .5 * minf(2, ates))
+		if k.il < 1: continue
+		k.tamam = true
+		for i in k.kisi: s.sahne.append({"p": k.p + Vector2(i * .9, 0), "yon": 0.0, "no": randi() % 1000, "ey": Modeller.YURU, "yol": [k.p + Vector2(i, 4), Vector2(3.5 + i, 26 if orman else 12)], "hiz": 3.0, "sn": 14.0 if orman else 6.0})
+		s.soyle("Ev boşaltıldı, %d kişi güvende." % k.kisi if orman else "Bir kişi kurtarıldı.")
+		Ses.telsiz()
+		var kal := kisiler()
+		for e in s.ekipler:
+			if not e.has("yg") or e.yg.is != "kurtar" or not is_same(e.yg.h, k): continue
+			# Aynı ekip sıradakine geçer; kimse kalmadıysa itfaiye alevin başına döner.
+			var bos := kal.filter(func(x): return not s.ekipler.any(func(o): return o.has("yg") and o.yg.is == "kurtar" and is_same(o.yg.h, x)))
+			if not bos.is_empty():
+				bos.sort_custom(func(a, b): return a.p.distance_to(e.p) < b.p.distance_to(e.p))
+				_ver(e, "kurtar", bos[0])
+			else:
+				e.yg.is = ""
+				var c = _yakin(e.p, 14.0)
+				if e.tip == "fire" and c != null: _ver(e, "sondur", c)
+
+func _kayip(k: Dictionary) -> void:
+	k.tamam = true
+	k.oldu = true
+	s.yarali += k.kisi
+	s.sivil_yarali += k.kisi
+	s.soyle("Mahsur kalan %d kişiye geç kalındı." % k.kisi, 5)
+	Ses.hata()
+	for e in s.ekipler: if e.has("yg") and e.yg.is == "kurtar" and is_same(e.yg.h, k): e.yg.is = ""
+
+func _tank_adim(dt: float) -> void:
+	for t in tanklar:
+		if t.pat: continue
+		var isi := 0.0
+		for c in h: if c.guc > 0: isi += c.guc * clampf(1 - (c.yer.distance_to(t.p) - 5) / 9.0, 0, 1)
+		var once: float = t.isi
+		t.isi = clampf(t.isi + dt * (minf(2.6, isi * .62) - .25 - t.su * 50.0), 8, 100)
+		if once < 60 and t.isi >= 60: s.soyle("Tank ısınıyor. Soğut’a bas, yoksa patlar.", 4)
+		if once < 85 and t.isi >= 85:
+			s.soyle("Tank patlamak üzere!", 4)
+			Ses.siren()
+		if t.isi >= 100: _patlat(t)
+
+func _patlat(t: Dictionary) -> void:
+	t.pat = true
+	patlayan += 1
+	var p := Vector3(t.p.x, 1.5, t.p.y)
+	for i in 70: s.efekt.at("alev", p + s.efekt.rast(1.2), s.efekt.rast(9.0) + Vector3(0, 6, 0), randf_range(.5, 1.3), 1.6, 4.2, Color.WHITE, 2, 1, 1.4, .5)
+	for i in 34: s.efekt.at("duman", p + s.efekt.rast(1.5), s.efekt.rast(4.0) + Vector3(0, 6, 0), randf_range(2.5, 5), 2.0, 7.0, Color(.12, .11, .11, .75), 0, .6, .7, 1.2)
+	s.efekt.at("parlama", p, Vector3.ZERO, .5, 26, 32, Color(1, .6, .25, .6), 4)
+	s.efekt.leke(t.p, Vector2(9, 9), randf() * TAU, 9999, Color(.05, .05, .06, .75))
+	Ses.gurultu("silah", 1.2, .12, .9)
+	for c in h: if c.yer.distance_to(t.p) < 11: tutustur(c, .75)
+	for o in tanklar: if not o.pat: o.isi = maxf(o.isi, o.isi + 22 if o.p.distance_to(t.p) < 9 else o.isi)
+	for x in s.herkes(): if x[0].p.distance_to(t.p) < 8.5: s._vur(x[0], x[1], 999)
+	s.soyle("Tank patladı!", 5)
+
+## Alevin dibinde kalan görevli yanar.
+func _yanik_adim(dt: float) -> void:
+	var y := h.filter(func(c): return c.guc > .6 and c.y < 3 and c.su <= 0)
+	for x in s.herkes():
+		var u: Dictionary = x[0]
+		var yakin := y.any(func(c): return c.yer.distance_squared_to(u.p) < 6.8)
+		u.yan = maxf(0, u.get("yan", 0.0) + (dt if yakin else -dt))
+		if u.yan < 4.5: continue
+		u.yan = 0.0
+		s._vur(u, x[1], 34)
+		if x[1].get("yan_uyari", -99.0) < s._zaman - 8:
+			x[1].yan_uyari = s._zaman
+			s.soyle("%s ekibi alevin içinde kaldı. Geri çek!" % s.harf(x[1]), 4)
+
+func oran() -> float: return h.filter(func(c): return c.tip == "agac" and (c.yandi or c.guc > .3)).size() / maxf(1, h.filter(func(c): return c.tip == "agac").size())
+
+func _bitti() -> void:
+	if s.asama == "son": return
+	if orman:
+		var y := evler.filter(func(e): return e.c.yandi).size()
+		if y > evler.size() / 2: return _kaybet("%d ev yandı, köy kaybedildi." % y)
+		if oran() > .62: return _kaybet("Ormanın yarısından çoğu yandı.")
+	elif fabrika:
+		if patlayan >= 2: return _kaybet("İki tank patladı, tesis kaybedildi.")
+		if h.filter(func(c): return c.guc > .8).size() > h.size() * .72: return _kaybet("Alev bütün fabrikayı sardı, çatı çöktü.")
+	elif not s.q.get("arac", false):
+		for i in s.noktalar.size():
+			var l := h.filter(func(c): return c.bolge == i)
+			if l.filter(func(c): return c.guc > .85).size() >= l.size() * .9: return _kaybet("Alev bütün binayı sardı.")
+	if not yanan().is_empty(): return
+	for x in s.herkes(): x[0].alev = null
+	for k in s.isaretler:
+		if k.has("insan") and not k.tamam:
+			k.tamam = true
+	for n in s.noktalar: n.tamam = true
+	s.asama_no = s.noktalar.size() - 1
+
+func _kaybet(t: String) -> void:
+	s.neden = t
+	s._sonuc(false)
+
+# --- Oyuncu ------------------------------------------------------------------
+
+## Alt paneldeki düğmeler: [yazı, simge, iş, tür, öncelik, alt yazı]
+func dugmeler(mod: String, mod_ac: Callable) -> Array:
+	var l := []
+	var se := _ekipler()
+	var y := yanan().size()
+	var is_: Array = se.map(func(e): return _is(e).is)
+	l.append(["Söndür", "su", sondur, "yesil" if "sondur" in is_ else "", 0, "%d alev" % y])
+	var k := kisiler()
+	# Düğmeler yer değiştirmesin: işi biten yer gri kalır.
+	if k.is_empty() and s.q.has("insan") or k.is_empty() and orman: l.append(["Tahliye" if orman else "Kurtar", "kurtar", func(): s.soyle("İçeride kimse kalmadı."), "gri", 1, "Kimse yok"])
+	if not k.is_empty():
+		var az: bool = k.any(func(x): return x.nefes < 25)
+		l.append(["Tahliye" if orman else "Kurtar", "kurtar", kurtar, "tehlike" if az else "yesil" if s.ekipler.any(func(e): return _is(e).is == "kurtar") else "", 1, "%d kişi" % k.reduce(func(t, x): return t + x.kisi, 0)])
+	var ta := tanklar.filter(func(t): return not t.pat)
+	if not ta.is_empty():
+		var en: float = ta.reduce(func(m, t): return maxf(m, t.isi), 0.0)
+		l.append(["Soğut", "tank", sogut, "tehlike" if en > 60 else "yesil" if "sogut" in is_ else "", 1, "Tank %%%d" % en])
+	var buyuk: bool = orman or fabrika or Oyun.buyuk(s.q)
+	for x in [["heli", "Helikopter", heliler(), HELI], ["ucak", "Uçak", ucaklar(), UCAK]]:
+		var b := bekleme(x[2])
+		if b < 0:
+			if buyuk and Oyun.bos(x[3]) > 0: l.append([x[1], x[0], func():
+				s.destek_cagir(x[3])
+				Ses.siren(), "", 2, "Merkezden iste"])
+			continue
+		l.append([x[1], x[0], mod_ac.bind(x[0]), "yesil" if mod == x[0] else "gri" if b > 0 else "turuncu", 1, "Yere dokun" if mod == x[0] else "%d sn" % b if b > 0 else "Su dolu"])
+	var p := pompalar()
+	if not p.is_empty() and not Oyun.hile("gaz"):
+		var dol := p.filter(func(a): return a.has("dol"))
+		var az: float = p.reduce(func(m, a): return minf(m, 100.0 if a.has("dol") else depo(a)), 100.0)
+		l.append(["Su iste", "depo", su_iste, "tehlike" if az <= 25 else "gri" if not dol.is_empty() and az > 60 else "", 2, "Doluyor %d" % ceili(dol[0].dol) if not dol.is_empty() and az > 25 else "Depo %%%d" % az])
+	return l
+
+func imza() -> String:
+	var p := pompalar()
+	return str(yanan().size(), kisiler().size(), kisiler().any(func(x): return x.nefes < 25), tanklar.map(func(t): return int(t.isi / 4)), bekleme(heliler()), bekleme(ucaklar()),
+		p.map(func(a): return [int(depo(a) / 5), ceili(a.get("dol", 0))]), s.ekipler.map(func(e): return _is(e).is))
+
+## Yangındaki bir şeye dokunuldu mu? Seçili ekip, seçim yoksa en yakın ekip oraya gider.
+func dokun(p: Vector2, nok: Callable) -> bool:
+	var en := 34.0
+	var x = null
+	var ne := ""
+	for k in kisiler():
+		var d: float = nok.call(k.p, 1.6).distance_to(p)
+		if d < en: en = d; x = k; ne = "kurtar"
+	for t in tanklar:
+		var d: float = nok.call(t.p, 1.8).distance_to(p)
+		if not t.pat and d < en: en = d; x = t; ne = "sogut"
+	for c in h:
+		if c.guc <= 0: continue
+		var d: float = nok.call(c.yer, c.y + .6).distance_to(p)
+		if d < en: en = d; x = c; ne = "sondur"
+	if x == null: return false
+	if ne == "kurtar": kurtar(x)
+	elif ne == "sogut": sogut(x)
+	else:
+		var l := _ekipler()
+		if l.is_empty(): return false
+		if s.secililer().is_empty():
+			l.sort_custom(func(a, b): return a.p.distance_to(x.yer) + (0 if _is(a).is == "" else 14) < b.p.distance_to(x.yer) + (0 if _is(b).is == "" else 14))
+			l = l.slice(0, 1)
+		for e in l: _ver(e, "sondur", x)
+		s.soyle("%s ekibi bu aleve gidiyor." % s.harf(l[0]))
+	return true
+
+func durum() -> String:
+	if orman: return "Orman %%%d · %d alev · %d ev" % [roundi(oran() * 100), yanan().size(), evler.filter(func(e): return not e.c.yandi).size()]
+	return "%d alev%s" % [yanan().size(), " · %d kişi mahsur" % kisiler().size() if not kisiler().is_empty() else ""]
+
+## [yazı, parlayan düğmenin simgesi]
+func adim_yazisi() -> Array:
+	var se := s.ekipler.filter(func(e): return e.tip == "fire" and not s.saglam(e).is_empty())
+	if se.is_empty(): return ["İtfaiye yolda.", ""]
+	var ta := tanklar.filter(func(t): return not t.pat and t.isi > 60)
+	if not ta.is_empty() and not se.any(func(e): return _is(e).is == "sogut"): return ["Tank ısınıyor. Soğut’a bas, yoksa patlar.", "tank"]
+	var k := kisiler()
+	if not k.is_empty() and not s.ekipler.any(func(e): return e.has("yg") and e.yg.is == "kurtar"):
+		if orman and s.ekipler.any(func(e): return e.tip != "fire" and e.tip != "medic"): return ["Tahliye’ye bas, ekipler evleri boşaltsın.", "kurtar"]
+		if not orman and (se.size() > 1 or k.any(func(x): return x.nefes < 40)): return ["İçeride mahsur kalan var. Kurtar’a bas.", "kurtar"]
+	if not Oyun.hile("gaz") and pompalar().any(func(a): return depo(a) <= 25 and not a.has("dol")): return ["Araçların suyu bitiyor. Su iste’ye bas.", "depo"]
+	if se.any(func(e): return _is(e).is == ""): return ["Alevin üstüne dokun ya da Söndür’e bas. Ekip kendi cephesinden uzağa gitmez.", "su"]
+	if bekleme(heliler()) == 0: return ["Helikopter hazır. Bas, sonra suyun düşeceği yere dokun.", "heli"]
+	if bekleme(ucaklar()) == 0: return ["Uçak hazır. Bas, sonra alevin önüne dokun. Altında ekip kalmasın.", "ucak"]
+	return []
+
+func kayip_ipucu() -> String:
+	if patlayan > 0: return "Isınan tankı erken soğut. Bir ekibi baştan tanklara ver, helikopter kovası da tankı soğutur."
+	if orman: return "Alevin arkasından değil önünden kes. Rüzgâr okuna bak, suyu alevin gideceği yere bıraktır, Helikopter ve Uçak’ı hiç boş bekletme."
+	return "Ekipleri ayrı alevlere dağıt, su bitmeden Su iste’ye bas. Polis çevreyi tutarsa alev yavaşlar."
+
+# --- Görüntü -----------------------------------------------------------------
+
+func ciz(dt: float) -> void:
+	if _yer_kirli and _yer != null:
+		_yer_kirli = false
+		_yer.update(_yer_g)
+	var y := yanan()
+	# Çok alev varken her birine düşen parçacık azalır; telefonda takılmaz.
+	var pay := minf(1.0, 20.0 / maxf(1, y.size()))
+	var ruz := Vector3(ruzgar.x, 0, ruzgar.y) * sert
+	for c in y:
+		var v := Vector3(c.yer.x, c.y, c.yer.y)
+		if orman:
+			v.y += .7 * c.guc
+			s.efekt.alev(v + s.efekt.rast(1.1) * Vector3(1, 0, 1), 1.2 + 1.7 * c.guc, dt * pay, .8, false)
+			for i in s.efekt.adet(3.2 * pay * c.guc, dt): s.efekt.at("duman", v + Vector3(randf_range(-1, 1), 3.4, randf_range(-1, 1)), ruz * 3.5 + Vector3(0, 3.0, 0), randf_range(2.6, 4.2), 1.8, 5.6, Color(.2, .185, .18, .42), 0, .2, .3, 1.0)
+		else: s.efekt.alev(v, (.55 + .75 * c.guc) * (1.7 if fabrika else 1.0), dt * pay, .5)
+		if c.su > 0: s.efekt.buhar(v + Vector3(0, .3, 0), 9, dt)
+	for t in tanklar:
+		if t.pat: s.efekt.alev(Vector3(t.p.x, .6, t.p.y), 1.1, dt * .6, .8)
+		elif t.isi > 55: s.efekt.buhar(Vector3(t.p.x, 2.8, t.p.y), (t.isi - 50) * .25, dt, Color(.85, .85, .85, .35))
+	for a in s.araclar:
+		if a.tip == HELI:
+			var kv: Node3D = a.dugum.get_node_or_null("Govde/Ic/Kova") if a.dugum != null else null
+			if kv != null: kv.rotation.x = sin(s._zaman * 2.2) * .07
+			if a.has("dus"):
+				var b := Vector3(a.p.x, a.yuk - 3.6, a.p.y)
+				for i in s.efekt.adet(420, dt): s.efekt.at("su", b + s.efekt.rast(.9), Vector3(randf_range(-2.6, 2.6), -7, randf_range(-2.6, 2.6)), .75, .34, .7, Color(.86, .95, 1, .7), 3, -9, 0, 0, .06)
+				for i in s.efekt.adet(60, dt): s.efekt.at("duman", s.efekt.v3(a.dus_p + Vector2.from_angle(randf() * TAU) * randf() * 5, .6), Vector3(randf_range(-2, 2), 1.4, randf_range(-2, 2)), 1.6, 1.0, 3.6, Color(.93, .97, 1, .4), 0, 0, 1, .7)
+		elif a.tip == UCAK and a.get("hal", "") == "ucus" and absf(a.u) < HAT.x / 2 + 4 and dt > 0:
+			for i in s.efekt.adet(620, dt):
+				var q: Vector2 = a.p + hat.d.orthogonal() * randf_range(-1.6, 1.6) - hat.d * randf() * UCAK_HIZ * dt
+				s.efekt.at("su", s.efekt.v3(q, a.yuk - .6), s.efekt.v3(hat.d * 13 + hat.d.orthogonal() * randf_range(-3.6, 3.6), -5), 1.0, .5, 1.3, Color(.88, .95, 1, .6), 3, -9, 0, 0, .05)
+			for i in s.efekt.adet(150, dt): s.efekt.at("duman", s.efekt.v3(a.p + hat.d.orthogonal() * randf_range(-2.5, 2.5), a.yuk - 1.5), s.efekt.v3(hat.d * 9, -5.5), 1.9, 1.2, 5.0, Color(.92, .96, 1, .42), 0, -1, .5, .8)
+
+func ciz_ust(u, t: float) -> void:
+	for ta in tanklar:
+		if not ta.pat: u.etiket(u.nok(ta.p, 3.4), "Tank %%%d" % ta.isi, Color("b42839") if ta.isi > 60 and (ta.isi < 85 or sin(t * 12) > -.3) else Color("c2410c") if ta.isi > 35 else Color("3b5168"), 13)
+	for k in kisiler():
+		var y := "%d kişi" % k.kisi if k.has("ev") else "%d sn" % ceili(k.nefes)
+		u.etiket(u.nok(k.p, 2.6), y if k.il <= 0 else "%%%d" % int(minf(1, k.il) * 100), Color("b42839") if k.nefes < 25 else Color("057b82"), 13)
+		u._halka(k.p, 1.1 + .15 * sin(t * 4), Color("1fd6c4"))
+	for e in evler:
+		if e.c.guc > 0: u.etiket(u.nok(e.p, 5.4), "Ev yanıyor", Color("b42839"), 14)
+	for c in h: if c.guc > 0 and c.su > 0: u.etiket(u.nok(c.yer, c.y + 2.1), "%%%d" % int(c.guc * 100), Color("c2410c"), 12)
+	for a in s.araclar:
+		if a.tip in POMPA and a.indi and not Oyun.hile("gaz"):
+			var r: Rect2 = u.etiket(u.nok(a.p, 3.6), "Su doluyor" if a.has("dol") else "Su %%%d" % depo(a), Color("1d5fa8") if depo(a) > 25 or a.has("dol") else Color("b42839"), 12)
+			u.draw_rect(Rect2(r.position + Vector2(2, r.size.y + 2), Vector2((r.size.x - 4) * (1 - a.dol / DOLUM if a.has("dol") else depo(a) / 100.0), 4)), Color("6fc3ff"))
+		elif a.tip == HELI and a.get("hal", "") == "git": u._halka(a.hed, KOVA, Color("6fc3ff"), .15)
+	if hat != null:
+		var f: Vector2 = hat.d * HAT.x / 2
+		var g: Vector2 = hat.d.orthogonal() * HAT.y / 2
+		var l := [hat.c - f - g, hat.c + f - g, hat.c + f + g, hat.c - f + g].map(func(p): return u.nok(p, .1))
+		if ucaklar().any(func(a): return a.get("u", 0.0) < 0):
+			u.draw_colored_polygon(PackedVector2Array(l), Color(.35, .7, 1, .16 + .08 * sin(t * 9)))
+			for i in 4: u.draw_dashed_line(l[i], l[(i + 1) % 4], Color("bfe6ff"), 3, 10)
+
+## Rüzgâr oku: alevin gittiği yön, ekrandaki gerçek yönüyle.
+func ruzgar_ciz(u, yer: Vector2) -> void:
+	var o: Vector2 = u.nok(s._merkez)
+	var v: Vector2 = (u.nok(s._merkez + ruzgar * 4) - o).normalized()
+	if o.x < -900: v = ruzgar
+	u.draw_circle(yer, 21, Color("0b2140"))
+	u.draw_circle(yer, 19, Color("1d4066"))
+	u.draw_colored_polygon(PackedVector2Array([yer + v * 15, yer + v.orthogonal() * 7 - v * 3, yer - v * 0.5, yer - v.orthogonal() * 7 - v * 3]), Color("ffd257"))
+	u.draw_line(yer - v * 1, yer - v * 13, Color("ffd257"), 3.5)
+	var t := "Rüzgâr" + (" sert" if sert > .7 else "")
+	u.draw_string_outline(Arayuz.baslik_font, yer + Vector2(28, 6), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, 6, Color("0b2140"))
+	u.draw_string(Arayuz.baslik_font, yer + Vector2(28, 6), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color("ffe7a3"))

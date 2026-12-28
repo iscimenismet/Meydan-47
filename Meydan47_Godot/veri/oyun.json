@@ -913,11 +913,11 @@
    "district": 0,
    "kind": "fire",
    "icon": "fire",
-   "brief": "Bir dükkânın deposundan duman çıkıyor. İtfaiyeyi gönder, çevreyi polisle boşaltırsan alev daha yavaş yayılır.",
+   "brief": "Bir dükkânın deposundan duman çıkıyor. Ekibi aleve yolla, polis çevreyi boşaltırsa alev daha yavaş yayılır.",
    "fleet": [
     25
    ],
-   "count": 3,
+   "count": 4,
    "goal": "Yangını söndür",
    "seconds": 50
   },
@@ -940,12 +940,12 @@
    "district": 0,
    "kind": "fire",
    "icon": "fire",
-   "brief": "Üçüncü katta yangın var, iki kişi pencerede bekliyor. Önce alevi kes, sonra içeridekileri çıkar.",
+   "brief": "Üçüncü katta yangın var, iki kişi pencerede bekliyor. Önce alevi mi keseceksin, içeridekileri mi çıkaracaksın?",
    "fleet": [
     25,
     27
    ],
-   "count": 4,
+   "count": 5,
    "goal": "Yangını söndür",
    "seconds": 70,
    "insan": 2
@@ -955,21 +955,27 @@
    "district": 2,
    "kind": "fire",
    "icon": "fire",
-   "brief": "Rüzgâr alevi yamaca taşıyor. İtfaiyeyi ve arama kurtarma ekibini birlikte gönder.",
+   "brief": "Rüzgâr alevi köye taşıyor. Evleri boşalt, alevin önünü kes. Alevin arkasından koşan geç kalır.",
    "fleet": [
+    25,
     25,
     24
    ],
-   "count": 6,
+   "count": 8,
    "goal": "Yangını söndür",
-   "seconds": 80
+   "seconds": 130,
+   "orman": true,
+   "ev": 2,
+   "hiz": 0.8,
+   "ruzgar": 0.6,
+   "limit": 240
   },
   {
    "name": "Antrepo yangını",
    "district": 1,
    "kind": "fire",
    "icon": "fire",
-   "brief": "Kimyasal depoda büyük yangın. Merdivenli aracı ve çevre güvenliğini unutma.",
+   "brief": "Kimyasal depoda büyük yangın, içeride iki kişi var. Merdivenli araç kurtarmayı hızlandırır.",
    "fleet": [
     25,
     26,
@@ -978,14 +984,15 @@
    "count": 7,
    "goal": "Yangını söndür",
    "seconds": 90,
-   "insan": 2
+   "insan": 2,
+   "limit": 170
   },
   {
    "name": "Otelde yangın",
    "district": 0,
    "kind": "fire",
    "icon": "fire",
-   "brief": "Otelin iki cephesinde alev var, dört konuk mahsur.",
+   "brief": "Otelin iki cephesinde alev var, dört konuk mahsur. Ekipleri söndürme ve kurtarma arasında böl.",
    "fleet": [
     25,
     26,
@@ -994,14 +1001,15 @@
    "count": 8,
    "goal": "Yangını söndür",
    "seconds": 100,
-   "insan": 4
+   "insan": 4,
+   "limit": 190
   },
   {
    "name": "İki noktada kundaklama",
    "district": 0,
    "kind": "fire",
    "icon": "fire",
-   "brief": "Aynı anda iki yangın. Önce çarşıdaki, sonra gardaki alevi söndür.",
+   "brief": "Çarşıda ve garda aynı anda iki yangın. Ekipleri böl, ikisini birden tut.",
    "fleet": [
     25,
     25,
@@ -1017,7 +1025,8 @@
    "stages": [
     "Çarşı",
     "Gar"
-   ]
+   ],
+   "limit": 190
   },
   {
    "name": "Tünelde zincirleme kaza",
@@ -2280,6 +2289,107 @@
    "night": true,
    "major": true,
    "kademe": 5
+  },
+  {
+   "name": "Büyük orman yangını",
+   "district": 2,
+   "kind": "fire",
+   "icon": "fire",
+   "brief": "Alev geniş bir cepheyle üç eve doğru iniyor. Kara ekipleri köyü tutsun, helikopter ve uçak alevin önüne su bıraksın.",
+   "fleet": [
+    25,
+    25,
+    32,
+    42,
+    43
+   ],
+   "count": 15,
+   "goal": "Yangını söndür",
+   "seconds": 190,
+   "orman": true,
+   "ev": 3,
+   "hiz": 1.0,
+   "ruzgar": 0.85,
+   "limit": 300,
+   "major": true
+  },
+  {
+   "name": "Dokuma fabrikasında yangın",
+   "district": 1,
+   "kind": "fire",
+   "icon": "fire",
+   "brief": "Çatı tutuştu, üç işçi içeride, bahçede üç gaz tankı var. Tanklar ısınırsa patlar.",
+   "fleet": [
+    25,
+    25,
+    26,
+    0,
+    42
+   ],
+   "count": 14,
+   "goal": "Yangını söndür",
+   "seconds": 180,
+   "fabrika": true,
+   "tank": 3,
+   "insan": 3,
+   "limit": 270,
+   "major": true,
+   "tabela": "DOKUMA FABRİKASI",
+   "hiz": 1.15
+  },
+  {
+   "name": "Kimya tesisinde yangın",
+   "district": 1,
+   "kind": "fire",
+   "icon": "fire",
+   "brief": "Gece vardiyasında patlama. Altı gaz tankı alevin yanında, dört işçi mahsur. Uçak çatıyı tek geçişte ıslatır, altında ekip bırakma.",
+   "fleet": [
+    25,
+    25,
+    25,
+    26,
+    0,
+    42,
+    43
+   ],
+   "count": 17,
+   "goal": "Yangını söndür",
+   "seconds": 200,
+   "fabrika": true,
+   "tank": 6,
+   "insan": 4,
+   "limit": 300,
+   "major": true,
+   "night": true,
+   "hiz": 1.3,
+   "tabela": "KİMYA SANAYİ"
+  },
+  {
+   "name": "İki cepheli orman yangını",
+   "district": 2,
+   "kind": "fire",
+   "icon": "fire",
+   "brief": "Gece iki ayrı noktadan başlayan yangın dört eve iniyor. Hangi cepheyi önce keseceğine sen karar ver.",
+   "fleet": [
+    25,
+    25,
+    25,
+    32,
+    42,
+    42,
+    43
+   ],
+   "count": 20,
+   "goal": "Yangını söndür",
+   "seconds": 200,
+   "orman": true,
+   "ev": 4,
+   "cephe": 2,
+   "hiz": 1.05,
+   "ruzgar": 0.9,
+   "limit": 320,
+   "major": true,
+   "night": true
   }
  ],
  "operasyon": [
@@ -4278,6 +4388,16 @@
    4,
    1750,
    0
+  ],
+  [
+   5,
+   2900,
+   0
+  ],
+  [
+   7,
+   5200,
+   0
   ]
  ],
  "sira": [
@@ -4301,6 +4421,8 @@
   35,
   11,
   26,
+  42,
+  43,
   5,
   18,
   4,
@@ -4361,7 +4483,9 @@
   0,
   3,
   3,
-  3
+  3,
+  2,
+  1
  ],
  "guc": [
   4,
@@ -4405,6 +4529,8 @@
   9,
   5,
   0,
+  12,
+  9,
   12
  ],
  "arac": [
@@ -4449,7 +4575,9 @@
   "Dolu",
   "Ses aracı",
   "Çelik duvar",
-  "JÖAK zırhlısı"
+  "JÖAK zırhlısı",
+  "Yangın helikopteri",
+  "Yangın uçağı"
  ],
  "rol": [
   "4 polis",
@@ -4493,7 +4621,9 @@
   "6'lı gaz salvosu · 4 uzman",
   "Ses yayını · 2 müzakereci",
   "Çelik duvar · yol kapatır",
-  "Jandarma Özel Asayiş · 8 kişi"
+  "Jandarma Özel Asayiş · 8 kişi",
+  "Yangın · su kovası",
+  "Yangın · geniş su şeridi"
  ],
  "kod": [
   [
@@ -4805,7 +4935,9 @@
   4,
   2,
   0,
-  8
+  8,
+  0,
+  0
  ],
  "ekip": [
   "police",
@@ -4849,7 +4981,9 @@
   "gas",
   "liaison",
   "police",
-  "joak"
+  "joak",
+  "fire",
+  "fire"
  ],
  "birim": {
   "gendarme": "Jandarma",

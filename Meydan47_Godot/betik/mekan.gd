@@ -32,7 +32,7 @@ const VERI := {
 const GOREV := {0: ["carsi"], 1: ["kavsak"], 3: ["otopark"], 4: ["fabrika"], 6: ["stadyum", "rihtim"], 8: ["park", "mahalle"], 10: ["depo"], 11: ["stadyum"], 12: ["kavsak"], 13: ["santiye"], 14: ["stadyum"],
 	17: ["stadyum"], 18: ["carsi", "avm"], 19: ["konteyner"], 20: ["meydan"], 21: ["park"], 22: ["avm", "carsi"], 23: ["gar"], 24: ["kavsak", "benzinlik"], 25: ["sahne"], 26: ["depo"], 28: ["rihtim"], 29: ["meydan"],
 	30: ["konteyner"], 31: ["meydan"], 32: ["konteyner"], 33: ["carsi"], 34: ["rihtim"], 36: ["park"], 37: ["mahalle"], 38: ["gar", "kavsak"], 39: ["konteyner"], 7: ["sanayi"], 40: ["benzinlik", "kavsak"], 42: ["koy"], 43: ["yayla"], 44: ["banka"],
-	45: ["dagev"], 46: ["hurda"], 48: ["carsi"], 49: ["rihtim"], 50: ["mahalle"], 52: ["sanayi"], 53: ["park"], 54: ["gar"], 57: ["konteyner"], 58: ["stadyum"], 59: ["stadyum"], 60: ["stadyum"], 61: ["sahne"], 62: ["konteyner"],
+	45: ["dagev"], 46: ["hurda"], 48: ["carsi"], 49: ["rihtim"], 50: ["mahalle"], 52: ["sanayi"], 91: ["depo"], 92: ["sanayi"], 53: ["park"], 54: ["gar"], 57: ["konteyner"], 58: ["stadyum"], 59: ["stadyum"], 60: ["stadyum"], 61: ["sahne"], 62: ["konteyner"],
 	63: ["koy"], 64: ["koy"], 65: ["gar"], 66: ["rihtim"], 67: ["koy"], 68: ["yayla"], 69: ["koy", "yayla"], 70: ["ciftlik"],
 	78: ["koy"], 79: ["mahalle"], 80: ["sanayi"], 82: ["park"], 83: ["konteyner"], 84: ["koy"], 15: ["mahalle"], 16: ["konteyner"]}
 const OP := ["stadyum", "konteyner", "park", "gar", "sanayi", "meydan", "konteyner", "koy", "stadyum", "sanayi"]

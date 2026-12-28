@@ -218,7 +218,7 @@ static func bina(tur: int, gece := false, kar := false, derin := false, uzak := 
 			b.kutu(3.6, h + 1.6, -on + .6, .9, .05, .05, Color("6a7680"))
 	)
 
-## Yanan bina: pencereler alev noktalarıyla aynı hizadadır (x 1,75 m, y 1,9 m aralık; saha.gd _alev_ekle).
+## Yanan bina: pencereler alev noktalarıyla aynı hizadadır (x 1,75 m, y 1,9 m aralık; yangin.gd _bina_kur).
 ## tur: 0 dükkânlı ev, 1 apartman, 2 antrepo, 3 otel
 static func yanan(tur: int) -> ArrayMesh:
 	return _al("yanan%d" % tur, func(b):
