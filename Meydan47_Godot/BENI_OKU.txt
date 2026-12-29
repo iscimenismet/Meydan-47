@@ -43,6 +43,12 @@ betik/ses.gd         sesler (koddan üretilir)
 KISAYOLLAR
 Boşluk anons · P durdur · Y araç yerleşimi · R döndür · 1-9 ekip seç · Esc menü · Tekerlek veya iki parmak yakınlaştırma
 
+SÜRÜM 5.18.0
+- Orman haritaları yaklaşık 1,7 kat büyüdü; yollar ve yangın ocakları daha derinde.
+- Akan dere ve nehir (çakıllı kıyı, taşlar, sazlar, tahta köprü), toprak ve yosun lekeleri, dört ağaç
+  türü, ot, çiçek, kesik gövde, tarlalar.
+- Büyüyen haritalara göre süre ve alev hızı yeniden ayarlandı.
+
 SÜRÜM 5.17.2
 - Düzeltme: otomatik helikopter yanmayan (yalnız hasarlı) araca tekrar tekrar su döküyordu.
 

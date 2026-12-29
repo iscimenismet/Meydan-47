@@ -968,7 +968,7 @@
    "ev": 2,
    "hiz": 1.12,
    "ruzgar": 0.6,
-   "limit": 300
+   "limit": 380
   },
   {
    "name": "Antrepo yangını",
@@ -2311,7 +2311,7 @@
    "ev": 3,
    "hiz": 1.05,
    "ruzgar": 0.85,
-   "limit": 300,
+   "limit": 380,
    "major": true
   },
   {
@@ -2387,9 +2387,9 @@
    "arazi": "dag", "sicrama": 3, "orman": true,
    "ev": 4,
    "cephe": 2,
-   "hiz": 1.4,
+   "hiz": 1.15,
    "ruzgar": 0.9,
-   "limit": 320,
+   "limit": 400,
    "major": true,
    "night": true
   },
@@ -2412,12 +2412,12 @@
     42,
     43
    ],
-   "count": 34,
+   "count": 28,
    "seconds": 200,
    "arazi": "kanyon",
    "sicrama": 3,
    "ev": 3,
-   "hiz": 1.9,
+   "hiz": 1.15,
    "ruzgar": 1.0,
    "degisken": true
   },
@@ -2427,7 +2427,7 @@
    "icon": "fire",
    "goal": "Yangını söndür",
    "orman": true,
-   "limit": 340,
+   "limit": 400,
    "major": true,
    "name": "Sırtı aşan yangın",
    "brief": "Alev sırtın arkasında büyüyor. Zirveyi aşınca köye doğru iner. Sırta yalnız hava araçları yetişir; aşağıda hattı kur.",
@@ -2446,7 +2446,7 @@
    "arazi": "sirt",
    "sicrama": 4,
    "ev": 4,
-   "hiz": 1.65,
+   "hiz": 1.3,
    "ruzgar": 0.95
   },
   {
@@ -2455,7 +2455,7 @@
    "icon": "fire",
    "goal": "Yangını söndür",
    "orman": true,
-   "limit": 360,
+   "limit": 400,
    "major": true,
    "name": "İki tepe arasında üç cepheli yangın",
    "brief": "Gece üç ayrı noktadan yangın: iki doruk ve aradaki boyun. Her yere yetişemezsin, önceliği sen belirle.",
@@ -2477,7 +2477,7 @@
    "cephe": 3,
    "sicrama": 4,
    "ev": 4,
-   "hiz": 1.75,
+   "hiz": 1.3,
    "ruzgar": 0.9,
    "night": true
   },
@@ -2501,7 +2501,7 @@
    "ev": 0,
    "hiz": 1.5,
    "ruzgar": 0.8,
-   "limit": 300,
+   "limit": 360,
    "major": true
   }
  ],

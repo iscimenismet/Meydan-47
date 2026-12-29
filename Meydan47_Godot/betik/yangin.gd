@@ -18,8 +18,10 @@ const UCAK_BEKLE := 34.0
 const KARISIM_SN := 110.0             # uçağın geciktirici karışımı bu kadar süre alevi tutar
 const KARISIM := Color(.84, .2, .16)  # gerçek geciktirici gibi kırmızı: nereye atıldığı havadan görünür
 const DOLUM := 11.0                 # araç deposunun dolma süresi
-const ORMAN_X := 42
-const ORMAN_Z0 := -62
+const ORMAN_X := 54
+const ORMAN_Z0 := -86
+const NX := 19                       # yanabilen noktaların sütun ve satır sayısı (6 m ara)
+const NZ := 15
 const MERDIVENLI := 26
 const MERDIVEN_MENZIL := 29.0        # yükselen sepet öteki araçların yetişemediği yere sıkar
 const YOL_BOSLUK := 5.0              # yol ortasından bu kadarı araçlarındır
@@ -45,7 +47,8 @@ var gol := Vector2(-78, -70)        # helikopterin su aldığı yer
 var patlayan := 0
 var _donus := 1e9
 var _sn := 0.0
-var _agac: Array = []               # [çoklu ağ, noktanın ilk ağacı]
+var _agac: Array = []               # ağaç türlerinin çoklu ağları; her nokta kendi ağaçlarını [tür, sıra] tutar
+var _leke_gurultu: FastNoiseLite = null
 var _yer: ImageTexture
 var _yer_g: Image
 var _yer_kirli := false
@@ -71,24 +74,25 @@ func yer_y(p: Vector2) -> float:
 	if kuzey <= 0: return 0.0
 	var h_ := 0.0
 	match arazi:
-		"yamac": h_ = clampf((-p.y - 5.0) / 62.0, 0.0, 1.5) * 13.0
+		"yamac": h_ = clampf((-p.y - 5.0) / 86.0, 0.0, 1.5) * 16.0
 		"vadi":
-			h_ = smoothstep(6.0, 36.0, absf(p.x - dere_x(p.y))) * 15.0 * kuzey
+			h_ = smoothstep(7.0, 44.0, absf(p.x - dere_x(p.y))) * 17.0 * kuzey
 		"kanyon":      # dar boğaz, dik duvarlar
-			h_ = smoothstep(9.0, 25.0, absf(p.x - dere_x(p.y))) * 20.0 * kuzey
+			h_ = smoothstep(10.0, 30.0, absf(p.x - dere_x(p.y))) * 22.0 * kuzey
 		"sirt":        # doğu-batı uzanan sırt: alev arkasından aşıp iner
-			h_ = 15.0 * exp(-pow((p.y + 38.0) / 12.0, 2)) * kuzey
+			h_ = 17.0 * exp(-pow((p.y + 52.0) / 15.0, 2)) * kuzey
 		"zirve":       # tek büyük doruk
-			h_ = 23.0 * exp(-((p - Vector2(0, -38)) / Vector2(30, 24)).length_squared()) * kuzey
+			h_ = 26.0 * exp(-((p - Vector2(0, -50)) / Vector2(38, 32)).length_squared()) * kuzey
 		"tepeler":     # iki yanda birer doruk, arada boyun
-			var a: Vector2 = (p - Vector2(-29, -40)) / Vector2(17, 20)
-			var b: Vector2 = (p - Vector2(29, -46)) / Vector2(17, 20)
+			var a: Vector2 = (p - Vector2(-37, -54)) / Vector2(21, 26)
+			var b: Vector2 = (p - Vector2(37, -62)) / Vector2(21, 26)
 			h_ = (19.0 * exp(-a.length_squared()) + 17.0 * exp(-b.length_squared())) * kuzey
 		"dag":
-			var a: Vector2 = (p - Vector2(-4, -46)) / Vector2(27, 25)
-			var b: Vector2 = (p - Vector2(38, -62)) / Vector2(22, 24)
+			var a: Vector2 = (p - Vector2(-6, -62)) / Vector2(34, 32)
+			var b: Vector2 = (p - Vector2(46, -84)) / Vector2(28, 30)
 			h_ = (17.0 * exp(-a.length_squared()) + 10.0 * exp(-b.length_squared())) * kuzey
 	h_ += sin(p.x * .19) * cos(p.y * .15) * .7 * kuzey
+	if dereli(): h_ *= smoothstep(3.6, 7.0, absf(p.x - dere_x(p.y)))      # dere yatağı düz: su toprağın altında kalmaz
 	return maxf(0.0, h_) * smoothstep(13.0, 30.0, p.distance_to(gol))
 
 ## Dibinden dere akan arazi.
@@ -110,26 +114,26 @@ var _yollar := []
 func yollar() -> Array:
 	if not _yollar.is_empty(): return _yollar
 	var ana := []
-	var xs := [-46.0, -38.0, -30.0, -23.0, -15.0, -8.0, 0.0, 8.0, 15.0, 23.0, 30.0, 38.0, 46.0, yol_x(4)]
+	var xs := [-54.0, -46.0, -38.0, -30.0, -23.0, -15.0, -8.0, 0.0, 8.0, 15.0, 23.0, 30.0, 38.0, 46.0, 54.0, yol_x(4)]
 	xs.sort()
 	for x in xs: ana.append(Vector2(x, 4))
 	_yollar.append(ana)
 	if hava_gorevi: return _yollar
 	var iz := []
-	for i in 27:
+	for i in 37:
 		var z := 4.0 - i * 2.5
 		iz.append(Vector2(yol_x(z), z))
 	_yollar.append(iz)
 	if s.q.get("cephe", 1) == 2:
-		var bas: Vector2 = iz[11]
+		var bas: Vector2 = iz[15]
 		var catal := []
 		for i in 15:
 			var t := i / 14.0
-			catal.append(bas.lerp(Vector2(-31, -50), t) + Vector2(0, sin(t * PI * 2) * 3.5))
+			catal.append(bas.lerp(Vector2(-40, -68), t) + Vector2(0, sin(t * PI * 2) * 3.5))
 		_yollar.append(catal)
 	if s.q.get("cephe", 1) == 3:
-		for hed in [Vector2(-31, -46), Vector2(31, -48)]:
-			var bas: Vector2 = iz[8 if hed.x < 0 else 13]
+		for hed in [Vector2(-40, -62), Vector2(40, -66)]:
+			var bas: Vector2 = iz[12 if hed.x < 0 else 19]
 			var catal := []
 			for i in 15:
 				var t := i / 14.0
@@ -201,7 +205,7 @@ func _kenar(a: Dictionary, id: int, hed: Vector2):
 	if yan.dot(hed - q) < 0: yan = -yan
 	for m in [BANKET, -BANKET]:
 		var p: Vector2 = q + yan * m
-		if dereli() and p.y < -2 and absf(p.x - dere_x(p.y)) < 3.6: continue      # dereye inmez
+		if dereli() and p.y < -2 and absf(p.x - dere_x(p.y)) < 4.4: continue      # dereye inmez
 		if _durak_bos(a, p): return p
 	return null
 
@@ -479,7 +483,16 @@ func _toprak(p: Vector2) -> Color:
 	var c := Color("4d5a30").lerp(Color("8a7c48"), clampf(y / 12.0, 0, 1))
 	if arazi == "dag": c = c.lerp(Color("a49c90"), smoothstep(10.0, 15.0, y))
 	# İki metrede bir eşyükselti bandı: kuşbakışında da eğim okunur.
-	if y > 1.0 and int(y / 2.5) % 2 == 1: c = c.darkened(.13)
+	if y > 1.0 and int(y / 2.5) % 2 == 1: c = c.darkened(.1)
+	# Açık toprak, kuru ot ve yosun lekeleri.
+	if _leke_gurultu == null:
+		_leke_gurultu = FastNoiseLite.new()
+		_leke_gurultu.seed = 47
+		_leke_gurultu.frequency = .045
+		_leke_gurultu.fractal_octaves = 3
+	var g := _leke_gurultu.get_noise_2d(p.x, p.y)
+	if g > .12: c = c.lerp(Color("7d6040"), clampf((g - .12) * 3.2, 0, .9))
+	elif g < -.18: c = c.lerp(Color("39501f"), clampf((-.18 - g) * 3.0, 0, .8))
 	return c.lightened(n * .07) if n > .5 else c.darkened(n * .09)
 
 ## Toprak yol: kenarı düzensiz, ortasında ot kalmış, iki tekerlek izi olan şerit.
@@ -502,20 +515,116 @@ func _yol_serit(b) -> void:
 				var c: Color = q[3].lightened(ton * .09)
 				b.yuz(_v(k0[0] + k0[1] * q[0] * k0[2], y), _v(k1[0] + k1[1] * q[0] * k1[2], y), _v(k1[0] + k1[1] * q[1] * k1[2], y), _v(k0[0] + k0[1] * q[1] * k0[2], y), c)
 
-## Yükseltili zemin: 3 metrelik kareler, yüz başına düz gölge.
+## Yükseltili zemin: 2 metrelik kareler, yüz başına düz gölge.
 func _arazi_agi(b) -> void:
-	for x in range(-114, 114, 3):
-		for z in range(-135, -3, 3):
-			var k := [Vector2(x, z), Vector2(x + 3, z), Vector2(x + 3, z + 3), Vector2(x, z + 3)]
-			var c := Color(_toprak(k[0] + Vector2(1.5, 1.5)), Doga.CIM)
+	for x in range(-114, 114, 2):
+		for z in range(-135, -3, 2):
+			var k := [Vector2(x, z), Vector2(x + 2, z), Vector2(x + 2, z + 2), Vector2(x, z + 2)]
+			var c := Color(_toprak(k[0] + Vector2.ONE), Doga.CIM)
 			b.yuz(_v(k[0]), _v(k[1]), _v(k[2]), _v(k[3]), c)
 	_yol_serit(b)
-	if not dereli(): return
-	for i in 66:
-		var z0 := -2.0 - i * 2.0
-		var z1 := z0 - 2.0
-		for q in [[2.0, .11, Color("8d8777")], [1.25, .14, Color("3d86a8")]]:
-			b.yuz(_v(Vector2(dere_x(z0) - q[0], z0), q[1]), _v(Vector2(dere_x(z1) - q[0], z1), q[1]), _v(Vector2(dere_x(z1) + q[0], z1), q[1]), _v(Vector2(dere_x(z0) + q[0], z0), q[1]), q[2])
+	# Yol kenarında tek tük çakıl.
+	var rs := RandomNumberGenerator.new()
+	rs.seed = 11
+	var yl := yollar()
+	for no in range(1, yl.size()):
+		for i in yl[no].size() - 1:
+			for j in 4:
+				var yon: Vector2 = (yl[no][i + 1] - yl[no][i]).normalized().orthogonal()
+				var p: Vector2 = yl[no][i].lerp(yl[no][i + 1], rs.randf()) + yon * rs.randf_range(1.6, 2.6) * (1 if rs.randf() < .5 else -1)
+				var r := rs.randf_range(.07, .2)
+				b.koni(p.x, yer_y(p) + .2, p.y, r, r * .9, Color("9a917f").darkened(rs.randf() * .3), 5)
+
+## Akarsuyun orta çizgisi. Dereli arazide vadinin dibinden akar; ötekilerde ormanın batısından geçer.
+func _akarsu_yolu() -> Array:
+	var l := []
+	if dereli():
+		for i in 67: l.append(Vector2(dere_x(-2.0 - i * 2.0), -2.0 - i * 2.0))
+	else:
+		for i in 82:
+			var z := 30.0 - i * 2.0
+			l.append(Vector2(nehir_x(z), z))
+	return l
+
+func nehir_x(z: float) -> float: return -68.0 + sin(z * .055) * 5.0 + sin(z * .15) * 1.8
+
+## Çakıllı kıyı, akan su, sığlıktaki taşlar, sazlar; ana yol geçiyorsa tahta köprü.
+func _akarsu(ic: Node3D) -> void:
+	var yol := _akarsu_yolu()
+	var yari := 2.0 if dereli() else 3.4
+	var kiyi := Modeller.Kurucu.new()
+	var su := SurfaceTool.new()
+	su.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var rs := RandomNumberGenerator.new()
+	rs.seed = 83
+	var boyu := 0.0
+	for i in yol.size() - 1:
+		var a: Vector2 = yol[i]
+		var b: Vector2 = yol[i + 1]
+		var ya: Vector2 = (yol[mini(i + 1, yol.size() - 1)] - yol[maxi(i - 1, 0)]).normalized().orthogonal()
+		var yb: Vector2 = (yol[mini(i + 2, yol.size() - 1)] - yol[i]).normalized().orthogonal()
+		if ya.x < 0: ya = -ya
+		if yb.x < 0: yb = -yb
+		for q in [[yari + 1.5, .1, Color("8a8067")], [yari + .7, .13, Color("6f6650")]]:
+			kiyi.yuz(_v(a - ya * q[0], q[1]), _v(b - yb * q[0], q[1]), _v(b + yb * q[0], q[1]), _v(a + ya * q[0], q[1]), q[2])
+		var uzun := a.distance_to(b)
+		var k := [[a - ya * yari, Vector2(0, boyu)], [b - yb * yari, Vector2(0, boyu + uzun)], [b + yb * yari, Vector2(1, boyu + uzun)], [a + ya * yari, Vector2(1, boyu)]]
+		for j in [0, 1, 2, 0, 2, 3]:
+			su.set_uv(k[j][1])
+			su.set_normal(Vector3.UP)
+			su.add_vertex(_v(k[j][0], .18))
+		boyu += uzun
+		# Kıyıda taş ve saz, suyun içinde tek tük kaya.
+		for j in 4:
+			var yan := 1.0 if j % 2 else -1.0
+			var p: Vector2 = a.lerp(b, rs.randf()) + ya * yan * (yari + rs.randf_range(.1, 1.3))
+			if absf(p.y - 4) < 5: continue
+			if rs.randf() < .5:
+				var r := rs.randf_range(.18, .55)
+				kiyi.koni(p.x, yer_y(p) + .05, p.y, r, r * .8, Color("8f8d86").darkened(rs.randf() * .35), 6, Color("b4b2a8"))
+			else:
+				for t in 4:
+					var u := p + Vector2(rs.randf_range(-.35, .35), rs.randf_range(-.35, .35))
+					kiyi.koni(u.x, yer_y(u), u.y, .07, rs.randf_range(.7, 1.3), Color("7d8b3c").lightened(rs.randf() * .15), 4)
+		if i % 5 == 2 and absf(a.y - 4) > 6:
+			var p := a + ya * rs.randf_range(-yari * .6, yari * .6)
+			kiyi.koni(p.x, yer_y(p) + .1, p.y, rs.randf_range(.35, .6), rs.randf_range(.3, .55), Color("7c7a73"), 6, Color("a9a79d"))
+	if not dereli():
+		var x := nehir_x(4)
+		for i in 9: kiyi.kutu(x - 4.8 + i * 1.2, .2, 4, 1.15, .14, 6.6, Color("8a6a45").darkened((i % 3) * .08))
+		for z in [.9, 7.1]:
+			kiyi.kutu(x, 1.0, z, 10.8, .12, .14, Color("5e432b"))
+			for i in 7: kiyi.kutu(x - 5.1 + i * 1.7, .34, z, .16, .72, .16, Color("6d4f33"))
+	var km := MeshInstance3D.new()
+	km.mesh = kiyi.bitir()
+	ic.add_child(km)
+	var sh := Shader.new()
+	sh.code = AKAN_SU
+	var mt := ShaderMaterial.new()
+	mt.shader = sh
+	mt.set_shader_parameter("doku", Doga.doku())
+	mt.set_shader_parameter("renk", Vector3(.02, .07, .12) if s.q.get("night", false) else Vector3(.05, .23, .29))
+	var mesh := su.commit()
+	mesh.surface_set_material(0, mt)
+	var sm := MeshInstance3D.new()
+	sm.mesh = mesh
+	sm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	ic.add_child(sm)
+
+const AKAN_SU := """shader_type spatial;
+render_mode cull_disabled;
+uniform sampler2D doku : repeat_enable, filter_linear_mipmap;
+uniform vec3 renk;
+void fragment(){
+ vec2 u = vec2(UV.x * .5, UV.y * .09);
+ float a = texture(doku, u + vec2(0.0, -TIME * .11)).a, b = texture(doku, u * 1.9 + vec2(.3, -TIME * .19)).a;
+ float d = a + b - 1.0, kenar = abs(UV.x - .5) * 2.0;
+ vec3 c = mix(renk * .75, renk * 1.7, smoothstep(.2, 1.0, kenar));          // orta derin, kıyı sığ
+ float kopuk = smoothstep(.78, .98, kenar + d * .6) + smoothstep(.22, .42, d) * .5;
+ ALBEDO = c * (1.0 + d * .5) + vec3(.45, .5, .52) * kopuk;
+ ROUGHNESS = .12; SPECULAR = .6;
+ NORMAL = normalize((VIEW_MATRIX * vec4((a - .5) * .22, 1.0, (b - .5) * .22, 0.0)).xyz);
+}"""
 
 # --- Kurulum -----------------------------------------------------------------
 
@@ -555,10 +664,10 @@ func _baslat() -> void:
 	if orman:
 		var n := int(s.q.count)
 		var l := h.filter(func(c): return c.tip == "agac")
-		var odak: Array = [Vector2(randf_range(-10, 10), -55 if arazi == "sirt" else -40 if hava_gorevi else -48)]
+		var odak: Array = [Vector2(randf_range(-13, 13), -76 if arazi == "sirt" else -52 if hava_gorevi else -66)]
 		match int(s.q.get("cephe", 1)):
-			2: odak = [Vector2(-30, -46), Vector2(28, -52)]
-			3: odak = [Vector2(-32, -44), Vector2(randf_range(-6, 6), -56), Vector2(32, -46)]
+			2: odak = [Vector2(-39, -62), Vector2(36, -70)]
+			3: odak = [Vector2(-42, -60), Vector2(randf_range(-8, 8), -76), Vector2(42, -62)]
 		for i in odak.size():
 			l.sort_custom(func(a, b): return a.yer.distance_to(odak[i]) < b.yer.distance_to(odak[i]))
 			for j in ceili(float(n) / odak.size()): tutustur(l[j], randf_range(.55, .95))
@@ -717,7 +826,7 @@ const EV_YER := [[-21, 13, .25], [22, 14, -.3], [-35, 18, .6], [35, 20, -.5]]
 
 ## Yaz ormanı: toprak yol, servis yolu, köy meydanı.
 func zemin(b) -> void:
-	gol = Vector2(66, -26)
+	gol = Vector2(84, -30)
 	_arazi_agi(b)
 	b.kutu(0, -.2, 76, 320, .2, 158, Doga.renk("59633a", Doga.CIM))      # güney düzlük
 	for x in [-137, 137]: b.kutu(x, -.2, -69, 46, .2, 132, Doga.renk("59633a", Doga.CIM))
@@ -725,29 +834,49 @@ func zemin(b) -> void:
 	for z in [2.6, 5.4]: b.kutu(0, .031, z, 230, .008, .7, Color("937b57"))
 	b.kutu(0, 0, 38, 11, .035, 74, Color("a08a68"))
 	b.kutu(0, 0, 15, 24, .036, 18, Color("a8926d"))
+	# Köyün güneyinde sürülmüş toprak ve ekin tarlaları.
+	for q in [[-34.0, 36.0, "6e5136", "5c432d"], [34.0, 36.0, "c2a34a", "ab8e3c"], [-30.0, 58.0, "8f9a45", "7c873a"], [30.0, 58.0, "6e5136", "5c432d"]]:
+		b.kutu(q[0], 0, q[1], 30, .03, 18, Color(q[2]))
+		for i in 12: b.kutu(q[0], .031, q[1] - 8.2 + i * 1.5, 30, .012, .5, Color(q[3]))
 
 func manzara(ekle: Callable, rs: RandomNumberGenerator, gece: bool) -> void:
-	gol = Vector2(66, -26)
+	gol = Vector2(84, -30)
+	_akarsu(s)
 	# Yüksekte duran ağaç, kaya ve maki arazinin üstüne oturur.
 	var dik := {}
 	var koy := func(m: Mesh, p: Vector2, aci: float, o: float):
 		if not dik.has(m): dik[m] = []
-		dik[m].append(Transform3D(Basis(Vector3.UP, aci).scaled(Vector3.ONE * o), _v(p, -.15)))
-	for i in 420:
-		var p := Vector2(rs.randf_range(-112, 112), rs.randf_range(-135, 62))
-		if absf(p.x) < 47 and p.y > -67 and p.y < 9 or absf(p.y - 4) < 6 or absf(p.x) < 9 and p.y > 0 or absf(p.x) < 42 and p.y > 0 and p.y < 27 or ((p - gol) / Vector2(20, 17)).length() < 1: continue
-		if i % 17 == 1 or yer_y(p) > 12.0 and i % 3 == 0: koy.call(Sehir.kaya(), p, rs.randf() * TAU, rs.randf_range(.6, 1.6))
+		dik[m].append(Transform3D(Basis(Vector3.UP, aci).scaled(Vector3.ONE * o), _v(p, -.12)))
+	var suda := func(p: Vector2, pay: float) -> bool:
+		if dereli(): return p.y < 0 and absf(p.x - dere_x(p.y)) < 2.4 + pay
+		return p.y < 33 and absf(p.x - nehir_x(p.y)) < 3.8 + pay
+	for i in 900:
+		var p := Vector2(rs.randf_range(-118, 118), rs.randf_range(-138, 70))
+		if absf(p.x) < ORMAN_X + 5 and p.y > ORMAN_Z0 - 5 and p.y < 9 or absf(p.y - 4) < 6 or absf(p.x) < 9 and p.y > 0 or absf(p.x) < 50 and p.y > 0 and p.y < 68 or ((p - gol) / Vector2(20, 17)).length() < 1 or suda.call(p, 2.5): continue
+		if i % 17 == 1 or yer_y(p) > 13.0 and i % 3 == 0: koy.call(Sehir.kaya(), p, rs.randf() * TAU, rs.randf_range(.6, 1.9))
 		elif i % 5 == 1: koy.call(Doga.agac(i, true), p, rs.randf() * TAU, rs.randf_range(.9, 1.4))
-		else: koy.call(cam(), p, rs.randf() * TAU, rs.randf_range(.85, 1.5))
-	# Orman tabanı: maki, kaya, devrik kütük. Yanabilen alanın içinde de vardır, yolu kesmez.
-	for i in 260:
-		var p := Vector2(rs.randf_range(-48, 48), rs.randf_range(-70, -4))
-		if yol_uzak(p) < YOL_BOSLUK + 1.0: continue      # kenara yanaşan araca yer kalır
-		if i % 7 == 0: koy.call(Sehir.kaya(), p, rs.randf() * TAU, rs.randf_range(.25, .7) * (1.8 if arazi == "dag" else 1.0))
+		elif i % 7 == 3: koy.call(servi(), p, rs.randf() * TAU, rs.randf_range(.9, 1.5))
+		elif i % 7 == 5: koy.call(mese(), p, rs.randf() * TAU, rs.randf_range(.9, 1.5))
+		else: koy.call(cam(), p, rs.randf() * TAU, rs.randf_range(.85, 1.6))
+	# Orman tabanı: maki, kaya, devrik kütük, kesik gövde, ot tutamı, çiçek. Yanabilen alanın içinde de vardır, yolu kesmez.
+	for i in 700:
+		var p := Vector2(rs.randf_range(-60, 60), rs.randf_range(ORMAN_Z0 - 6, -3))
+		if yol_uzak(p) < YOL_BOSLUK + 1.0 or suda.call(p, 1.2): continue      # kenara yanaşan araca yer kalır
+		if i % 9 == 0: koy.call(Sehir.kaya(), p, rs.randf() * TAU, rs.randf_range(.25, .75) * (1.8 if arazi == "dag" else 1.0))
 		elif i % 11 == 3: koy.call(kutuk(), p, rs.randf() * TAU, rs.randf_range(.8, 1.2))
-		else: koy.call(maki(), p, rs.randf() * TAU, rs.randf_range(.6, 1.35))
-	if dereli():
-		for i in 90: koy.call(Sehir.kaya(), Vector2(sin(-(i * .72 + 8) * .07) * 5.0 + (2.3 if i % 2 else -2.3), -(i * .72 + 8)), i * 1.7, .22 + (i % 5) * .05)
+		elif i % 23 == 5: koy.call(govde(), p, rs.randf() * TAU, rs.randf_range(.8, 1.3))
+		else: koy.call(maki(), p, rs.randf() * TAU, rs.randf_range(.5, 1.3))
+	for i in 2600:
+		var p := Vector2(rs.randf_range(-66, 66), rs.randf_range(ORMAN_Z0 - 10, 30))
+		if absf(p.y - 4) < 4.5 or absf(p.x) < 14 and p.y > 0 or p.y < 1 and yol_uzak(p) < 2.6 or suda.call(p, .5): continue
+		if i % 13 == 0: koy.call(cicek(i % 3), p, rs.randf() * TAU, rs.randf_range(.8, 1.3))
+		else: koy.call(ot(), p, rs.randf() * TAU, rs.randf_range(.6, 1.5))
+	# Göletin kıyısında saz.
+	for i in 150:
+		var aci := i * TAU / 150.0
+		var p := gol + Vector2(cos(aci) * 17.6, sin(aci) * 14.6) + Vector2(rs.randf_range(-.7, .7), rs.randf_range(-.7, .7))
+		koy.call(saz(), p, rs.randf() * TAU, rs.randf_range(.8, 1.4))
+	var sade := [ot(), saz(), cicek(0), cicek(1), cicek(2), maki(), govde(), kutuk()]      # küçük şeyler gölge düşürmez
 	for m in dik:
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
@@ -756,12 +885,73 @@ func manzara(ekle: Callable, rs: RandomNumberGenerator, gece: bool) -> void:
 		for i in dik[m].size(): mm.set_instance_transform(i, dik[m][i])
 		var d := MultiMeshInstance3D.new()
 		d.multimesh = mm
+		if m in sade: d.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		s.add_child(d)
 	if arazi != "yamac":
-		for i in 9: ekle.call(Modeller.dag(), Vector2(-104 + i * 26, -128 - (i % 3) * 9), i * 1.3, Vector3.ONE * (9.0 + (i % 4) * 2.5))
+		for i in 11: ekle.call(Modeller.dag(), Vector2(-130 + i * 26, -146 - (i % 3) * 9), i * 1.3, Vector3.ONE * (10.0 + (i % 4) * 2.8))
 	var n: int = s.q.get("ev", 3)
 	for i in n: ekle.call(Sehir.koyevi(i + 1, gece), Vector2(EV_YER[i][0], EV_YER[i][1]), EV_YER[i][2], Vector3.ONE)
 	for i in 5: ekle.call(Sehir.cit(), Vector2(-12.6, 9 + i * 3), PI / 2, Vector3.ONE)
+	for i in 8: ekle.call(Sehir.cit(), Vector2(-46 + i * 3.4, 25.5), 0.0, Vector3.ONE)
+
+static func ot() -> ArrayMesh:
+	return Sehir._al("orman_ot", func(b):
+		for q in [[0, 0, .42], [.16, .1, .3], [-.14, .08, .26], [.03, -.16, .34]]:
+			b.koni(q[0], 0, q[1], .07, q[2], Color("66803a"), 4, Color("97a552"))
+	)
+
+static func cicek(n: int) -> ArrayMesh:
+	return Sehir._al("orman_cicek%d" % n, func(b):
+		var c := Color(["e8e2c8", "e2b93b", "b9577e"][n])
+		for q in [[0, 0], [.22, .12], [-.18, .16], [.08, -.2]]:
+			b.koni(q[0], 0, q[1], .025, .22, Color("5d7433"), 4)
+			b.koni(q[0], .2, q[1], .075, .08, c, 6)
+	)
+
+static func saz() -> ArrayMesh:
+	return Sehir._al("saz", func(b):
+		for i in 5:
+			var x := cos(i * 2.4) * .2
+			var z := sin(i * 2.4) * .2
+			b.koni(x, 0, z, .06, .9 + (i % 3) * .3, Color("7d8b3c"), 4, Color("a5a052"))
+	)
+
+## Kesilmiş ağaç gövdesi.
+static func govde() -> ArrayMesh:
+	return Sehir._al("govde", func(b):
+		b.koni(0, 0, 0, .46, .25, Color("5e432d"), 8)
+		b.kutu(0, 0, 0, .5, .48, .5, Color("6d4a33"))
+		b.kutu(0, .48, 0, .44, .04, .44, Color("c39a68"))
+	)
+
+## Servi: dar, uzun, koyu.
+static func servi() -> ArrayMesh:
+	return Sehir._al("servi", func(b):
+		b.kutu(0, 0, 0, .2, .9, .2, Color("5f4030"), .7)
+		for i in 4:
+			var c := Color(["29432a", "2e4b2e", "355433", "3d5f39"][i])
+			b.koni(0, .6 + i * .75, 0, [.72, .66, .52, .34][i], 1.5, c, 7, c.lightened(.08))
+	)
+
+## Meşe: kalın gövde, yayvan yuvarlak taç.
+static func mese() -> ArrayMesh:
+	return Sehir._al("mese", func(b):
+		b.kutu(0, 0, 0, .42, 1.5, .42, Color("6b4a35"), .75)
+		for q in [[0, 1.2, 0, 1.2, "56712f"], [.55, 1.55, .2, .75, "648136"], [-.55, 1.6, -.15, .8, "4c662a"], [.05, 2.05, -.3, .85, "6c8a3a"], [-.1, 2.3, .25, .65, "789542"]]:
+			var c := Color(q[4])
+			b.koni(q[0], q[1] + .35, q[2], q[3], q[3] * .85, c, 7, c.lightened(.1))
+			b.koni(q[0], q[1] + .36, q[2], q[3], -q[3] * .45, c.darkened(.15), 7)
+	)
+
+## Kurumuş ağaç: çıplak gövde ve dallar.
+static func kuru() -> ArrayMesh:
+	return Sehir._al("kuru_agac", func(b):
+		var c := Color("8a7660")
+		b.kutu(0, 0, 0, .26, 2.6, .26, c, .5)
+		for q in [[.3, 1.5, 0, .7], [-.32, 1.9, .1, .62], [.1, 2.3, -.28, .5]]:
+			b.kutu(q[0] * .5, q[1], q[2] * .5, absf(q[0]) + .1, .09, absf(q[2]) + .1, c.darkened(.1))
+			b.kutu(q[0], q[1], q[2], .1, q[3], .1, c)
+	)
 
 static func maki() -> ArrayMesh:
 	return Sehir._al("maki", func(b):
@@ -792,20 +982,23 @@ func _orman_kur() -> void:
 	s._merkez = Vector2(0, -12)
 	var rs := RandomNumberGenerator.new()
 	rs.seed = 47 + int(s.q.count)
-	var yer := []
+	var turler := [cam(), mese(), servi(), kuru()]
+	var yer := [[], [], [], []]
+	var tur_rs := RandomNumberGenerator.new()      # tür seçimi yerleşimi değiştirmesin
+	tur_rs.seed = 5 + int(s.q.count)
 	for x in range(-ORMAN_X, ORMAN_X + 1, 6):
 		for z in range(ORMAN_Z0, -1, 6):
 			var p := Vector2(x + rs.randf_range(-1, 1), z + rs.randf_range(-1, 1))
 			var c := _nokta(p, .5, rs.randf_range(34, 52), "agac")
 			c.bolge = 0
-			c.ag = yer.size()
+			c.ag = []
 			for i in 3:
 				var o := rs.randf_range(.85, 1.35)
 				var yon := rs.randf() * TAU
 				var boy := o * rs.randf_range(.9, 1.2)
 				var q := p + Vector2(cos(i * 2.1 + x), sin(i * 2.1 + x)) * rs.randf_range(1.2, 2.5)
 				# Derenin yatağı açık kalır; dağın tepesindeki ağaç bodurdur.
-				if dereli() and absf(q.x - dere_x(q.y)) < 3.0: q.x = dere_x(q.y) + (3.0 if q.x > dere_x(q.y) else -3.0)
+				if dereli() and absf(q.x - dere_x(q.y)) < 4.2: q.x = dere_x(q.y) + (4.2 if q.x > dere_x(q.y) else -4.2)
 				# Yolun üstü açık kalır: ağaç kenara kayar.
 				# Bir yoldan itilen ağaç öteki yol parçasına düşebilir: birkaç kez dener, olmazsa dikmez.
 				# Boşluk, kenara yanaşan aracın dış yüzü ile ağacın taç yarıçapı kadardır.
@@ -814,36 +1007,42 @@ func _orman_kur() -> void:
 					var yk := yol_yakin(q)
 					if q.distance_to(yk) >= bos: break
 					q = yk + ((q - yk).normalized() if q != yk else Vector2.RIGHT) * (bos + .1)
-				if yol_uzak(q) < bos or dereli() and absf(q.x - dere_x(q.y)) < 2.6: continue      # dereye dikilmez
+				if yol_uzak(q) < bos or dereli() and absf(q.x - dere_x(q.y)) < 3.8: continue      # dereye dikilmez
+				var t := tur_rs.randf()
+				var tur := 0 if t < .62 else 1 if t < .79 else 2 if t < .94 else 3
 				if arazi == "dag" and yer_y(q) > 12.0:
+					tur = 0
 					o *= .55
 					boy *= .5
-				yer.append(Transform3D(Basis(Vector3.UP, yon).scaled(Vector3(o, boy, o)), _v(q, -.1)))
-	var mm := MultiMesh.new()
-	mm.transform_format = MultiMesh.TRANSFORM_3D
-	mm.use_colors = true
-	mm.mesh = cam()
-	mm.instance_count = yer.size()
-	for i in yer.size():
-		mm.set_instance_transform(i, yer[i])
-		mm.set_instance_color(i, Color.WHITE)
-	var d := MultiMeshInstance3D.new()
-	d.multimesh = mm
-	s.add_child(d)
-	_agac = [mm]
+				c.ag.append([tur, yer[tur].size()])
+				yer[tur].append(Transform3D(Basis(Vector3.UP, yon).scaled(Vector3(o, boy, o)), _v(q, -.1)))
+	_agac = []
+	for t in 4:
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.use_colors = true
+		mm.mesh = turler[t]
+		mm.instance_count = yer[t].size()
+		for i in yer[t].size():
+			mm.set_instance_transform(i, yer[t][i])
+			mm.set_instance_color(i, Color.WHITE)
+		var d := MultiMeshInstance3D.new()
+		d.multimesh = mm
+		s.add_child(d)
+		_agac.append(mm)
 	# Yanan yerin izi: küçük bir doku, noktalar arasında yumuşak geçer.
-	_yer_g = Image.create(15, 11, false, Image.FORMAT_RGBA8)
+	_yer_g = Image.create(NX, NZ, false, Image.FORMAT_RGBA8)
 	_yer_g.fill(Color(.07, .06, .055, 0))
 	_yer = ImageTexture.create_from_image(_yer_g)
 	# Yanık izi araziyi izler: aynı doku, yükseltili bir örtüye serilir.
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var boy := Vector2(15, 11) * 6
-	var bas := Vector2(-boy.x / 2, ORMAN_Z0 + 30 - boy.y / 2)
-	for x in 30:
-		for z in 22:
+	var boy := Vector2(NX, NZ) * 6
+	var bas := Vector2(-boy.x / 2, ORMAN_Z0 - 3)
+	for x in 45:
+		for z in 36:
 			for q in [[0, 0], [1, 0], [1, 1], [0, 0], [1, 1], [0, 1]]:
-				var uv := Vector2((x + q[0]) / 30.0, (z + q[1]) / 22.0)
+				var uv := Vector2((x + q[0]) / 45.0, (z + q[1]) / 36.0)
 				st.set_uv(uv)
 				st.set_normal(Vector3.UP)
 				st.add_vertex(_v(bas + uv * boy, .09))
@@ -903,9 +1102,8 @@ func _sondur(c: Dictionary) -> void:
 ## Yanan ağaç kararır, altındaki yer is tutar.
 func _iz(c: Dictionary, o: float) -> void:
 	if c.tip != "agac" or _agac.is_empty(): return
-	for i in 3: _agac[0].set_instance_color(c.ag + i, Color.WHITE.lerp(Color(.16, .13, .12), o))
-	var x := int(c.no / 11)
-	_yer_g.set_pixel(x, c.no % 11, Color(.07, .06, .055, o * .92))
+	for q in c.ag: _agac[q[0]].set_instance_color(q[1], Color.WHITE.lerp(Color(.16, .13, .12), o))
+	_yer_g.set_pixel(int(c.no / NZ), c.no % NZ, Color(.07, .06, .055, o * .92))
 	_yer_kirli = true
 
 ## Dairenin içine su düşer. Döner: söndürdüğü alev sayısı.
@@ -964,7 +1162,7 @@ func karisim_at(ic: Callable) -> int:
 
 func _boya_kizil(c: Dictionary) -> void:
 	if c.tip != "agac" or _agac.is_empty() or c.yandi: return
-	for i in 3: _agac[0].set_instance_color(c.ag + i, Color.WHITE.lerp(KARISIM, .7))
+	for q in c.ag: _agac[q[0]].set_instance_color(q[1], Color.WHITE.lerp(KARISIM, .7))
 	_yer_g.set_pixel(int(c.no / 11), c.no % 11, Color(.62, .13, .09, .82))
 	_yer_kirli = true
 

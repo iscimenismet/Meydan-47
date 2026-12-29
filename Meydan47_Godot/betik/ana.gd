@@ -1294,8 +1294,8 @@ func _saha_ac(r, op := -1, filo := []) -> void:
 	if saha.yangin != null:
 		atis = ""
 		if saha.yangin.orman:
-			hedef = Vector2(0, -25)      # yamaç ve sırt yukarı taşar, alevin geldiği yer ekranda kalsın
-			uzaklik = 120.0 if dikey else 100.0
+			hedef = Vector2(0, -38)      # yamaç ve sırt yukarı taşar, alevin geldiği yer ekranda kalsın
+			uzaklik = 145.0 if dikey else 122.0
 		elif saha.yangin.fabrika:
 			hedef = Vector2(0, -7)
 			uzaklik = 82.0 if dikey else 58.0
