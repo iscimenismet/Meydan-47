@@ -2638,6 +2638,11 @@ func _process(dt: float) -> void:
 				hedef = Vector2(3.5 if dikey and _dis_evre else 0.0, 1 if _dis_evre else (-2 if dikey else -7))      # yatayda üst odalar yıldız çubuğunun altında kalmasın
 				uzaklik = (80.0 if dikey else 58.0) if _dis_evre else (50.0 if dikey else 44.0)
 			if saha.sokak != null and izle: hedef = hedef.lerp(Vector2(0, saha.sokak.hat - 6), minf(1, dt * 2.5))
+			if saha.konvoy is Harekat and saha.konvoy.kamera_atla:
+				saha.konvoy.kamera_atla = false
+				izle = true
+				hedef = saha.konvoy.odak_noktasi()
+				uzaklik = 50.0 if dikey else 32.0
 			if saha.konvoy != null and izle: hedef = hedef.lerp(saha.konvoy.odak_noktasi(), minf(1, dt * 2.0))
 			# Savunmada kamera tehdit altındaki sokağın ağzını gösterir; oyuncu haritayı kaydırırsa bırakır.
 			if saha.savunma != null and izle and not yerlesim and not bariyer_mod:

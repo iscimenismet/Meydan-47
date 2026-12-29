@@ -27,6 +27,7 @@ betik/mekan.gd       görev mekânları: zemin, yapılar, kenar eşyası
 betik/op_yeri.gd     silahlı olay mekânları, siper eşyası ve bütün haritalardaki küçük ayrıntı
 betik/taktik.gd      silahlı olay taktiği: kol düzeni, zırhlıyla ilerleme, siper, çember, çatışma
 betik/sinema.gd      ihbar açılış filmi
+betik/harekat_harita.gd  harekât haritaları (vadi, kasaba, mağara içi)
 betik/harekat.gd     askeri harekât: komando, savunma hatları, F-16, mağara ve meskûn mahal
 betik/uniforma.gd    birim üniformaları, başlıklar, silahlar (BIRIM tablosu)
 betik/ana.gd         ekranlar ve girdi
@@ -44,8 +45,16 @@ betik/ses.gd         sesler (koddan üretilir)
 KISAYOLLAR
 Boşluk anons · P durdur · Y araç yerleşimi · R döndür · 1-9 ekip seç · Esc menü · Tekerlek veya iki parmak yakınlaştırma
 
+SÜRÜM 5.29.0
+- Mağaranın içi artık oynanıyor: üç karanlık oda, son odada elebaşı. İçeride flaş, el bombası,
+  aydınlatma fişeği ve takviye tim var.
+- Taktik yürüyüş: komandolar zırhlıların yanında tek kol ilerler, en öndeki balistik kalkanlıdır.
+- F-16 her harekâtta 2 hak ile hazır (filodaki F-16 bir hak ekler); alçak geçiş ve bomba görünür.
+- Haritalar detaylandı: düşman kampı, çadır, kule, enkaz, silahlı pikap, pazar, krater, duman.
+- Bölge adı kurgusal: Zerkan.
+
 SÜRÜM 5.28.0
-- Askeri harekât: "Suriye: mağara baskını" ve "Suriye: meskûn mahal". Üç savunma hattı
+- Askeri harekât: "Zerkan: mağara baskını" ve "Zerkan: meskûn mahal". Üç savunma hattı
   temizlenir, sonunda komandolar mağaraya ya da hedef eve girer.
 - Yeni birim: Komando (Ural'ın mürettebatı da komando oldu).
 - F-16: mağazadan alınır (rütbe 7), yalnız harekâtta gönderilir. Kalabalık hedefi bombalar;

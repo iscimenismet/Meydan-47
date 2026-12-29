@@ -1113,7 +1113,7 @@ func izlet(u: Dictionary, h: Vector2, yon: float) -> void:
 		u.iz_yol = true
 
 func izler(e: Dictionary, u: Dictionary) -> bool:
-	return u.has("izle") and not u.has("nam") and u.yol.is_empty() and u.gorev == null and u.tutsak == null and u.get("kap") == null and (taktik != null or sokak != null and e.get("hatta", true))
+	return u.has("izle") and not u.has("nam") and u.yol.is_empty() and u.gorev == null and u.tutsak == null and u.get("kap") == null and (taktik != null or sokak != null and e.get("hatta", true) or konvoy is Harekat)
 
 ## Yerdeki araçların gövdesi: [merkez, ileri, yan, yarı boy, yarı en]. Kimse aracın içinden geçmez.
 var _govde := []
@@ -3905,10 +3905,11 @@ func _ekip_eylem(e: Dictionary, u: Dictionary) -> Array:
 	var esya: String = Uniforma.BIRIM[e.tip][3] if e.don == "" else DONANIM[e.don][3]
 	var yontem: String = satir.yontem if satir != null else "baton"
 	if e.don == "cop" and e.ates: yontem = "baton"
-	var kalkan: bool = e.don == "kalkan" or oncu(e, u)
+	var kalkan: bool = e.don == "kalkan" or oncu(e, u) or u.get("kalkanli", false)
 	if kalkan: esya = "kalkan"
 	var kavga: bool = tur in ["fight", "guard"]
 	if u.yere: return [Modeller.YATIS, 0.0, ""]
+	if u.get("kalkanli", false): return [Modeller.YURU if u.hareket else Modeller.KALKAN, 0.0 if u.hareket else f, "kalkan"]      # harekâtta öndeki
 	if u.has("nam"):
 		var tb := "tufek" if e.tip in UZUN_SILAH and e.don == "" else "tabanca"
 		if u.hareket: return [Modeller.NISAN_YURU, 0.0, tb]
