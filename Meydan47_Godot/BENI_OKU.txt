@@ -43,6 +43,10 @@ betik/ses.gd         sesler (koddan üretilir)
 KISAYOLLAR
 Boşluk anons · P durdur · Y araç yerleşimi · R döndür · 1-9 ekip seç · Esc menü · Tekerlek veya iki parmak yakınlaştırma
 
+SÜRÜM 5.27.0
+- Koruma aracı yeni model: siyah sedan, tepe ve ızgara çakarları, plakada KORUMA, kurgusal arma.
+  Kaynak: kaynak/model/passat.html; passat_dok.js → passat_cevir.py → passat_paketle.gd → model/passat.res.
+
 SÜRÜM 5.26.1
 - Polis ve askeri helikopter büyütüldü.
 - Polis helikopterindeki amblem kurgusal armayla değiştirildi (altın halka, sekiz köşeli yıldız).

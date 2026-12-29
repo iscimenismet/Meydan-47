@@ -657,7 +657,7 @@ const ARAC := {
 	8: [4.7, 1.98, 1.82, "f4f8fc", "e3ee35", "1557c9", "suv", "TRAFİK"], 9: [5.4, 2.2, 2.16, "4a535c", "5b7690", "2c3a49", "suv", "PÖH"], 10: [5.0, 2.0, 2.25, "f4f8fc", "12b89d", "f4f8fc", "minibus", "İLETİŞİM"],
 	11: [6.6, 2.25, 2.6, "1c56b4", "f4f8fc", "1c56b4", "otobus", "ÇEVİK"], 12: [5.9, 2.5, 2.46, "8c8b68", "", "", "kama", "DESTEK"], 13: [7.4, 2.45, 2.8, "66793a", "8a9a5c", "66793a", "branda", "DESTEK"],
 	15: [6.0, 2.6, 2.64, "2a3542", "3f8fe8", "1a2838", "zirh", "PÖH"], 16: [7.8, 2.8, 2.3, "7d8767", "", "", "kama", "DESTEK"], 17: [5.8, 2.3, 2.15, "0f827b", "7ff0c8", "0f827b", "zirh", "POYRAZ"],
-	18: [5.3, 2.0, 1.72, "252e3a", "c9a24a", "252e3a", "suv", "KORUMA"], 19: [7.0, 2.45, 2.6, "e9eef2", "0a8a80", "0a6d68", "zirh", "BORA"], 20: [5.6, 2.15, 2.35, "2557a9", "ffb02e", "2557a9", "minibus", "SİS"],
+	18: [5.3, 2.0, 1.72, "252e3a", "c9a24a", "252e3a", "suv", ""], 19: [7.0, 2.45, 2.6, "e9eef2", "0a8a80", "0a6d68", "zirh", "BORA"], 20: [5.6, 2.15, 2.35, "2557a9", "ffb02e", "2557a9", "minibus", "SİS"],
 	21: [5.4, 2.1, 2.45, "ffffff", "e8324a", "f6e23a", "minibus", "SAĞLIK"], 22: [4.7, 2.0, 1.85, "25465c", "deed27", "25465c", "suv", "BEKÇİ"], 23: [6.6, 2.55, 2.46, "24428b", "7ff0c8", "24428b", "zirh", "BULUT"],
 	24: [5.4, 2.1, 1.95, "ff6a22", "ffffff", "ff6a22", "pikap", "KURTARMA"], 25: [7.8, 2.45, 2.95, "d8232c", "f6e23a", "d8232c", "itfaiye", "İTFAİYE"], 26: [9.0, 2.45, 2.7, "d8232c", "f4f8fc", "d8232c", "merdiven", "İTFAİYE"],
 	27: [5.8, 2.15, 2.6, "ffffff", "e8324a", "f6e23a", "minibus", "AMBULANS"], 28: [5.0, 2.05, 2.15, "f4f8fc", "1557c9", "ffb02e", "minibus", "KÖPEKLİ TİM"], 29: [8.6, 2.45, 3.0, "17324f", "53e6cc", "17324f", "komuta", "KOMUTA"],
@@ -770,6 +770,7 @@ static func lamba_rengi(k: int) -> Array:
 
 static func arac(k: int) -> ArrayMesh:
 	if _bellek.has(k): return _bellek[k]
+	if k == 18: return _passat()
 	_lamba = []
 	var b := Kurucu.new()
 	var koyu := Color("1b2736")
@@ -792,6 +793,30 @@ static func arac(k: int) -> ArrayMesh:
 	_bellek[k] = b.bitir(3)
 	_lambalar[k] = _lamba
 	return _bellek[k]
+
+## Hazır modelin ince sacları iki yüzden de görünür (üçgenleri ikiye katlamadan).
+static func _iki_yuzlu(tur: int) -> ShaderMaterial:
+	var ad := "iki%d" % tur
+	if not _mat.has(ad):
+		var m: ShaderMaterial = malzeme(tur).duplicate()
+		var sh := Shader.new()
+		sh.code = m.shader.code.replace("shader_type spatial;", "shader_type spatial;\nrender_mode cull_disabled;")
+		m.shader = sh
+		_mat[ad] = m
+		if tur < 5: _ozel.append(weakref(m))      # gökyüzü rengi bununla da değişsin
+	return _mat[ad]
+
+## Koruma aracı hazır modeldir (kaynak/model/passat_cevir.py): plakasında KORUMA yazar.
+static func _passat() -> ArrayMesh:
+	var m: ArrayMesh = load("res://model/passat.res")
+	for i in m.get_surface_count():
+		m.surface_set_material(i, _iki_yuzlu(["boya", "cam", "isik"].find(m.surface_get_name(i)) + 3))
+	var mavi := Color("1a3cff")
+	var kirmizi := Color("ff1020")
+	# lambalar: tepe ve ön ızgara; [yer, renk, sağ sol yeri]
+	_lambalar[18] = [[Vector3(.26, 1.86, -.25), mavi, .2], [Vector3(.275, .31, -2.9), mavi, .2], [Vector3(-.275, .31, -2.9), kirmizi, .8], [Vector3(-.26, 1.86, -.25), kirmizi, .8]]
+	_bellek[18] = m
+	return m
 
 ## Makam aracının süsü: krom ızgara, yan çıta, cam çerçevesi, jant göbeği ve çamurluklarda forslar.
 static func _makam(b: Kurucu) -> void:
