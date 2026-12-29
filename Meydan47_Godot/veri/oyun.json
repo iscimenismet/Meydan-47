@@ -2504,7 +2504,7 @@
    "limit": 360,
    "major": true
   },
-  {"name": "VIP koruma: otoban pususu", "district": 1, "kind": "armed", "icon": "alert", "brief": "Konuğun konvoyu çevre otoyolundan geçecek, istihbarat pusu uyarısı veriyor. Araçların arkasında siper al, destek çağır, yolu açıp konuğu kaçır.", "fleet": [18, 18, 0], "count": 18, "seconds": 75, "goal": "Konuğu sağ salim ulaştır", "konvoy": {"harita": "otoban"}, "major": true}, {"name": "VIP koruma: dağ geçidi", "district": 2, "kind": "armed", "icon": "alert", "brief": "Konvoy dağ yolundan geçecek. Saldırganlarda el bombası olduğu bildiriliyor: ekipleri siperde tut, halkaların içinde kalma.", "fleet": [18, 18, 9], "count": 18, "seconds": 75, "goal": "Konuğu geçitten sağ çıkar", "konvoy": {"harita": "dag", "bomba": true}, "major": true}, {"name": "VIP koruma: köprüde kıstırma", "district": 1, "kind": "armed", "icon": "alert", "brief": "Konvoy köprünün ortasında iki uçtan kıstırılacak. Kaçacak yan yol yok; bombalı saldırı bekleniyor.", "fleet": [18, 18, 9, 0], "count": 18, "seconds": 75, "goal": "Köprüden konuğu çıkar", "konvoy": {"harita": "kopru", "bomba": true}, "major": true}, {"name": "Miting koruması: suikast ihbarı", "district": 0, "kind": "armed", "icon": "alert", "brief": "Cumhurbaşkanı mitingde konuşacak, suikast ihbarı var. Kalabalıktaki şüpheliyi, çatıdaki keskin nişancıyı ve sahipsiz çantayı zamanında fark et.", "fleet": [18, 18, 0], "count": 12, "seconds": 75, "goal": "Konuşmayı olaysız bitirt", "miting": true, "major": true}
+  {"name": "VIP koruma: otoban pususu", "district": 1, "kind": "armed", "icon": "alert", "brief": "Konuğun konvoyu çevre otoyolundan geçecek, istihbarat pusu uyarısı veriyor. Araçların arkasında siper al, destek çağır, yolu açıp konuğu kaçır.", "fleet": [18, 18, 0], "count": 18, "seconds": 75, "goal": "Konuğu sağ salim ulaştır", "konvoy": {"harita": "otoban"}, "major": true}, {"name": "VIP koruma: dağ geçidi", "district": 2, "kind": "armed", "icon": "alert", "brief": "Konvoy dağ yolundan geçecek. Saldırganlarda el bombası olduğu bildiriliyor: ekipleri siperde tut, halkaların içinde kalma.", "fleet": [18, 18, 9], "count": 18, "seconds": 75, "goal": "Konuğu geçitten sağ çıkar", "konvoy": {"harita": "dag", "bomba": true}, "major": true}, {"name": "VIP koruma: köprüde kıstırma", "district": 1, "kind": "armed", "icon": "alert", "brief": "Konvoy köprünün ortasında iki uçtan kıstırılacak. Kaçacak yan yol yok; bombalı saldırı bekleniyor.", "fleet": [18, 18, 9, 0], "count": 18, "seconds": 75, "goal": "Köprüden konuğu çıkar", "konvoy": {"harita": "kopru", "bomba": true}, "major": true}, {"name": "Miting koruması: suikast ihbarı", "district": 0, "kind": "armed", "icon": "alert", "brief": "Cumhurbaşkanı mitingde konuşacak, suikast ihbarı var. Kalabalıktaki şüpheliyi, çatıdaki keskin nişancıyı ve sahipsiz çantayı zamanında fark et.", "fleet": [18, 18, 0], "count": 12, "seconds": 75, "goal": "Konuşmayı olaysız bitirt", "miting": true, "major": true}, {"name": "Suriye: mağara baskını", "district": 1, "kind": "armed", "icon": "alert", "brief": "Sınır ötesinde silahlı bir grup vadideki mağarayı karargâh yapmış. Komandolar zırhlılarla yaklaşacak; üç savunma hattını geçip mağaraya gir.", "fleet": [13, 34, 12], "count": 27, "seconds": 150, "goal": "Mağarayı ele geçir", "harekat": {"yer": "magara"}, "major": true}, {"name": "Suriye: meskûn mahal", "district": 1, "kind": "armed", "icon": "alert", "brief": "Yıkık bir sınır kasabasında silahlı hücre sokakları tutmuş, evlerde siviller var. Hat hat ilerle, hedef eve gir; hava saldırısında sivillere dikkat.", "fleet": [34, 34, 13], "count": 27, "seconds": 150, "goal": "Hedef evi ele geçir", "harekat": {"yer": "sehir"}, "major": true}
  ],
  "operasyon": [
   {
@@ -4533,8 +4533,7 @@
    0
   ],
   [2, 900, 0],
-  [1, 640, 0]
- ],
+  [1, 640, 0], [7, 9000, 0]],
  "sira": [
   0,
   36,
@@ -4576,8 +4575,7 @@
   13,
   12,
   14,
-  16
- ],
+  16, 46],
  "sinir": [
   6,
   5,
@@ -4624,8 +4622,7 @@
   2,
   1,
   4,
-  5
- ],
+  5, 1],
  "guc": [
   4,
   0,
@@ -4672,8 +4669,7 @@
   9,
   12,
   5,
-  8
- ],
+  8, 16],
  "arac": [
   "Polis aracı",
   "TOMA",
@@ -4687,7 +4683,7 @@
   "PÖH 4×4",
   "Müzakere aracı",
   "Çevik midibüs",
-  "Destek zırhlısı",
+  "Paletli zırhlı",
   "Destek kamyonu",
   "Kurtarma helikopteri",
   "PÖH zırhlısı",
@@ -4720,8 +4716,7 @@
   "Yangın helikopteri",
   "Yangın uçağı",
   "Su tankeri",
-  "Orman arazözü"
- ],
+  "Orman arazözü", "F-16"],
  "rol": [
   "4 polis",
   "Su · yangın",
@@ -4768,8 +4763,7 @@
   "Yangın · su kovası",
   "Yangın · geniş su şeridi",
   "Yangın · su ikmali, 2 itfaiyeci",
-  "Yangın · arazi, 3 itfaiyeci"
- ],
+  "Yangın · arazi, 3 itfaiyeci", "Harekât · hava saldırısı"],
  "kod": [
   [
    "Sarı kod",
@@ -5084,8 +5078,7 @@
   0,
   0,
   2,
-  3
- ],
+  3, 0],
  "ekip": [
   "police",
   "police",
@@ -5100,7 +5093,7 @@
   "liaison",
   "rapid",
   "soldier",
-  "soldier",
+  "komando",
   "soldier",
   "special",
   "soldier",
@@ -5132,9 +5125,8 @@
   "fire",
   "fire",
   "fire",
-  "fire"
- ],
- "birim": {
+  "fire", "soldier"],
+ "birim": {"komando": "Komando", 
   "gendarme": "Jandarma",
   "soldier": "Destek birliği",
   "police": "Polis",

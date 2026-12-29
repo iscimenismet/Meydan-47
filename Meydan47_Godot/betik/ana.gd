@@ -214,7 +214,7 @@ func _resimleri_cek() -> void:
 		var m := Modeller.arac_dugum(k)
 		kok.add_child(m)
 		if k in [5, 14]: m.position = Vector3(0, -2.3, -1.7)      # kuyruk uzun: kareye ortala
-		c.size = 12.0 if k == 5 else 14.5 if k == 14 else 5.4 if k == 42 else 9.5 if k == 43 else (2.6 if k in [7, 30] else m.mesh.get_aabb().size.z * .66)
+		c.size = 12.0 if k == 5 else 14.5 if k == 14 else 5.4 if k == 42 else 9.5 if k == 43 else 13.0 if k == 46 else (2.6 if k in [7, 30] else m.mesh.get_aabb().size.z * .66)
 		await RenderingServer.frame_post_draw
 		await RenderingServer.frame_post_draw
 		resim[k] = ImageTexture.create_from_image(v.get_texture().get_image())
@@ -879,7 +879,7 @@ func _serbest_plan(i: int) -> void:
 		r.birim = f
 		r.serbest = true
 		if q.kind == "fight": r.yontem = "calm" if not q.has("savun") else "baton"
-		_saha_ac(r), "ana"], ["Vazgeç", kapat_pencere, ""]], _filo_secici(plan, sinir, Callable(), q.get("hava", false)))
+		_saha_ac(r), "ana"], ["Vazgeç", kapat_pencere, ""]], _filo_secici(plan, sinir, Callable(), q.get("hava", false), q.has("harekat")))
 
 func _serbest_sonu(s: Dictionary, r: Dictionary) -> void:
 	var ev := func():
@@ -967,14 +967,14 @@ func _op_plan(i: int) -> void:
 		Oyun.odunc = []
 		kapat_pencere(), ""]], kutu)
 
-func _filo_secici(plan: Dictionary, sinir: Callable, degisti := Callable(), yalniz_hava := false) -> Control:
+func _filo_secici(plan: Dictionary, sinir: Callable, degisti := Callable(), yalniz_hava := false, harekat := false) -> Control:
 	var s := ScrollContainer.new()
 	s.custom_minimum_size.y = 250.0 if dikey else clampf(size.y - 400, 150, 250)
 	s.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	var g := GridContainer.new()
 	g.columns = 1 if dikey else 2
 	s.add_child(A.esnek(g))
-	var liste: Array = plan.keys() + Oyun.veri.sira.filter(func(a): return not plan.has(a) and (not a in Oyun.YANGIN_HAVA or Oyun.ITFAIYE.any(func(x): return plan.has(x))))
+	var liste: Array = plan.keys() + Oyun.veri.sira.filter(func(a): return not plan.has(a) and (not a in Oyun.YANGIN_HAVA or Oyun.ITFAIYE.any(func(x): return plan.has(x))) and (harekat or not a in Oyun.ASKERI_HAVA))
 	for a in liste:
 		if sinir.call(a) <= 0 or yalniz_hava and not a in Oyun.YANGIN_HAVA: continue
 		var say := A.baslik("", 20, A.ALTIN)
@@ -1222,7 +1222,7 @@ func _sevk_penceresi(r: Dictionary, amir: int) -> void:
 		var f: Array = liste.call()
 		if f.is_empty(): return
 		Oyun.ekip_gonder(r, f, amir)
-		kapat_pencere(), "ana"], ["Geri", func(): _ihbar_penceresi(r), ""]], A.kutudaki([_filo_secici(plan, func(a): return Oyun.bos(a), yaz, Oyun.ihbar(r).get("hava", false)), l]))
+		kapat_pencere(), "ana"], ["Geri", func(): _ihbar_penceresi(r), ""]], A.kutudaki([_filo_secici(plan, func(a): return Oyun.bos(a), yaz, Oyun.ihbar(r).get("hava", false), Oyun.ihbar(r).has("harekat")), l]))
 
 func _emir_penceresi(r: Dictionary) -> void:
 	var q := Oyun.ihbar(r)
@@ -1318,7 +1318,7 @@ func _saha_ac(r, op := -1, filo := []) -> void:
 	_kalite()
 	if Oyun.k.rehber == 3: Oyun.k.rehber = 4
 	goster("saha")
-	if Oyun.k.sinema == 1 and (r == null or not r.has("sinema")): return _sinema_ac(r)
+	if Oyun.k.sinema == 1 and (r == null or not r.has("sinema")) and not saha.konvoy is Harekat: return _sinema_ac(r)
 	_saha_hazir()
 
 ## Açılış filmi: aynı olay türü daha önce görüldüyse kısa sürümü oynar.
@@ -1397,7 +1397,7 @@ func _saha_ekrani() -> void:
 	if Oyun.v.acik and saha.op < 0:
 		_u.sehir = A.dugme("Şehir", func(): goster("sehir"))
 		sag.add_child(_u.sehir)
-	if not telefon and saha.sokak == null and saha.tur != "bina" and not saha.q.get("hava", false): sag.add_child(A.dugme("Araç yerleşimi", func(): _yerlesim_ac(not yerlesim)))
+	if not telefon and saha.sokak == null and saha.konvoy == null and saha.tur != "bina" and not saha.q.get("hava", false): sag.add_child(A.dugme("Araç yerleşimi", func(): _yerlesim_ac(not yerlesim)))
 	# Telsiz sağ üst köşededir: destek tek dokunuşla istenir.
 	if saha.satir == null or not saha.satir.get("joh", false):
 		_u.telsiz = A.dugme("Telsiz", _telsiz_penceresi, "yesil")
@@ -1546,7 +1546,7 @@ func _saha_menu() -> void:
 	var d := [["Devam et", kapat_pencere, "ana"], ["Nasıl oynanır?", _yardim, ""], ["Oyun hızı · " + ("yarım" if hiz == .5 else "%d×" % hiz), func():
 		hiz = 2.0 if hiz == 1 else (.5 if hiz == 2 else 1.0)
 		_saha_menu(), ""]]
-	if saha.tur != "bina" and saha.sokak == null and not saha.q.get("hava", false): d.append(["Araç yerleşimi", func(): _yerlesim_ac(true), ""])
+	if saha.tur != "bina" and saha.sokak == null and saha.konvoy == null and not saha.q.get("hava", false): d.append(["Araç yerleşimi", func(): _yerlesim_ac(true), ""])
 	if saha.op < 0 and not _yan_gorev(saha.satir):
 		d.append(["Komutayı merkeze devret", func():
 			_saha_kapat()
@@ -1567,8 +1567,10 @@ func _telsiz_penceresi(hepsi := false) -> void:
 	var ilk: Array = ([1, 11, 4, 37, 39] if tur == "fight" else [9, 34, 15] if tur == "bina" else []) + Oyun.TERCIH.get(tur, [])
 	var l := []
 	var yalniz_hava: bool = saha.op < 0 and saha.q.get("hava", false) and not saha.yangin.yol_tehdidi()
+	var harekat: bool = saha.op < 0 and saha.q.has("harekat")
+	if harekat: ilk = Oyun.TERCIH.harekat
 	if saha.op < 0 and saha.q.get("hava", false): ilk = Oyun.YANGIN_HAVA.duplicate() if yalniz_hava else [45, 25, 42, 43]
-	for a in ilk + Oyun.veri.sira: if (not yalniz_hava or a in Oyun.YANGIN_HAVA) and not a in l and a in Oyun.veri.sira and (tur == "fire" or not a in Oyun.YANGIN_HAVA) and sinir.call(a) > 0: l.append(a)
+	for a in ilk + Oyun.veri.sira: if (not yalniz_hava or a in Oyun.YANGIN_HAVA) and not a in l and a in Oyun.veri.sira and (tur == "fire" or not a in Oyun.YANGIN_HAVA) and (harekat or not a in Oyun.ASKERI_HAVA) and sinir.call(a) > 0: l.append(a)
 	var fazla := l.size() > 6 and not hepsi
 	for a in (l.slice(0, 6) if fazla else l):
 		var b := A.ikili(Oyun.veri.arac[a], "%d hazır · %s" % [sinir.call(a), Oyun.veri.rol[a]], func():
@@ -2053,7 +2055,7 @@ func _diger_liste() -> Array:
 		s.dagit()
 		kapat_pencere()])
 	if Oyun.saha_ihbari != null and (Oyun.emir_ister(Oyun.saha_ihbari) or s.tur == "guard" and s.kavga_say > 0): l.append(["Bütün emirler", "Plastik mermi, sürekli gaz", func(): _emir_penceresi(Oyun.saha_ihbari)])
-	if s.sokak == null and s.araclar.any(func(a): return not a.hava): l.append(["Araç yerleşimi", "Durdur, araçları sürükle", func():
+	if s.sokak == null and s.konvoy == null and s.araclar.any(func(a): return not a.hava): l.append(["Araç yerleşimi", "Durdur, araçları sürükle", func():
 		kapat_pencere()
 		_yerlesim_ac(true)])
 	return l
@@ -2287,7 +2289,7 @@ func _ipucu() -> String:
 		"search": return "Kayıp yalnız yakından fark edilir. Arama kurtarma ve köpek daha uzaktan bulur. İz bulunursa alan daralır."
 		"fire": return "Aleve dokun, ekip oraya gitsin." + ("" if s.yangin.orman else " Polis çevreyi tutarsa yangın yavaş yayılır.")
 		"armed": return s.silahli_ipucu()
-		"konvoy": return "Saldırgana dokun, ateş ona toplansın. Ön temizlenince Yolu aç."
+		"konvoy": return "Düşmana dokun, ateş ona toplansın. Hat temizlenince İlerle." if s.konvoy is Harekat else "Saldırgana dokun, ateş ona toplansın. Ön temizlenince Yolu aç."
 		"guard": return "Riski düşürmek için noktalara ekip ve bariyer dağıt. Kapıdaki ekip arama yapar." if s.hazirlik > 0 else "Noktaları tut. Kavga çıkarsa en yakın ekibi gönder."
 		"bomb": return "Uzman çalışırken diğer ekipler pakete 6 metreden fazla yaklaşmasın."
 		"street":

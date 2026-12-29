@@ -19,6 +19,7 @@ const BIRIM := {
 	"traffic": ["cfe0f2", "18253f", "kasket_beyaz", "isaret", ["fosfor", "kemer_beyaz", "bot"], "d6ec2f", "TRAFİK", []],
 	"liaison": ["eef3f8", "31425a", "kulaklik", "megafon", ["yelek", "kravat"], "10a08f", "İLETİŞİM", []],
 	"soldier": ["66793a", "5c6d35", "mig", "tufek", ["plaka", "dizlik", "canta", "kilif", "kargo"], "4c5a2c", "", ["66793a", "4a5a2b", "7f8a50", "3b4524"]],
+	"komando": ["6d6a45", "5f5c3b", "mig", "tufek", ["plaka", "dizlik", "canta", "kilif", "kar_kum", "kargo"], "3f4527", "KOMANDO", ["7a744c", "46512f", "98895f", "333a24"]],
 	"gas": ["2c3a34", "20282a", "gazmaske", "gazatar", ["zirh", "kemer", "tup"], "3d5a4a", "GAZ", []],
 	"responder": ["39424e", "242c37", "cevik_acik", "gazatar", ["plaka", "dizlik", "kilif"], "4b5460", "MÜDAHALE", []],
 	"medic": ["f2f5f8", "1c2c4c", "saglik", "canta", ["saglik", "stetoskop"], "d62f3c", "112", []],
@@ -36,8 +37,8 @@ const BIRIM := {
 	"k9": ["35557c", "2b3440", "kep", "", ["yelek", "kemer", "bilek"], "4b5a34", "K-9", []]}
 
 ## Öncüsü balistik kalkan taşıyan birimler.
-const BALISTIK := ["special", "joh", "joak", "soldier"]
-const UZUN_SILAH := ["special", "soldier", "joh", "joak", "gendarme", "jasayis", "shield", "rapid", "responder"]     # tüfek taşıyan birimler
+const BALISTIK := ["special", "joh", "joak", "soldier", "komando"]
+const UZUN_SILAH := ["special", "soldier", "komando", "joh", "joak", "gendarme", "jasayis", "shield", "rapid", "responder"]     # tüfek taşıyan birimler
 
 ## Sırtta ve araçta kısa adın altına yazılan tam ad.
 const TAM := {"special": "POLİS ÖZEL HAREKAT", "joh": "JANDARMA ÖZEL HAREKAT", "joak": "JANDARMA ÖZEL ASAYİŞ"}
@@ -703,7 +704,7 @@ static func _tufek(b, kum: Color, tip: String) -> void:
 	var kt := func(x: float, y: float, z: float, w: float, h: float, l: float, r: Color, t := 0): b.kutu(Vector3(x, y, z), Vector3(w, h, l), r, 10, t, 2)
 	var kr := Color("262d37")
 	var ince: bool = tip in BALISTIK      # öbür birimler tüfeği seyrek taşır, ağı hafif kalır
-	var uz: float = {"soldier": .07, "joak": -.05}.get(tip, 0.0)      # kundak ve namlu farkı
+	var uz: float = {"soldier": .07, "komando": .07, "joak": -.05}.get(tip, 0.0)      # kundak ve namlu farkı
 	# gövde
 	_kesit(b, [[.052, .008], [.052, .052], [-.15, .052], [-.15, -.012], [-.055, -.016], [-.02, .0]], .034, kum, 2, 6)
 	_kesit(b, [[.062, .052], [.062, .088], [.045, .098], [-.152, .098], [-.152, .052]], .036, kum.lightened(.05), 2, 6)
@@ -748,7 +749,7 @@ static func _tufek(b, kum: Color, tip: String) -> void:
 	kt.call(0, .03, .18, .036, .012, .03, SIYAH)
 	# nişangâh
 	match tip:
-		"joh", "soldier":
+		"joh", "soldier", "komando":
 			b.namlu(0, .142, -.13, .03, .0145, kr, 10, 2, 9)
 			b.namlu(0, .142, -.18, -.125, .022, kr, 10, 2, 10)
 			b.namlu(0, .142, -.183, -.179, .018, Color("5f9fc4"), 10, 2, 10)
@@ -852,7 +853,7 @@ static func _kalkan(b, jandarma: bool) -> void:
 
 ## Balistik kalkan: siyah ya da kum rengi kalın levha, üstte cam yarık, birim adı. Yalnız timin öncüsünde görünür.
 static func _balistik(b, tip: String) -> void:
-	var r: Color = {"joh": Color("5d5a3c"), "soldier": Color("4d5a31")}.get(tip, Color("1c222b"))
+	var r: Color = {"joh": Color("5d5a3c"), "soldier": Color("4d5a31"), "komando": Color("4f5230")}.get(tip, Color("1c222b"))
 	var n := func(u: float, v: float, d: float) -> Vector3: return Vector3(-.2 + u, .545 - (d - u * u * .5), -v)
 	var lev := func(u0: float, u1: float, v0: float, v1: float, d: float, c: Color):
 		var bol := 5 if u1 - u0 > .2 else 1

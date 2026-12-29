@@ -146,9 +146,9 @@ func kur_ihbar(r: Dictionary) -> void:
 	if q.has("savun"):
 		tur = "savun"
 		savunma = Savunma.new(self, q)
-	if q.has("konvoy") or q.has("miting"):
+	if q.has("konvoy") or q.has("miting") or q.has("harekat"):
 		tur = "konvoy"
-		konvoy = Miting.new(self) if q.has("miting") else Konvoy.new(self, q.konvoy)
+		konvoy = Miting.new(self) if q.has("miting") else Harekat.new(self, q.harekat) if q.has("harekat") else Konvoy.new(self, q.konvoy)
 	mekan = "" if konvoy != null and not konvoy is Miting else Mekan.sec(self)
 	if tur == "fire": yangin = Yangin.new(self)
 	var orman: bool = yangin != null and yangin.orman
@@ -184,7 +184,7 @@ func kur_ihbar(r: Dictionary) -> void:
 			kisiler.pop_front()
 			cozulen += 1
 		for i in int(isaretler.size() * f): _bitir_isaret(isaretler[i])
-	soyle("Miting başlıyor." if konvoy is Miting else "Konvoy yola çıktı." if konvoy != null else "Ekip yaklaşıyor." if Oyun.emir_ister(r) else "Ekip iniyor.")
+	soyle("Tim bölgeye intikal ediyor." if konvoy is Harekat else "Miting başlıyor." if konvoy is Miting else "Konvoy yola çıktı." if konvoy != null else "Ekip yaklaşıyor." if Oyun.emir_ister(r) else "Ekip iniyor.")
 
 func kur_op(i: int, filo: Array) -> void:
 	op = i
@@ -602,6 +602,7 @@ func _dunya(bolge: int, gece: bool) -> void:
 		sokak.zemin(b)
 		if sokak.o.tema == "liman": Mekan._su(self, Vector2(90, -30), Vector2(131, 330), gece, -.03, true)
 	elif savunma != null: savunma.zemin(b, kar)
+	elif konvoy is Harekat: konvoy.zemin(b)
 	elif _yolda(): Yol.zemin(self, b, konvoy.harita)
 	elif yangin != null and yangin.orman: yangin.zemin(b)
 	elif _alp:
@@ -664,6 +665,7 @@ func _dunya(bolge: int, gece: bool) -> void:
 	rs.seed = 47 + bolge
 	if sokak != null: sokak.binalar(ekle, gece)
 	elif savunma != null: savunma.binalar(ekle, gece, kar)
+	elif konvoy is Harekat: konvoy.manzara(ekle, gece)
 	elif _yolda(): Yol.manzara(ekle, rs, konvoy.harita, gece)
 	elif yangin != null and yangin.orman: yangin.manzara(ekle, rs, gece)
 	elif _alp:
@@ -2721,7 +2723,7 @@ func _hat_diz() -> void:
 
 func _vur(u: Dictionary, e: Dictionary, n: float) -> void:
 	if u.yere or u.koru > 0 or Oyun.hile("zirh"): return
-	var k: float = (.82 if e.tip in ["soldier", "special", "joh", "joak"] else 1.0) * ((.6 if e.tip == "eod" else (.76 if _kalkanli(e) else (.92 if e.don != "" else 1.0)))) * (1 - Oyun.etki("depo"))
+	var k: float = (.82 if e.tip in ["soldier", "special", "joh", "joak", "komando"] else 1.0) * ((.6 if e.tip == "eod" else (.76 if _kalkanli(e) else (.92 if e.don != "" else 1.0)))) * (1 - Oyun.etki("depo"))
 	for a in araclar: if a.hava and a.destek and a.p.distance_to(u.p) < 11: k *= .75; break
 	for a in araclar: if a.tip == 40 and a.indi and a.p.distance_to(u.p) < 9: k *= .7; break
 	if e.get("sok", false): k *= 1.2
@@ -3344,7 +3346,7 @@ func kayip_ipucu() -> String:
 func pay() -> int:
 	if tur == "bina": return q.floors.size()
 	if tur == "armed": return noktalar.size()
-	if tur == "konvoy": return 2
+	if tur == "konvoy": return 6 if konvoy is Harekat else 2      # harekâtta çatışma ağırdır
 	return q.count / 60 if satir != null else 0
 
 func _sonuc(ok: bool) -> void:
@@ -3625,7 +3627,7 @@ func _operasyon(dt: float, polis: Array) -> void:
 		if en != null and m < 3.4 and en.git == 0:
 			dovus_polis(x, en)
 			if randf() < dt * .3: dovus_halk(en, x)
-		if en != null: en.can -= dt * (1.46 if x[1].tip in ["soldier", "special", "joh", "joak"] else 1.12) * (1.3 if x[0].p.distance_to(sef) < 5 else 1.0) * (1 + Oyun.etki("egitim"))
+		if en != null: en.can -= dt * (1.46 if x[1].tip in ["soldier", "special", "joh", "joak", "komando"] else 1.12) * (1.3 if x[0].p.distance_to(sef) < 5 else 1.0) * (1 + Oyun.etki("egitim"))
 	_duvarlar(dt, polis)
 	for h in araclar:
 		if h.hava and h.destek: for a in kisiler: if a.p.distance_to(h.p) < 8: a.can -= .17 * dt; a.blok = maxf(a.blok, .04)
@@ -3839,7 +3841,7 @@ func _dovus_durus(a: Dictionary) -> Array:
 func _dizde(e: Dictionary, u: Dictionary) -> bool: return not u.hareket and u.yol.is_empty() and e.u.size() > 3 and u.no < mini(_sutun(e), e.u.size() / 2)
 
 ## Silahlı olayda içeri girebilen birimler. Gerisi çevreyi tutar.
-const SALDIRI := ["special", "joh", "joak", "soldier"]
+const SALDIRI := ["special", "joh", "joak", "soldier", "komando"]
 const GERIDE := ["fire", "rescue"]          # yangın ve arama dışında olaya karışmayan birimler
 
 func _saldiri_var() -> bool:
@@ -3940,7 +3942,7 @@ func _ekip_eylem(e: Dictionary, u: Dictionary) -> Array:
 				return [Modeller.ANONS if (u.no + e.no) % 4 == 0 else Modeller.DUR, f * .2, ""]
 			var ot2: float = _zaman - u.get("ates_an", -9.0)
 			if ot2 < .5: return [Modeller.DIZ_ATES if u.no % 2 else Modeller.ATES, ot2, "tufek" if e.tip in UZUN_SILAH else "tabanca"]
-			if u.get("siper", false) and not u.hareket: return [Modeller.DIZ_NISAN if e.tip == "koruma" else Modeller.COMEL, 0.0, "tufek" if e.tip in UZUN_SILAH else "tabanca"]
+			if u.get("siper", false) and not u.hareket: return [Modeller.DIZ_NISAN if e.tip in ["koruma", "komando"] else Modeller.COMEL, 0.0, "tufek" if e.tip in UZUN_SILAH else "tabanca"]
 			if u.hd < 40: return [Modeller.DIZ_NISAN if u.no % 2 and not u.hareket else Modeller.NISAN, f, "tufek" if e.tip in UZUN_SILAH else "tabanca"]
 		"fire":
 			if e.tip == "fire": return [Modeller.HORTUM, f, esya] if u.alev != null else [Modeller.DUR, f * .3, ""]
@@ -3967,7 +3969,7 @@ func _ekip_eylem(e: Dictionary, u: Dictionary) -> Array:
 			if e.don in ["plastik", "gazatar"] and u.hd < 15: return [(Modeller.DIZ_NISAN if _dizde(e, u) else Modeller.NISAN) if e.ates or u.hd < 11 else Modeller.DUR, f, esya]
 			if u.hd < 7.5:
 				if e.tip == "liaison": return [Modeller.ANONS, f, esya]
-				if e.tip in ["medic", "soldier", "special", "joh", "joak"]: return [Modeller.NISAN if e.tip != "medic" else Modeller.DUR, f, esya]
+				if e.tip in ["medic", "soldier", "special", "joh", "joak", "komando"]: return [Modeller.NISAN if e.tip != "medic" else Modeller.DUR, f, esya]
 				if not kalkan and (tur in ["op", "savun"] and u.hd < 2.8 or yontem == "baton" and kavga and u.hd < 4): return [Modeller.GARD, f, "cop"]
 				if kalkan: return [Modeller.KALKAN, f, esya]
 				if yontem in ["wait", ""]: return [Modeller.DUR, f * .3, esya]

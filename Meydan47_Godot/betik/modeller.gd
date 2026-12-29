@@ -655,7 +655,7 @@ const ARAC := {
 	39: [5.6, 2.1, 2.4, "f4f8fc", "7a4be0", "f4f8fc", "minibus", "YANKI"], 40: [6.9, 2.5, 2.5, "f4f8fc", "1557c9", "f4f8fc", "duvar", "SET"],
 	3: [6.4, 2.3, 2.3, "f4f8fc", "ffb02e", "1b2736", "kamyonet", "BARİYER"], 4: [8.2, 2.4, 2.85, "f4f8fc", "1557c9", "f4f8fc", "otobus", "POLİS"], 6: [5.2, 2.05, 2.3, "f4f8fc", "1557c9", "f4f8fc", "minibus", "POLİS"],
 	8: [4.7, 1.98, 1.82, "f4f8fc", "e3ee35", "1557c9", "suv", "TRAFİK"], 9: [5.4, 2.2, 2.16, "4a535c", "5b7690", "2c3a49", "suv", "PÖH"], 10: [5.0, 2.0, 2.25, "f4f8fc", "12b89d", "f4f8fc", "minibus", "İLETİŞİM"],
-	11: [6.6, 2.25, 2.6, "1c56b4", "f4f8fc", "1c56b4", "otobus", "ÇEVİK"], 12: [5.9, 2.5, 2.46, "8c8b68", "", "", "kama", "DESTEK"], 13: [7.4, 2.45, 2.8, "66793a", "8a9a5c", "66793a", "branda", "DESTEK"],
+	11: [6.6, 2.25, 2.6, "1c56b4", "f4f8fc", "1c56b4", "otobus", "ÇEVİK"], 12: [5.9, 3.0, 2.5, "8c8b68", "", "", "kama", ""], 13: [7.3, 2.6, 3.1, "66793a", "8a9a5c", "66793a", "branda", ""],
 	15: [6.0, 2.6, 2.64, "2a3542", "3f8fe8", "1a2838", "zirh", "PÖH"], 16: [7.8, 2.8, 2.3, "7d8767", "", "", "kama", "DESTEK"], 17: [5.8, 2.3, 2.15, "0f827b", "7ff0c8", "0f827b", "zirh", "POYRAZ"],
 	18: [5.3, 2.0, 1.72, "252e3a", "c9a24a", "252e3a", "suv", ""], 19: [7.0, 2.45, 2.6, "e9eef2", "0a8a80", "0a6d68", "zirh", "BORA"], 20: [5.6, 2.15, 2.35, "2557a9", "ffb02e", "2557a9", "minibus", "SİS"],
 	21: [5.4, 2.1, 2.45, "ffffff", "e8324a", "f6e23a", "minibus", "SAĞLIK"], 22: [4.7, 2.0, 1.85, "25465c", "deed27", "25465c", "suv", "BEKÇİ"], 23: [6.6, 2.55, 2.46, "24428b", "7ff0c8", "24428b", "zirh", "BULUT"],
@@ -665,7 +665,8 @@ const ARAC := {
 	44: [8.6, 2.45, 3.0, "d8232c", "f6e23a", "d8232c", "sutankeri", "İTFAİYE"], 45: [6.2, 2.35, 2.9, "d8232c", "f6e23a", "d8232c", "ormanaraci", "İTFAİYE"],
 	92: [8.4, 2.4, 2.8, "10a08f", "ffffff", "10a08f", "otobus", "TAHLİYE"], 32: [4.8, 2.0, 1.9, "f4f8fc", "1d3f7a", "d8342f", "suv", "JANDARMA"], 33: [6.2, 2.55, 2.78, "5d6b45", "8fb4e6", "", "zirh", "JANDARMA"],
 	41: [6.0, 2.5, 2.66, "4b5259", "2c5fa8", "", "zirh", "JÖAK"],
-	34: [7.4, 2.6, 2.94, "7f7d62", "", "", "zirh", "JÖH"], 35: [5.9, 2.15, 2.6, "223049", "ffb02e", "1b2736", "minibus", "BOMBA İMHA"], 36: [4.5, 1.84, 1.44, "59626d", "", "", "sedan", ""], 93: [4.4, 1.82, 1.42, "d94a3f", "", "", "sedan", ""], 94: [4.3, 1.82, 1.5, "eab02c", "", "", "suv", ""], 95: [4.4, 1.82, 1.42, "4f7fae", "", "", "sedan", ""], 96: [4.8, 1.95, 2.1, "8fa3b5", "", "", "minibus", ""], 97: [5.8, 2.02, 1.5, "07090d", "", "", "sedan", ""]}
+	34: [6.7, 2.8, 3.0, "7f7d62", "", "", "zirh", ""], 35: [5.9, 2.15, 2.6, "223049", "ffb02e", "1b2736", "minibus", "BOMBA İMHA"], 36: [4.5, 1.84, 1.44, "59626d", "", "", "sedan", ""], 93: [4.4, 1.82, 1.42, "d94a3f", "", "", "sedan", ""], 94: [4.3, 1.82, 1.5, "eab02c", "", "", "suv", ""], 95: [4.4, 1.82, 1.42, "4f7fae", "", "", "sedan", ""], 96: [4.8, 1.95, 2.1, "8fa3b5", "", "", "minibus", ""], 97: [5.8, 2.02, 1.5, "07090d", "", "", "sedan", ""],
+	46: [15.3, 10.2, 3.8, "8b9096", "", "", "apv", ""]}
 const ZIRHLI := [1, 2, 12, 15, 16, 17, 19, 23, 33, 34, 37, 38, 40, 41]      # kenarları kırık, kalın levha gövdeler
 const MAT := [12, 15, 16, 33, 34, 41]      # mat askeri boya
 ## Kuşak: polis araçlarında satranç deseni.
@@ -771,6 +772,9 @@ static func lamba_rengi(k: int) -> Array:
 static func arac(k: int) -> ArrayMesh:
 	if _bellek.has(k): return _bellek[k]
 	if k == 18: return _passat()
+	if HAZIR.has(k):
+		_bellek[k] = _hazir_ag(HAZIR[k])
+		return _bellek[k]
 	_lamba = []
 	var b := Kurucu.new()
 	var koyu := Color("1b2736")
@@ -805,6 +809,15 @@ static func _iki_yuzlu(tur: int) -> ShaderMaterial:
 		_mat[ad] = m
 		if tur < 5: _ozel.append(weakref(m))      # gökyüzü rengi bununla da değişsin
 	return _mat[ad]
+
+## Modeli hazır gelen askeri araçlar (kaynak/model/askeri_cevir.py).
+const HAZIR := {12: "paletli", 13: "ural", 34: "kirpi", 46: "f16"}
+
+static func _hazir_ag(ad: String) -> ArrayMesh:
+	var m: ArrayMesh = load("res://model/%s.res" % ad)
+	for i in m.get_surface_count():
+		m.surface_set_material(i, malzeme(["boya", "cam", "isik"].find(m.surface_get_name(i)) + 3))
+	return m
 
 ## Koruma aracı hazır modeldir (kaynak/model/passat_cevir.py): plakasında KORUMA yazar.
 static func _passat() -> ArrayMesh:
@@ -951,6 +964,7 @@ static func arac_dugum(k: int) -> MeshInstance3D:
 ## Su topu. Namlu -z yönüne bakar; ucu (0, .32, -1.55) noktasındadır.
 static func kule(k: int) -> ArrayMesh:
 	var ad := "kule%d" % k
+	if not _bellek.has(ad) and HAZIR.has(k): _bellek[ad] = _hazir_ag(HAZIR[k] + "_kule")
 	if not _bellek.has(ad):
 		var b := Kurucu.new()
 		if k != 1 and k != 25:

@@ -16,7 +16,9 @@ const ITFAIYE := [25, 26, 44, 45]
 const ESKI_BEDAVA := {25: 1, 44: 1, 45: 1}
 ## Bu olaylar listedeki araçlardan en az biri olmadan çözülemez.
 const GEREK := {"armed": [9, 34, 41, 15, 2, 12, 16], "fire": ITFAIYE, "bomb": [35]}
-const HAVA := [5, 14, 30, 42, 43]
+const HAVA := [5, 14, 30, 42, 43, 46]
+const ASKERI_HAVA := [46]      # yalnız askeri harekâtta gönderilir
+const ASKERI := [12, 13, 34]   # biri filodaysa harekât görevi gelir
 ## Tek gaz aracı kaldı. Eski gaz araçları kayıtlarda karşılığıyla değiştirilir, bedeli kasaya döner.
 const EMEKLI := {17: 37, 19: 37, 38: 37, 20: 11, 23: 11}
 ## Sahada seçilip elle kullanılan araçlar: TOMA, gaz aracı, ses yayını, kuleli zırhlılar.
@@ -569,7 +571,7 @@ func bos(i: int) -> int: return maxi(0, kapasite(i) - mesgul(i))
 ## Yangın helikopteri ve uçağı yalnız yangına gider.
 const YANGIN_HAVA := [42, 43]
 const TERCIH := {"guard": [36, 22, 0, 32, 28, 6, 11, 33, 4, 7], "bomb": [35, 0, 32, 8, 22, 6], "fight": [22, 0, 32, 7, 10, 11, 4, 6, 18, 37], "fire": [25, 45, 26, 44, 24, 42, 43, 0, 27, 6, 22], "crash": [27, 25, 8, 31, 21, 0, 6, 22, 7, 11],
-	"search": [24, 28, 5, 14, 6, 22, 7, 0], "armed": [9, 34, 41, 15, 2, 12, 16, 0, 6, 22]}
+	"search": [24, 28, 5, 14, 6, 22, 7, 0], "harekat": [13, 34, 12, 46, 14, 16], "armed": [9, 34, 41, 15, 2, 12, 16, 0, 6, 22]}
 
 ## Eldeki araçlardan makul filo. Önce önerilen denenir. Boş dizi: çözüm yok.
 func filo_kur(r: Dictionary, hepsi := false) -> Array:
@@ -597,7 +599,7 @@ func filo_kur(r: Dictionary, hepsi := false) -> Array:
 						f.append(a)
 						break
 			return f
-	var tercih: Array = TERCIH[q.kind]
+	var tercih: Array = TERCIH.harekat if q.has("harekat") else TERCIH[q.kind]
 	var sec := []
 	if GEREK.has(q.kind) and not r.birim.any(func(a): return a in GEREK[q.kind]):
 		for a in GEREK[q.kind]:
@@ -608,6 +610,7 @@ func filo_kur(r: Dictionary, hepsi := false) -> Array:
 		if sec.is_empty(): return []
 	for a in q.fleet + tercih + veri.sira:
 		if a in YANGIN_HAVA and q.kind != "fire": continue
+		if a in ASKERI_HAVA and not q.has("harekat"): continue
 		while not yeterli(r, sec) and sec.size() < 9 and kalan[a] > 0 and veri.guc[a] > 0:
 			kalan[a] -= 1
 			sec.append(a)
@@ -657,7 +660,7 @@ func vardiya_baslat() -> void:
 			if kademe(veri.ihbar[i]) > ru: continue
 			var bu := yeni_satir(i)
 			# Kendi filosu yetmeyen büyük olay, il merkezinden destek alacak parası varsa yine gelir.
-			if yangina_hazir(veri.ihbar[i]) and not filo_kur(bu, true).is_empty() or (buyuk(veri.ihbar[i]) and k.para >= destek_fiyati(bu) * 1.5): havuz.append(i)
+			if (not veri.ihbar[i].has("harekat") or ASKERI.any(func(x): return k.filo[x] > 0)) and yangina_hazir(veri.ihbar[i]) and not filo_kur(bu, true).is_empty() or (buyuk(veri.ihbar[i]) and k.para >= destek_fiyati(bu) * 1.5): havuz.append(i)
 		var buyukler := 0
 		if n in [2, 3]:   # ikinci vardiya önlem görevini, üçüncü sokak açmayı tanıtır
 			for i in havuz:
@@ -701,6 +704,10 @@ func vardiya_baslat() -> void:
 	if acik:
 		for i in range(veri.ihbar.size() - 1, -1, -1):
 			if veri.ihbar[i].has("konvoy") or veri.ihbar[i].has("miting"):
+				idler.erase(i)
+				idler.push_front(i)
+		for i in range(veri.ihbar.size() - 1, -1, -1):
+			if veri.ihbar[i].has("harekat"):
 				idler.erase(i)
 				idler.push_front(i)
 	for j in idler.size():

@@ -202,15 +202,15 @@ const TARET := {
 	17: [Vector3(0, 1.36, 1.75), Vector3(0, .62, -.85)], 19: [Vector3(0, 1.42, 1.72), Vector3(0, .62, -.85)], 23: [Vector3(0, 2.4, .5), Vector3(0, .7, -.85)],
 	20: [Vector3(0, 2.42, .78), Vector3(0, .5, -.7)], 38: [Vector3(0, 2.58, .55), Vector3(0, .85, -.9)],
 	37: [Vector3(0, 2.52, -.92), Vector3(0, .84, -1.2)], 39: [Vector3(0, 2.48, .78), Vector3(0, .85, -.35)],
-	2: [Vector3(0, 2.46, -.02), Vector3(0, .34, -.98)], 12: [Vector3(0, .97, .06), Vector3(0, .47, -1.6)], 16: [Vector3(0, .97, .02), Vector3(0, .34, -2.7)],
-	15: [Vector3(0, 1, .06), Vector3(0, .48, -1.62)], 33: [Vector3(0, 1, .02), Vector3(0, .48, -1.62)], 34: [Vector3(0, 1, -.02), Vector3(0, .47, -1.6)], 41: [Vector3(0, 1, -.01), Vector3(0, .48, -1.62)]}
+	2: [Vector3(0, 2.46, -.02), Vector3(0, .34, -.98)], 12: [Vector3(0, 2.121, 0), Vector3(0, .62, -1.55)], 16: [Vector3(0, .97, .02), Vector3(0, .34, -2.7)],
+	15: [Vector3(0, 1, .06), Vector3(0, .48, -1.62)], 33: [Vector3(0, 1, .02), Vector3(0, .48, -1.62)], 34: [Vector3(0, 2.761, -.762), Vector3(0, .4, -.98)], 41: [Vector3(0, 1, -.01), Vector3(0, .48, -1.62)]}
 ## Uzaktan kumandalı silah kulesi taşıyanlar. Toplumsal olayda boya topu, silahlı olayda destek ateşi atar.
 const SILAHLI := [2, 12, 15, 16, 33, 34, 41]
 
 ## Taretin araçtaki yeri. Silahlı kulelerde y ve z, aracın yüksekliğine ve boyuna orandır.
 static func taret_yeri(k: int) -> Vector3:
 	var p: Vector3 = TARET[k][0]
-	return p if k == 2 or not k in SILAHLI else Vector3(0, p.y * Modeller.ARAC[k][2], p.z * Modeller.ARAC[k][0])
+	return p if k == 2 or Modeller.HAZIR.has(k) or not k in SILAHLI else Vector3(0, p.y * Modeller.ARAC[k][2], p.z * Modeller.ARAC[k][0])
 
 ## Yatay silindir: z0'dan z1'e, uçları bombeli.
 static func silindir(b, x: float, y: float, z0: float, z1: float, r: float, c: Color, n := 12) -> void:

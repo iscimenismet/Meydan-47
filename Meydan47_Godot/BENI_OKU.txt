@@ -27,6 +27,7 @@ betik/mekan.gd       görev mekânları: zemin, yapılar, kenar eşyası
 betik/op_yeri.gd     silahlı olay mekânları, siper eşyası ve bütün haritalardaki küçük ayrıntı
 betik/taktik.gd      silahlı olay taktiği: kol düzeni, zırhlıyla ilerleme, siper, çember, çatışma
 betik/sinema.gd      ihbar açılış filmi
+betik/harekat.gd     askeri harekât: komando, savunma hatları, F-16, mağara ve meskûn mahal
 betik/uniforma.gd    birim üniformaları, başlıklar, silahlar (BIRIM tablosu)
 betik/ana.gd         ekranlar ve girdi
 betik/harita.gd      şehir haritası
@@ -42,6 +43,15 @@ betik/ses.gd         sesler (koddan üretilir)
 
 KISAYOLLAR
 Boşluk anons · P durdur · Y araç yerleşimi · R döndür · 1-9 ekip seç · Esc menü · Tekerlek veya iki parmak yakınlaştırma
+
+SÜRÜM 5.28.0
+- Askeri harekât: "Suriye: mağara baskını" ve "Suriye: meskûn mahal". Üç savunma hattı
+  temizlenir, sonunda komandolar mağaraya ya da hedef eve girer.
+- Yeni birim: Komando (Ural'ın mürettebatı da komando oldu).
+- F-16: mağazadan alınır (rütbe 7), yalnız harekâtta gönderilir. Kalabalık hedefi bombalar;
+  dost 11 metreden yakınsa bırakmaz. Meskûn mahalde sivile zarar verebilir.
+- Verilen 3B modeller: Ural 6x6 destek kamyonu, Kirpi 4x4 (JÖH zırhlısı), paletli zırhlı
+  (eski destek zırhlısı), F-16.
 
 SÜRÜM 5.27.1
 - Konvoy: saldırganı göremeyen görevli beklemez, gören en yakın araç siperine koşar.
