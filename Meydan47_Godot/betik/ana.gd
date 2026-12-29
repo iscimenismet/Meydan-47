@@ -2206,6 +2206,7 @@ func _adim_tam() -> Array:
 	if s.bicak.aktif(): return s.bicak.yonlendir()
 	if s.havaya.acil(): return s.havaya.yonlendir()
 	var emirsiz: bool = Oyun.saha_ihbari != null and Oyun.saha_ihbari.yontem in ["", "wait"] and s.tur in ["fight", "armed"]
+	if s.konvoy != null: return s.konvoy.ipucu()
 	# Yerde yaralı varken olay kapanmaz: ambulans her zaman ilk iştir.
 	if not emirsiz and s.ambulans == null and s.tur != "crash" and s.ekipler.any(func(e): return e.u.any(func(u): return u.yere)): return ["Yaralı var. Ambulans’a bas, yoksa olay kapanmaz.", "yardim"]
 	if s.gozalti.gerek(): return ["Araçlar doldu, %d kişi bekliyor. %s’ye bas." % [s.gozalti.acikta(), s.gozalti.istenen()[1]], "arac"]

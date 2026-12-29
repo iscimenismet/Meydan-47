@@ -652,7 +652,7 @@ const ARAC := {
 	44: [8.6, 2.45, 3.0, "d8232c", "f6e23a", "d8232c", "sutankeri", "İTFAİYE"], 45: [6.2, 2.35, 2.9, "d8232c", "f6e23a", "d8232c", "ormanaraci", "İTFAİYE"],
 	92: [8.4, 2.4, 2.8, "10a08f", "ffffff", "10a08f", "otobus", "TAHLİYE"], 32: [4.8, 2.0, 1.9, "f4f8fc", "1d3f7a", "d8342f", "suv", "JANDARMA"], 33: [6.2, 2.55, 2.78, "5d6b45", "8fb4e6", "", "zirh", "JANDARMA"],
 	41: [6.0, 2.5, 2.66, "4b5259", "2c5fa8", "", "zirh", "JÖAK"],
-	34: [7.4, 2.6, 2.94, "7f7d62", "", "", "zirh", "JÖH"], 35: [5.9, 2.15, 2.6, "223049", "ffb02e", "1b2736", "minibus", "BOMBA İMHA"], 36: [4.5, 1.84, 1.44, "59626d", "", "", "sedan", ""], 93: [4.4, 1.82, 1.42, "d94a3f", "", "", "sedan", ""], 94: [4.3, 1.82, 1.5, "eab02c", "", "", "suv", ""], 95: [4.4, 1.82, 1.42, "4f7fae", "", "", "sedan", ""], 96: [4.8, 1.95, 2.1, "8fa3b5", "", "", "minibus", ""]}
+	34: [7.4, 2.6, 2.94, "7f7d62", "", "", "zirh", "JÖH"], 35: [5.9, 2.15, 2.6, "223049", "ffb02e", "1b2736", "minibus", "BOMBA İMHA"], 36: [4.5, 1.84, 1.44, "59626d", "", "", "sedan", ""], 93: [4.4, 1.82, 1.42, "d94a3f", "", "", "sedan", ""], 94: [4.3, 1.82, 1.5, "eab02c", "", "", "suv", ""], 95: [4.4, 1.82, 1.42, "4f7fae", "", "", "sedan", ""], 96: [4.8, 1.95, 2.1, "8fa3b5", "", "", "minibus", ""], 97: [5.8, 2.02, 1.5, "07090d", "", "", "sedan", ""]}
 const ZIRHLI := [1, 2, 12, 15, 16, 17, 19, 23, 33, 34, 37, 38, 40, 41]      # kenarları kırık, kalın levha gövdeler
 const MAT := [12, 15, 16, 33, 34, 41]      # mat askeri boya
 ## Kuşak: polis araçlarında satranç deseni.
@@ -775,9 +775,30 @@ static func arac(k: int) -> ArrayMesh:
 		b.pah = k in ZIRHLI
 		b.mat = k in MAT
 		Araclar.yap(b, k)
+		if k == 97: _makam(b)
 	_bellek[k] = b.bitir(3)
 	_lambalar[k] = _lamba
 	return _bellek[k]
+
+## Makam aracının süsü: krom ızgara, yan çıta, cam çerçevesi, jant göbeği ve çamurluklarda forslar.
+static func _makam(b: Kurucu) -> void:
+	var krom := Color("dbe2ea")
+	var W := 2.02
+	var L := 5.8
+	b.kutu(0, .5, -L * .5 - .025, .86, .34, .05, Color("10141a"))
+	for i in 7: b.kutu(-.39 + i * .13, .52, -L * .5 - .06, .035, .3, .03, krom)
+	for y in [.49, .83]: b.kutu(0, y, -L * .5 - .055, .94, .04, .05, krom)
+	b.kutu(0, .86, -L * .5 + .02, .05, .13, .05, krom)
+	b.kutu(0, .32, -L * .5 - .03, 1.5, .04, .06, krom)
+	b.kutu(0, .32, L * .5 + .03, 1.5, .04, .06, krom)
+	for s in [-1, 1]:
+		b.kutu(s * (W * .5 + .02), .5, 0, .025, .05, L * .66, krom)
+		b.kutu(s * (W * .5 + .012), .98, .12, .02, .035, L * .5, krom)
+		# fors: ince direk, kırmızı bayrakta beyaz nokta
+		var x: float = s * (W * .5 - .14)
+		b.kutu(x, .9, -L * .4, .025, .55, .025, krom)
+		b.kutu(x + s * .16, 1.28, -L * .4, .3, .19, .02, Color("e3212f"))
+		b.kutu(x + s * .14, 1.34, -L * .4 - .013, .07, .07, .006, Color.WHITE)
 
 ## Araç düğümü: gövde ağı, "Govde" altında yazılar ve taret, merdiven, pervane gibi hareketli parçalar.
 static func arac_dugum(k: int) -> MeshInstance3D:

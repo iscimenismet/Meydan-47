@@ -50,7 +50,7 @@ func kur() -> void:
 		a.dugum.position = Vector3(a.p.x, 0, a.p.y)
 		a.dugum.rotation.y = a.ha
 		n += 1
-	for y in yerler: s._ekip_kur("special", 4, y)
+	for y in yerler: s._ekip_kur("koruma", 4, y)
 	# Kuleler
 	var b := Modeller.Kurucu.new()
 	for k in KULE:
@@ -82,6 +82,19 @@ func _dolasan(no: int) -> void:
 # --- Adım --------------------------------------------------------------------
 
 func arac_adimi(_a: Dictionary, _dt: float) -> void: pass
+
+## Telsizden çağrılan araç arkaya park eder, ekibi iner.
+func karsila(a: Dictionary) -> void:
+	if a.hava: return
+	a.p = Vector2(randf_range(-8, 8), 17.0)
+	a.hp = a.p
+	a.onc = a.p
+	a.yol = []
+	a.indi = true
+	a.dugum.position = Vector3(a.p.x, 0, a.p.y)
+	a.dugum.rotation.y = PI / 2
+	var n: int = mini(4, Oyun.veri.koltuk[a.tip])
+	if n > 0: s._ekip_kur(Oyun.veri.ekip[a.tip], n, a.p + Vector2(0, -2), a)
 
 func adim(dt: float) -> void:
 	if s.asama == "son": return

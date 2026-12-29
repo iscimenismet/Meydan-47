@@ -1555,6 +1555,7 @@ func destek_cagir(tip: int) -> void:
 	takviye += 1
 	if satir != null: satir.birim.append(tip)
 	_arac_gonder(tip, araclar.size(), false)
+	if konvoy != null: konvoy.karsila(araclar[-1])
 	soyle(Oyun.veri.arac[tip] + " yolda.")
 
 func _ekip_kur(tip: String, n: int, p: Vector2, arac = null) -> Dictionary:
@@ -2740,7 +2741,7 @@ func _vur(u: Dictionary, e: Dictionary, n: float) -> void:
 		u.gorev.erase("bek")
 		u.gorev = null
 	yarali += 1
-	soyle("Yaralı var. Ambulans’a bas.")
+	soyle("Bir görevli yaralandı!" if konvoy != null else "Yaralı var. Ambulans’a bas.")
 	Ses.ton(250, 90, .34)
 
 func _saglik(dt: float) -> void:
@@ -3933,9 +3934,13 @@ func _ekip_eylem(e: Dictionary, u: Dictionary) -> Array:
 	if u.hareket: return [Modeller.YURU, 0.0, "cop" if yontem == "baton" and kavga and esya == "" else esya]
 	match tur:
 		"konvoy":
+			# Mitingdeki koruma silah çekmez: kalabalığa döner, biri kulaklığından konuşur.
+			if konvoy is Miting and not u.hareket:
+				u.yon = PI
+				return [Modeller.ANONS if (u.no + e.no) % 4 == 0 else Modeller.DUR, f * .2, ""]
 			var ot2: float = _zaman - u.get("ates_an", -9.0)
 			if ot2 < .5: return [Modeller.DIZ_ATES if u.no % 2 else Modeller.ATES, ot2, "tufek" if e.tip in UZUN_SILAH else "tabanca"]
-			if u.get("siper", false) and not u.hareket: return [Modeller.COMEL, 0.0, "tufek" if e.tip in UZUN_SILAH else "tabanca"]
+			if u.get("siper", false) and not u.hareket: return [Modeller.DIZ_NISAN if e.tip == "koruma" else Modeller.COMEL, 0.0, "tufek" if e.tip in UZUN_SILAH else "tabanca"]
 			if u.hd < 40: return [Modeller.DIZ_NISAN if u.no % 2 and not u.hareket else Modeller.NISAN, f, "tufek" if e.tip in UZUN_SILAH else "tabanca"]
 		"fire":
 			if e.tip == "fire": return [Modeller.HORTUM, f, esya] if u.alev != null else [Modeller.DUR, f * .3, ""]
@@ -4115,7 +4120,7 @@ func _ciz() -> void:
 			var yn: float = a.dugum.rotation.y
 			_kukla(_birim_mm("yunus"), _sirala(say, "yunus"), o, a.p + Vector2(sin(yn), cos(yn)) * (.02 + j * .42), yn, .2, [Modeller.SURUS, 0.0, ""], [Uniforma.fark(j)], a.g.egim.y if a.has("g") else 0.0)
 			o._v.yon = yn
-	_kukla(_birim_mm("chief"), _sirala(say, "chief"), _sef, sef, 0, 0, [Modeller.ANONS if anons > 8 else (Modeller.YURU if sokak != null and sokak.yuruyor else Modeller.DUR), _zaman * (4.0 if sokak != null else 2.0), "megafon" if anons > 8 else ""], [Vector2i.ZERO])
+	if konvoy == null: _kukla(_birim_mm("chief"), _sirala(say, "chief"), _sef, sef, 0, 0, [Modeller.ANONS if anons > 8 else (Modeller.YURU if sokak != null and sokak.yuruyor else Modeller.DUR), _zaman * (4.0 if sokak != null else 2.0), "megafon" if anons > 8 else ""], [Vector2i.ZERO])
 	if joh != null and joh.nisanci >= 0:
 		var hd: Vector2 = noktalar[joh.nisanci].p - joh.nis_p
 		_kukla(_birim_mm("joh"), _sirala(say, "joh"), joh.nis, joh.nis_p, _yone(hd), 0, [Modeller.NISAN, _zaman, Uniforma.BIRIM.joh[3]], [Uniforma.fark(77)])
@@ -4350,7 +4355,7 @@ func _taret(a: Dictionary, d: MeshInstance3D, n: Node3D, dt: float) -> void:
 	var hed = a.get("nisan")
 	var ist := 0.0
 	if a.tip in Araclar.SILAHLI and a.indi and tur in ["armed", "bina"]: ist = sin(_zaman * .45 + a.sira * 1.7) * .7      # hedef yokken çevreyi tarar
-	if hed != null and a.indi and not kisiler.is_empty(): ist = wrapf(_yone(hed - a.p) - d.rotation.y, -PI, PI)
+	if hed != null and a.indi and (not kisiler.is_empty() or konvoy != null): ist = wrapf(_yone(hed - a.p) - d.rotation.y, -PI, PI)
 	a.g.kule = rotate_toward(a.g.kule, ist, dt * 2.6)
 	a.g.tep = maxf(0, a.g.get("tep", 0.0) - dt * 4.5)
 	var hiz_ := sin(_zaman * 55) * .006 if a.tip == 37 and a.su_sn > 0 else 0.0

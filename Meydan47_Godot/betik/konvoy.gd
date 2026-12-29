@@ -44,6 +44,7 @@ var _heli_bek := 0.0
 var heli_hak := 1
 var pusu_sn := 0.0
 var _takviye_geldi := false
+var engeller: Array = []           # saldırgan araçları: [yer, açı, yarı boyut, yükseklik]
 var _konvoy: Array = []            # yola çıkan kendi araçların, makam dahil
 var artci: Dictionary = {}         # yol açılınca geride kalıp kaçışı koruyan araç
 var artci_toplam := 0             # geride kalan ekibin mevcudu
@@ -64,6 +65,7 @@ func kur() -> void:
 	var sira: Array = s.araclar.filter(func(a): return not a.hava)
 	makam = _arac(MAKAM, Vector2(0, 0), 0.0)
 	makam.makam = true
+	makam.dugum.mesh = Modeller.arac(97)      # uzun, siyah, krom ve forslu
 	sira.insert(mini(1, sira.size()), makam)
 	_konvoy = sira
 	var yol_boyu := 26.0 + mini(1, sira.size() - 1) * 8.0 - PUSU_Z      # makam tam pusu noktasında durur
@@ -83,18 +85,18 @@ func kur() -> void:
 	# Saldırganlar kendi araçlarının arkasında bekler. [araç yeri, açısı, görünüm, adamlar, yolu kesiyor, uzak]
 	var diz: Array = []
 	if yan != 0:
-		diz = [[Vector2(yan * 4.4, -24), PI / 2, 9, [Vector2(yan * 3.4, -26.4), Vector2(yan * 5.6, -26.4)], true, false],
-			[Vector2(-yan * 4.4, -25), PI / 2, 23, [Vector2(-yan * 3.4, -27.4), Vector2(-yan * 5.4, -27.4)], true, true],
-			[Vector2(yan * 8.8, -13), 0.0, 16, [Vector2(yan * 10.6, -14.2), Vector2(yan * 10.6, -11.8)], false, false],
-			[Vector2(yan * 9.2, -3), .15, 2, [Vector2(yan * 11.0, -4.2), Vector2(yan * 11.0, -1.8)], false, false],
-			[Vector2(yan * 8.8, 8), -.1, 30, [Vector2(yan * 10.6, 6.8), Vector2(yan * 10.6, 9.2)], false, false]]
+		diz = [[Vector2(yan * 4.4, -24), PI / 2, 9, [Vector2(yan * 1.7, -24.9), Vector2(yan * 7.2, -24.9)], true, false],
+			[Vector2(-yan * 4.4, -25), PI / 2, 23, [Vector2(-yan * 1.7, -25.9), Vector2(-yan * 7.2, -25.9)], true, true],
+			[Vector2(yan * 8.8, -13), 0.0, 16, [Vector2(yan * 9.3, -16.0), Vector2(yan * 9.3, -10.0)], false, false],
+			[Vector2(yan * 9.2, -3), .15, 2, [Vector2(yan * 9.7, -6.0), Vector2(yan * 9.7, .0)], false, false],
+			[Vector2(yan * 8.8, 8), -.1, 30, [Vector2(yan * 9.3, 5.0), Vector2(yan * 9.3, 11.0)], false, false]]
 	else:
-		diz = [[Vector2(-4.8, -16), PI / 2, 9, [Vector2(-6.0, -18.3), Vector2(-4.8, -18.3), Vector2(-3.6, -18.3)], true, false],
-			[Vector2(4.8, -16), PI / 2, 23, [Vector2(6.0, -18.3), Vector2(4.8, -18.3), Vector2(3.6, -18.3)], true, false],
-			[Vector2(-6.0, -22), PI / 2, 16, [Vector2(-7.0, -24.3), Vector2(-5.0, -24.3)], true, true],
-			[Vector2(6.0, -22), PI / 2, 2, [Vector2(7.0, -24.3), Vector2(5.0, -24.3)], true, true]]
+		diz = [[Vector2(-4.8, -16), PI / 2, 9, [Vector2(-7.7, -16.9), Vector2(-4.8, -17.8), Vector2(-1.9, -16.9)], true, false],
+			[Vector2(4.8, -16), PI / 2, 23, [Vector2(7.7, -16.9), Vector2(4.8, -17.8), Vector2(1.9, -16.9)], true, false],
+			[Vector2(-6.0, -22), PI / 2, 16, [Vector2(-8.9, -22.9), Vector2(-3.1, -22.9)], true, true],
+			[Vector2(6.0, -22), PI / 2, 2, [Vector2(8.9, -22.9), Vector2(3.1, -22.9)], true, true]]
 	for x in diz:
-		s._dekor(Doga.trafikte(x[2]), x[0], x[1])
+		_engel_ekle(s._dekor(Doga.trafikte(x[2]), x[0], x[1]), x[0], x[1])
 		for p in x[3]:
 			var d := _dusman(p)
 			d.kesici = x[4]
@@ -123,7 +125,9 @@ func arac_adimi(a: Dictionary, dt: float) -> void:
 	# Destek zırhlısı yerine varınca timi iner.
 	if a.get("destek_timi", false) and not a.indi and a.yol.is_empty():
 		a.indi = true
-		_siper(s._ekip_kur(Oyun.veri.ekip[a.tip], mini(6, Oyun.veri.koltuk[a.tip]), a.p + Vector2(1.8, 0), a), a.p)
+		var n: int = mini(6, Oyun.veri.koltuk[a.tip])
+		if n <= 0 or evre == "kacis": return
+		_siper(s._ekip_kur("koruma" if a.tip == 18 else Oyun.veri.ekip[a.tip], n, a.p + Vector2(1.8, 0), a), a.p)
 		Ses.telsiz()
 
 func adim(dt: float) -> void:
@@ -153,14 +157,14 @@ func _pusu() -> void:
 
 ## Makamın yakın koruması ve konvoydaki araçların ekipleri araçların siperine iner.
 func _ekipleri_indir() -> void:
-	var yakin: Dictionary = s._ekip_kur("special", 4, makam.p + Vector2(1.8, 0))
+	var yakin: Dictionary = s._ekip_kur("koruma", 6, makam.p + Vector2(1.8, 0))
 	_siper(yakin, makam.p)
 	for a in _konvoy:
 		if a == makam: continue
 		var n: int = mini(6, Oyun.veri.koltuk[a.tip])
 		if n <= 0: continue
 		a.indi = true
-		var e: Dictionary = s._ekip_kur(Oyun.veri.ekip[a.tip], n, a.p + Vector2(1.8, 0), a)
+		var e: Dictionary = s._ekip_kur("koruma" if a.tip == 18 else Oyun.veri.ekip[a.tip], n, a.p + Vector2(1.8, 0), a)
 		_siper(e, a.p)
 
 ## Ekip, aracını saldırganla arasına alıp dizilir; ileri emrinde en yakın saldırgana doğru açılır.
@@ -169,7 +173,11 @@ func _siper(e: Dictionary, merkez: Vector2) -> void:
 		var u: Dictionary = e.u[i]
 		if u.yere: continue
 		var x := -yan if yan != 0 else (-1.0 if i % 2 == 0 else 1.0)
-		var yer := merkez + Vector2(x * 1.75, (i - (e.u.size() - 1) / 2.0) * .85)
+		# Aracın iki ucunda, korunan tarafta: ateş ederken gövdenin üstünden değil köşesinden bakarlar.
+		var arac: Dictionary = e.kaynak if e.kaynak != null else makam
+		var yarim: float = (5.8 if is_same(arac, makam) else s._olcu(arac.tip).y) * .5
+		var yer := merkez + Vector2(x * (.5 + .75 * ((i / 2) % 3)), (1.0 if i % 2 else -1.0) * (yarim + .25 + (i / 4) * .35))
+		if yan == 0: yer.x = merkez.x + (-1.0 if i % 4 < 2 else 1.0) * (.7 + (i / 4) * .9)
 		u.siper = not ileri
 		if ileri:
 			var h = _en_yakin(u.p)
@@ -195,6 +203,87 @@ func korumalar() -> Array:
 		for u in e.u: if not u.yere: l.append(u)
 	return l
 
+func _engel_ekle(n: MeshInstance3D, p: Vector2, aci: float) -> void:
+	var b: Vector3 = n.mesh.get_aabb().size
+	engeller.append([p, aci, Vector2(b.x, b.z) * .5, b.y])
+
+## Ateş hattı. Alçak araç, atanın ya da hedefin siperiyse üstünden sıkılır; öteki her araç mermiyi keser.
+## Dönen: {acik, son: merminin vardığı yer, yuk: kurşunun yükselmesi gereken boy}
+func _hat(bas: Vector2, son: Vector2, haric = null) -> Dictionary:
+	var kutular := engeller.duplicate()
+	for a in s.araclar:
+		if a.hava or haric != null and is_same(a, haric): continue
+		var makam_: bool = is_same(a, makam)
+		var o: Vector2 = Vector2(2.02, 5.8) if makam_ else s._olcu(a.tip)
+		kutular.append([a.p, a.dugum.rotation.y, o * .5, 1.5 if makam_ else float(Modeller.ARAC[a.tip][2])])
+	var en := 2.0
+	var yuk := 0.0
+	for k_ in kutular:
+		var p: Vector2 = k_[0]
+		var u: Vector2 = (bas - p).rotated(k_[1])
+		var v: Vector2 = (son - p).rotated(k_[1])
+		var h: Vector2 = k_[2] - Vector2(.15, .15)
+		var t0 := 0.0
+		var t1 := 1.0
+		var kesti := true
+		for i in 2:
+			var d: float = v[i] - u[i]
+			if absf(d) < .0001:
+				if absf(u[i]) > h[i]: kesti = false
+				continue
+			var a0 := (-h[i] - u[i]) / d
+			var a1 := (h[i] - u[i]) / d
+			t0 = maxf(t0, minf(a0, a1))
+			t1 = minf(t1, maxf(a0, a1))
+		if not kesti or t0 > t1: continue
+		if k_[3] < 1.75 and (bas.distance_to(p) < 4.6 or son.distance_to(p) < 4.6):
+			yuk = maxf(yuk, k_[3] + .12)
+			continue
+		en = minf(en, t0)
+	return {"acik": en > 1.0, "son": son if en > 1.0 else bas.lerp(son, en), "yuk": yuk}
+
+## Mermiyi hattına göre çizer: araca çarpan orada kalır.
+func _mermi(bas: Vector2, son: Vector2, h: Dictionary, kirmizi: bool) -> void:
+	var y: float = h.yuk
+	s.efekt.mermi_izi(s.efekt.v3(bas, maxf(1.38, y + .1)), s.efekt.v3(h.son, maxf(1.15, y)), kirmizi)
+	if not h.acik: s.efekt.toz(s.efekt.v3(h.son, 1.0), Vector3(0, 1, 0), 3, Color(.9, .85, .6, .8), .35)
+	Ses.gurultu("silah", .28, .35, .5)
+
+## Görülen en yakın saldırgan; işaretlenen görülüyorsa o.
+func _gorulen(p: Vector2, menzil: float, haric = null):
+	var l := canli().filter(func(d): return p.distance_to(d.p) < menzil)
+	l.sort_custom(func(a, b): return p.distance_squared_to(a.p) < p.distance_squared_to(b.p))
+	if odak != null and odak.can > 0 and l.has(odak): l.push_front(odak)
+	for d in l: if _hat(p, d.p, haric).acik: return d
+	return null
+
+## Zırhlıların uzaktan kumandalı kuleleri; konvoy kaçarken araçlardakiler de camdan ateş eder.
+func _arac_atesi(dt: float) -> void:
+	for a in s.araclar:
+		if a.hava or a == kesen or not a.indi: continue
+		var kule: bool = a.tip in Araclar.SILAHLI
+		var giden: bool = evre == "kacis" and _gidecek.any(func(o): return is_same(o, a))
+		if not kule and not giden: continue
+		a.at_bek = a.get("at_bek", randf_range(.2, .8)) - dt
+		var h = _gorulen(a.p, MENZIL + (6.0 if kule else 0.0), a)
+		if h == null: continue
+		a.nisan = h.p      # kule döner
+		if a.at_bek > 0: continue
+		if kule:
+			a.at_bek = .7
+			var f: Vector2 = (h.p - a.p).normalized()
+			for i in 3: s.efekt.mermi_izi(s.efekt.v3(a.p + f * 1.6, 3.1), s.efekt.v3(h.p + Vector2(randf_range(-.5, .5), randf_range(-.5, .5)), .9), false)
+			s.efekt.namlu(s.efekt.v3(a.p + f * 1.6, 3.1), Vector3(f.x, 0, f.y))
+			Ses.gurultu("silah", .4, .5, .7)
+			if randf() < .3: _dusman_vur(h, 34.0)
+		else:
+			a.at_bek = randf_range(.5, 1.0)
+			var f: Vector2 = h.p - a.p
+			var cam: Vector2 = a.p + Vector2(signf(f.x) * 1.15, randf_range(-.8, .8))
+			_mermi(cam, h.p, _hat(cam, h.p, a), false)
+			s.efekt.namlu(s.efekt.v3(cam, 1.3), Vector3(signf(f.x), 0, 0))
+			if randf() < .14: _dusman_vur(h, 34.0)
+
 func _catisma(dt: float) -> void:
 	pusu_sn += dt
 	_destek_bek = maxf(0, _destek_bek - dt)
@@ -205,9 +294,11 @@ func _catisma(dt: float) -> void:
 	if not _gelen.is_empty(): _gelen_adim(dt)
 	if not _takviye_geldi and pusu_sn >= TAKVIYE_AN and evre == "pusu": _takviye()
 	# Bizimkiler ateş eder: işaretlenen saldırgan menzildeyse önce ona.
+	_arac_atesi(dt)
 	for u in korumalar():
 		u.at_bek = u.get("at_bek", randf_range(.3, 1.2)) - dt
-		var h = odak if odak != null and odak.can > 0 and u.p.distance_to(odak.p) < MENZIL else _en_yakin(u.p)
+		if u.at_bek <= 0 or not u.has("hed") or u.hed == null or u.hed.can <= 0: u.hed = _gorulen(u.p, MENZIL)
+		var h = u.hed
 		if h == null:
 			u.hd = 99.0
 			continue
@@ -216,8 +307,12 @@ func _catisma(dt: float) -> void:
 		if u.yol.is_empty(): u.yon = atan2(-f.x, -f.y)
 		if u.at_bek > 0 or not u.yol.is_empty() and not ileri: continue
 		u.at_bek = randf_range(.8, 1.5) * (.8 if ileri else 1.0)
+		var hat := _hat(u.p, h.p)
+		if not hat.acik:
+			u.hed = null
+			continue
 		u.ates_an = s._zaman
-		s._ates(u.p, h.p + Vector2(randf_range(-.4, .4), randf_range(-.4, .4)), false)
+		_mermi(u.p, h.p + Vector2(randf_range(-.4, .4), randf_range(-.4, .4)), hat, false)
 		# Kamyonun ardındaki yol kesiciler siperden vurulmaz: üstlerine yürümek, helikopter ya da işaretleyip yüklenmek gerekir.
 		var isabet: float = (.3 if ileri else .2) * clampf(1.3 - u.hd / MENZIL, .35, 1.0) * (1.6 if h == odak else 1.0)
 		if h.uzak and not ileri and h != odak: isabet *= .3
@@ -233,8 +328,19 @@ func _catisma(dt: float) -> void:
 		if d.yol.is_empty(): d.yon = atan2(-f.x, -f.y)
 		if d.bek > 0 or not d.yol.is_empty() or d.p.distance_to(q) > MENZIL: continue
 		d.bek = randf_range(1.1, 2.2)
+		# Hedefi araç kapatıyorsa görebildiği birine döner; kimseyi göremiyorsa araca sıkar.
+		var haric = makam if hedef is String else null
+		var hat := _hat(d.p, q, haric)
+		if not hat.acik:
+			for u in korumalar():
+				if d.p.distance_to(u.p) < MENZIL and _hat(d.p, u.p).acik:
+					hedef = u
+					q = u.p
+					hat = _hat(d.p, q)
+					break
 		d.ates_an = s._zaman
-		s._ates(d.p, q + Vector2(randf_range(-.5, .5), randf_range(-.5, .5)), true)
+		_mermi(d.p, q + Vector2(randf_range(-.5, .5), randf_range(-.5, .5)), hat, true)
+		if not hat.acik: continue
 		var sis := .35 if sis_sn > 0 else 1.0
 		if hedef is String:
 			if randf() < .6 * sis: _makam_vur(2.4)
@@ -300,10 +406,11 @@ func _gelen_adim(dt: float) -> void:
 	if _gelen.p.y > 34.1: return
 	_gelen.indi = true
 	_gelen.dugum.rotation.y = PI / 2
+	_engel_ekle(_gelen.dugum, _gelen.p, PI / 2)
 	for i in TAKVIYE_SAYI:
-		var x := -3.5 + i * 1.0
-		var d := _dusman(Vector2(x, 35.0))
-		d.hedef_yer = Vector2(x + signf(x) * .4, 36.2 + (i % 2) * .8)
+		var x := (1.0 if i % 2 else -1.0) * (2.9 + (i / 2) * .6)
+		var d := _dusman(Vector2(x, 34.6))
+		d.hedef_yer = Vector2(x, 35.0 + (i / 2) * .55)
 		d.yol = [d.hedef_yer]
 		dusman.append(d)
 
@@ -372,14 +479,32 @@ func destek() -> void:
 	destek_kalan -= 1
 	_destek_bek = DESTEK_BEKLE
 	s.takviye += 1
-	var bas := Vector2(-3.4 if yan >= 0 else 3.4, 62.0 + destek_kalan * 6.0)
-	var a := _arac(9, bas, 0.0)
-	a.hz = 12.0
-	a.destek_timi = true
-	a.yol = [Vector2(bas.x, 12.0 - destek_kalan * 6.0)]
+	var a := _arac(15, Vector2(0, 62), 0.0)      # taretli zırhlı
 	s.araclar.append(a)
+	karsila(a)
 	s.soyle("PÖH timi yola çıktı.", 4)
 	Ses.telsiz()
+
+## Telsizden çağrılan araçlar da güneyden gelir, yerine varınca ekibi iner.
+func karsila(a: Dictionary) -> void:
+	a.pusu_arac = true
+	if a.hava:
+		if _heli.is_empty() or heli_sn <= 0:
+			_heli = a
+			a.destek = true
+			heli_sn = HELI_SN
+		return
+	var n: int = s.araclar.filter(func(o): return o.get("destek_timi", false)).size()
+	var x := 4.8 if n % 2 else -4.8      # iki sıra, aralarında birer araç boyu
+	a.p = Vector2(x, 62.0 + n * 5.0)
+	a.hp = a.p
+	a.onc = a.p
+	a.ha = 0.0
+	a.hz = 12.0
+	a.dugum.position = Vector3(a.p.x, 0, a.p.y)
+	a.dugum.rotation.y = 0.0
+	a.destek_timi = true
+	a.yol = [Vector2(x, 22.0 - (n / 2) * 9.5)]
 
 func helikopter() -> void:
 	if evre == "yol": return s.soyle("Henüz bir şey yok.")

@@ -43,6 +43,13 @@ betik/ses.gd         sesler (koddan üretilir)
 KISAYOLLAR
 Boşluk anons · P durdur · Y araç yerleşimi · R döndür · 1-9 ekip seç · Esc menü · Tekerlek veya iki parmak yakınlaştırma
 
+SÜRÜM 5.25.0
+- Konvoy: telsizden çağrılan araçların da ekibi iner. PÖH desteği artık taretli zırhlıyla gelir.
+  Zırhlı kuleleri çalışır; kaçan konvoy camlardan ateş eder.
+- Araçlar mermiyi keser. İki taraf da araçların köşesinden ateş eder.
+- Yeni birim: Yakın koruma (siyah takım, beyaz gömlek, kravat, güneş gözlüğü, kulaklık). Konvoyda ve mitingde.
+- Makam aracı: uzun siyah sedan, krom ızgara ve çıtalar, çamurluklarda forslar.
+
 SÜRÜM 5.24.2
 - Konvoy kaçarken artçı ekip göstergesi (ekran dışındaysa okla). Kalan saldırganlar artçının üstüne yürür;
   artçının yarısı ya da fazlası vurulursa bir yıldız kırılır. Sis ve helikopter artık artçıyı korur.

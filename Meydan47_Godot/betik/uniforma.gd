@@ -29,6 +29,7 @@ const BIRIM := {
 	"joh": ["837d58", "787350", "taktik_kum", "tufek", ["plaka", "dizlik", "canta", "kilif", "kar_kum", "kargo", "ozel"], "565336", "JÖH", ["837d58", "5c6140", "9c9068", "4a4a32"]],
 	"joak": ["454c56", "3d444e", "taktik_siyah", "tufek", ["plaka", "dizlik", "kilif", "kar", "kargo", "ozel"], "333a43", "JÖAK", []],
 	"eod": ["5f6b45", "56613f", "eod", "canta", ["bomba"], "46512f", "BOMBA", []],
+	"koruma": ["171b22", "14171d", "kisa", "tabanca", ["koruma"], "0b0d11", "", []],
 	"civil": ["6b4a33", "2f4a78", "kisa", "", ["sivil", "telsiz"], "f0f3f6", "POLİS", []],
 	"chief": ["1a2a4c", "16213a", "sef", "", ["ceket", "kravat", "apolet", "madalya"], "ffd257", "", []],
 	"fire": ["b8862f", "a87a2a", "itfaiye", "hortum", ["itfaiye", "bot", "tup_sari"], "f2ef6a", "İTFAİYE", []],
@@ -111,11 +112,11 @@ static func ag(tip: String, sade := false) -> ArrayMesh:
 		b.boru(Vector3(s * .33, .85, 0), Vector3(s * .31, 1.0, 0), Vector2(.075, .08) * sis, Vector2(.09, .098) * sis, _r(g), K)
 		b.boru(Vector3(s * .31, 1.0, 0), Vector3(s * .29, 1.16, 0), Vector2(.09, .098) * sis, Vector2(.1, .11) * sis, _r(g), K)
 		b.boru(Vector3(s * .335, .65, 0), Vector3(s * .33, .89, 0), Vector2(.058, .062) * sis, Vector2(.075, .08) * sis, _r(g), E, 5 if tip in ["police", "traffic", "k9", "medic"] else 0)
-		el(b, s, GUMUS if tip == "traffic" else (Color("5b86b8") if tip == "medic" else Color("272e38")), 0)
+		el(b, s, Color.WHITE if tip == "koruma" else GUMUS if tip == "traffic" else (Color("5b86b8") if tip == "medic" else Color("272e38")), 3 if tip == "koruma" else 0)
 		if tip in ["police", "traffic", "k9", "medic"]: b.boru(Vector3(s * .331, .835, 0), Vector3(s * .328, .88, 0), Vector2(.084, .089), Vector2(.086, .091), g.darkened(.18), E)
 		else: b.boru(Vector3(s * .335, .645, 0), Vector3(s * .335, .685, 0), Vector2(.066, .07), Vector2(.067, .071), g.darkened(.22), E)
 		# omuz arması: sağ kolda bayrak, sol kolda birim arması
-		if not tip in ["chief", "civil", "liaison", "medic"]:
+		if not tip in ["chief", "civil", "liaison", "medic", "koruma"]:
 			if s > 0:
 				b.kutu(Vector3(.407, 1.03, 0), Vector3(.012, .07, .1), Color("d8232c"), K)
 				b.kutu(Vector3(.414, 1.03, .012), Vector3(.004, .034, .034), Color.WHITE, K)
@@ -305,6 +306,25 @@ static func _parca(b, p: String, g: Color, pn: Color, vr: Color, u: Array, bant:
 		"kravat":
 			b.kutu(Vector3(0, 1.17, -.17), Vector3(.05, .04, .03), Color("16213a"), 0)
 			b.kutu(Vector3(0, 1.03, -.2), Vector3(.05, .24, .012), Color("16213a"), 0)
+		"koruma":
+			# siyah kravat, güneş gözlüğü, kulaktan yakaya inen kablo, kemerde toka
+			# ceket eteği, beyaz gömlek ve yaka, ince siyah kravat
+			b.boru(Vector3(0, .56, 0), Vector3(0, .82, 0), Vector2(.265, .185), Vector2(.262, .175), g, 0, 0, 0, 10)
+			var ak := Color("f4f6f9")
+			b.kutu(Vector3(0, 1.12, -.166), Vector3(.13, .17, .02), ak, 0)
+			b.kutu(Vector3(0, 1.0, -.169), Vector3(.07, .1, .016), ak, 0)
+			for s in [-1, 1]:
+				b.kutu(Vector3(s * .09, 1.09, -.172), Vector3(.045, .22, .022), g.lightened(.1), 0)
+				b.kutu(Vector3(s * .045, 1.212, -.165), Vector3(.06, .03, .025), ak, 0)
+			b.kutu(Vector3(0, 1.175, -.183), Vector3(.045, .035, .02), SIYAH, 0)
+			b.kutu(Vector3(0, 1.05, -.183), Vector3(.038, .23, .012), SIYAH, 0)
+			for s in [-1, 1]:
+				b.kutu(Vector3(s * .068, 1.432, -.192), Vector3(.1, .052, .022), Color("05070a"), 5)
+				b.kutu(Vector3(s * .165, 1.43, -.09), Vector3(.014, .018, .19), Color("05070a"), 5)
+			b.kutu(Vector3(0, 1.45, -.192), Vector3(.05, .012, .016), Color("05070a"), 5)
+			b.kutu(Vector3(.178, 1.4, -.01), Vector3(.03, .05, .05), SIYAH, 5)
+			b.kutu(Vector3(.17, 1.3, .02), Vector3(.012, .17, .012), Color("c9ced6"), 5)
+			b.kutu(Vector3(0, .64, -.19), Vector3(.07, .045, .012), GUMUS, 0)
 		"ceket":
 			b.boru(Vector3(0, .56, 0), Vector3(0, .82, 0), Vector2(.265, .185), Vector2(.262, .175), g, 0, 0, 0, 10)
 			b.kutu(Vector3(0, 1.1, -.16), Vector3(.13, .2, .02), Color("eef3f8"), 0)
