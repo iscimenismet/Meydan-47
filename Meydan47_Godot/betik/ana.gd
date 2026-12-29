@@ -1294,8 +1294,9 @@ func _saha_ac(r, op := -1, filo := []) -> void:
 	if saha.yangin != null:
 		atis = ""
 		if saha.yangin.orman:
-			hedef = Vector2(0, -38)      # yamaç ve sırt yukarı taşar, alevin geldiği yer ekranda kalsın
-			uzaklik = 145.0 if dikey else 122.0
+			# Yatayda alevin geldiği sırt; dikeyde alev de güneydeki araçlar da panelin üstünde görünür.
+			hedef = Vector2(0, -11 if dikey else -38)
+			uzaklik = 230.0 if dikey else 122.0
 		elif saha.yangin.fabrika:
 			hedef = Vector2(0, -7)
 			uzaklik = 82.0 if dikey else 58.0
@@ -1426,7 +1427,7 @@ func _saha_ekrani() -> void:
 	_u.odak.visible = false
 	_u.soru = A.dugme("?", _ne_yapayim)
 	var yanlar := [_u.dur, _u.soru, _u.odak]
-	if not telefon: yanlar.append_array([A.dugme("+", func(): uzaklik = maxf(18, uzaklik * .8)), A.dugme("−", func(): uzaklik = minf(190, uzaklik * 1.25))])
+	if not telefon: yanlar.append_array([A.dugme("+", func(): uzaklik = maxf(18, uzaklik * .8)), A.dugme("−", func(): uzaklik = minf(240, uzaklik * 1.25))])
 	for b in yanlar:
 		b.custom_minimum_size = Vector2(46, 44)
 		b.focus_mode = Control.FOCUS_NONE
@@ -1688,7 +1689,7 @@ const KART_EN := 76.0
 func _kart_yap(x: Array) -> Button:
 	var b := A.ikili(x[0], x[1], x[2], "secili" if x[3] else "tehlike" if x[4] == "acil" else "yesil" if x[4] == "is" else "")
 	b.mouse_filter = Control.MOUSE_FILTER_STOP       # sızan dokunuş seçili birimi düğmenin altındaki yere yürütüyordu
-	b.custom_minimum_size = Vector2(KART_EN, KART)
+	b.custom_minimum_size = Vector2(KART_EN, 40.0 if dikey else KART)
 	b.focus_mode = Control.FOCUS_NONE
 	var l := b.find_children("*", "Label", true, false)
 	for i in l.size():
@@ -1758,21 +1759,21 @@ func _emir_dugmesi(x: Array, acil := false) -> Button:
 	if x[3] in RENK: A.boya(b, RENK[x[3]])
 	b.focus_mode = Control.FOCUS_NONE
 	b.mouse_filter = Control.MOUSE_FILTER_STOP
-	b.custom_minimum_size = Vector2(0 if dikey else 142, 46 if acil else 54)
+	b.custom_minimum_size = Vector2(0 if dikey else 142, (38 if acil else 44) if dikey else (46 if acil else 54))
 	var renk := Color("17263a") if x[3] == "ana" else Color.WHITE
 	var h := HBoxContainer.new()
 	h.set_anchors_preset(Control.PRESET_FULL_RECT)
 	h.alignment = BoxContainer.ALIGNMENT_CENTER
 	h.add_theme_constant_override("separation", 7)
 	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var ik := Ikon.new("arac" if x[0] == "İkmal iste" else x[1], renk, 27)
+	var ik := Ikon.new("arac" if x[0] == "İkmal iste" else x[1], renk, 22 if dikey else 27)
 	ik.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	h.add_child(ik)
 	var v := VBoxContainer.new()
 	v.alignment = BoxContainer.ALIGNMENT_CENTER
 	v.add_theme_constant_override("separation", -3)
 	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var l := [A.baslik(x[0], 17 if dikey or acil else 15, renk)]
+	var l := [A.baslik(x[0], 16 if dikey else 17 if acil else 15, renk)]
 	if x.size() > 5 and x[5] != "": l.append(A.baslik(x[5], 12, renk))
 	for y in l:
 		y.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -2693,7 +2694,7 @@ func _input(e: InputEvent) -> void:
 			_surukle = true
 			var v := _parmak.values()
 			var d: float = v[0].distance_to(v[1])
-			if d > 5 and _kistir > 5: uzaklik = clampf(uzaklik * _kistir / d, 18, 190)
+			if d > 5 and _kistir > 5: uzaklik = clampf(uzaklik * _kistir / d, 18, 240)
 			_kistir = d
 			_gezdir(e.position - (e.position - eski) * .5, e.position)
 
@@ -2729,10 +2730,10 @@ func _unhandled_input(e: InputEvent) -> void:
 			if _parmak.is_empty(): _ilk = e.position
 			_parmak[e.index] = e.position
 			_kistir = 0.0
-	elif e is InputEventMagnifyGesture: uzaklik = clampf(uzaklik / e.factor, 18, 190)
+	elif e is InputEventMagnifyGesture: uzaklik = clampf(uzaklik / e.factor, 18, 240)
 	elif e is InputEventMouseButton:
 		if e.button_index == MOUSE_BUTTON_WHEEL_UP: uzaklik = maxf(18, uzaklik * .92)
-		elif e.button_index == MOUSE_BUTTON_WHEEL_DOWN: uzaklik = minf(190, uzaklik * 1.08)
+		elif e.button_index == MOUSE_BUTTON_WHEEL_DOWN: uzaklik = minf(240, uzaklik * 1.08)
 		elif e.button_index == MOUSE_BUTTON_LEFT:
 			if e.pressed:
 				# Dokunuştan üretilen basış yalnız ilk parmakta gelir: geride unutulmuş parmak varsa silinir.

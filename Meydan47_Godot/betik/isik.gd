@@ -53,7 +53,7 @@ static func ton(e: Environment, gece: bool, kalite: int, poz := 1.0) -> void:
 
 ## Gölge haritası görülen alana sığdırılır: yakınlaşınca gölge keskinleşir.
 static func golge(g: DirectionalLight3D, uzaklik: float) -> void:
-	var m := clampf(snappedf(uzaklik * 1.75 + 8.0, 8.0), 40.0, 230.0)
+	var m := clampf(snappedf(uzaklik * 1.75 + 8.0, 8.0), 40.0, 420.0)
 	if not is_equal_approx(g.directional_shadow_max_distance, m): g.directional_shadow_max_distance = m
 
 static func kalite(kok: Node, n: int) -> void:
