@@ -43,6 +43,13 @@ betik/ses.gd         sesler (koddan üretilir)
 KISAYOLLAR
 Boşluk anons · P durdur · Y araç yerleşimi · R döndür · 1-9 ekip seç · Esc menü · Tekerlek veya iki parmak yakınlaştırma
 
+SÜRÜM 5.12.0
+- Orman yangınında araçlar yolun kenarına yanaşıp sıkar, birbirinin içinden geçmez: öndekini bekler,
+  duranın ya da karşıdan gelenin yanından dolanır. Yakından sıkılan su daha etkilidir.
+- Köy tahliyesini yalnız polis ya da jandarma yapar; sahada yoksa jandarma çağrılır. İtfaiye yangında kalır.
+- Alev gövdeden tepeye yükselir, rüzgârda kıvılcım savrulur, cepheden büyük duman kalkar.
+- Havadan su dökülen yer karadan soğutulmazsa yeniden alevlenebilir.
+
 SÜRÜM 5.11.0
 - Arama görevleri baştan: kayıpların yeri bilinmez, yalnız arama alanı görünür. Alana dokunup ekip yollarsın,
   "Seslen" ile cevap dinlersin, iz bulunca alan daralır, bulunanları araca getirirsin. Ekipler artık
