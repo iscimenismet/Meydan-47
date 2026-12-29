@@ -43,6 +43,12 @@ betik/ses.gd         sesler (koddan üretilir)
 KISAYOLLAR
 Boşluk anons · P durdur · Y araç yerleşimi · R döndür · 1-9 ekip seç · Esc menü · Tekerlek veya iki parmak yakınlaştırma
 
+SÜRÜM 5.14.0
+- Zirve yangını: dağ ve vadinin sarp sırtlarında yalnız helikopter ve uçağın yetişebildiği ocaklar.
+  Aleve dokununca hazır helikopter gider. Filoda hava aracı yoksa zirve yangını çıkmaz.
+- Merdivenli itfaiye ekip beklemeden 29 metreye sıkar; seçip aleve dokununca merdiven o yana döner;
+  yetişecek alev yoksa evleri ve ağaçları ıslatır. Yolda merdiven toplanır.
+
 SÜRÜM 5.13.0
 - İtfaiye araçları ağır araç gibi sürülür: yavaş kalkar, erken fren yapar, virajı ağır alır, toprak
   yolda sarsılır. Yakın mesafede geri geri gider, uzun yolda üç hamlede döner; olduğu yerde dönmez.

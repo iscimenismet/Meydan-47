@@ -2209,6 +2209,7 @@ func arac_yuru(p: Vector2) -> void:
 	if sokak != null and not a.hava: return soyle("Araçlar hatla birlikte ilerler.")
 	a.destek = false
 	if yangin != null and a.tip == Yangin.HELI: return yangin.heli_at(p)
+	if yangin != null and yangin.nisan_al(a, p): return
 	if a.hava:
 		a.yol = [p]
 		return
@@ -4282,7 +4283,7 @@ func _su_topu(a: Dictionary, d: MeshInstance3D, dt: float) -> void:
 	if a.tip == 26 and a.has("kur") and a.kur.hal != "sur": return _merdiven_kur(a, d, n, dt)
 	a.g.kule = rotate_toward(a.g.kule, ist, dt * (2.4 if a.tip != 26 else .7))
 	if a.tip == 26:
-		a.g.mrd = move_toward(a.g.mrd, 1.0 if tur == "fire" and a.indi else 0.0, dt * .28)
+		a.g.mrd = move_toward(a.g.mrd, 1.0 if tur == "fire" and a.indi and a.yol.is_empty() else 0.0, dt * (.28 if a.yol.is_empty() else .7))      # yolda merdiven toplanır
 		var m := smoothstep(0.0, 1.0, a.g.mrd)
 		n.rotation = Vector3(m * .62, a.g.kule * m, 0)
 		n.get_node("Uzanti").position.z = -5.2 * smoothstep(.35, 1.0, a.g.mrd)

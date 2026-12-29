@@ -20,6 +20,9 @@ const KARISIM := Color(.84, .2, .16)  # gerçek geciktirici gibi kırmızı: ner
 const DOLUM := 11.0                 # araç deposunun dolma süresi
 const ORMAN_X := 42
 const ORMAN_Z0 := -62
+const MERDIVENLI := 26
+const MERDIVEN_MENZIL := 29.0        # yükselen sepet öteki araçların yetişemediği yere sıkar
+const ZIRVE_Y := 10.0                # bundan yüksekteki sırt karadan ulaşılmaz
 const KACIN := 4.6                  # itfaiyeci yanan noktaya bundan fazla yaklaşmaz
 const KOVA_DOK := 2.2               # kovanın boşalma süresi
 const ARAZI := {"yamac": "Yamaç", "vadi": "Vadi", "dag": "Dağ"}
@@ -187,6 +190,50 @@ func yola_sur(a: Dictionary, p: Vector2) -> void:
 	a.ha = s._yone(yon)
 	s.manevra(a)
 
+## Merdivenli: uzun menzil, üstten güçlü su. Oyuncunun seçtiği aleve, yoksa en yüksekteki ya da en yakındakine
+## sıkar. Yetişecek alev yoksa alevin yanındaki evi ya da ağacı ıslatıp yayılmayı keser.
+func _merdiven_sik(a: Dictionary, dt: float, kat: float) -> void:
+	var c = a.get("nisan")
+	if c != null and (c.guc <= 0 or c.yer.distance_to(a.p) > MERDIVEN_MENZIL):
+		a.erase("nisan")
+		c = null
+	if c == null:
+		var en := 1e9
+		for x in h:
+			if x.guc <= 0 or x.get("zirve", false): continue
+			var d: float = x.yer.distance_to(a.p)
+			if d > MERDIVEN_MENZIL: continue
+			d -= x.y * 3.0 + (10.0 if x.tip == "ev" else 0.0)
+			if d < en:
+				en = d
+				c = x
+	if c != null:
+		if _harca(a, dt * .9): c.su += .07 * kat * (1.0 if c.yer.distance_to(a.p) < TOP_MENZIL else .75)
+		else: return
+	else:
+		var yk := yanan()
+		var en := 1e9
+		for x in h:
+			if x.guc > 0 or x.yandi or x.islak >= .8 or not x.tip in ["agac", "ev"]: continue
+			if x.yer.distance_to(a.p) > MERDIVEN_MENZIL or not yk.any(func(o): return o.yer.distance_to(x.yer) < 16): continue
+			var d: float = x.yer.distance_to(a.p) - (40.0 if x.tip == "ev" else 0.0)
+			if d < en:
+				en = d
+				c = x
+		if c == null or depo(a) < 30 or not _harca(a, dt * .5): return      # ıslatırken depoda alev için su kalır
+		c.islak = minf(1.0, c.islak + dt * .3)
+	a.su_hedef = _v(c.yer, c.y + .3)
+	a.su_sn = .3
+
+## Seçili merdivenliyle aleve dokunulursa araç yer değiştirmez, merdiven o yana döner.
+func nisan_al(a: Dictionary, p: Vector2) -> bool:
+	if a.tip != MERDIVENLI or not a.indi: return false
+	var c = _yakin(p, 5.0)
+	if c == null or c.yer.distance_to(a.p) > MERDIVEN_MENZIL: return false
+	a.nisan = c
+	s.soyle("Merdiven o aleve çevrildi.")
+	return true
+
 ## Yolda araçlar sıraya girer: önce giden gider, ötekiler arkasında tampon mesafesiyle izler.
 ## Karşıdan gelen geçer; sırada SABIR saniyeden uzun kalan da geçer, böylece kimse kilitlenmez.
 const SABIR := 8.0
@@ -317,6 +364,7 @@ func kur() -> void:
 	if orman:
 		_yol_agi_kur()
 		_orman_kur()
+		_zirve_kur()
 		_ocak_kalan = s.q.get("sicrama", 0)
 		_ocak = randf_range(22, 34)
 	elif fabrika: _fabrika_kur()
@@ -334,6 +382,14 @@ func _komsula() -> void:
 			if (a.tip == "ev" or a.tip != b.tip) and b.tip != "ev": continue
 			if d < m: a.kom.append([b.no, (b.yer - a.yer).normalized(), 1.0 if d < m * .75 else .6])
 
+func _zirve_tutustur() -> void:
+	var l := h.filter(func(c): return c.get("zirve", false))
+	if l.is_empty(): return
+	l.sort_custom(func(a, b): return yer_y(a.yer) > yer_y(b.yer))
+	var tepe: Dictionary = l[0]
+	l.sort_custom(func(a, b): return a.yer.distance_squared_to(tepe.yer) < b.yer.distance_squared_to(tepe.yer))
+	for c in l.slice(0, 3): tutustur(c, .5)
+
 func _baslat() -> void:
 	if orman:
 		var n := int(s.q.count)
@@ -342,6 +398,7 @@ func _baslat() -> void:
 		for i in odak.size():
 			l.sort_custom(func(a, b): return a.yer.distance_to(odak[i]) < b.yer.distance_to(odak[i]))
 			for j in ceili(float(n) / odak.size()): tutustur(l[j], randf_range(.55, .95))
+		_zirve_tutustur()
 	else:
 		for i in s.noktalar.size():
 			var n: Dictionary = s.noktalar[i]
@@ -649,6 +706,16 @@ func _orman_kur() -> void:
 # --- Alev --------------------------------------------------------------------
 
 func yanan() -> Array: return h.filter(func(c): return c.guc > 0)
+## Karadan ulaşılabilen alevler: zirvedekiler yalnız helikopter ve uçağın işi.
+func yerden() -> Array: return h.filter(func(c): return c.guc > 0 and not c.get("zirve", false))
+func zirvede() -> Array: return h.filter(func(c): return c.guc > 0 and c.get("zirve", false))
+
+## Filoda hava aracı varsa sarp sırtlar zirve sayılır ve birinde ocak açılır. Yoksa hiç çıkmaz: kazanılamazdı.
+func _zirve_kur() -> void:
+	if s.satir == null or not s.satir.birim.any(func(i): return i == HELI or i == UCAK): return
+	var l := h.filter(func(c): return c.tip == "agac" and yer_y(c.yer) >= ZIRVE_Y and yol_uzak(c.yer) > 7)
+	if l.size() < 4: return
+	for c in l: c.zirve = true
 func tutustur(c: Dictionary, g: float) -> void:
 	if c.yandi: return
 	c.guc = maxf(c.guc, g)
@@ -685,7 +752,7 @@ func sula(ic: Callable, guc: float) -> int:
 			_sondur(c)
 			n += 1
 			# Tepeden dökülen su koru tam söndürmez: karadan soğutulmazsa yeniden alevlenir.
-			if orman and c.tip == "agac" and not c.yandi:
+			if orman and c.tip == "agac" and not c.yandi and not c.get("zirve", false):
 				c.kor = randf_range(22, 34)
 				c.islak = .7
 	for t in tanklar: if not t.pat and ic.call(t.p): t.isi = maxf(8, t.isi - 62)
@@ -773,7 +840,8 @@ func _yay(dt: float, polis: Array) -> void:
 			var o: Dictionary = h[x[0]]
 			if o.guc > 0 or o.yandi or o.islak > .55: continue
 			var r := maxf(.12, 1 + 2.3 * sert * ruzgar.dot(x[1]))
-			if o.tip == "ev": r *= .55
+			if o.get("zirve", false): r *= .25      # kayalık sırtta ağaç seyrek, alev ağır ilerler
+			elif o.tip == "ev": r *= .55
 			elif orman: r *= clampf(1 + (yer_y(o.yer) - yer_y(c.yer)) * .3, .7, 1.8)      # yokuş yukarı hızlı, aşağı yavaş
 			elif not orman and o.y > c.y + .5: r *= 1.7        # alev yukarı tırmanır
 			if randf() < k * r * c.guc * x[2] * (1 - o.islak) * dt:
@@ -827,7 +895,7 @@ func _yakin(p: Vector2, menzil: float):
 	var b = null
 	var en := menzil
 	for c in h:
-		if c.guc <= 0: continue
+		if c.guc <= 0 or c.get("zirve", false): continue
 		var d: float = c.yer.distance_to(p)
 		if d < en:
 			en = d
@@ -850,13 +918,13 @@ func _pompa_adim(a: Dictionary, dt: float, kat: float) -> void:
 			if o.tip != TANKER and not o.has("dol") and depo(o) < 99 and o.p.distance_to(a.p) < 18 and _harca(a, dt * 2.0): o.tank = minf(100, depo(o) + dt * 2.0)
 		return
 	# Araç üstü topu ekip çalıştırır: ekibi boş bekleyen araç su sıkmaz. Ormana elle sürülen araç sıkar.
-	if a.tip != 1 and not (orman and a.get("elle", false) and a.p.y < 0) and not s.ekipler.any(func(e): return e.tip == "fire" and is_same(e.kaynak, a) and _is(e).is != ""): return
+	# Merdivenlinin sepetinde kendi operatörü vardır: emir beklemez.
+	if a.tip != 1 and a.tip != MERDIVENLI and not (orman and a.get("elle", false) and a.p.y < 0) and not s.ekipler.any(func(e): return e.tip == "fire" and is_same(e.kaynak, a) and _is(e).is != ""): return
+	if a.tip == MERDIVENLI: return _merdiven_sik(a, dt, kat)
 	var c = _yakin(a.p, TOP_MENZIL)
-	if a.tip == 26:      # merdivenli araç üstten sıkar: önce en yüksekteki alev
-		for x in h: if x.guc > 0 and x.y >= 3 and x.yer.distance_to(a.p) < TOP_MENZIL + 4 and (c == null or x.y > c.y): c = x
 	if c == null or not _harca(a, dt * .9): return
 	# Yakından sıkılan su daha etkilidir; menzil sonunda dağılır.
-	c.su += (.06 if a.tip == 1 else .05 if a.tip == 26 else .03) * kat * clampf(1.35 - c.yer.distance_to(a.p) / TOP_MENZIL * .6, .75, 1.25)
+	c.su += (.06 if a.tip == 1 else .03) * kat * clampf(1.35 - c.yer.distance_to(a.p) / TOP_MENZIL * .6, .75, 1.25)
 	a.su_hedef = _v(c.yer, c.y + .3)
 	a.su_sn = .3
 
@@ -1154,10 +1222,12 @@ func _ver(e: Dictionary, is_: String, x: Dictionary) -> void:
 	s.baslat()
 
 func sondur() -> void:
-	var y := yanan()
+	var y := yerden()
 	var l := _ekipler()
 	if l.is_empty(): return s.soyle("İtfaiye ekibi yolda." if s.ekipler.all(func(e): return e.tip != "fire") else "Önce bir itfaiye ekibi seç.")
-	if y.is_empty(): return
+	if y.is_empty():
+		if not zirvede().is_empty(): s.soyle("Kalan alevler zirvede: oraya yalnız helikopter ve uçak yetişir.", 4)
+		return
 	# Ekipler ayrı alevlere dağılır.
 	var al := []
 	for e in l:
@@ -1413,6 +1483,11 @@ func dokun(p: Vector2, nok: Callable) -> bool:
 		var d: float = nok.call(c.yer, c.y + .6).distance_to(p)
 		if d < en: en = d; x = c; ne = "sondur"
 	if x == null: return false
+	if ne == "sondur" and x.get("zirve", false):
+		# Zirveye dokununca hazır helikopter gider.
+		if bekleme(heliler()) == 0: heli_at(x.yer)
+		else: s.soyle("Zirveye kara ekibi çıkamaz. Helikopter ya da uçak gönder.", 4)
+		return true
 	if ne == "kurtar": kurtar(x)
 	elif ne == "sogut": sogut(x)
 	else:
@@ -1435,6 +1510,9 @@ func adim_yazisi() -> Array:
 	if se.is_empty(): return ["İtfaiye yolda.", ""]
 	var ta := tanklar.filter(func(t): return not t.pat and t.isi > 60)
 	if not ta.is_empty() and not se.any(func(e): return _is(e).is == "sogut"): return ["Tank ısınıyor. Soğut’a bas, yoksa patlar.", "tank"]
+	if not zirvede().is_empty():
+		if bekleme(heliler()) == 0: return ["Zirvede yangın var: yalnız hava aracı yetişir. Helikopter’e bas, zirveye dokun.", "heli"]
+		if bekleme(ucaklar()) == 0: return ["Zirvede yangın var. Uçak’la karışım bırak.", "ucak"]
 	var k := kisiler()
 	if not k.is_empty() and not s.ekipler.any(func(e): return e.has("yg") and e.yg.is == "kurtar"):
 		if orman and not tahliye_bekliyor: return ["Tahliye’ye bas, polis ya da jandarma evleri boşaltsın.", "kurtar"]
@@ -1549,6 +1627,12 @@ func _perde(a: Dictionary, dt: float) -> void:
 func ciz_ust(u, t: float) -> void:
 	for ta in tanklar:
 		if not ta.pat: u.etiket(u.nok(ta.p, 3.4), "Tank %%%d" % ta.isi, Color("b42839") if ta.isi > 60 and (ta.isi < 85 or sin(t * 12) > -.3) else Color("c2410c") if ta.isi > 35 else Color("3b5168"), 13)
+	var z := zirvede()
+	if not z.is_empty():
+		var c: Dictionary = z[0]
+		u.etiket(u.nok(c.yer, c.y + 4.5), "Zirve: yalnız hava", Color("7a2fb8"), 13)
+	var secili = s.araba_secili
+	if secili != null and secili.tip == MERDIVENLI and secili.indi: u._halka(secili.p, MERDIVEN_MENZIL, Color("ffd257"), .2)
 	for k in kisiler():
 		var y := "%d kişi" % k.kisi if k.has("ev") else "%d sn" % ceili(k.nefes)
 		u.etiket(u.nok(k.pen if k.has("kat") else k.p, k.get("kat", 1.0) + 1.6), y if k.il <= 0 else "%%%d" % int(minf(1, k.il) * 100), Color("b42839") if k.nefes < 25 else Color("057b82"), 13)
