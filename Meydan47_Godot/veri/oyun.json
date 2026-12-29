@@ -2309,7 +2309,7 @@
    "seconds": 190,
    "arazi": "vadi", "sicrama": 3, "orman": true,
    "ev": 3,
-   "hiz": 1.15,
+   "hiz": 1.05,
    "ruzgar": 0.85,
    "limit": 300,
    "major": true
@@ -2387,7 +2387,7 @@
    "arazi": "dag", "sicrama": 3, "orman": true,
    "ev": 4,
    "cephe": 2,
-   "hiz": 1.55,
+   "hiz": 1.4,
    "ruzgar": 0.9,
    "limit": 320,
    "major": true,
@@ -2441,12 +2441,12 @@
     42,
     43
    ],
-   "count": 32,
+   "count": 26,
    "seconds": 210,
    "arazi": "sirt",
    "sicrama": 4,
    "ev": 4,
-   "hiz": 1.8,
+   "hiz": 1.65,
    "ruzgar": 0.95
   },
   {
@@ -2480,6 +2480,29 @@
    "hiz": 1.75,
    "ruzgar": 0.9,
    "night": true
+  },
+  {
+   "name": "Zirvede yangın: yalnız hava",
+   "district": 2,
+   "kind": "fire",
+   "icon": "fire",
+   "brief": "Sarp dorukta yangın. Kara ekibi ve araç çıkamaz: yalnız helikopter ve uçak. Uçağın kırmızı şeridiyle alevin önünü kes, helikopterle cepheyi söndür.",
+   "fleet": [
+    42,
+    42,
+    43
+   ],
+   "count": 28,
+   "goal": "Yangını söndür",
+   "seconds": 180,
+   "arazi": "zirve",
+   "hava": true,
+   "orman": true,
+   "ev": 0,
+   "hiz": 1.5,
+   "ruzgar": 0.8,
+   "limit": 300,
+   "major": true
   }
  ],
  "operasyon": [

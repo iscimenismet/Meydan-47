@@ -543,6 +543,7 @@ func izin_ister(r: Dictionary) -> bool: return gitti(r) and emir_ister(r) and r.
 func yeterli(r: Dictionary, ek: Array = []) -> bool:
 	var q := ihbar(r)
 	var b: Array = r.birim + ek
+	if q.get("hava", false): return b.any(func(x): return x in YANGIN_HAVA)
 	if GEREK.has(q.kind) and not b.any(func(a): return a in GEREK[q.kind]): return false
 	if q.kind == "search" and r.buyudu == 0 and b.any(func(a): return a in HAVA): return true
 	return guc(b) >= ihtiyac(r)
@@ -554,6 +555,7 @@ func itfaiye_sayisi() -> int:
 
 ## Küçük yangın tek itfaiye aracıyla, büyüğü en az ikiyle gelir.
 func yangina_hazir(q: Dictionary) -> bool:
+	if q.get("hava", false): return YANGIN_HAVA.any(func(a): return k.filo[a] > 0)
 	return q.kind != "fire" or itfaiye_sayisi() >= mini(2, q.fleet.filter(func(a): return a in ITFAIYE).size())
 
 func mesgul(i: int) -> int:
@@ -574,6 +576,13 @@ func filo_kur(r: Dictionary, hepsi := false) -> Array:
 	var q := ihbar(r)
 	var kalan := []
 	for i in veri.garaj.size(): kalan.append(k.filo[i] if hepsi else bos(i))
+	if q.get("hava", false):      # zirveye yalnız hava aracı gider
+		var hv := []
+		for a in q.fleet:
+			if kalan[a] > 0:
+				kalan[a] -= 1
+				hv.append(a)
+		return hv
 	if r.buyudu == 0 and r.birim.is_empty():
 		var tam := true
 		for a in q.fleet:

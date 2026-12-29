@@ -71,13 +71,14 @@ ana, kuyruk = set(range(106, 120)), set(range(120, 135))
 h_olcek, h_o = .75, np.array([-.53, 0, 0])
 h_ana = np.array([-.53, 0, 4.25])
 h_kuy = orta(heli, kuyruk)
-cikti["heli_govde"] = yaz(heli, {p[0] for p in heli} - ana - kuyruk, h_olcek, h_o)
+# Modelin kabartma "İTFAİYE / 112" yazıları alınmaz: yazıyı oyun koyar (Itfaiye.hava_yazilari).
+cikti["heli_govde"] = yaz(heli, {p[0] for p in heli} - ana - kuyruk - {21, 22, 64, 65}, h_olcek, h_o)
 cikti["heli_rotor"] = yaz(heli, ana, h_olcek, h_ana)
 cikti["heli_kuyruk"] = yaz(heli, kuyruk, h_olcek, h_kuy)
 ucak = list(oku("kaynak/model/ucak.usdc"))
 sol, sag = {25, 26, 27, 28, 75, 76, 77, 78}, {55, 56, 57, 58, 88, 89, 90, 91}
 u_olcek, u_o = .7, np.array([0, 0, 0])
-cikti["ucak_govde"] = yaz(ucak, {p[0] for p in ucak} - sol - sag, u_olcek, u_o)
+cikti["ucak_govde"] = yaz(ucak, {p[0] for p in ucak} - sol - sag - {10, 11, 40, 41}, u_olcek, u_o)
 yer = {"heli_rotor": ((h_ana - h_o) * h_olcek)[[1, 2, 0]], "heli_kuyruk": ((h_kuy - h_o) * h_olcek)[[1, 2, 0]]}
 for ad, secim in [("ucak_pal_sol", sol), ("ucak_pal_sag", sag)]:
     o = orta(ucak, secim)

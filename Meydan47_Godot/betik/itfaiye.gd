@@ -299,16 +299,27 @@ static func ag(ad: String) -> Mesh:
 	if m.surface_get_material(0) == null: m.surface_set_material(0, Modeller.malzeme(0))
 	return m
 
+## Gövde yazıları: iki yana, uçakta ayrıca numara.
+static func hava_yazilari(ic: Node3D, k: int) -> void:
+	var koyu := Color("1a1c22")
+	for s in [-1.0, 1.0]:
+		var yan: float = s * PI / 2
+		if k == 43:
+			_yaz(ic, "TÜRK HAVA KURUMU", Vector3(s * 1.11, 1.4, -2.2), yan, .0036, koyu)
+			_yaz(ic, "4", Vector3(s * 1.09, 1.42, -4.55), yan, .0085, koyu)
+		else:
+			_yaz(ic, "ORMAN GENEL MÜDÜRLÜĞÜ", Vector3(s * 1.0, 1.23, .9), yan, .0026, koyu)
+
 ## Gövde ve dönen parçalar. parca(ad, ağ, yer) araca düğüm ekler.
 static func hava(k: int, parca: Callable) -> void:
 	if k == 42:
-		parca.call("Govde42", ag("heli_govde"), Vector3.ZERO)
+		parca.call("Govde42", ag("heli_govde"), Vector3.ZERO).material_override = Modeller.hava_boyasi(42)
 		parca.call("Pervane", ag("heli_rotor"), ROTOR)
 		var d: Node3D = parca.call("Disk", Modeller.disk(), ROTOR + Vector3(0, .03, 0))
 		d.scale = Vector3.ONE * 1.3
 		parca.call("KuyrukModel", ag("heli_kuyruk"), KUYRUK)
 	else:
-		parca.call("Govde43", ag("ucak_govde"), Vector3.ZERO)
+		parca.call("Govde43", ag("ucak_govde"), Vector3.ZERO).material_override = Modeller.hava_boyasi(43)
 		for q in [["PalSol", "ucak_pal_sol", PAL_SOL], ["PalSag", "ucak_pal_sag", PAL_SAG]]:
 			parca.call(q[0], ag(q[1]), q[2])
 			var d: Node3D = parca.call("Disk" + q[0], Modeller.disk(), q[2] + Vector3(0, 0, -.05))

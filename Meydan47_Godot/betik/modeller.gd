@@ -231,6 +231,74 @@ static func gokyuzu(gece: bool, kar := false) -> void:
 	for w in _ozel: for ad in ["gok", "yer"]: w.get_ref().set_shader_parameter(ad, malzeme(3).get_shader_parameter(ad))
 
 ## 0 boya, 1 cam, 2 ışık; araçta aynı üçlü 3, 4, 5 olarak hareketlidir.
+## Hava araçlarının boyası: hazır modelin gövde rengi, parçanın yerine göre gerçek yangın uçağı ve
+## orman helikopteri desenine çevrilir. Köşe rengi: e41c24 gövde, f8faff karın ve şeritler, ffc219 ince çizgi.
+const DESEN_UCAK := """
+vec3 desen(vec3 c, vec3 p){
+ vec3 sari = vec3(.99, .78, .05), kirmizi = vec3(.80, .09, .07), turuncu = vec3(.95, .34, .08), siyah = vec3(.09, .09, .10);
+ bool govde = distance(c, vec3(.894, .110, .141)) < .12, beyaz = distance(c, vec3(.973, .980, 1.0)) < .08;
+ if (beyaz) return kirmizi;
+ if (!govde) return c;
+ float ax = abs(p.x);
+ if (ax < 1.2 && p.z > 3.8 && p.y > 2.7 && ax < .35) {        // dikey kuyruk: bayrak ve hücum kenarında kesik şerit
+  vec2 q = vec2(p.z - 6.15, p.y - 4.15);
+  if (abs(q.x) < .42 && abs(q.y) < .28) {
+   bool ay = distance(q, vec2(-.08, 0.0)) < .17 && distance(q, vec2(-.035, 0.0)) > .135;
+   return ay || distance(q, vec2(.14, 0.0)) < .055 ? vec3(1.0) : vec3(.86, .05, .08);
+  }
+  return p.z < 4.25 + (p.y - 2.7) * .72 && fract(p.y * 1.7) < .55 ? kirmizi : sari;
+ }
+ if (p.z > 4.8 && ax >= .35) return turuncu;                  // yatay kuyruk
+ if (abs(ax - 3.1) < .72 && p.z < .8 && p.y > 2.2) {          // motor yuvaları
+  if (p.z < -2.55 && p.z > -3.0) return kirmizi;
+  return p.y > 3.02 ? siyah : sari;
+ }
+ if (ax > 8.0) return turuncu;                                // kanat uçları
+ if (ax > 6.9 && ax < 7.25 && p.y > 2.4) return kirmizi;
+ if (ax < 1.2 && p.y < 2.6) {
+  if (p.z < -5.5 && p.y > 1.85) return siyah;                  // burun üstü yansıma önleyici
+  if (p.y < .92 || (p.y > 1.04 && p.y < 1.18) || (p.y > 1.62 && p.y < 1.74)) return kirmizi;
+ }
+ return sari;
+}
+"""
+const DESEN_HELI := """
+vec3 desen(vec3 c, vec3 p){
+ vec3 ak = vec3(.96, .97, .96), turuncu = vec3(.95, .63, .05), yesil = vec3(.03, .45, .24), koyu = vec3(.11, .12, .14);
+ bool govde = distance(c, vec3(.894, .110, .141)) < .12;
+ if (distance(c, vec3(1.0, .761, .098)) < .08 && p.y < 2.3) return yesil;
+ if (!govde) return c;
+ float ust = 1.45 + clamp((p.z - 1.4) * .42, 0.0, .8);       // turuncu bant kuyruğa doğru yükselir
+ if (p.z > 5.7) {                                             // kuyruk dikmesi
+  vec2 q = vec2(p.z - 6.55, p.y - 2.55);
+  if (abs(q.x) < .24 && abs(q.y) < .16) {
+   bool ay = distance(q, vec2(-.045, 0.0)) < .095 && distance(q, vec2(-.018, 0.0)) > .076;
+   return ay || distance(q, vec2(.08, 0.0)) < .032 ? vec3(1.0) : vec3(.86, .05, .08);
+  }
+  return p.y > 3.05 ? koyu : turuncu;
+ }
+ if (p.z > 3.0 && p.y > ust + .1) return koyu;               // kuyruk kirişinin sırtı
+ if (p.y > ust && p.y < ust + .11) return yesil;
+ if (p.z > -1.15 && p.y > .98 && p.y <= ust) {
+  if (p.z < 3.9 && fract((p.z - p.y * .85) * 1.05) < .11) return ak;      // eğik beyaz şeritler
+  return turuncu;
+ }
+ return ak;
+}
+"""
+static func hava_boyasi(k: int) -> ShaderMaterial:
+	var tur := 100 + k
+	if not _mat.has(tur):
+		var sh := Shader.new()
+		var kod: String = GENEL.replace("void vertex(){", "varying vec3 ym;\nvoid vertex(){ ym = VERTEX;")
+		kod = kod.replace("void fragment(){", (DESEN_UCAK if k == 43 else DESEN_HELI) + "void fragment(){")
+		sh.code = kod.replace("pow(COLOR.rgb, vec3(1.75))", "pow(desen(COLOR.rgb, ym), vec3(1.75))")
+		var m := ShaderMaterial.new()
+		m.shader = sh
+		m.set_shader_parameter("doku", Doga.doku())
+		_mat[tur] = m
+	return _mat[tur]
+
 static func malzeme(tur := 0) -> ShaderMaterial:
 	if not _mat.has(tur):
 		var sh := Shader.new()
@@ -732,7 +800,9 @@ static func arac_dugum(k: int) -> MeshInstance3D:
 		ic.add_child(n)
 		return n
 	match k:
-		43: Itfaiye.hava(43, parca)
+		43:
+			Itfaiye.hava(43, parca)
+			Itfaiye.hava_yazilari(ic, 43)
 		5, 14, 42:
 			if k == 42:
 				var kv := Kurucu.new()
@@ -744,7 +814,9 @@ static func arac_dugum(k: int) -> MeshInstance3D:
 				t.mesh = kova()
 				t.position.y = -3.7
 				n.add_child(t)
-			if k == 42: Itfaiye.hava(42, parca)
+			if k == 42:
+				Itfaiye.hava(42, parca)
+				Itfaiye.hava_yazilari(ic, 42)
 			else:
 				parca.call("Pervane", pervane(), Vector3(0, 3.0, .1))
 				parca.call("Disk", disk(), Vector3(0, 3.02, .1))
@@ -773,7 +845,7 @@ static func arac_dugum(k: int) -> MeshInstance3D:
 			u.mesh = merdiven(1)
 			m.add_child(u)
 	if k in Itfaiye.KARA: Itfaiye.yazilar(ic, k)
-	if k in Itfaiye.KARA or not ARAC.has(k) or ARAC[k][7] == "": return d
+	if k in Itfaiye.KARA or k in [42, 43] or not ARAC.has(k) or ARAC[k][7] == "": return d
 	var a: Array = ARAC[k]
 	if a[6] in ["kamyon", "apv", "zirh", "kama"] or k == 9:
 		Zirh.yazilar(ic, k, a)

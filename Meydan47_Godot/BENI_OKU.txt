@@ -43,6 +43,13 @@ betik/ses.gd         sesler (koddan üretilir)
 KISAYOLLAR
 Boşluk anons · P durdur · Y araç yerleşimi · R döndür · 1-9 ekip seç · Esc menü · Tekerlek veya iki parmak yakınlaştırma
 
+SÜRÜM 5.17.0
+- Zirve artık ayrı bir görev: "Zirvede yangın: yalnız hava". Yalnız yangın helikopteri ve uçağı gider,
+  ikisini de oyuncu yönetir. Öteki orman görevlerindeki "Zirve: yalnız hava" bölgeleri kaldırıldı.
+- Kanyon ve iki tepe arazisindeki çıplak gri yamaçlar yeşillendirildi.
+- Yangın uçağına sarı-kırmızı (THK), helikoptere beyaz-turuncu-yeşil (OGM) boyama ve yazılar.
+  Kabartma "İTFAİYE 112" yazıları modelden çıkarıldı (kaynak/model/cevir.py).
+
 SÜRÜM 5.16.0
 - Üç yeni zorlu harita: Kanyonda rüzgâr tüneli, Sırtı aşan yangın, İki tepe arasında üç cepheli yangın.
 - Araç Sigortası geliştirmesi: patlayan aracın bedelinin yarısı (2. seviyede %90'ı) geri ödenir.
