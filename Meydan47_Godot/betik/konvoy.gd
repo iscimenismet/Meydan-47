@@ -536,7 +536,7 @@ func _heli_ates(dt: float) -> void:
 	var l := canli()
 	if l.is_empty(): return
 	var h: Dictionary = odak if odak != null and odak.can > 0 else l.pick_random()
-	if _heli.p.distance_to(h.p) > MENZIL: return
+	if _heli.p.distance_to(h.p) > MENZIL + 8.0: return      # geniş dönüş: menzil de geniş
 	s._ates(_heli.p, h.p, false)
 	if randf() < .55: _dusman_vur(h, 50.0)
 
