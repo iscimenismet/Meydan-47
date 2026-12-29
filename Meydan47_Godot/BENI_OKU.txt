@@ -43,6 +43,11 @@ betik/ses.gd         sesler (koddan üretilir)
 KISAYOLLAR
 Boşluk anons · P durdur · Y araç yerleşimi · R döndür · 1-9 ekip seç · Esc menü · Tekerlek veya iki parmak yakınlaştırma
 
+SÜRÜM 5.15.0
+- Alevin içinde kalan araç hasar alır. %75’te yanmaya başlar, havadan su dökülmezse patlar ve görevden
+  düşer; kariyer görevinde filondan da silinir (serbest oyunda silinmez). Sürmediğin araç kendisi kaçar.
+- Yangın helikopteri hazır olup 4 saniye emir almazsa kendisi müdahale eder. Diğer menüsünden kapatılır.
+
 SÜRÜM 5.14.3
 - Orman araçları ağaçların içinden geçmiyor: toprak yolun iki yanında açık şerit var, araçlar
   virajda değil düzlükte ve yola paralel park eder.

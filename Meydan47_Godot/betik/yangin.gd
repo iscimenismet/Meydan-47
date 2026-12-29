@@ -24,6 +24,9 @@ const MERDIVENLI := 26
 const MERDIVEN_MENZIL := 29.0        # yükselen sepet öteki araçların yetişemediği yere sıkar
 const ZIRVE_Y := 10.0                # bundan yüksekteki sırt karadan ulaşılmaz
 const YOL_BOSLUK := 5.0              # yol ortasından bu kadarı araçlarındır
+const YANMA_R := 3.6                # alev bundan yakınsa araç hasar alır
+const TUTUSMA := 75.0                # bu hasardan sonra araç alevden çıksa da yanmayı sürdürür
+const OTO_BEKLE := 4.0               # hazır helikopter oyuncuya bu kadar süre tanır
 const KACIN := 4.6                  # itfaiyeci yanan noktaya bundan fazla yaklaşmaz
 const KOVA_DOK := 2.2               # kovanın boşalma süresi
 const ARAZI := {"yamac": "Yamaç", "vadi": "Vadi", "dag": "Dağ"}
@@ -264,6 +267,107 @@ func nisan_al(a: Dictionary, p: Vector2, nok: Callable) -> bool:
 	a.nisan = c
 	s.soyle("Merdiven o aleve çevrildi.")
 	return true
+
+## Alevin içinde kalan araç yavaş yavaş yanar; %75’ten sonra kendi kendine yanmayı sürdürür, %100’de patlar.
+## Oyuncunun elle sürmediği araç alevden kendisi çekilir.
+func _arac_yanma(dt: float) -> void:
+	if Oyun.hile("zirh"): return
+	for a in s.araclar.duplicate():
+		if a.hava: continue
+		var guc := 0.0
+		for c in h:
+			if c.guc > .25 and c.y < 3 and c.yer.distance_to(a.p) < YANMA_R: guc = maxf(guc, c.guc)
+		var once: float = a.get("hasar", 0.0)
+		# Yanmaya başlayan araç ağır ağır tükenir: helikoptere yetişecek süre kalır.
+		if once >= TUTUSMA: a.hasar = once + dt * 2.2
+		elif guc > 0: a.hasar = once + dt * 3.5 * (.5 + guc)
+		else: continue
+		var ad: String = Oyun.veri.arac[a.tip]
+		if once == 0: s.soyle("%s alevin içinde, hasar alıyor. Geri çek!" % ad, 4)
+		if once < TUTUSMA and a.hasar >= TUTUSMA:
+			s.soyle("%s yanıyor! Üstüne havadan su dök, yoksa patlayacak." % ad, 5)
+			Ses.siren()
+		if a.hasar >= 100:
+			_arac_patla(a)
+			continue
+		if orman and guc > 0 and a.yol.is_empty() and not a.get("elle", false) and a.get("kac", 0.0) < _sn: _kac(a)
+
+## En yakın alevsiz yol noktasına çekilir.
+func _kac(a: Dictionary) -> void:
+	a.kac = _sn + 3.0
+	var yk := yanan()
+	var en := 1e9
+	var hed = null
+	for i in yol_agi.get_point_ids():
+		var q := yol_agi.get_point_position(i)
+		var d: float = q.distance_to(a.p)
+		if d < 7 or d >= en or yk.any(func(c): return c.yer.distance_to(q) < KACIN + 3.0): continue
+		en = d
+		hed = q
+	if hed != null: yola_sur(a, hed)
+
+## Araç patlar: sahadan kalkar, görevden ve (serbest oyun değilse) filodan düşer.
+func _arac_patla(a: Dictionary) -> void:
+	var p := Vector3(a.p.x, yer_y(a.p) + 1.5, a.p.y)
+	for i in 60: s.efekt.at("alev", p + s.efekt.rast(1.4), s.efekt.rast(8.0) + Vector3(0, 6, 0), randf_range(.5, 1.3), 1.5, 3.8, Color.WHITE, 2, 1, 1.4, .5)
+	for i in 30: s.efekt.at("duman", p + s.efekt.rast(1.5), s.efekt.rast(3.5) + Vector3(0, 6, 0), randf_range(2.5, 5), 2.0, 7.0, Color(.12, .11, .11, .75), 0, .6, .7, 1.2)
+	s.efekt.at("parlama", p, Vector3.ZERO, .5, 22, 28, Color(1, .6, .25, .6), 4)
+	Ses.gurultu("tis", 1.2, .5, .3, .08)
+	s.efekt.leke(a.p, Vector2(4.5, 8.0), a.get("ha", 0.0), 9999, Color(.08, .07, .06, .75))
+	if a.has("kur"): a.kur.k.erase("merdiven")
+	if a.dugum != null:
+		s._cakarli = s._cakarli.filter(func(x): return not is_same(x[0], a))
+		a.dugum.queue_free()
+		a.dugum = null
+	a.yol = []
+	s.araclar.erase(a)
+	if is_same(s.araba_secili, a): s.araba_secili = null
+	var r: Dictionary = s.satir
+	var dusen := false
+	if not a.get("belediye", false) and a.tip in r.birim:
+		r.birim.erase(a.tip)
+		if a.tip in r.get("odunc", []): r.odunc.erase(a.tip)      # il merkezinin aracı senin filon değil
+		elif not r.get("serbest", false):
+			Oyun.k.filo[a.tip] = maxi(0, Oyun.k.filo[a.tip] - 1)
+			Oyun.kaydet()
+			dusen = true
+	s.soyle("%s patladı%s" % [Oyun.veri.arac[a.tip], " ve filondan düştü." if dusen else "."], 6)
+	Ses.hata()
+
+var oto_bekle := OTO_BEKLE          # oyuncu nişan alırken uzar
+func heli_oto() -> bool: return Oyun.k.get("heli_oto", true)
+
+## Hazır helikopter bir süre emir gelmezse kendi gider: önce yanan araç, sonra zirve, sonra evlere yakın küme.
+func _heli_oto_adim(dt: float) -> void:
+	if not heli_oto() or s.asama != "sahada" or bekleme(heliler()) != 0:
+		oto_bekle = OTO_BEKLE
+		return
+	oto_bekle -= dt
+	if oto_bekle > 0: return
+	oto_bekle = OTO_BEKLE
+	var hed = _heli_hedefi()
+	if hed == null: return
+	heli_at(hed)
+	s.soyle("Helikopter kendiliğinden müdahaleye gidiyor.")
+
+func _heli_hedefi():
+	for a in s.araclar:
+		if not a.hava and a.get("hasar", 0.0) > 45: return a.p
+	var yk := yanan()
+	var alinmis := heliler().filter(func(a): return a.get("hal", "") in ["git", "dok"]).map(func(a): return a.hed)
+	var en := -1e9
+	var hed = null
+	for c in yk:
+		if alinmis.any(func(q): return q.distance_to(c.yer) < KOVA * 1.5): continue
+		var puan := 0.0
+		for o in yk: if o.yer.distance_to(c.yer) < KOVA: puan += o.guc
+		if c.get("zirve", false): puan += 6.0
+		if c.tip == "ev": puan += 8.0
+		for e in evler: if e.p.distance_to(c.yer) < 22: puan += 3.0
+		if puan > en:
+			en = puan
+			hed = c.yer + (ruzgar * 2.0 if orman else Vector2.ZERO)
+	return hed
 
 ## Yolda araçlar sıraya girer: önce giden gider, ötekiler arkasında tampon mesafesiyle izler.
 ## Karşıdan gelen geçer; sırada SABIR saniyeden uzun kalan da geçer, böylece kimse kilitlenmez.
@@ -794,6 +898,11 @@ func sula(ic: Callable, guc: float) -> int:
 				c.kor = randf_range(22, 34)
 				c.islak = .7
 	for t in tanklar: if not t.pat and ic.call(t.p): t.isi = maxf(8, t.isi - 62)
+	# Havadan su, yanmaya başlayan aracı da söndürür.
+	for a in s.araclar:
+		if not a.hava and a.get("hasar", 0.0) > 55 and ic.call(a.p):
+			a.hasar = 55.0
+			s.soyle("%s söndürüldü, hasarlı ama çalışıyor." % Oyun.veri.arac[a.tip], 4)
 	return n
 
 ## Uçağın geciktirici karışımı: alevi söndürür, düştüğü yer de uzun süre tutuşmaz.
@@ -810,6 +919,11 @@ func karisim_at(ic: Callable) -> int:
 			_sondur(c)
 			n += 1
 	for t in tanklar: if not t.pat and ic.call(t.p): t.isi = maxf(8, t.isi - 62)
+	# Havadan su, yanmaya başlayan aracı da söndürür.
+	for a in s.araclar:
+		if not a.hava and a.get("hasar", 0.0) > 55 and ic.call(a.p):
+			a.hasar = 55.0
+			s.soyle("%s söndürüldü, hasarlı ama çalışıyor." % Oyun.veri.arac[a.tip], 4)
 	# Yere serilen kırmızı şerit (düz zemin; yamaçta ağaçların ve toprağın boyası gösterir).
 	if hat != null:
 		for i in 7:
@@ -832,6 +946,8 @@ func adim(dt: float, polis: Array) -> void:
 		s.soyle("Rüzgâr döndü. Alev artık başka yöne ilerliyor, ekiplerin yerini gözden geçir.", 4)
 		Ses.telsiz()
 	if _ocak_kalan > 0 and _sn > _ocak: _yeni_ocak()
+	_arac_yanma(dt)
+	_heli_oto_adim(dt)
 	for c in h: c.su = 0.0
 	for t in tanklar: t.su = 0.0
 	var kat: float = (1 + Oyun.amir_gucu(s.satir.amir, s.satir)) * s.beceri() * (1.2 if orman else 1.0)      # ağır araçlar yola geç varır, su daha etkili
@@ -991,7 +1107,7 @@ func hava_adim(a: Dictionary, dt: float) -> void:
 		"gel": if a.yol.is_empty():
 			a.indi = true
 			a.hal = "hazir"
-			s.soyle("Yangın helikopteri hazır. Helikopter’e bas, suyun düşeceği yere dokun.", 5)
+			s.soyle("Yangın helikopteri hazır. Kendisi müdahale eder; istersen Helikopter’e basıp yeri sen seç." if heli_oto() else "Yangın helikopteri hazır. Helikopter’e bas, suyun düşeceği yere dokun.", 5)
 		"git": if a.yol.is_empty():
 			a.hal = "dok"
 			a.bek = KOVA_DOK
@@ -1154,7 +1270,7 @@ func tut(u: Dictionary, e: Dictionary) -> bool:
 
 func _kaynak(e: Dictionary):
 	var k = e.kaynak
-	if k != null and k.tip in POMPA: return k
+	if k != null and k.tip in POMPA and s.araclar.has(k): return k
 	var l := pompalar()
 	if l.is_empty(): return null
 	l.sort_custom(func(a, b): return a.p.distance_to(e.p) < b.p.distance_to(e.p))
@@ -1551,7 +1667,7 @@ func adim_yazisi() -> Array:
 	var ta := tanklar.filter(func(t): return not t.pat and t.isi > 60)
 	if not ta.is_empty() and not se.any(func(e): return _is(e).is == "sogut"): return ["Tank ısınıyor. Soğut’a bas, yoksa patlar.", "tank"]
 	if not zirvede().is_empty():
-		if bekleme(heliler()) == 0: return ["Zirvede yangın var: yalnız hava aracı yetişir. Helikopter’e bas, zirveye dokun.", "heli"]
+		if not heli_oto() and bekleme(heliler()) == 0: return ["Zirvede yangın var: yalnız hava aracı yetişir. Helikopter’e bas, zirveye dokun.", "heli"]
 		if bekleme(ucaklar()) == 0: return ["Zirvede yangın var. Uçak’la karışım bırak.", "ucak"]
 	var k := kisiler()
 	if not k.is_empty() and not s.ekipler.any(func(e): return e.has("yg") and e.yg.is == "kurtar"):
@@ -1559,7 +1675,7 @@ func adim_yazisi() -> Array:
 		if not orman and (se.size() > 1 or k.any(func(x): return x.nefes < 40)): return ["İçeride mahsur kalan var. Kurtar’a bas.", "kurtar"]
 	if not Oyun.hile("gaz") and pompalar().any(func(a): return depo(a) <= 25 and not a.has("dol")): return ["Araçların suyu bitiyor. Su iste’ye bas.", "depo"]
 	if se.any(func(e): return _is(e).is == ""): return ["Alevin üstüne dokun ya da Söndür’e bas. Ekip kendi cephesinden uzağa gitmez.", "su"]
-	if bekleme(heliler()) == 0: return ["Helikopter hazır. Bas, sonra suyun düşeceği yere dokun.", "heli"]
+	if not heli_oto() and bekleme(heliler()) == 0: return ["Helikopter hazır. Bas, sonra suyun düşeceği yere dokun.", "heli"]
 	if bekleme(ucaklar()) == 0: return ["Uçak hazır. Alevin önüne karışım bırak, altında ekip kalmasın.", "ucak"]
 	return []
 
@@ -1600,6 +1716,9 @@ func ciz(dt: float) -> void:
 		if t.pat: s.efekt.alev(Vector3(t.p.x, .6, t.p.y), 1.1, dt * .6, .8)
 		elif t.isi > 55: s.efekt.buhar(Vector3(t.p.x, 2.8, t.p.y), (t.isi - 50) * .25, dt, Color(.85, .85, .85, .35))
 	for a in s.araclar:
+		var hs: float = a.get("hasar", 0.0)
+		if hs >= TUTUSMA or hs > 0 and not a.hava and h.any(func(c): return c.guc > .25 and c.y < 3 and c.yer.distance_to(a.p) < YANMA_R):
+			s.efekt.alev(_v(a.p, 2.4), .5 + hs / 100.0, dt, .8)
 		if a.tip == HELI: _kova_ciz(a, dt)
 		elif a.tip == UCAK and a.get("hal", "") == "ucus":
 			if a.dugum != null:
@@ -1667,6 +1786,9 @@ func _perde(a: Dictionary, dt: float) -> void:
 func ciz_ust(u, t: float) -> void:
 	for ta in tanklar:
 		if not ta.pat: u.etiket(u.nok(ta.p, 3.4), "Tank %%%d" % ta.isi, Color("b42839") if ta.isi > 60 and (ta.isi < 85 or sin(t * 12) > -.3) else Color("c2410c") if ta.isi > 35 else Color("3b5168"), 13)
+	for a in s.araclar:
+		var hs: float = a.get("hasar", 0.0)
+		if hs > 0: u.etiket(u.nok(a.p, 5.4), "YANIYOR %%%d" % hs if hs >= TUTUSMA else "Hasar %%%d" % hs, Color("b42839") if hs >= 45 else Color("c2410c"), 13)
 	var z := zirvede()
 	if not z.is_empty():
 		var c: Dictionary = z[0]
