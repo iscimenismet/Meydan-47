@@ -2392,6 +2392,94 @@
    "limit": 320,
    "major": true,
    "night": true
+  },
+  {
+   "district": 2,
+   "kind": "fire",
+   "icon": "fire",
+   "goal": "Yangını söndür",
+   "orman": true,
+   "limit": 340,
+   "major": true,
+   "name": "Kanyonda rüzgâr tüneli",
+   "brief": "Dar boğazda rüzgâr hızlanıyor ve sık sık yön değiştiriyor. Araçlar dere boyundaki tek yolda; dik duvarlardaki alevi hava araçları tutar.",
+   "fleet": [
+    25,
+    45,
+    44,
+    26,
+    32,
+    42,
+    43
+   ],
+   "count": 34,
+   "seconds": 200,
+   "arazi": "kanyon",
+   "sicrama": 3,
+   "ev": 3,
+   "hiz": 1.9,
+   "ruzgar": 1.0,
+   "degisken": true
+  },
+  {
+   "district": 2,
+   "kind": "fire",
+   "icon": "fire",
+   "goal": "Yangını söndür",
+   "orman": true,
+   "limit": 340,
+   "major": true,
+   "name": "Sırtı aşan yangın",
+   "brief": "Alev sırtın arkasında büyüyor. Zirveyi aşınca köye doğru iner. Sırta yalnız hava araçları yetişir; aşağıda hattı kur.",
+   "fleet": [
+    25,
+    25,
+    45,
+    44,
+    32,
+    42,
+    42,
+    43
+   ],
+   "count": 32,
+   "seconds": 210,
+   "arazi": "sirt",
+   "sicrama": 4,
+   "ev": 4,
+   "hiz": 1.8,
+   "ruzgar": 0.95
+  },
+  {
+   "district": 2,
+   "kind": "fire",
+   "icon": "fire",
+   "goal": "Yangını söndür",
+   "orman": true,
+   "limit": 360,
+   "major": true,
+   "name": "İki tepe arasında üç cepheli yangın",
+   "brief": "Gece üç ayrı noktadan yangın: iki doruk ve aradaki boyun. Her yere yetişemezsin, önceliği sen belirle.",
+   "fleet": [
+    25,
+    25,
+    45,
+    45,
+    44,
+    26,
+    32,
+    42,
+    42,
+    43
+   ],
+   "count": 39,
+   "seconds": 230,
+   "arazi": "tepeler",
+   "cephe": 3,
+   "sicrama": 4,
+   "ev": 4,
+   "hiz": 1.75,
+   "ruzgar": 0.9,
+   "night": true
   }
  ],
  "operasyon": [
@@ -3949,6 +4037,25 @@
    "levels": [
     "İzin bekleyen ekiplere sakinleştirme emrini kendisi verir.",
     "Süresi azalan Sarı ve Turuncu kodlara da kendisi ekip çıkarır."
+   ]
+  },
+  {
+   "id": "sigorta",
+   "name": "Araç Sigortası",
+   "cost": [
+    600,
+    1400
+   ],
+   "rank": [
+    2,
+    4
+   ],
+   "text": "Yanan araç için ödeme",
+   "per": 0,
+   "unit": "",
+   "levels": [
+    "Patlayıp filodan düşen aracın bedelinin yarısı geri ödenir.",
+    "Patlayıp filodan düşen aracın bedelinin %90'ı geri ödenir."
    ]
   }
  ],

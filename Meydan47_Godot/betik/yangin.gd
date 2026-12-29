@@ -29,7 +29,7 @@ const TUTUSMA := 75.0                # bu hasardan sonra araç alevden çıksa d
 const OTO_BEKLE := 4.0               # hazır helikopter oyuncuya bu kadar süre tanır
 const KACIN := 4.6                  # itfaiyeci yanan noktaya bundan fazla yaklaşmaz
 const KOVA_DOK := 2.2               # kovanın boşalma süresi
-const ARAZI := {"yamac": "Yamaç", "vadi": "Vadi", "dag": "Dağ"}
+const ARAZI := {"yamac": "Yamaç", "vadi": "Vadi", "dag": "Dağ", "kanyon": "Kanyon", "sirt": "Sırt", "tepeler": "İki tepe"}
 
 var s: Saha
 var orman := false
@@ -73,12 +73,23 @@ func yer_y(p: Vector2) -> float:
 		"yamac": h_ = clampf((-p.y - 5.0) / 62.0, 0.0, 1.5) * 13.0
 		"vadi":
 			h_ = smoothstep(6.0, 36.0, absf(p.x - dere_x(p.y))) * 15.0 * kuzey
+		"kanyon":      # dar boğaz, dik duvarlar
+			h_ = smoothstep(9.0, 25.0, absf(p.x - dere_x(p.y))) * 20.0 * kuzey
+		"sirt":        # doğu-batı uzanan sırt: alev arkasından aşıp iner
+			h_ = 15.0 * exp(-pow((p.y + 38.0) / 12.0, 2)) * kuzey
+		"tepeler":     # iki yanda birer doruk, arada boyun
+			var a: Vector2 = (p - Vector2(-29, -40)) / Vector2(17, 20)
+			var b: Vector2 = (p - Vector2(29, -46)) / Vector2(17, 20)
+			h_ = (19.0 * exp(-a.length_squared()) + 17.0 * exp(-b.length_squared())) * kuzey
 		"dag":
 			var a: Vector2 = (p - Vector2(-4, -46)) / Vector2(27, 25)
 			var b: Vector2 = (p - Vector2(38, -62)) / Vector2(22, 24)
 			h_ = (17.0 * exp(-a.length_squared()) + 10.0 * exp(-b.length_squared())) * kuzey
 	h_ += sin(p.x * .19) * cos(p.y * .15) * .7 * kuzey
 	return maxf(0.0, h_) * smoothstep(13.0, 30.0, p.distance_to(gol))
+
+## Dibinden dere akan arazi.
+func dereli() -> bool: return arazi == "vadi" or arazi == "kanyon"
 
 ## Vadinin dibinden kıvrılarak akan dere.
 func dere_x(z: float) -> float: return sin(z * .07) * 5.0
@@ -88,7 +99,7 @@ func dere_x(z: float) -> float: return sin(z * .07) * 5.0
 
 ## Orman yolunun x'i: araziye uyarak kıvrılır. Vadide derenin kıyısını izler.
 func yol_x(z: float) -> float:
-	if arazi == "vadi": return dere_x(z) + 7.0 + sin(z * .19 + 2.1) * 1.6
+	if dereli(): return dere_x(z) + 7.0 + sin(z * .19 + 2.1) * 1.6
 	return sin(z * .085) * 12.0 + sin(z * .23) * 2.4
 
 ## Güneydeki ana yol ve ormana giren tek toprak yol; iki cepheli yangında bir de çatal.
@@ -112,6 +123,14 @@ func yollar() -> Array:
 			var t := i / 14.0
 			catal.append(bas.lerp(Vector2(-31, -50), t) + Vector2(0, sin(t * PI * 2) * 3.5))
 		_yollar.append(catal)
+	if s.q.get("cephe", 1) == 3:
+		for hed in [Vector2(-31, -46), Vector2(31, -48)]:
+			var bas: Vector2 = iz[8 if hed.x < 0 else 13]
+			var catal := []
+			for i in 15:
+				var t := i / 14.0
+				catal.append(bas.lerp(hed, t) + Vector2(0, sin(t * PI * 2) * 3.0))
+			_yollar.append(catal)
 	return _yollar
 
 ## p'nin yola en yakın noktası.
@@ -178,7 +197,7 @@ func _kenar(a: Dictionary, id: int, hed: Vector2):
 	if yan.dot(hed - q) < 0: yan = -yan
 	for m in [BANKET, -BANKET]:
 		var p: Vector2 = q + yan * m
-		if arazi == "vadi" and p.y < -2 and absf(p.x - dere_x(p.y)) < 3.6: continue      # dereye inmez
+		if dereli() and p.y < -2 and absf(p.x - dere_x(p.y)) < 3.6: continue      # dereye inmez
 		if _durak_bos(a, p): return p
 	return null
 
@@ -331,7 +350,13 @@ func _arac_patla(a: Dictionary) -> void:
 			Oyun.k.filo[a.tip] = maxi(0, Oyun.k.filo[a.tip] - 1)
 			Oyun.kaydet()
 			dusen = true
-	s.soyle("%s patladı%s" % [Oyun.veri.arac[a.tip], " ve filondan düştü." if dusen else "."], 6)
+	var odeme := 0
+	if dusen and Oyun.sv("sigorta") > 0 and not Oyun.acik:
+		odeme = roundi(Oyun.arac_fiyati(a.tip) * [.5, .9][Oyun.sv("sigorta") - 1])
+		Oyun.k.para += odeme
+		Oyun.kaydet()
+		Oyun.cuzdan_degisti.emit()
+	s.soyle("%s patladı%s%s" % [Oyun.veri.arac[a.tip], " ve filondan düştü." if dusen else ".", " Sigorta %s ödedi." % Oyun.lira(odeme) if odeme > 0 else ""], 6)
 	Ses.hata()
 
 var oto_bekle := OTO_BEKLE          # oyuncu nişan alırken uzar
@@ -367,6 +392,10 @@ func _heli_hedefi():
 		if puan > en:
 			en = puan
 			hed = c.yer + (ruzgar * 2.0 if orman else Vector2.ZERO)
+	# Alev kalmadıysa koru soğutur.
+	if hed == null:
+		for c in korlar():
+			if not alinmis.any(func(q): return q.distance_to(c.yer) < KOVA): return c.yer
 	return hed
 
 ## Yolda araçlar sıraya girer: önce giden gider, ötekiler arkasında tampon mesafesiyle izler.
@@ -443,7 +472,7 @@ func _toprak(p: Vector2) -> Color:
 	var n := fposmod(sin(p.x * 12.9 + p.y * 78.2) * 43758.5, 1.0)
 	# Yükseldikçe açılır: dipte koyu yeşil, sırtta kuru ot, dağın tepesinde çıplak kaya.
 	var c := Color("4d5a30").lerp(Color("8a7c48"), clampf(y / 12.0, 0, 1))
-	if arazi == "dag": c = c.lerp(Color("a49c90"), smoothstep(10.0, 15.0, y))
+	if arazi in ["dag", "kanyon", "tepeler"]: c = c.lerp(Color("a49c90"), smoothstep(10.0, 15.0, y))
 	# İki metrede bir eşyükselti bandı: kuşbakışında da eğim okunur.
 	if y > 1.0 and int(y / 2.5) % 2 == 1: c = c.darkened(.13)
 	return c.lightened(n * .07) if n > .5 else c.darkened(n * .09)
@@ -476,7 +505,7 @@ func _arazi_agi(b) -> void:
 			var c := Color(_toprak(k[0] + Vector2(1.5, 1.5)), Doga.CIM)
 			b.yuz(_v(k[0]), _v(k[1]), _v(k[2]), _v(k[3]), c)
 	_yol_serit(b)
-	if arazi != "vadi": return
+	if not dereli(): return
 	for i in 66:
 		var z0 := -2.0 - i * 2.0
 		var z1 := z0 - 2.0
@@ -494,7 +523,7 @@ func _nokta(yer: Vector2, y: float, yakit: float, tip: String, p = null) -> Dict
 func kur() -> void:
 	sert = s.q.get("ruzgar", .85 if orman else .35)
 	ruzgar = Vector2(0, 1).rotated(randf_range(-.5, .5)) if orman else Vector2.from_angle(randf() * TAU)
-	_donus = randf_range(50, 75) if orman or fabrika else 1e9
+	_donus = randf_range(50, 75) * (.6 if s.q.get("degisken", false) else 1.0) if orman or fabrika else 1e9
 	s._merkez = s.noktalar[0].p
 	if orman:
 		_yol_agi_kur()
@@ -529,7 +558,10 @@ func _baslat() -> void:
 	if orman:
 		var n := int(s.q.count)
 		var l := h.filter(func(c): return c.tip == "agac")
-		var odak: Array = [Vector2(randf_range(-10, 10), -48)] if s.q.get("cephe", 1) == 1 else [Vector2(-30, -46), Vector2(28, -52)]
+		var odak: Array = [Vector2(randf_range(-10, 10), -55 if arazi == "sirt" else -48)]
+		match int(s.q.get("cephe", 1)):
+			2: odak = [Vector2(-30, -46), Vector2(28, -52)]
+			3: odak = [Vector2(-32, -44), Vector2(randf_range(-6, 6), -56), Vector2(32, -46)]
 		for i in odak.size():
 			l.sort_custom(func(a, b): return a.yer.distance_to(odak[i]) < b.yer.distance_to(odak[i]))
 			for j in ceili(float(n) / odak.size()): tutustur(l[j], randf_range(.55, .95))
@@ -718,7 +750,7 @@ func manzara(ekle: Callable, rs: RandomNumberGenerator, gece: bool) -> void:
 		if i % 7 == 0: koy.call(Sehir.kaya(), p, rs.randf() * TAU, rs.randf_range(.25, .7) * (1.8 if arazi == "dag" else 1.0))
 		elif i % 11 == 3: koy.call(kutuk(), p, rs.randf() * TAU, rs.randf_range(.8, 1.2))
 		else: koy.call(maki(), p, rs.randf() * TAU, rs.randf_range(.6, 1.35))
-	if arazi == "vadi":
+	if dereli():
 		for i in 90: koy.call(Sehir.kaya(), Vector2(sin(-(i * .72 + 8) * .07) * 5.0 + (2.3 if i % 2 else -2.3), -(i * .72 + 8)), i * 1.7, .22 + (i % 5) * .05)
 	for m in dik:
 		var mm := MultiMesh.new()
@@ -777,7 +809,7 @@ func _orman_kur() -> void:
 				var boy := o * rs.randf_range(.9, 1.2)
 				var q := p + Vector2(cos(i * 2.1 + x), sin(i * 2.1 + x)) * rs.randf_range(1.2, 2.5)
 				# Derenin yatağı açık kalır; dağın tepesindeki ağaç bodurdur.
-				if arazi == "vadi" and absf(q.x - dere_x(q.y)) < 3.0: q.x = dere_x(q.y) + (3.0 if q.x > dere_x(q.y) else -3.0)
+				if dereli() and absf(q.x - dere_x(q.y)) < 3.0: q.x = dere_x(q.y) + (3.0 if q.x > dere_x(q.y) else -3.0)
 				# Yolun üstü açık kalır: ağaç kenara kayar.
 				# Bir yoldan itilen ağaç öteki yol parçasına düşebilir: birkaç kez dener, olmazsa dikmez.
 				# Boşluk, kenara yanaşan aracın dış yüzü ile ağacın taç yarıçapı kadardır.
@@ -786,7 +818,7 @@ func _orman_kur() -> void:
 					var yk := yol_yakin(q)
 					if q.distance_to(yk) >= bos: break
 					q = yk + ((q - yk).normalized() if q != yk else Vector2.RIGHT) * (bos + .1)
-				if yol_uzak(q) < bos or arazi == "vadi" and absf(q.x - dere_x(q.y)) < 2.6: continue      # dereye dikilmez
+				if yol_uzak(q) < bos or dereli() and absf(q.x - dere_x(q.y)) < 2.6: continue      # dereye dikilmez
 				if arazi == "dag" and yer_y(q) > 12.0:
 					o *= .55
 					boy *= .5
@@ -888,7 +920,9 @@ func sula(ic: Callable, guc: float) -> int:
 	for c in h:
 		if not ic.call(c.yer): continue
 		c.islak = 1.0
-		if c.guc <= 0: continue
+		if c.guc <= 0:
+			if c.has("kor"): _sogut_kor(c)
+			continue
 		c.guc -= guc
 		if c.guc <= .05:
 			_sondur(c)
@@ -897,6 +931,7 @@ func sula(ic: Callable, guc: float) -> int:
 			if orman and c.tip == "agac" and not c.yandi and not c.get("zirve", false):
 				c.kor = randf_range(22, 34)
 				c.islak = .7
+				c.tamam = false      # kor soğumadan yangın bitmiş sayılmaz
 	for t in tanklar: if not t.pat and ic.call(t.p): t.isi = maxf(8, t.isi - 62)
 	# Havadan su, yanmaya başlayan aracı da söndürür.
 	for a in s.araclar:
@@ -913,7 +948,9 @@ func karisim_at(ic: Callable) -> int:
 		c.islak = 1.0
 		c.ilac = KARISIM_SN
 		_boya_kizil(c)
-		if c.guc <= 0: continue
+		if c.guc <= 0:
+			if c.has("kor"): _sogut_kor(c)
+			continue
 		c.guc -= .85
 		if c.guc <= .05:
 			_sondur(c)
@@ -940,7 +977,7 @@ func _boya_kizil(c: Dictionary) -> void:
 func adim(dt: float, polis: Array) -> void:
 	_sn += dt
 	if _sn > _donus:
-		_donus = _sn + randf_range(55, 85)
+		_donus = _sn + randf_range(55, 85) * (.5 if s.q.get("degisken", false) else 1.0)
 		ruzgar = ruzgar.rotated((1 if randf() < .5 else -1) * randf_range(.6, 1.1))
 		if orman and ruzgar.y < .1: ruzgar = Vector2(signf(ruzgar.x) * .75, .66).normalized()
 		s.soyle("Rüzgâr döndü. Alev artık başka yöne ilerliyor, ekiplerin yerini gözden geçir.", 4)
@@ -1005,14 +1042,19 @@ func _yay(dt: float, polis: Array) -> void:
 ## Kor: yakınında duran araç topu ya da itfaiyeci varsa soğur, yoksa süre sonunda yeniden tutuşabilir.
 func _kor_adim(c: Dictionary, dt: float) -> void:
 	c.kor -= dt
+	if c.get("ilac", 0.0) > 0 or pompalar().any(func(a): return a.p.distance_to(c.yer) < TOP_MENZIL) or s.ekipler.any(func(e): return e.tip == "fire" and e.p.distance_to(c.yer) < 11):
+		return _sogut_kor(c)
 	if c.kor > 0: return
-	if c.get("ilac", 0.0) > 0: return
-	if pompalar().any(func(a): return a.p.distance_to(c.yer) < TOP_MENZIL): return
-	if s.ekipler.any(func(e): return e.tip == "fire" and e.p.distance_to(c.yer) < 11): return
 	if randf() < .2 + .25 * sert:
 		c.islak = 0.0
 		tutustur(c, .2)
 		s.soyle("Havadan söndürülen yer yeniden alevlendi. Karadan soğutma gerek.", 4)
+
+func _sogut_kor(c: Dictionary) -> void:
+	c.erase("kor")
+	c.tamam = true
+
+func korlar() -> Array: return h.filter(func(c): return c.has("kor") and c.guc <= 0)
 
 ## Rüzgâr koru öne taşır: hattın gerisinde yeni ocak açılır.
 func _kivilcim(c: Dictionary) -> void:
@@ -1666,6 +1708,7 @@ func adim_yazisi() -> Array:
 	if se.is_empty(): return ["İtfaiye yolda.", ""]
 	var ta := tanklar.filter(func(t): return not t.pat and t.isi > 60)
 	if not ta.is_empty() and not se.any(func(e): return _is(e).is == "sogut"): return ["Tank ısınıyor. Soğut’a bas, yoksa patlar.", "tank"]
+	if yanan().is_empty() and not korlar().is_empty(): return ["Alev bitti ama kor duruyor. Ekibi ya da aracı yaklaştır, ya da üstüne bir kova daha dök.", "su"]
 	if not zirvede().is_empty():
 		if not heli_oto() and bekleme(heliler()) == 0: return ["Zirvede yangın var: yalnız hava aracı yetişir. Helikopter’e bas, zirveye dokun.", "heli"]
 		if bekleme(ucaklar()) == 0: return ["Zirvede yangın var. Uçak’la karışım bırak.", "ucak"]

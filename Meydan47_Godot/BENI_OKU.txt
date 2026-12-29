@@ -43,6 +43,11 @@ betik/ses.gd         sesler (koddan üretilir)
 KISAYOLLAR
 Boşluk anons · P durdur · Y araç yerleşimi · R döndür · 1-9 ekip seç · Esc menü · Tekerlek veya iki parmak yakınlaştırma
 
+SÜRÜM 5.16.0
+- Üç yeni zorlu harita: Kanyonda rüzgâr tüneli, Sırtı aşan yangın, İki tepe arasında üç cepheli yangın.
+- Araç Sigortası geliştirmesi: patlayan aracın bedelinin yarısı (2. seviyede %90'ı) geri ödenir.
+- Kor soğumadan yangın görevi bitmez; ikinci su atışı ya da karadan yaklaşmak soğutur.
+
 SÜRÜM 5.15.0
 - Alevin içinde kalan araç hasar alır. %75’te yanmaya başlar, havadan su dökülmezse patlar ve görevden
   düşer; kariyer görevinde filondan da silinir (serbest oyunda silinmez). Sürmediğin araç kendisi kaçar.
