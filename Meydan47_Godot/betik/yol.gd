@@ -24,10 +24,10 @@ static func zemin(s, b, h: String) -> void:
 					b.kutu(x, 0, z, .12, .75, .12, Color("7f8890"))
 					b.kutu(x, .55, z + 2, .08, .28, 4.0, Color("aab3bb"))
 			# Üst geçit ve yön levhası
-			for x in [-27.0, -8.9, 15.5]: b.kutu(x, 0, -72, 1.4, 5.2, 2.4, beton)
-			b.kutu(-5.8, 5.2, -72, 46, .8, 6, beton)
-			for x in [-6.0, 12.6]: b.kutu(x, 0, -46, .3, 6.4, .3, Color("7f8890"))
-			b.kutu(3.3, 5.4, -46, 19, 2.0, .2, Color("1c6b4a"))
+			for x in [-27.0, -8.9, 15.5]: b.kutu(x, 0, -135, 1.4, 5.2, 2.4, beton)
+			b.kutu(-5.8, 5.2, -135, 46, .8, 6, beton)
+			for x in [-6.0, 12.6]: b.kutu(x, 0, -120, .3, 6.4, .3, Color("7f8890"))
+			b.kutu(3.3, 5.4, -120, 19, 2.0, .2, Color("1c6b4a"))
 		"dag":
 			b.kutu(0, -.22, -30, 320, .2, 320, Doga.renk("7d7a62", Doga.TOPRAK))
 			b.kutu(0, -.2, -30, 12.4, .2, 320, asfalt)

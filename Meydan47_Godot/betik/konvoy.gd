@@ -13,6 +13,7 @@ const PUSU_SAYI := 10
 const BOMBA_ARA := 7.0
 const BOMBA_R := 3.4
 const TAKVIYE_SAYI := 8
+const TAKIP_SAYI := 6             # konvoy ayrılınca artçıya yüklenen yeni saldırgan
 const TAKVIYE_AN := 16.0          # pusudan bu kadar sonra arkadan ikinci grup gelir
 const DESTEK_BEKLE := 18.0
 const SIS_BEKLE := 26.0
@@ -45,6 +46,7 @@ var pusu_sn := 0.0
 var _takviye_geldi := false
 var _konvoy: Array = []            # yola çıkan kendi araçların, makam dahil
 var artci: Dictionary = {}         # yol açılınca geride kalıp kaçışı koruyan araç
+var artci_toplam := 0             # geride kalan ekibin mevcudu
 var _binecek: Array = []           # [ekip, bineceği araç]
 var _gidecek: Array = []           # binenlerle birlikte yola çıkacak araçlar
 var _binis_sn := 0.0
@@ -246,7 +248,8 @@ func _catisma(dt: float) -> void:
 
 ## Saldırganların yarısı makam aracını, gerisi en yakın görevliyi hedef alır.
 func _hedef_sec(d: Dictionary):
-	if d.no % 2 == 0: return "makam"
+	var uzakta: bool = evre == "kacis" and d.p.distance_to(makam.p) > MENZIL
+	if d.no % 2 == 0 and not uzakta: return "makam"
 	var en = null
 	var m := MENZIL
 	for u in korumalar():
@@ -355,8 +358,9 @@ func durus() -> void:
 func sis() -> void:
 	if evre == "yol" or _sis_bek > 0: return s.soyle("Sis hazır değil.")
 	sis_sn = SIS_SN
+	var orta: Vector2 = artci.p if evre == "kacis" and artci_toplam > 0 else makam.p
 	_sis_bek = SIS_BEKLE
-	for i in 70: s.efekt.at("duman", s.efekt.v3(makam.p + Vector2(randf_range(-6, 6), randf_range(-6, 6)), .8), s.efekt.rast(1.2) + Vector3(0, .5, 0), randf_range(6, SIS_SN), 2.0, 5.0, Color(.82, .84, .86, .42), 0, .05, .5, .3)
+	for i in 70: s.efekt.at("duman", s.efekt.v3(orta + Vector2(randf_range(-6, 6), randf_range(-6, 6)), .8), s.efekt.rast(1.2) + Vector3(0, .5, 0), randf_range(6, SIS_SN), 2.0, 5.0, Color(.82, .84, .86, .42), 0, .05, .5, .3)
 	Ses.gurultu("sis", .8, .2, .6)
 	s.soyle("Sis atıldı: saldırganlar iyi nişan alamıyor.", 3)
 
@@ -392,7 +396,7 @@ func helikopter() -> void:
 	Ses.telsiz()
 
 func _heli_ucus(a: Dictionary, dt: float) -> void:
-	var merkez: Vector2 = makam.p
+	var merkez: Vector2 = artci.p if evre == "kacis" and artci_toplam > 0 else makam.p
 	var t: float = s._zaman * .55
 	var q := merkez + Vector2(cos(t) * 11.0, sin(t) * 8.0) if heli_sn > 0 else Vector2(40, -90)
 	var f: Vector2 = q - a.p
@@ -420,6 +424,8 @@ func yolu_ac() -> void:
 	kesen.yol = [Vector2(5.0, KESEN_Z - 2.0), Vector2(7.5 if yan <= 0 else -7.5, KESEN_Z - 6.0)]
 	artci = _artci_sec()
 	var destek_: Array = s.araclar.filter(func(a): return a.get("destek_timi", false) and a.indi)
+	artci_toplam = 0
+	for e in s.ekipler: if e.kaynak != null and is_same(e.kaynak, artci): artci_toplam += e.u.size()
 	_gidecek = (_konvoy + destek_).filter(func(a): return not is_same(a, artci))
 	_binecek = []
 	for e in s.ekipler:
@@ -469,7 +475,29 @@ func _bin(dt: float) -> void:
 		geri = maxf(a.p.y - makam.p.y, geri + 7.0 if a.p.y > makam.p.y else a.p.y - makam.p.y)
 		a.yol = [Vector2(0, a.p.y - 6), Vector2(0, VARIS_Z + geri)]
 		a.hz = 0.0
-	s.soyle("Konvoy hareket ediyor! Geride kalan ekip arkayı tutuyor.", 5)
+	# Kalan saldırganlar siperden çıkıp artçının üstüne yürür.
+	if artci_toplam > 0:
+		for d in canli(): d.yol = [d.p.move_toward(artci.p, maxf(0.0, d.p.distance_to(artci.p) - 10.0))]
+		# Takipçiler artçının arkasından yetişir.
+		for i in TAKIP_SAYI:
+			var x := (i - (TAKIP_SAYI - 1) / 2.0) * 2.2
+			var d := _dusman(Vector2(x, artci.p.y + 17.0 + (i % 2) * 1.5))
+			d.yol = [Vector2(x, artci.p.y + 9.0 + (i % 2) * 1.5)]
+			d.bek = randf_range(.3, 1.2)
+			dusman.append(d)
+		s.toplam += TAKIP_SAYI
+		s.soyle("Konvoy gidiyor! Artçı ekibi ayakta tut: yarısı vurulursa bir yıldız gider.", 6)
+	else: s.soyle("Konvoy hareket ediyor!", 4)
+
+## Geride kalanlardan ayakta olanların sayısı.
+func artci_ayakta() -> int:
+	var n := 0
+	for e in s.ekipler:
+		if e.kaynak != null and is_same(e.kaynak, artci): for u in e.u: if not u.yere: n += 1
+	return n
+
+## Artçının yarıdan fazlası ayakta kaldıysa sağ kurtulmuş sayılır.
+func artci_saglam() -> bool: return artci_toplam == 0 or artci_ayakta() * 2 > artci_toplam
 
 func dokun(p: Vector2, nok: Callable) -> bool:
 	var en = null
@@ -490,7 +518,7 @@ func dugmeler() -> Array:
 	var bekle := evre == "yol"
 	return [
 		["Siperden ateş" if ileri else "Üstlerine", "geri" if ileri else "ileri", durus, "gri" if bekle else "", 0, "Riskli, hızlı" if not ileri else "Güvenli"],
-		["Sis at", "gaz", sis, "gri" if bekle or _sis_bek > 0 else "turuncu", 0, "%d sn" % ceili(_sis_bek) if _sis_bek > 0 else "Konuğu gizle"],
+		["Sis at", "gaz", sis, "gri" if bekle or _sis_bek > 0 else "turuncu", 0, "%d sn" % ceili(_sis_bek) if _sis_bek > 0 else "Artçıyı gizle" if evre == "kacis" else "Konuğu gizle"],
 		["PÖH desteği", "arac", destek, "gri" if bekle or destek_kalan <= 0 or _destek_bek > 0 else "tehlike", 0, "%d sn" % ceili(_destek_bek) if _destek_bek > 0 else "%d hak" % destek_kalan],
 		["Helikopter", "heli", helikopter, "gri" if bekle or heli_hak <= 0 else "turuncu", 0, "Havada" if heli_sn > 0 else "%d hak" % heli_hak],
 		["Yolu aç", "ileri", yolu_ac, "yesil" if evre == "pusu" and onde().is_empty() else "gri", 0, "Kaç" if evre == "pusu" and onde().is_empty() else "Önde %d" % onde().size() if evre == "pusu" else "Kaçılıyor" if evre == "kacis" else "Biniliyor" if evre == "binis" else ""],
@@ -500,12 +528,14 @@ func imza() -> String: return "%s%s%d%d%d%d%d%d" % [evre, ileri, ceili(_sis_bek)
 
 func durum() -> String:
 	if evre == "yol": return "Konvoy ilerliyor"
-	return "Makam aracı %%%d · %d saldırgan" % [ceili(makam_can), canli().size()]
+	var t := "Makam aracı %%%d · %d saldırgan" % [ceili(makam_can), canli().size()]
+	if evre == "kacis" and artci_toplam > 0: t += " · artçı %d/%d" % [artci_ayakta(), artci_toplam]
+	return t
 
 func ipucu() -> Array:
 	if evre == "yol": return []
 	if evre == "binis": return ["Ekipler araçlara biniyor. Sis binişi korur.", "gaz"]
-	if evre == "kacis": return ["Konvoy kaçıyor. Sis ve helikopter arkayı korur.", ""]
+	if evre == "kacis": return ["Artçıyı koru: sis at, helikopter ya da PÖH çağır.", "gaz"]
 	if onde().is_empty(): return ["Ön temiz: Yolu aç’a bas ya da hepsini etkisiz hale getir.", "ileri"]
 	if not bombalar.is_empty() and ileri: return ["Bomba atıyorlar: siperden ateşe dön.", "geri"]
 	if sis_sn <= 0 and _sis_bek <= 0 and makam_can < 75: return ["Makam aracı vuruluyor: Sis at.", "gaz"]
@@ -544,5 +574,21 @@ func ciz_ust(u) -> void:
 	for b in bombalar: u._halka(b.son, BOMBA_R, Color(1.0, .25, .15, .9), .22)
 	u.etiket(u.nok(makam.p, 3.2), "Makam %%%d" % ceili(makam_can), Color("b42839") if makam_can <= 50 else Color("6a3fd0"), 15)
 	if evre == "yol": return
+	if evre == "kacis" and artci_toplam > 0: _artci_gostergesi(u)
 	for d in canli():
 		u.etiket(u.nok(d.p, 2.5), "Hedef" if odak == d else "%d" % ceili(d.can), Color("c2410c") if odak == d else Color("8a1c2c"), 12)
+
+## Artçı ekranda değilse gösterge ekranın altında ya da üstünde, ona bakan okla durur.
+func _artci_gostergesi(u) -> void:
+	var n := artci_ayakta()
+	var renk := Color("057b82") if artci_saglam() else Color("b42839")
+	var p: Vector2 = u.nok(artci.p, 3.4)
+	var yazi := "Artçı ekip %d/%d" % [n, artci_toplam]
+	var alt: float = u.size.y * .66
+	if p.x < -9000 or p.y > alt:
+		p = Vector2(u.size.x * .5, alt)
+		yazi += "  ▼"
+	elif p.y < 120:
+		p = Vector2(u.size.x * .5, 120)
+		yazi += "  ▲"
+	u.etiket(p, yazi, renk, 17)

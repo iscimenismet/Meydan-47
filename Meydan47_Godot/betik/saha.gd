@@ -3367,7 +3367,9 @@ func _sonuc(ok: bool) -> void:
 	var serbest: int = gozalti.acikta()
 	guven -= minf(4.0, serbest * .15)
 	guven += gelisme.guven + bicak.guven + havaya.guven
-	bitti.emit({"ok": ok, "local": true, "stars": 1 + int(temiz) + int(hizli), "temiz": temiz, "hizli": hizli, "trust": guven, "dead": olu, "injuries": yarali, "neden": neden, "ipucu": "" if ok else kayip_ipucu(), "hava": havaya.sayi, "gas": gaz_say, "guns": 1 if olu else 0, "sivil": sivil_yarali, "rehine": rehine_yarali, "itfaiye_ek": kurtarma.odenek() if kurtarma != null else 0, "esgudum": joh.esgudum if joh != null else 0, "fark": joh != null and joh.alarmda, "kavga": kavga_say, "sure": ceili(saat), "ek": ok and gelisme.sonuc(), "ek_yazi": gelisme.ek_yazi(), "gozalti": gozalti.alinan, "serbest": serbest, "kacan": kacan, "olay": gelisme.biten.map(func(b): return [Gelisme.LISTE[b[0]][0], b[1], Gelisme.LISTE[b[0]][9 if b[1] else 10]]) + bicak.sonuc.map(func(b): return ["Bıçak", b[1], b[0]])})
+	# Konvoyda geride bırakılan ekip sağ kurtulmazsa bir yıldız kırılır.
+	var artci_kayip: bool = konvoy != null and ok and not konvoy.artci_saglam()
+	bitti.emit({"ok": ok, "local": true, "artci_kayip": artci_kayip, "stars": maxi(1, 1 + int(temiz) + int(hizli) - int(artci_kayip)), "temiz": temiz, "hizli": hizli, "trust": guven, "dead": olu, "injuries": yarali, "neden": neden, "ipucu": "" if ok else kayip_ipucu(), "hava": havaya.sayi, "gas": gaz_say, "guns": 1 if olu else 0, "sivil": sivil_yarali, "rehine": rehine_yarali, "itfaiye_ek": kurtarma.odenek() if kurtarma != null else 0, "esgudum": joh.esgudum if joh != null else 0, "fark": joh != null and joh.alarmda, "kavga": kavga_say, "sure": ceili(saat), "ek": ok and gelisme.sonuc(), "ek_yazi": gelisme.ek_yazi(), "gozalti": gozalti.alinan, "serbest": serbest, "kacan": kacan, "olay": gelisme.biten.map(func(b): return [Gelisme.LISTE[b[0]][0], b[1], Gelisme.LISTE[b[0]][9 if b[1] else 10]]) + bicak.sonuc.map(func(b): return ["Bıçak", b[1], b[0]])})
 
 ## Uzaktan ekrana dönerken ilerlemeyi satıra yazar.
 func birak() -> void:

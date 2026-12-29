@@ -901,6 +901,7 @@ func _serbest_sonu(s: Dictionary, r: Dictionary) -> void:
 ## Sonuç ekranında ek hedef, gözaltı ve görevde çıkan gelişmeler.
 func _ek_satirlar(s: Dictionary) -> String:
 	var t := ""
+	if s.get("artci_kayip", false): t += _madde(false, "Artçı ekip kurtarılamadı: bir yıldız kırıldı")
 	if s.get("ek_yazi", "") != "": t += _madde(s.ek, "Ek hedef: %s%s" % [s.ek_yazi, " · %15 fazla ödenek" if s.ek else ""])
 	for o in s.get("olay", []): if o[0] != "İkinci yer": t += _madde(o[1], o[2] if o.size() > 2 and o[2] != "" else o[0])
 	if s.get("kacan", 0) > 0: t += _madde(false, "%d şüpheli kaçtı" % s.kacan)

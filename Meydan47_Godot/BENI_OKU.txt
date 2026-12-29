@@ -43,6 +43,10 @@ betik/ses.gd         sesler (koddan üretilir)
 KISAYOLLAR
 Boşluk anons · P durdur · Y araç yerleşimi · R döndür · 1-9 ekip seç · Esc menü · Tekerlek veya iki parmak yakınlaştırma
 
+SÜRÜM 5.24.2
+- Konvoy kaçarken artçı ekip göstergesi (ekran dışındaysa okla). Kalan saldırganlar artçının üstüne yürür;
+  artçının yarısı ya da fazlası vurulursa bir yıldız kırılır. Sis ve helikopter artık artçıyı korur.
+
 SÜRÜM 5.24.1
 - Konvoy görevlerinde "Yolu aç": ekipler araçlarına biner ve konvoy gider; bir araç ekibiyle geride kalıp
   arkayı korur (PÖH desteği yetiştiyse o, yoksa en arkadaki araç).
