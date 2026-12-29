@@ -305,10 +305,10 @@ static func hava_yazilari(ic: Node3D, k: int) -> void:
 	for s in [-1.0, 1.0]:
 		var yan: float = s * PI / 2
 		if k == 43:
-			_yaz(ic, "TÜRK HAVA KURUMU", Vector3(s * 1.11, 1.4, -2.2), yan, .0036, koyu)
+			_yaz(ic, "ANADOLU HAVA FİLOSU", Vector3(s * 1.11, 1.4, -2.2), yan, .0036, koyu)
 			_yaz(ic, "4", Vector3(s * 1.09, 1.42, -4.55), yan, .0085, koyu)
 		else:
-			_yaz(ic, "ORMAN GENEL MÜDÜRLÜĞÜ", Vector3(s * 1.0, 1.23, .9), yan, .0026, koyu)
+			_yaz(ic, "ORMAN KORUMA FİLOSU", Vector3(s * 1.0, 1.23, .9), yan, .0026, koyu)
 
 ## Gövde ve dönen parçalar. parca(ad, ağ, yer) araca düğüm ekler.
 static func hava(k: int, parca: Callable) -> void:
