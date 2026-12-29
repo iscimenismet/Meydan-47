@@ -13,12 +13,13 @@ const PUSU_SAYI := 10
 const BOMBA_ARA := 7.0
 const BOMBA_R := 3.4
 const TAKVIYE_SAYI := 8
-const TAKIP_SAYI := 6             # konvoy ayrılınca artçıya yüklenen yeni saldırgan
+const TAKIP_SAYI := 4             # konvoy ayrılınca artçıya yüklenen yeni saldırgan
 const TAKVIYE_AN := 16.0          # pusudan bu kadar sonra arkadan ikinci grup gelir
 const DESTEK_BEKLE := 18.0
 const SIS_BEKLE := 26.0
 const SIS_SN := 12.0
 const HELI_SN := 22.0
+const BOS_SN := 1.2              # kimseyi göremeyen görevli bu kadar sonra yardıma gider
 
 var s                              # Saha
 var harita := "otoban"             # otoban · dag · kopru (betik/yol.gd)
@@ -184,6 +185,35 @@ func _siper(e: Dictionary, merkez: Vector2) -> void:
 			if h != null: yer = u.p.move_toward(h.p, maxf(0.0, u.p.distance_to(h.p) - 9.0))
 		u.yol = [Vector2(clampf(yer.x, -12, 12), yer.y)]
 
+## Olduğu yerden kimseyi göremeyen görevli beklemez: saldırganı gören en yakın araç siperine koşar.
+func _yardima(u: Dictionary) -> void:
+	u.bos = 0.0
+	var l := canli()
+	if l.is_empty(): return
+	l.sort_custom(func(a, b): return u.p.distance_squared_to(a.p) < u.p.distance_squared_to(b.p))
+	var dolu: Array = korumalar().filter(func(o): return o != u).map(func(o): return o.yol[-1] if not o.yol.is_empty() else o.p)
+	for d in l:
+		var en = null
+		var m := 1e9
+		for a in s.araclar:
+			if a.hava or a == kesen or a.hz > .5: continue
+			var yarim: float = (5.8 if is_same(a, makam) else s._olcu(a.tip).y) * .5
+			for x in [-1.35, -.6, .6, 1.35]:
+				for z in [-1.0, 1.0]:
+					var yer: Vector2 = a.p + Vector2(x, z * (yarim + .35))
+					# korunan taraf öncelikli
+					var uzaklik: float = u.p.distance_to(yer) + (4.0 if yan != 0 and signf(x) == yan else 0.0)
+					if uzaklik >= m or absf(yer.x) > 12 or yer.distance_to(d.p) > MENZIL - 4.0: continue
+					if dolu.any(func(q): return q.distance_to(yer) < .7) or not _hat(yer, d.p).acik: continue
+					m = uzaklik
+					en = yer
+		if en != null:
+			u.yol = [en]
+			return
+	# Uygun siper yoksa en yakın saldırgana doğru açılır.
+	var h: Dictionary = l[0]
+	if u.p.distance_to(h.p) > 16.0: u.yol = [u.p.move_toward(h.p, u.p.distance_to(h.p) - 16.0)]
+
 func canli() -> Array: return dusman.filter(func(d): return d.can > 0)
 func onde() -> Array: return canli().filter(func(d): return d.kesici)
 
@@ -299,8 +329,10 @@ func _catisma(dt: float) -> void:
 		u.at_bek = u.get("at_bek", randf_range(.3, 1.2)) - dt
 		if u.at_bek <= 0 or not u.has("hed") or u.hed == null or u.hed.can <= 0: u.hed = _gorulen(u.p, MENZIL)
 		var h = u.hed
+		u.bos = u.get("bos", 0.0) + dt if h == null and u.yol.is_empty() and evre == "pusu" else 0.0
 		if h == null:
 			u.hd = 99.0
+			if u.bos > BOS_SN: _yardima(u)
 			continue
 		u.hd = u.p.distance_to(h.p)
 		var f: Vector2 = h.p - u.p
@@ -344,7 +376,7 @@ func _catisma(dt: float) -> void:
 		var sis := .35 if sis_sn > 0 else 1.0
 		if hedef is String:
 			if randf() < .6 * sis: _makam_vur(2.4)
-		elif randf() < (.42 if ileri else .25) * sis: _koruma_vur(hedef, 34.0)
+		elif randf() < (.42 if ileri else .17 if evre == "kacis" else .25) * sis: _koruma_vur(hedef, 34.0)      # artçı iyice siner
 	if korumalar().is_empty() and evre != "kacis":
 		s.neden = "Koruma ekibi etkisiz kaldı, konuk savunmasız."
 		s._sonuc(false)
@@ -550,11 +582,13 @@ func yolu_ac() -> void:
 	artci = _artci_sec()
 	var destek_: Array = s.araclar.filter(func(a): return a.get("destek_timi", false) and a.indi)
 	artci_toplam = 0
-	for e in s.ekipler: if e.kaynak != null and is_same(e.kaynak, artci): artci_toplam += e.u.size()
+	for e in s.ekipler: if e.kaynak != null and is_same(e.kaynak, artci): artci_toplam += e.u.filter(func(u): return not u.yere).size()      # o an ayakta olanlar
 	_gidecek = (_konvoy + destek_).filter(func(a): return not is_same(a, artci))
 	_binecek = []
 	for e in s.ekipler:
-		if e.kaynak != null and is_same(e.kaynak, artci): continue
+		if e.kaynak != null and is_same(e.kaynak, artci):
+			_siper(e, artci.p)
+			continue
 		# Yakın korumanın aracı yoktur: konukla birlikte makama biner.
 		var arac: Dictionary = makam
 		for a in _gidecek: if e.kaynak != null and is_same(e.kaynak, a): arac = a
@@ -562,7 +596,10 @@ func yolu_ac() -> void:
 		for u in e.u:
 			if u.yere: continue
 			u.siper = false
-			u.yol = [arac.p + Vector2(1.2 if u.p.x > arac.p.x else -1.2, clampf(u.p.y - arac.p.y, -.7, .7))]
+			var bin: Dictionary = arac
+			if u.p.distance_to(arac.p) > 8.0:
+				for a in _gidecek: if u.p.distance_to(a.p) < u.p.distance_to(bin.p): bin = a
+			u.yol = [bin.p + Vector2(1.2 if u.p.x > bin.p.x else -1.2, clampf(u.p.y - bin.p.y, -.7, .7))]
 	s.soyle("Yol açıldı! Araçlara binin, bir araç geride kalıp koruyacak.", 5)
 	Ses.siren()
 

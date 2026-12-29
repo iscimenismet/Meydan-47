@@ -43,6 +43,10 @@ betik/ses.gd         sesler (koddan üretilir)
 KISAYOLLAR
 Boşluk anons · P durdur · Y araç yerleşimi · R döndür · 1-9 ekip seç · Esc menü · Tekerlek veya iki parmak yakınlaştırma
 
+SÜRÜM 5.27.1
+- Konvoy: saldırganı göremeyen görevli beklemez, gören en yakın araç siperine koşar.
+- Artçı ekip yol açıldığı andaki ayakta mevcuduyla sayılır; takipçi 6 yerine 4 kişi.
+
 SÜRÜM 5.27.0
 - Koruma aracı yeni model: siyah sedan, tepe ve ızgara çakarları, plakada KORUMA, kurgusal arma.
   Kaynak: kaynak/model/passat.html; passat_dok.js → passat_cevir.py → passat_paketle.gd → model/passat.res.
