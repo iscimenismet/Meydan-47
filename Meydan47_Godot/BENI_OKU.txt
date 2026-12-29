@@ -45,6 +45,14 @@ betik/ses.gd         sesler (koddan üretilir)
 KISAYOLLAR
 Boşluk anons · P durdur · Y araç yerleşimi · R döndür · 1-9 ekip seç · Esc menü · Tekerlek veya iki parmak yakınlaştırma
 
+SÜRÜM 5.30.0
+- Askeri harekât: düşman artık düz sıra değil. Kum torbalı mevziler, kaya ve beton siperler, çadırlar ve
+  nöbet kuleleri var; makineli, nişancı ve hücumcu farklı davranır, tüfekliler vurulunca yer değiştirir.
+- Siper işe yarar: siperin arkasındaki az vurulur, yandan sarılınca korumaz.
+- Tim yönlendirme: time dokun, sonra yere. Siperin yakınına dokunursan tim arkasına dizilir.
+- İlerleme biçimi seçilir: zırhlı arkasında, kanatlardan ya da sıçramalı.
+- F-16: çapraz alçak geçiş, iri ve izli iki bomba, ateş topu, şok halkası, krater.
+
 SÜRÜM 5.29.0
 - Mağaranın içi artık oynanıyor: üç karanlık oda, son odada elebaşı. İçeride flaş, el bombası,
   aydınlatma fişeği ve takviye tim var.

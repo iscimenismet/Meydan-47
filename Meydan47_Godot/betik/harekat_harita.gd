@@ -105,12 +105,14 @@ func _pikap(p: Vector2, aci: float, yanik: bool) -> void:
 	b.kutu(0, 1.95, .9, .24, .22, .7, Color("24261f"))
 	Esya.sil(b, Vector3(0, 2.06, 1.2), Vector3(0, 2.1, 2.4), .045, .04, Color("191b16"), 6)
 	var m: MeshInstance3D = s._dekor(b.bitir(), p, aci)
+	if absf(p.x) < 13.0: h.engeller.append([p, aci, Vector2(1.0, 2.2), 1.5])
 	if yanik:
 		m.rotation.z = .12
 		duman.append(Vector3(p.x, 1.4, p.y))
 
 func _hurda(p: Vector2, aci: float, no: int) -> void:
 	var m: MeshInstance3D = s._dekor(Doga.trafikte(no), p, aci)
+	if absf(p.x) < 13.0: h.engeller.append([p, aci, Vector2(1.0, 2.2), 1.45])
 	var mat := StandardMaterial3D.new()
 	mat.albedo_color = [Color("2a2420"), Color("4a3326"), Color("3a3936")][no % 3]
 	mat.roughness = 1.0
@@ -172,16 +174,6 @@ func _vadi(ekle: Callable, gece: bool) -> void:
 	for p in [Vector2(-14.5, -33), Vector2(14, -38), Vector2(-14, -48), Vector2(13.8, -17)]:
 		for i in 3: _varil(b, p.x + i * .75, p.y + (i % 2) * .5, [Color("6d3b2c"), Color("4a5a3a"), Color("54606a")][i])
 	for p in [Vector2(-13.8, -43), Vector2(14.2, -50), Vector2(12.6, -30)]: _ocak(b, p)
-	for x in [[-13.2, -7.0, 5], [13.2, -7.0, 5], [-13.4, -29.0, 6], [13.4, -51.0, 6], [-13.2, 9.0, 4], [13.2, -34.0, 4]]:
-		_torba(b, x[0], x[1], x[2], PI / 2 * .8 * signf(x[0]))
-	# Gözetleme kuleleri
-	for p in [Vector2(-15.5, -22), Vector2(15.5, -56)]:
-		for dx in [-.9, .9]:
-			for dz in [-.9, .9]: Esya.sil(b, Vector3(p.x + dx * 1.2, 0, p.y + dz * 1.2), Vector3(p.x + dx, 3.6, p.y + dz), .1, .08, Color("5a4630"), 5)
-		b.kutu(p.x, 3.6, p.y, 2.4, .15, 2.4, Color("6a5338"))
-		_torba(b, p.x, p.y + 1.0, 3, 0.0)
-		for dx in [-1.1, 1.1]: Esya.sil(b, Vector3(p.x + dx, 3.7, p.y), Vector3(p.x + dx, 5.4, p.y), .06, .06, Color("5a4630"), 5)
-		b.koni(p.x, 5.4, p.y, 2.0, .7, Color("4f5436"), 4)
 	for z in range(-54, 46, 14): _direk(b, -12.9, z)
 	for z in range(-54, 32, 14):
 		for dx in [-.7, .7]: Esya.hat(b, [Vector3(-12.9 + dx, 5.8, z), Vector3(-12.9 + dx, 5.3, z + 7), Vector3(-12.9 + dx, 5.8, z + 14)], .02, Color("23201c"), 3)

@@ -2289,7 +2289,7 @@ func _ipucu() -> String:
 		"search": return "Kayıp yalnız yakından fark edilir. Arama kurtarma ve köpek daha uzaktan bulur. İz bulunursa alan daralır."
 		"fire": return "Aleve dokun, ekip oraya gitsin." + ("" if s.yangin.orman else " Polis çevreyi tutarsa yangın yavaş yayılır.")
 		"armed": return s.silahli_ipucu()
-		"konvoy": return "Düşmana dokun, ateş ona toplansın. Hat temizlenince İlerle." if s.konvoy is Harekat else "Saldırgana dokun, ateş ona toplansın. Ön temizlenince Yolu aç."
+		"konvoy": return "Time dokun, sonra yere: siperin arkasına ya da yandan sarmaya yolla. Sarılan düşmanın siperi korumaz. Düşmana dokunursan ateş ona toplanır. Hat temizlenince İlerle, sonra biçimini seç: zırhlı arkasında, kanatlardan ya da sıçramalı." if s.konvoy is Harekat else "Saldırgana dokun, ateş ona toplansın. Ön temizlenince Yolu aç."
 		"guard": return "Riski düşürmek için noktalara ekip ve bariyer dağıt. Kapıdaki ekip arama yapar." if s.hazirlik > 0 else "Noktaları tut. Kavga çıkarsa en yakın ekibi gönder."
 		"bomb": return "Uzman çalışırken diğer ekipler pakete 6 metreden fazla yaklaşmasın."
 		"street":
