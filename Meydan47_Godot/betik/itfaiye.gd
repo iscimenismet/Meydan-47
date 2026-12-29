@@ -310,6 +310,22 @@ static func hava_yazilari(ic: Node3D, k: int) -> void:
 		else:
 			_yaz(ic, "ORMAN KORUMA FİLOSU", Vector3(s * 1.0, 1.23, .9), yan, .0026, koyu)
 
+## Polis (5) ve askeri (14) helikopter: kaynak/model/heli_cevir.gd yerleri yazdırır.
+const KOPTER := {5: ["polis", 2.339, Vector3(-.255, 1.815, 5.235), 3.72], 14: ["askeri", 2.621, Vector3(-.294, 2.808, 6.846), 4.45]}
+
+static func kopter(k: int, parca: Callable) -> void:
+	var q: Array = KOPTER[k]
+	var ad: String = q[0]
+	var g: ArrayMesh = load("res://model/%s_govde.res" % ad)
+	for y in g.get_surface_count():
+		var yuzey := g.surface_get_name(y)
+		g.surface_set_material(y, Modeller.malzeme(0) if yuzey == "duz" else Modeller.boyali("%s_%s" % [ad, yuzey]))
+	parca.call("Govde%d" % k, g, Vector3.ZERO)
+	var mil := Vector3(0, q[1], 0)
+	parca.call("Pervane", ag(ad + "_rotor"), mil)
+	parca.call("Disk", Modeller.disk(), mil + Vector3(0, .12, 0)).scale = Vector3.ONE * (q[3] / 3.9)
+	parca.call("KuyrukModel", ag(ad + "_kuyruk"), q[2])
+
 ## Gövde ve dönen parçalar. parca(ad, ağ, yer) araca düğüm ekler.
 static func hava(k: int, parca: Callable) -> void:
 	if k == 42:

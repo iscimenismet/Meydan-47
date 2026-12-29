@@ -43,6 +43,10 @@ betik/ses.gd         sesler (koddan üretilir)
 KISAYOLLAR
 Boşluk anons · P durdur · Y araç yerleşimi · R döndür · 1-9 ekip seç · Esc menü · Tekerlek veya iki parmak yakınlaştırma
 
+SÜRÜM 5.26.0
+- Polis helikopteri yeni model (Bell 429, mavi-beyaz POLİS boyaması), askeri helikopter yeni model (S70, kamuflaj).
+  Kaynak: kaynak/model/polis_heli.glb, askeri_heli.glb; çevirici heli_cevir.gd → model/polis_*, askeri_*.
+
 SÜRÜM 5.25.0
 - Konvoy: telsizden çağrılan araçların da ekibi iner. PÖH desteği artık taretli zırhlıyla gelir.
   Zırhlı kuleleri çalışır; kaçan konvoy camlardan ateş eder.

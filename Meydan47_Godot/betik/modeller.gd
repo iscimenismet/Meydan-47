@@ -299,6 +299,19 @@ static func hava_boyasi(k: int) -> ShaderMaterial:
 		_mat[tur] = m
 	return _mat[tur]
 
+## Boyaması doku olan yüzey (helikopter gövdesi): genel gölgeleyici, renk köşeden değil dokudan.
+static func boyali(ad: String) -> ShaderMaterial:
+	if not _mat.has(ad):
+		var sh := Shader.new()
+		var kod: String = GENEL.replace("void vertex(){", "uniform sampler2D boya : filter_linear_mipmap, repeat_enable;\nvoid vertex(){")
+		sh.code = kod.replace("pow(COLOR.rgb, vec3(1.75))", "pow(texture(boya, UV).rgb, vec3(1.75))")
+		var m := ShaderMaterial.new()
+		m.shader = sh
+		m.set_shader_parameter("doku", Doga.doku())
+		m.set_shader_parameter("boya", load("res://model/%s.res" % ad))
+		_mat[ad] = m
+	return _mat[ad]
+
 static func malzeme(tur := 0) -> ShaderMaterial:
 	if not _mat.has(tur):
 		var sh := Shader.new()
@@ -839,10 +852,7 @@ static func arac_dugum(k: int) -> MeshInstance3D:
 				Itfaiye.hava(42, parca)
 				Itfaiye.hava_yazilari(ic, 42)
 			else:
-				parca.call("Pervane", pervane(), Vector3(0, 3.0, .1))
-				parca.call("Disk", disk(), Vector3(0, 3.02, .1))
-				var a = parca.call("Kuyruk", pervane(true), Vector3(.24, 2.35, 5.3))
-				a.rotation.z = PI / 2
+				Itfaiye.kopter(k, parca)
 		30:
 			for x in [-1, 1]: for z in [-1, 1]:
 				parca.call("Pervane%d%d" % [x + 1, z + 1], pervane(true), Vector3(x * .66, .47, z * .66))

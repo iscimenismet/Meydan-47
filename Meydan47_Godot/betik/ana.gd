@@ -213,7 +213,8 @@ func _resimleri_cek() -> void:
 		bosalt(kok)
 		var m := Modeller.arac_dugum(k)
 		kok.add_child(m)
-		c.size = 5.4 if k in [5, 14, 42] else 9.5 if k == 43 else (2.6 if k in [7, 30] else m.mesh.get_aabb().size.z * .66)
+		if k in [5, 14]: m.position = Vector3(0, -1.5, -1.1)      # kuyruk uzun: kareye ortala
+		c.size = 8.2 if k in [5, 14] else 5.4 if k == 42 else 9.5 if k == 43 else (2.6 if k in [7, 30] else m.mesh.get_aabb().size.z * .66)
 		await RenderingServer.frame_post_draw
 		await RenderingServer.frame_post_draw
 		resim[k] = ImageTexture.create_from_image(v.get_texture().get_image())
@@ -2613,7 +2614,7 @@ func _process(dt: float) -> void:
 				if x[1] == "":
 					x[0].position.y = 14.5 + sin(t * 1.3) * .3
 					x[0].get_node("Govde/Ic/Pervane").rotation.y = t * 31.0
-					x[0].get_node("Govde/Ic/Kuyruk").rotation.x = t * 43.0
+					x[0].get_node("Govde/Ic/KuyrukModel").rotation.x = t * 43.0
 				else:
 					x[0].multimesh.set_instance_custom_data(0, Modeller.ozel_birim(Modeller.DUR, t * 1.7 + x[2] * 2.3, Uniforma.BIRIM[x[1]][3], Uniforma.fark(x[2])))
 			_cuzdan_yenile()
