@@ -95,7 +95,12 @@ func adim(dt: float) -> void:
 	ses_bek = maxf(0, ses_bek - dt)
 	var herkes := s.herkes()
 	for h in s.isaretler:
-		if h.tamam: continue
+		if h.tamam:
+			# Uzaktan tamamlanan aramada çanta sahada kalmaz.
+			if h.iz_var:
+				h.iz_var = false
+				_izler[h.sira].queue_free()
+			continue
 		h.yanki = maxf(0, h.yanki - dt)
 		if h.bulundu:
 			_getir(h, dt)
@@ -170,7 +175,13 @@ func _getir(h: Dictionary, dt: float) -> void:
 	# Kafile ekibin bir adım gerisinde durur: ekip araca vardıysa teslim sayılır.
 	if h.p.distance_to(us) < DONUS * 2 and g.any(func(u): return u.p.distance_to(us) < DONUS): _teslim(h)
 	# Yürüyüş bittiyse ve araçtan uzaktaysa yeniden yola koyulur.
-	elif g.all(func(u): return u.yol.is_empty()) and g[0].p.distance_to(us) < DONUS: e.p = us
+	elif g.all(func(u): return u.yol.is_empty()):
+		# Kafileyle boş bekleyen ekip kendiliğinden araca döner; unutulan teslim görevi kaybettirmez.
+		h.bekle = h.get("bekle", 0.0) + dt
+		if g[0].p.distance_to(us) < DONUS: e.p = us
+		elif h.bekle > 4.0:
+			h.bekle = 0.0
+			s.ekip_yuru(e, us)
 
 func _teslim(h: Dictionary) -> void:
 	s._bitir_isaret(h)

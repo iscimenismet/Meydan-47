@@ -5,7 +5,8 @@ extends RefCounted
 ## Yangında: merdivenli araç penceredeki kişiyi sepetle indirir.
 
 const MERDIVEN := 26
-const EKIPLER := ["fire", "rescue"]
+const EKIPLER := ["fire", "rescue"]      # merdivene ve sepete koşanlar
+const KESICI := ["fire"]                 # araçtan sıkışanı yalnız itfaiye keserek çıkarır
 const UZAN := 3.5          # merdivenin pencereye uzanma süresi
 const IN := 3.5            # sepetin inme süresi
 const MENZIL := 30.0       # bundan uzaktaki pencereye araç kendiliğinden gitmez
@@ -31,18 +32,18 @@ func sikistir(yaralilar: Array, arabalar: Array) -> void:
 
 func sikisan() -> Array: return s.isaretler.filter(func(h): return h.has("sik") and not h.tamam)
 
-func _araclar() -> Array: return s.araclar.filter(func(a): return a.tip in Oyun.ITFAIYE or a.tip == 24)
+func _araclar() -> Array: return s.araclar.filter(func(a): return a.tip in Oyun.ITFAIYE)
 
-func cagirilir() -> bool: return s.tur == "crash" and not sikisan().is_empty() and _araclar().is_empty() and not s.ekipler.any(func(e): return e.tip in EKIPLER)
+func cagirilir() -> bool: return s.tur == "crash" and not sikisan().is_empty() and _araclar().is_empty() and not s.ekipler.any(func(e): return e.tip in KESICI)
 
-## Filoda boşta duran kurtarma ya da itfaiye aracı; yoksa -1.
+## Filoda boşta duran itfaiye aracı; yoksa -1.
 func bostaki() -> int:
-	for i in [24, 25, 45, 44]:
+	for i in [25, 45, 44, 26]:
 		if Oyun.bos(i) > 0: return i
 	return -1
 
 ## Önce kendi aracın gider (takviye sayılmaz). Yoksa ücretli belediye itfaiyesi gelir.
-func cagir() -> void:
+func cagir(oto := false) -> void:
 	if not cagirilir(): return
 	var i := bostaki()
 	if i >= 0:
@@ -56,7 +57,7 @@ func cagir() -> void:
 		# Hemen kesilir: olayı yeniden denemek ücreti geri getirmez.
 		Oyun.kazan(-odenen)
 		Oyun.kaydet()
-		s.soyle("Belediye itfaiyesi yolda. Ücret " + Oyun.lira(odenen) + ".", 4)
+		s.soyle(("Sıkışan bekletilemez, belediye itfaiyesi kendiliğinden çağrıldı." if oto else "Belediye itfaiyesi yolda.") + " Ücret " + Oyun.lira(odenen) + ".", 4)
 	Ses.siren()
 
 func odenek() -> int: return Oyun.itfaiye_odenegi(s.q) if kendi else 0
@@ -64,7 +65,7 @@ func odenek() -> int: return Oyun.itfaiye_odenegi(s.q) if kendi else 0
 func _kaza(dt: float) -> void:
 	var l := sikisan()
 	if l.is_empty(): return
-	var ekip := s.ekipler.filter(func(e): return e.tip in EKIPLER and not s.saglam(e).is_empty())
+	var ekip := s.ekipler.filter(func(e): return e.tip in KESICI and not s.saglam(e).is_empty())
 	var alinan := []
 	for e in ekip:
 		var bos := l.filter(func(h): return not h in alinan)
@@ -156,5 +157,5 @@ func adim(dt: float) -> void:
 		# Geriye yalnız sıkışanlar kaldıysa ve oyuncu ambulans çağırdıysa, unutulan düğme olayı kaybettirmez.
 		if cagirilir() and s.ambulans != null and s.isaretler.all(func(h): return h.tamam or h.has("sik")):
 			_yalniz += dt
-			if _yalniz > 8.0: cagir()
+			if _yalniz > 8.0: cagir(true)
 	elif s.yangin != null: _merdiven(dt)

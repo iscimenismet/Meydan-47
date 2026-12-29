@@ -185,6 +185,8 @@ func arac_hizi(a: Dictionary) -> float:
 	var y: Vector2 = (a.yol[0] - a.p).normalized()
 	for o in _yer_araclari(a):
 		if o.yol.is_empty() or (o.yol[0] - o.p).dot(y) <= 0: continue
+		# Çatalda iki araç birbirini "önümde" görebilir: ilk gelen yol alır, yoksa ikisi de sonsuza dek bekler.
+		if (a.p - o.p).dot((o.yol[0] - o.p).normalized()) > 0 and s.araclar.find(a) < s.araclar.find(o): continue
 		var f: Vector2 = o.p - a.p
 		var bos: float = f.dot(y) - (s._olcu(a.tip).y + s._olcu(o.tip).y) * .5
 		if f.dot(y) > 0 and absf(f.cross(y)) < 2.4 and bos < 6: v = minf(v, maxf(0.0, o.hz + (bos - 1.5) * 2.0))
@@ -1195,6 +1197,8 @@ var tahliye_bekliyor := false      # jandarma yolda; gelince kendiliğinden tahl
 func _jandarma_iste() -> void:
 	if tahliye_bekliyor: return s.soyle("Jandarma yolda, gelince evleri boşaltacak.")
 	tahliye_bekliyor = true
+	# Polis ya da jandarma zaten yoldaysa yenisi çağrılmaz.
+	if s.araclar.any(func(a): return not a.hava and not a.indi and Oyun.veri.ekip[a.tip] in ["police", "yunus", "gendarme", "riot"]): return s.soyle("Kolluk yolda, gelince evleri boşaltacak.", 4)
 	# Kendi devriye aracın boştaysa o gider; yoksa il jandarması gönderir.
 	if Oyun.bos(32) > 0 and s.satir != null: s.satir.birim.append(32)
 	s._arac_gonder(32, s.araclar.size(), false)

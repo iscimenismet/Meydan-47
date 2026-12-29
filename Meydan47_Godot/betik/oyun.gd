@@ -566,7 +566,7 @@ func bos(i: int) -> int: return maxi(0, kapasite(i) - mesgul(i))
 ## Olay türüne göre işe en çok yarayan araçlar, önem sırasıyla.
 ## Yangın helikopteri ve uçağı yalnız yangına gider.
 const YANGIN_HAVA := [42, 43]
-const TERCIH := {"guard": [36, 22, 0, 32, 28, 6, 11, 33, 4, 7], "bomb": [35, 0, 32, 8, 22, 6], "fight": [22, 0, 32, 7, 10, 11, 4, 6, 18, 37], "fire": [25, 45, 26, 44, 24, 42, 43, 0, 27, 6, 22], "crash": [27, 8, 31, 21, 0, 6, 22, 7, 11],
+const TERCIH := {"guard": [36, 22, 0, 32, 28, 6, 11, 33, 4, 7], "bomb": [35, 0, 32, 8, 22, 6], "fight": [22, 0, 32, 7, 10, 11, 4, 6, 18, 37], "fire": [25, 45, 26, 44, 24, 42, 43, 0, 27, 6, 22], "crash": [27, 25, 8, 31, 21, 0, 6, 22, 7, 11],
 	"search": [24, 28, 5, 14, 6, 22, 7, 0], "armed": [9, 34, 41, 15, 2, 12, 16, 0, 6, 22]}
 
 ## Eldeki araçlardan makul filo. Önce önerilen denenir. Boş dizi: çözüm yok.

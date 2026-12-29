@@ -41,6 +41,7 @@ bash test/yangin.sh hic,iyi 1 90 91      # yangın dengesi: yöntemler, tekrar, 
 godot --headless --audio-driver Dummy -s ../test/kaza.gd -- 1,12 yavas   # kaza: sıkışma, ambulans, itfaiye
 godot --headless --audio-driver Dummy -s ../test/arama.gd -- 2,27,36        # arama: ekip yollayan oyuncu (bos: hiç oynamayan)
 godot --headless --audio-driver Dummy -s ../test/eski_kayit.gd       # eski kayıt, hava aracı kısıtı
+godot --headless --audio-driver Dummy -s ../test/kilit.gd -- 51,90,93   # orman: araçlar karşılıklı bekleyip kilitleniyor mu
 godot --headless --fixed-fps 30 --resolution 390x844 --audio-driver Dummy -s ../test/arayuz.gd -- 41 90 acik dikey ob   # dokunarak oynar
 xvfb-run -a godot --rendering-driver opengl3 --audio-driver Dummy -s ../test/hiz.gd -- 90   # adım/çizim süresi, çizim çağrısı
 node test/web.js y                       # web_iphone sayfası (y yatay, d dikey); görüntüler CIKTI klasörüne

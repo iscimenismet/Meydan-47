@@ -473,7 +473,8 @@ func _kaza_kur() -> void:
 		efekt.leke(c + on * 1.2, Vector2(2.4, 2.0), 0, 9999, Color(.12, .13, .16, .5))
 	kurtarma.sikistir(yarali_, arabalar)
 	_merkez = n.p
-	if ambulans != null: _amb_git(n.p + AMB_DURAK)
+	# Yaralı yüklü ambulans önce hastaneye gider; dönüşte yeni noktaya kendisi gelir.
+	if ambulans != null and not (saglik != null and saglik.birim.any(func(b): return is_same(b.a, ambulans) and b.hal == "hastane")): _amb_git(n.p + AMB_DURAK)
 
 func _kat_kur() -> void:
 	noktalar.clear()

@@ -43,6 +43,14 @@ betik/ses.gd         sesler (koddan üretilir)
 KISAYOLLAR
 Boşluk anons · P durdur · Y araç yerleşimi · R döndür · 1-9 ekip seç · Esc menü · Tekerlek veya iki parmak yakınlaştırma
 
+SÜRÜM 5.12.1
+- Kazada sıkışanı artık yalnız itfaiye aracı çıkarır (arama kurtarma aramada kalır). Kendi arazözün
+  varsa ek ödenek alırsın, yoksa belediye itfaiyesi ücretlidir; kendiliğinden çağrılırsa mesaj bunu söyler.
+- Ormanda iki aracın çatalda birbirini bekleyip kalması giderildi.
+- Ambulans hastaneye giderken yeni kaza noktasına sapmaz.
+- Bulunan kafileyle boş bekleyen ekip kendiliğinden araca döner.
+- Polis ya da jandarma yoldayken Tahliye ikinci bir jandarma çağırmaz.
+
 SÜRÜM 5.12.0
 - Orman yangınında araçlar yolun kenarına yanaşıp sıkar, birbirinin içinden geçmez: öndekini bekler,
   duranın ya da karşıdan gelenin yanından dolanır. Yakından sıkılan su daha etkilidir.
@@ -62,11 +70,11 @@ SÜRÜM 5.10.2
   ihbarı gelmez; büyükçe yangınlar iki itfaiye aracı ister. Eski kayıtlardaki araçlar durur.
 
 SÜRÜM 5.10.1
-- Kazada kendi itfaiye ya da kurtarma aracın sıkışanı çıkarırsa ek ödenek alırsın.
+- Kazada kendi itfaiye aracın sıkışanı çıkarırsa ek ödenek alırsın.
   Boşta aracın yoksa belediye itfaiyesi gelir, ücreti çağırınca kesilir.
 
 SÜRÜM 5.10.0
-- Kazalarda yaralıların bir kısmı araca sıkışır. İtfaiye ya da kurtarma ekibi keserek çıkarır; çıkmadan taşınamaz.
+- Kazalarda yaralıların bir kısmı araca sıkışır. İtfaiye ekibi keserek çıkarır; çıkmadan taşınamaz.
   Filoda itfaiye yoksa "İtfaiye" düğmesiyle çağrılır. Geç kalınırsa yaralı ağırlaşır.
 - Ambulanstan iki sedye ekibi iner, müdahale eder, yaralıyı araca taşır. Dört yaralıda bir hastaneye gider.
   Bekleyen çoksa ikinci ambulans istenebilir.
