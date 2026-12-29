@@ -1169,31 +1169,79 @@ func _yumusat(bas: Vector2, y: Array, r := 5.5) -> Array:
 		a = e
 	return o
 
-## Araç sürüşü: kademeli hızlanır, viraja ve durağa göre önceden yavaşlar.
+## Ağır araç dar yerde olduğu yerde dönmez: hedef arkadaysa kısa yolu geri geri gider,
+## uzun yolda üç hamlede (ileri-yana, geri, ileri) döner. Yol atandıktan sonra çağrılır.
+const GERI_HIZ := 3.6
+func manevra(a: Dictionary) -> void:
+	a.erase("manevra")
+	if not a.tip in Oyun.ITFAIYE or not a.has("g") or a.yol.is_empty(): return
+	var ileri := Vector2(-sin(a.g.yon), -cos(a.g.yon))
+	# Yolun birkaç metre ilerisine bakar: ilk noktalar dibinde olabilir.
+	var ilk: Vector2 = a.yol[-1] - a.p
+	for q in a.yol:
+		if a.p.distance_to(q) > 4.5:
+			ilk = q - a.p
+			break
+	if ilk.length() < 1 or absf(ileri.angle_to(ilk)) < 1.9: return
+	var boy := 0.0
+	var once: Vector2 = a.p
+	for q in a.yol:
+		boy += once.distance_to(q)
+		once = q
+	if boy <= 30:
+		a.manevra = {"yol": a.yol, "bas": 0, "son": a.yol.size()}
+		return
+	var yan := ileri.orthogonal()
+	if yan.dot(ilk) < 0: yan = -yan
+	var y: Array = [a.p + ileri * 3.0 + yan * 1.6, a.p + ileri * 4.2 + yan * 3.2, a.p + ileri * .5 - yan * .4]
+	# Dönüşten sonra yolun geride kalan ilk noktasına uğramaz.
+	var kalan: Array = a.yol.duplicate()
+	while kalan.size() > 1 and a.p.distance_to(kalan[0]) < 5.5: kalan.pop_front()
+	y.append_array(kalan)
+	a.yol = y
+	a.manevra = {"yol": y, "bas": 2, "son": 3}
+
+## Araç sürüşü: kademeli hızlanır, viraja ve durağa göre önceden yavaşlar. İtfaiye ağırdır: yavaş kalkar,
+## erken fren yapar, virajı ağır alır.
 func _surus(a: Dictionary, vmax: float, dt: float) -> void:
 	if a.yol.is_empty():
 		a.hz = 0.0
 		a.hareket = false
 		return
-	var v := vmax
+	var agir: bool = a.tip in Oyun.ITFAIYE
+	var kalkis := 3.8 if agir else 9.0
+	var fren := 8.0 if agir else 22.0
+	var viraj := 5.0 if agir else 9.0
+	var m: Dictionary = a.manevra if a.has("manevra") and is_same(a.manevra.yol, a.yol) else {}
+	var geri: bool = not m.is_empty() and m.bas <= 0 and m.son > 0
+	var v := minf(vmax, GERI_HIZ) if geri else vmax
 	var kal: float = a.p.distance_to(a.yol[0])
 	var once: Vector2 = a.yol[0] - a.p
 	for i in a.yol.size():
 		var vk := .7
-		if i < a.yol.size() - 1:
+		if i < a.yol.size() - 1 and not (not m.is_empty() and (i == m.bas - 1 or i == m.son - 1)):      # vites değişiminde durur
 			var f: Vector2 = a.yol[i + 1] - a.yol[i]
 			var aci := absf(once.angle_to(f))
-			vk = vmax if aci < .04 else clampf(sqrt(9.0 * f.length() / aci), 4.0, vmax)
+			vk = vmax if aci < .04 else clampf(sqrt(viraj * f.length() / aci), minf(3.0 if agir else 4.0, vmax), vmax)
 			once = f
-		v = minf(v, sqrt(vk * vk + 15.0 * kal))
+		v = minf(v, sqrt(vk * vk + fren * 1.4 * kal))
 		if i == a.yol.size() - 1 or kal > 30: break
 		kal += once.length()
-	if vmax < .1:      # sırada öndekini bekliyor
-		a.hz = 0.0
-		a.hareket = false
-		return
-	a.hz = maxf(.7, move_toward(a.get("hz", 0.0), v, (9.0 if v > a.get("hz", 0.0) else 22.0) * dt))
+	var hz: float = a.get("hz", 0.0)
+	if vmax < .1:      # sırada öndekini bekliyor: fren yaparak durur
+		a.hz = move_toward(hz, 0.0, fren * 1.8 * dt)
+		if a.hz <= 0:
+			a.hareket = false
+			return
+	else: a.hz = maxf(.7, move_toward(hz, v, (kalkis if v > hz else fren) * dt))
+	a.geri = geri
+	var n: int = a.yol.size()
 	_yuru(a, a.hz, dt)
+	if not m.is_empty():
+		var gecen: int = n - a.yol.size()
+		m.bas -= gecen
+		m.son -= gecen
+		if gecen > 0 and (m.bas == 0 or m.son == 0): a.hz = 0.0
 
 ## Park yeri: araç türüne göre hedef bölge. Işık arabaları önde, ağır araçlar arkada, ambulans çıkışa yakın.
 func _park_hedef(tip: int) -> Vector2:
@@ -2175,6 +2223,7 @@ func arac_yuru(p: Vector2) -> void:
 	a.yol = _yumusat(a.p, y)
 	a.hp = h
 	a.ha = _yone(h - (y[-2] if y.size() > 1 else a.p))
+	manevra(a)
 
 func odaya(i: int) -> void:
 	var e = secili_ekip()
@@ -4126,6 +4175,11 @@ func _arac_ciz(a: Dictionary, dt: float) -> void:
 		var hz := yol_ / dt
 		g.ivme = lerpf(g.ivme, clampf((hz - g.hz) / dt, -14, 14), minf(1, dt * 9))
 		g.hz = hz
+		var geri_: bool = a.get("geri", false)
+		if geri_ != g.get("geri", false) and yol_ > .0005:
+			g.geri = geri_
+			g.arka = a.p * 2.0 - g.arka - f * 2.0      # iz noktası gövdenin öbür ucuna geçer
+		var vites := -1.0 if g.get("geri", false) else 1.0
 		var hedef_e := Vector2.ZERO
 		if hava:
 			var hv := f / dt if yol_ > 0 else Vector2.ZERO
@@ -4148,18 +4202,18 @@ func _arac_ciz(a: Dictionary, dt: float) -> void:
 				g.arka = a.p - Vector2(-sin(g.yon), -cos(g.yon)) * L * .36
 			if yol_ > .0005 and not a.has("ka"):
 				var iz: Vector2 = a.p - g.arka
-				g.arka = a.p - iz.normalized() * L * .36
-				var yeni := _yone(iz)
+				g.arka = a.p - iz.normalized() * L * (.46 if a.tip in Oyun.ITFAIYE else .36)
+				var yeni := _yone(iz * vites)
 				var don := wrapf(yeni - g.yon, -PI, PI)
 				g.yon = yeni
-				var yonelim := wrapf(_yone(f) - yeni, -PI, PI)
+				var yonelim := wrapf(_yone(f * vites) - yeni, -PI, PI) * vites
 				g.dir = lerpf(g.dir, clampf(yonelim * 1.4, -.62, .62), minf(1, dt * 10))
 				hedef_e.y = clampf(don / dt * hz * .011, -.42 if a.tip == 7 else -.075, .42 if a.tip == 7 else .075) * (1 if a.tip == 7 else -1)
 			hedef_e.x = clampf(g.ivme * .0055, -.06, .05)
 			# Yaylanma: frenden sonra gövde bir iki kez salınıp oturur.
 			g.eh += ((hedef_e - g.egim) * 95.0 - g.eh * 8.5) * minf(dt, .034)
 			g.egim += g.eh * minf(dt, .034)
-			g.donme = fposmod(g.donme + yol_, 1000.0)
+			g.donme = fposmod(g.donme + yol_ * vites, 1000.0)
 			if g.ivme < -4.5 and hz > 1.5:
 				var geri := Vector2(sin(g.yon), cos(g.yon)) * L * .34
 				for s in [-.8, .8]: efekt.toz(efekt.v3(a.p + geri + geri.orthogonal().normalized() * s, .1), efekt.v3(f / dt * .25), efekt.adet(14, dt), Color(.85, .87, .9, .3) if kar_ else Color(.74, .74, .74, .24), 1.5)
@@ -4173,7 +4227,10 @@ func _arac_ciz(a: Dictionary, dt: float) -> void:
 		d.position.y += .2 if a.p.y < 0 else 0.0
 	if a.tip == 7 and a.get("indi", false): g.egim = g.egim.lerp(Vector2(0, .2), minf(1, dt * 4))
 	if a.tip == Yangin.UCAK: g.egim = Vector2.ZERO      # uçak hızından burun vermez, düz süzülür
-	ic.rotation = Vector3(g.egim.x, 0, g.egim.y)
+	# Toprak yolda giden ağır araç sarsılır.
+	var sars := 0.0
+	if not hava and a.p.y < -2 and yangin != null and yangin.orman and g.hz > .5: sars = minf(1.0, g.hz / 8.0)
+	ic.rotation = Vector3(g.egim.x + sin(g.donme * 2.3) * .006 * sars, 0, g.egim.y + sin(g.donme * 1.4 + 1.0) * .011 * sars)
 	Modeller.deger(d, "egim", g.egim)
 	if hava:
 		var kok: Node3D = ic.get_node("Ic")

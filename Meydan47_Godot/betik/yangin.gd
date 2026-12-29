@@ -182,9 +182,10 @@ func yola_sur(a: Dictionary, p: Vector2) -> void:
 			while yol.size() > 1 and yol[-2].distance_to(durak) < 6.5: yol.remove_at(yol.size() - 2)
 			yol.insert(yol.size() - 1, geri)
 	a.destek = false
-	a.yol = yol
+	a.yol = s._yumusat(a.p, yol, 3.0)      # köşeleri yay çizerek döner
 	a.hp = yol[-1]
 	a.ha = s._yone(yon)
+	s.manevra(a)
 
 ## Yolda araçlar sıraya girer: önce giden gider, ötekiler arkasında tampon mesafesiyle izler.
 ## Karşıdan gelen geçer; sırada SABIR saniyeden uzun kalan da geçer, böylece kimse kilitlenmez.
@@ -728,7 +729,7 @@ func adim(dt: float, polis: Array) -> void:
 	if _ocak_kalan > 0 and _sn > _ocak: _yeni_ocak()
 	for c in h: c.su = 0.0
 	for t in tanklar: t.su = 0.0
-	var kat: float = (1 + Oyun.amir_gucu(s.satir.amir, s.satir)) * s.beceri()
+	var kat: float = (1 + Oyun.amir_gucu(s.satir.amir, s.satir)) * s.beceri() * (1.2 if orman else 1.0)      # ağır araçlar yola geç varır, su daha etkili
 	if tahliye_bekliyor and not kolluk().is_empty():
 		tahliye_bekliyor = false
 		kurtar()
