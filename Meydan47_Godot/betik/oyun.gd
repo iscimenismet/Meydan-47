@@ -699,8 +699,8 @@ func vardiya_baslat() -> void:
 	var an := 0.0
 	# Açık sürümde VIP koruma her vardiyanın ilk ihbarıdır: aramadan denenebilsin.
 	if acik:
-		for i in veri.ihbar.size():
-			if veri.ihbar[i].has("konvoy"):
+		for i in range(veri.ihbar.size() - 1, -1, -1):
+			if veri.ihbar[i].has("konvoy") or veri.ihbar[i].has("miting"):
 				idler.erase(i)
 				idler.push_front(i)
 	for j in idler.size():

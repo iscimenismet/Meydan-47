@@ -43,6 +43,15 @@ betik/ses.gd         sesler (koddan üretilir)
 KISAYOLLAR
 Boşluk anons · P durdur · Y araç yerleşimi · R döndür · 1-9 ekip seç · Esc menü · Tekerlek veya iki parmak yakınlaştırma
 
+SÜRÜM 5.24.0
+- Konvoy görevleri artık kendi yol haritalarında: otoban, dağ geçidi, köprü (üç ayrı görev).
+- Saldırganlar kendi araçlarının arkasında siper alır; ekipler de konvoy araçlarının arkasına çömelir.
+- Dağ geçidi ve köprüde el bombası atılır; düşeceği yer halkayla görünür, siperdeki ekip daha az etkilenir.
+- Yeni görev: Miting koruması. Kalabalıktaki şüpheli, kuledeki keskin nişancı, sahipsiz çanta.
+  Emirler: Yakala, Nişancı, Uzman, Kalkan. Yanlış kişiyi aratmak cezalıdır.
+- Açık sürümde bu dört görev her vardiyanın ilk dört ihbarıdır.
+- Yeni dosyalar: betik/yol.gd, betik/miting.gd.
+
 SÜRÜM 5.23.0
 - Yeni görev: VIP koruma, konvoy pususu. Sinematik açılış; konvoy caddede ilerler, yol kesilir,
   iki yandan ateş açılır, arkadan ikinci grup gelir. Emirler: Üstlerine / Siperden ateş, Sis at,

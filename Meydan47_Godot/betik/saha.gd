@@ -146,10 +146,10 @@ func kur_ihbar(r: Dictionary) -> void:
 	if q.has("savun"):
 		tur = "savun"
 		savunma = Savunma.new(self, q)
-	if q.has("konvoy"):
+	if q.has("konvoy") or q.has("miting"):
 		tur = "konvoy"
-		konvoy = Konvoy.new(self)
-	mekan = "" if konvoy != null else Mekan.sec(self)
+		konvoy = Miting.new(self) if q.has("miting") else Konvoy.new(self, q.konvoy)
+	mekan = "" if konvoy != null and not konvoy is Miting else Mekan.sec(self)
 	if tur == "fire": yangin = Yangin.new(self)
 	var orman: bool = yangin != null and yangin.orman
 	if orman: mekan = "orman"
@@ -184,7 +184,7 @@ func kur_ihbar(r: Dictionary) -> void:
 			kisiler.pop_front()
 			cozulen += 1
 		for i in int(isaretler.size() * f): _bitir_isaret(isaretler[i])
-	soyle("Konvoy yola çıktı." if konvoy != null else "Ekip yaklaşıyor." if Oyun.emir_ister(r) else "Ekip iniyor.")
+	soyle("Miting başlıyor." if konvoy is Miting else "Konvoy yola çıktı." if konvoy != null else "Ekip yaklaşıyor." if Oyun.emir_ister(r) else "Ekip iniyor.")
 
 func kur_op(i: int, filo: Array) -> void:
 	op = i
@@ -602,6 +602,7 @@ func _dunya(bolge: int, gece: bool) -> void:
 		sokak.zemin(b)
 		if sokak.o.tema == "liman": Mekan._su(self, Vector2(90, -30), Vector2(131, 330), gece, -.03, true)
 	elif savunma != null: savunma.zemin(b, kar)
+	elif _yolda(): Yol.zemin(self, b, konvoy.harita)
 	elif yangin != null and yangin.orman: yangin.zemin(b)
 	elif _alp:
 		b.kutu(0, -.2, -30, 320, .2, 320, Color("c3ced6"))
@@ -663,6 +664,7 @@ func _dunya(bolge: int, gece: bool) -> void:
 	rs.seed = 47 + bolge
 	if sokak != null: sokak.binalar(ekle, gece)
 	elif savunma != null: savunma.binalar(ekle, gece, kar)
+	elif _yolda(): Yol.manzara(ekle, rs, konvoy.harita, gece)
 	elif yangin != null and yangin.orman: yangin.manzara(ekle, rs, gece)
 	elif _alp:
 		for i in 190:
@@ -734,7 +736,7 @@ func _dunya(bolge: int, gece: bool) -> void:
 				ekle.call(Sehir.lamba(gece), Vector2(s * 24.6, z), 0.0 if z < 0 else PI, Vector3.ONE)
 				if gece: ekle.call(Sehir.lamba_havuzu(), Vector2(s * 24.6, z - signf(z) * 1.2), 0, Vector3.ONE)
 				if tur != "bina": ekle.call(Doga.isik_direk(), Vector2(s * 7.2, z * 1.12), 0.0 if s < 0 else PI, Vector3.ONE)
-	if sokak == null and savunma == null and tur != "bina": Mekan.kur(self, mekan, ekle, tur != "guard", gece, kar)
+	if sokak == null and savunma == null and tur != "bina" and not _yolda(): Mekan.kur(self, mekan, ekle, tur != "guard", gece, kar)
 	_serp(liste)
 	engel.liste("Cevre", liste)
 	engel.izler("Mekan", ayak_izi)
@@ -938,6 +940,9 @@ func _coklu(ad: String, m: Mesh, n: int) -> void:
 	_tam[ad] = m
 	_mm_dugum[ad] = i
 	_sadele(ad)
+
+## Konvoy görevleri şehrin değil kendi yol haritasında geçer.
+func _yolda() -> bool: return konvoy != null and not konvoy is Miting
 
 func _dekor(m: Mesh, p: Vector2, aci: float) -> MeshInstance3D:
 	var n := MeshInstance3D.new()
@@ -3928,6 +3933,7 @@ func _ekip_eylem(e: Dictionary, u: Dictionary) -> Array:
 		"konvoy":
 			var ot2: float = _zaman - u.get("ates_an", -9.0)
 			if ot2 < .5: return [Modeller.DIZ_ATES if u.no % 2 else Modeller.ATES, ot2, "tufek" if e.tip in UZUN_SILAH else "tabanca"]
+			if u.get("siper", false) and not u.hareket: return [Modeller.COMEL, 0.0, "tufek" if e.tip in UZUN_SILAH else "tabanca"]
 			if u.hd < 40: return [Modeller.DIZ_NISAN if u.no % 2 and not u.hareket else Modeller.NISAN, f, "tufek" if e.tip in UZUN_SILAH else "tabanca"]
 		"fire":
 			if e.tip == "fire": return [Modeller.HORTUM, f, esya] if u.alev != null else [Modeller.DUR, f * .3, ""]

@@ -117,19 +117,20 @@ func _odak() -> Vector2:
 ## VIP koruma filmi: makam aracının yanında, konvoyun önünde, pusuda bekleyenlerin yanında.
 func _konvoy_filmi(kisa: bool) -> void:
 	var m: Vector2 = s.konvoy.makam.p
+	var y: float = s.konvoy.yan
 	var e := Vector3(m.x, 0, m.y)
 	var u := 1.25 if dikey else 1.0
 	var fov := 44.0 * (1.2 if dikey else 1.0)
 	planlar = [
 		{"sn": 3.0, "k0": e + Vector3(3.8, 1.3, -9.5), "k1": e + Vector3(3.2, 2.4, -7.0), "b0": e + Vector3(0, 1.2, 0), "b1": e + Vector3(0, 1.1, -1.0), "fov": fov, "konvoy": true, "takip": true},
 		{"sn": 3.0, "k0": e + Vector3(-3.0, 9.0, -22.0) * u, "k1": e + Vector3(-1.0, 16.0, -16.0) * u, "b0": e + Vector3(0, 1, 6), "b1": e + Vector3(0, 1, 2), "fov": fov, "konvoy": true, "takip": true},
-		{"sn": 3.4, "k0": Vector3(3.0, 4.6, -7.0), "k1": Vector3(5.0, 3.0, -12.5), "b0": Vector3(12.0, .9, -20), "b1": Vector3(12.0, 1.0, -19), "fov": fov, "konvoy": true}]
+		{"sn": 3.4, "k0": Vector3(y * 2.0, 4.8, -5.0), "k1": Vector3(y * 4.0, 3.2, -8.0), "b0": Vector3(y * 10.5, .8, -13), "b1": Vector3(y * 10.5, .9, -11), "fov": fov, "konvoy": true} if y != 0 else {"sn": 3.4, "k0": Vector3(4.0, 5.0, -3.0), "k1": Vector3(1.5, 3.2, -7.0), "b0": Vector3(-2.0, .8, -20), "b1": Vector3(0, .9, -19), "fov": fov, "konvoy": true}]
 	if kisa: planlar = [planlar[0], planlar[2]]
 	for a in s.araclar: if not a.yol.is_empty() and not a.indi: _kaydir.append([a, a.p])
 	_kon_yeri(30.0)
 
 func _planla(kisa: bool) -> void:
-	if s.konvoy != null: return _konvoy_filmi(kisa)
+	if s.konvoy != null and not s.konvoy is Miting: return _konvoy_filmi(kisa)
 	var o := _odak()
 	var m := Vector3(o.x, 0, o.y)
 	var u := 1.3 if dikey else 1.0

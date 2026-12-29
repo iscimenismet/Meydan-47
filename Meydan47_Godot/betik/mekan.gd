@@ -29,7 +29,7 @@ const VERI := {
 	"dagev": ["b9c3ca", Doga.CIM, "koy", "Dağ evi"],
 	"banka": ["a39c8f", Doga.PLAK, "bina", "Banka avlusu"]}
 
-const GOREV := {0: ["carsi"], 1: ["kavsak"], 3: ["otopark"], 4: ["fabrika"], 6: ["stadyum", "rihtim"], 8: ["park", "mahalle"], 10: ["depo"], 11: ["stadyum"], 12: ["kavsak"], 13: ["santiye"], 14: ["stadyum"],
+const GOREV := {101: ["sahne"], 0: ["carsi"], 1: ["kavsak"], 3: ["otopark"], 4: ["fabrika"], 6: ["stadyum", "rihtim"], 8: ["park", "mahalle"], 10: ["depo"], 11: ["stadyum"], 12: ["kavsak"], 13: ["santiye"], 14: ["stadyum"],
 	17: ["stadyum"], 18: ["carsi", "avm"], 19: ["konteyner"], 20: ["meydan"], 21: ["park"], 22: ["avm", "carsi"], 23: ["gar"], 24: ["kavsak", "benzinlik"], 25: ["sahne"], 26: ["depo"], 28: ["rihtim"], 29: ["meydan"],
 	30: ["konteyner"], 31: ["meydan"], 32: ["konteyner"], 33: ["carsi"], 34: ["rihtim"], 36: ["park"], 37: ["mahalle"], 38: ["gar", "kavsak"], 39: ["konteyner"], 7: ["sanayi"], 40: ["benzinlik", "kavsak"], 42: ["koy"], 43: ["yayla"], 44: ["banka"],
 	45: ["dagev"], 46: ["hurda"], 48: ["carsi"], 49: ["rihtim"], 50: ["mahalle"], 52: ["sanayi"], 91: ["depo"], 92: ["sanayi"], 53: ["park"], 54: ["gar"], 57: ["konteyner"], 58: ["stadyum"], 59: ["stadyum"], 60: ["stadyum"], 61: ["sahne"], 62: ["konteyner"],
@@ -348,7 +348,7 @@ static func kur(s, m: String, ekle: Callable, kuzey: bool, gece: bool, kar: bool
 				for i in 9: b.kutu(-8 + i * 2, 8.8, -24.3, .5, .5, .4, Color(["ff5a4a", "ffd257", "58c8ff"][i % 3]))
 				b.k = 0
 				for sx in [-1, 1]: for i in 4: b.kutu(sx * 8.4, 1.5 + i * 1.15, -25.2, 1.9, 1.1, 1.2, Color("15181d"))
-				yazi.call("KENT FESTİVALİ", Vector3(0, 6.2, -30.6), .026)
+				yazi.call("MİLLET BULUŞMASI" if s.konvoy != null else "KENT FESTİVALİ", Vector3(0, 6.2, -30.6), .026)
 			for i in 9: b.kutu(-10 + i * 2.5, 0, -21.2, 2.3, 1.1, .1, Color("a9b3bb"))
 			for sx in [-1, 1]:
 				for i in 3:
