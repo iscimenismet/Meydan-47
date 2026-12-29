@@ -213,8 +213,8 @@ func _resimleri_cek() -> void:
 		bosalt(kok)
 		var m := Modeller.arac_dugum(k)
 		kok.add_child(m)
-		if k in [5, 14]: m.position = Vector3(0, -1.5, -1.1)      # kuyruk uzun: kareye ortala
-		c.size = 8.2 if k in [5, 14] else 5.4 if k == 42 else 9.5 if k == 43 else (2.6 if k in [7, 30] else m.mesh.get_aabb().size.z * .66)
+		if k in [5, 14]: m.position = Vector3(0, -2.3, -1.7)      # kuyruk uzun: kareye ortala
+		c.size = 12.0 if k == 5 else 14.5 if k == 14 else 5.4 if k == 42 else 9.5 if k == 43 else (2.6 if k in [7, 30] else m.mesh.get_aabb().size.z * .66)
 		await RenderingServer.frame_post_draw
 		await RenderingServer.frame_post_draw
 		resim[k] = ImageTexture.create_from_image(v.get_texture().get_image())

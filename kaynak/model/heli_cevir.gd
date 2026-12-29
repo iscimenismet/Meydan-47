@@ -4,7 +4,7 @@ extends SceneTree
 ## Gövde boyaması doku olarak kalır (model/*_boyaN.res), öteki parçalar köşe rengidir.
 ##   godot --headless -s ../kaynak/model/heli_cevir.gd
 
-const MODEL := [["polis", "polis_heli.glb", .75], ["askeri", "askeri_heli.glb", .6]]
+const MODEL := [["polis", "polis_heli.glb", 1.1], ["askeri", "askeri_heli.glb", .9]]
 var don: Transform3D
 
 func _initialize():
@@ -36,6 +36,7 @@ func _initialize():
 					doku.append(d)
 					var img: Image = d.get_image()
 					if img.is_compressed(): img.decompress()
+					if q[0] == "polis": _arma(img, Vector2i(1787, 468), 104)
 					img.resize(1024, 256, Image.INTERPOLATE_LANCZOS)
 					img.generate_mipmaps()
 					ResourceSaver.save(ImageTexture.create_from_image(img), "res://model/%s_%s.res" % [q[0], ad], ResourceSaver.FLAG_COMPRESS)
@@ -45,6 +46,23 @@ func _initialize():
 			print(q[0], " ", p[0], " ucgen=", n, " yer=", p[3], " kutu=", _kutu(p[1]))
 		kok.free()
 	quit()
+
+## Modeldeki amblem yerine oyunun kurgusal arması: altın halka içinde sekiz köşeli yıldız.
+func _arma(img: Image, o: Vector2i, r: int) -> void:
+	var lacivert := Color("14285c")
+	var altin := Color("e0ab35")
+	for y in range(-r, r + 1):
+		for x in range(-r, r + 1):
+			var p := Vector2(x, y)
+			var u := p.length() / r
+			if u > 1.0: continue
+			var c := Color.WHITE if u > .93 else (altin if u > .84 else lacivert)
+			var q := p.rotated(PI / 4)
+			var yildiz := maxf(absf(p.x), absf(p.y)) < r * .46 or maxf(absf(q.x), absf(q.y)) < r * .46
+			if yildiz: c = altin
+			if u < .27: c = Color.WHITE
+			if u < .17: c = lacivert
+			img.set_pixel(o.x + x, o.y + y, c)
 
 func _bul(n: Node, ad: String) -> Node:
 	if n.name == ad: return n

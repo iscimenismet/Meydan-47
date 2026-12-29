@@ -311,7 +311,7 @@ static func hava_yazilari(ic: Node3D, k: int) -> void:
 			_yaz(ic, "ORMAN KORUMA FİLOSU", Vector3(s * 1.0, 1.23, .9), yan, .0026, koyu)
 
 ## Polis (5) ve askeri (14) helikopter: kaynak/model/heli_cevir.gd yerleri yazdırır.
-const KOPTER := {5: ["polis", 2.339, Vector3(-.255, 1.815, 5.235), 3.72], 14: ["askeri", 2.621, Vector3(-.294, 2.808, 6.846), 4.45]}
+const KOPTER := {5: ["polis", 3.43, Vector3(-.374, 2.662, 7.678), 5.46], 14: ["askeri", 3.931, Vector3(-.441, 4.212, 10.269), 6.67]}
 
 static func kopter(k: int, parca: Callable) -> void:
 	var q: Array = KOPTER[k]

@@ -523,7 +523,7 @@ func helikopter() -> void:
 func _heli_ucus(a: Dictionary, dt: float) -> void:
 	var merkez: Vector2 = artci.p if evre == "kacis" and artci_toplam > 0 else makam.p
 	var t: float = s._zaman * .55
-	var q := merkez + Vector2(cos(t) * 11.0, sin(t) * 8.0) if heli_sn > 0 else Vector2(40, -90)
+	var q := merkez + Vector2(cos(t) * 15.0, sin(t) * 14.0) if heli_sn > 0 else Vector2(40, -90)
 	var f: Vector2 = q - a.p
 	a.p += f.limit_length(16.0 * dt)
 	if f.length() > .2: a.ha = lerp_angle(a.ha, atan2(-f.x, -f.y), minf(1, dt * 3))
