@@ -42,6 +42,10 @@ betik/ses.gd         sesler (koddan üretilir)
 KISAYOLLAR
 Boşluk anons · P durdur · Y araç yerleşimi · R döndür · 1-9 ekip seç · Esc menü · Tekerlek veya iki parmak yakınlaştırma
 
+SÜRÜM 5.10.1
+- Kazada kendi itfaiye ya da kurtarma aracın sıkışanı çıkarırsa ek ödenek alırsın.
+  Boşta aracın yoksa belediye itfaiyesi gelir, ücreti çağırınca kesilir.
+
 SÜRÜM 5.10.0
 - Kazalarda yaralıların bir kısmı araca sıkışır. İtfaiye ya da kurtarma ekibi keserek çıkarır; çıkmadan taşınamaz.
   Filoda itfaiye yoksa "İtfaiye" düğmesiyle çağrılır. Geç kalınırsa yaralı ağırlaşır.

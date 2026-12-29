@@ -12,6 +12,8 @@ const MENZIL := 30.0       # bundan uzaktaki pencereye araç kendiliğinden gitm
 
 var s: Saha
 var _yalniz := 0.0
+var kendi := false         # filodaki bir ekip sıkışan çıkardı: ek ödenek
+var odenen := 0            # belediye itfaiyesine ödenen
 
 func _init(saha: Saha) -> void: s = saha
 
@@ -33,12 +35,31 @@ func _araclar() -> Array: return s.araclar.filter(func(a): return a.tip in Oyun.
 
 func cagirilir() -> bool: return s.tur == "crash" and not sikisan().is_empty() and _araclar().is_empty() and not s.ekipler.any(func(e): return e.tip in EKIPLER)
 
-## Belediye itfaiyesi: filodan düşmez, takviye sayılmaz.
+## Filoda boşta duran kurtarma ya da itfaiye aracı; yoksa -1.
+func bostaki() -> int:
+	for i in [24, 25, 45, 44]:
+		if Oyun.bos(i) > 0: return i
+	return -1
+
+## Önce kendi aracın gider (takviye sayılmaz). Yoksa ücretli belediye itfaiyesi gelir.
 func cagir() -> void:
 	if not cagirilir(): return
-	s._arac_gonder(25, s.araclar.size(), false)
+	var i := bostaki()
+	if i >= 0:
+		if s.satir != null: s.satir.birim.append(i)
+		s._arac_gonder(i, s.araclar.size(), false)
+		s.soyle(Oyun.veri.arac[i] + " yolda. Sıkışanı çıkarırsa ek ödenek alırsın.", 4)
+	else:
+		s._arac_gonder(25, s.araclar.size(), false)
+		s.araclar[-1].belediye = true
+		odenen = Oyun.itfaiye_ucreti(s.q)
+		# Hemen kesilir: olayı yeniden denemek ücreti geri getirmez.
+		Oyun.kazan(-odenen)
+		Oyun.kaydet()
+		s.soyle("Belediye itfaiyesi yolda. Ücret " + Oyun.lira(odenen) + ".", 4)
 	Ses.siren()
-	s.soyle("İtfaiye yolda. Sıkışanları çıkaracak.", 4)
+
+func odenek() -> int: return Oyun.itfaiye_odenegi(s.q) if kendi else 0
 
 func _kaza(dt: float) -> void:
 	var l := sikisan()
@@ -57,10 +78,12 @@ func _kaza(dt: float) -> void:
 			if g.all(func(u): return u.yol.is_empty()): s.ekip_yuru(e, h.sik.arac + (h.p - h.sik.arac) * 1.9)
 			continue
 		h.sik.il += dt * .028 * mini(yanda, 4)
+		if e.kaynak == null or not e.kaynak.get("belediye", false): h.sik.kendi = true
 		if randf() < dt * 14:
 			s.efekt.at("parlama", s.efekt.v3(h.p.lerp(h.sik.arac, .4), 1.0), s.efekt.rast(3.0) + Vector3(0, 2, 0), .3, .16, .05, Color(1, .75, .3, .9), 4, -9)
 	for h in l:
 		if h.sik.il >= 1:
+			if h.sik.get("kendi", false): kendi = true
 			h.p = h.sik.disari
 			h.erase("sik")
 			Ses.telsiz()

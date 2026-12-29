@@ -1896,7 +1896,7 @@ func _emirleri_topla() -> void:
 	elif s.tur == "crash":
 		if s.ambulans == null: ek.call("Ambulans", "yardim", s.ambulans_cagir, "tehlike", 0)
 		elif s.saglik.ikinci_olur(): ek.call("2. ambulans", "yardim", s.saglik.ikinci, "", 1)
-		if s.kurtarma.cagirilir(): ek.call("İtfaiye", "kurtar", s.kurtarma.cagir, "tehlike", 0)
+		if s.kurtarma.cagirilir(): ek.call("İtfaiye" if s.kurtarma.bostaki() >= 0 else "İtfaiye " + Oyun.lira(Oyun.itfaiye_ucreti(s.q)), "kurtar", s.kurtarma.cagir, "tehlike", 0)
 	elif not s.tur in ["fight", "armed", "crash"]: ek.call("Müdahale", "kalkan", s.mudahale, "yesil", 0)
 	if s.tur == "crash": ek.call("Müdahale", "kalkan", s.mudahale, "yesil", 1)
 	if yerlesir and (hazirlik or s.ekipler.is_empty()): ek.call("Araçlar", "arac", func(): _yerlesim_ac(true), "", 1)
@@ -2285,6 +2285,8 @@ func _saha_sonu(s: Dictionary) -> void:
 	if s.rehine > 0: t += "\n[color=#ffb3ad]%d rehine yaralandı[/color]" % s.rehine
 	if s.sivil > 0: t += "\n[color=#ffb3ad]Plastik mermiyle %d ağır yaralı[/color]" % s.sivil
 	if r.ceza > 0: t += "\nSoruşturma cezası " + Oyun.lira(r.ceza)
+	if s.get("itfaiye_ek", 0) > 0: t += "\n[color=#ffd257]İtfaiye ödeneği +%s[/color]" % Oyun.lira(s.itfaiye_ek)
+	if saha.kurtarma != null and saha.kurtarma.odenen > 0: t += "\nBelediye itfaiyesine %s ödendi" % Oyun.lira(saha.kurtarma.odenen)
 	if s.get("hava", 0) > 0: t += "\n%d kez havaya ateş" % s.hava
 	if s.gas > 0: t += "\n%d gaz kullanımı" % s.gas
 	if Oyun.k.get("temiz_seri", 0) > 1: t += "\n[color=#ffd257]Temiz seri %d · ödenek +%%%d[/color]" % [Oyun.k.temiz_seri, roundi(Oyun.seri_payi() * 100)]

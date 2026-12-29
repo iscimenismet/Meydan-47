@@ -1,11 +1,13 @@
 extends SceneTree
 ## Kaza görevleri: ambulans ve itfaiye çağıran, ekipleri yaralılara yollayan oyuncu.
-## godot --headless --audio-driver Dummy -s ../test/kaza.gd -- 1,5,12 [yavas]
+## godot --headless --audio-driver Dummy -s ../test/kaza.gd -- 1,5,12 [yavas] [belediye]
 func _initialize(): _g.call_deferred()
 func _g():
 	var O = root.get_node("Oyun"); O.kayit_acik = false; O.k.ses = false
 	var a := OS.get_cmdline_user_args()
-	var gec: int = 900 if a.size() > 1 else 90      # düğmeye basana kadar geçen adım
+	var gec: int = 900 if "yavas" in a else 90      # düğmeye basana kadar geçen adım
+	if "belediye" in a:                              # boşta kendi aracı yok
+		for i in [24, 25, 44, 45]: O.k.filo[i] = 0
 	for id in Array(a[0].split(",")).map(func(x): return int(x)):
 		seed(id + 3)
 		var q = O.veri.ihbar[id]
@@ -22,6 +24,6 @@ func _g():
 				if s.get("saglik") != null and s.saglik.ikinci_olur(): s.saglik.ikinci()
 				if n % 450 == 0 or n < gec + 200: s.mudahale()
 			if n % 30 == 0: s.ciz(); await process_frame
-		print("K ", id, " ok=", son.get("ok"), " sure=", snappedf(s.saat, 1), "/", s.limit, " yarali=", s.isaretler.filter(func(x): return x.tamam).size(), "/", s.isaretler.size(), " sivil=", s.sivil_yarali)
+		print("K ", id, " ok=", son.get("ok"), " sure=", snappedf(s.saat, 1), "/", s.limit, " yarali=", s.isaretler.filter(func(x): return x.tamam).size(), "/", s.isaretler.size(), "sivil=", s.sivil_yarali, " odenek=", son.get("itfaiye_ek"), " ucret=", s.kurtarma.odenen)
 		s.free()
 	quit()

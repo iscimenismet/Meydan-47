@@ -737,6 +737,10 @@ func tahmini_odul(r: Dictionary) -> float:
 	var q := ihbar(r)
 	return ODEME[kademe(q)] * (1.4 if buyuk(q) else 1.0) * kosul(r).get("pay", 1.0) * odeme_carpani() * (1 + etki("mali")) * pay_odul()
 
+## Kazada belediyeden itfaiye çağırmanın bedeli ve kendi aracınla sıkışan çıkarmanın ek ödeneği.
+func itfaiye_ucreti(q: Dictionary) -> int: return roundi(ODEME[kademe(q)] * .04) * 10
+func itfaiye_odenegi(q: Dictionary) -> int: return roundi(ODEME[kademe(q)] * .035) * 10
+
 ## sonuc: ok, local, stars, missed, trust(isteğe bağlı), dead, injuries, gas, guns
 func kapat(r: Dictionary, s: Dictionary) -> Dictionary:
 	if r.kapali != 0: return {}
@@ -765,6 +769,7 @@ func kapat(r: Dictionary, s: Dictionary) -> Dictionary:
 	if s.get("ek", false):
 		para *= 1.15
 		xp *= 1.15
+	if ok: para += s.get("itfaiye_ek", 0)
 	para -= r.ceza
 	var g := kazan(para, xp, guven * m.get("trust", 1.0))
 	v.log.gaz += s.get("gas", 1 if not yerel and r.yontem == "gas" else 0)
