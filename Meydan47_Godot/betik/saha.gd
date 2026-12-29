@@ -570,6 +570,10 @@ func _dunya(bolge: int, gece: bool) -> void:
 		h = [["b9cad6", "7fa6d8", "c3cbd2", "8a8070", .78, -46, -42, "ffe2b4", 1.6, 1.05], ["cfc4b8", "8196cf", "cfbfb4", "8d7a68", .74, -32, -62, "ffcf92", 1.75, 1.05],
 			["d9b8a2", "8a86cc", "d8b0a0", "84685c", .8, -26, 48, "ffb477", 1.7, 1.05], ["aeb7bd", "b4c4d4", "c0c8ce", "7d7c78", 1.05, -62, -20, "f0f0ee", .7, 1.08],
 			["a9cbe2", "6f9fe0", "bccbd8", "8c8474", .76, -60, 25, "fff0d2", 1.75, 1.0]].pick_random()
+	if gece and yangin != null and yangin.orman:    # gece ormanında ağaçlar ve yol seçilsin
+		h[4] = 1.1
+		h[8] = .85
+		h[9] = 1.2
 	e.background_color = Color(h[0])
 	Isik.ortam(e, Color(h[1]), Color(h[2]), Color(h[3]), h[4], gece)
 	Isik.ton(e, gece, Oyun.kal(), h[9])

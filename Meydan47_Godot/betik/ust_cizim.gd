@@ -9,6 +9,7 @@ var nokta_yer := []
 var is_yer := []
 var sag := 74.0             # sağdaki düğme sütununun kapladığı en
 var sol := 18.0
+var bilgi_alt := 0.0         # sol üstteki görev bilgisinin alt kenarı: rüzgâr oku bunun altında durur
 var yerlesim := false      # araç yerleşimi açıkken izler çizilir
 var tutulan = null
 var kare = null            # kareyle seçerken ekrandaki alan
@@ -128,7 +129,7 @@ func _draw() -> void:
 			etiket(p, {"crash": "Yaralı", "bomb": ["Şüpheli çanta", "Şüpheli koli", "Düzenek"][saha.paket_turu()]}[saha.tur] + (" %%%d" % int(s.il * 100) if s.il > 0 else ""), Color("057b82"), 14)
 	if saha.yangin != null:
 		saha.yangin.ciz_ust(self, t)
-		if saha.yangin.orman or saha.yangin.fabrika: saha.yangin.ruzgar_ciz(self, Vector2(sol + 20, 118 if size.y < size.x else 104))
+		if saha.yangin.orman or saha.yangin.fabrika: saha.yangin.ruzgar_ciz(self, Vector2(sol + 20, maxf(118 if size.y < size.x else 104, bilgi_alt + 22)))
 	for f in saha.efektler():
 		var o: float = f.t / f.sn
 		match f.tur:

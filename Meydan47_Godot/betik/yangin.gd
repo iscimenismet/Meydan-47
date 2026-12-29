@@ -27,6 +27,7 @@ const MERDIVEN_MENZIL := 29.0        # yükselen sepet öteki araçların yetiş
 const YOL_BOSLUK := 5.0              # yol ortasından bu kadarı araçlarındır
 const YANMA_R := 3.6                # alev bundan yakınsa araç hasar alır
 const TUTUSMA := 75.0                # bu hasardan sonra araç alevden çıksa da yanmayı sürdürür
+const ITFAIYE_YOL := [45, 25, 44]     # zirve görevinde yola çağrılabilen araçlar
 const ETEK := -24.0                  # zirve görevinde bundan güneyi karadan ulaşılır
 const OLCEK := 1.35                 # orman yangınının büyüklüğü: başlangıç alanı
 const IRI := 1.35                   # alev ve dumanın görünen boyu
@@ -1145,11 +1146,12 @@ func yol_tehdidi() -> bool: return hava_gorevi and not yerden().is_empty()
 
 var _yol_uyari := false
 var _oto_sondur := 0.0
-func _kara_araci() -> int: return s.araclar.filter(func(a): return not a.hava).size()
+func _itfaiye_araci() -> int: return s.araclar.filter(func(a): return a.tip in ITFAIYE_YOL).size()
 
 func itfaiye_cagir() -> void:
-	for t in [45, 25, 44]:
-		if Oyun.bos(t) > s.satir.birim.count(t) or s.satir.get("serbest", false) and s.satir.birim.count(t) < 2:
+	if _itfaiye_araci() >= 2: return s.soyle("İki itfaiye aracı zaten sahada.")
+	for t in ITFAIYE_YOL:
+		if Oyun.bos(t) > 0 or s.satir.get("serbest", false) and s.satir.birim.count(t) < 2:
 			s.destek_cagir(t)
 			Ses.siren()
 			return
@@ -1235,7 +1237,7 @@ func karisim_at(ic: Callable) -> int:
 func _boya_kizil(c: Dictionary) -> void:
 	if c.tip != "agac" or _agac.is_empty() or c.yandi: return
 	for q in c.ag: _agac[q[0]].set_instance_color(q[1], Color.WHITE.lerp(KARISIM, .7))
-	_yer_g.set_pixel(int(c.no / 11), c.no % 11, Color(.62, .13, .09, .82))
+	_yer_g.set_pixel(int(c.no / NZ), c.no % NZ, Color(.62, .13, .09, .82))
 	_yer_kirli = true
 
 func adim(dt: float, polis: Array) -> void:
@@ -1249,10 +1251,14 @@ func adim(dt: float, polis: Array) -> void:
 	if _ocak_kalan > 0 and _sn > _ocak: _yeni_ocak()
 	_arac_yanma(dt)
 	el_sn = maxf(0.0, el_sn - dt)
-	# Zirve görevinde çağrılan itfaiye emir beklemeden etekteki aleve yönelir.
-	if hava_gorevi and _sn > _oto_sondur and yol_tehdidi() and s.ekipler.any(func(e): return e.tip == "fire" and _is(e).is == "" and not s.saglam(e).is_empty()):
+	# Zirve görevinde çağrılan itfaiye emir beklemeden etekteki aleve yönelir; oyuncunun çektiği ekibe dokunulmaz.
+	if hava_gorevi and _sn > _oto_sondur and yol_tehdidi():
 		_oto_sondur = _sn + 4.0
-		sondur()
+		var alev := yerden()
+		for e in s.ekipler:
+			if e.tip != "fire" or e.get("elle", false) or _is(e).is != "" or s.saglam(e).is_empty(): continue
+			alev.sort_custom(func(a, b): return a.yer.distance_to(e.p) < b.yer.distance_to(e.p))
+			_ver(e, "sondur", alev[0])
 	if not _yol_uyari and yol_tehdidi():
 		_yol_uyari = true
 		s.soyle("Alev eteğe indi, yola yaklaşıyor! İtfaiye çağırabilirsin.", 5)
@@ -1317,10 +1323,10 @@ func _kor_adim(c: Dictionary, dt: float) -> void:
 	if c.get("ilac", 0.0) > 0 or pompalar().any(func(a): return a.p.distance_to(c.yer) < TOP_MENZIL) or s.ekipler.any(func(e): return e.tip == "fire" and e.p.distance_to(c.yer) < 11):
 		return _sogut_kor(c)
 	if c.kor > 0: return
-	if randf() < .2 + .25 * sert:
-		c.islak = 0.0
-		tutustur(c, .2)
-		s.soyle("Havadan söndürülen yer yeniden alevlendi. Karadan soğutma gerek.", 4)
+	if randf() >= .2 + .25 * sert: return _sogut_kor(c)      # kendiliğinden söndü
+	c.islak = 0.0
+	tutustur(c, .2)
+	s.soyle("Havadan söndürülen yer yeniden alevlendi. Karadan soğutma gerek.", 4)
 
 func _sogut_kor(c: Dictionary) -> void:
 	c.erase("kor")
@@ -1486,7 +1492,17 @@ func heli_at(p: Vector2) -> void:
 			s.soyle("Helikopter kovasını doldurunca oraya gidecek.")
 			s.baslat()
 			return
-	s.soyle("Helikopterlerin hepsi senin emrinde, sırayla gidiyorlar.")
+	# Hepsi emir almışsa son söz geçerli: yoldaki döner, sıradaki emir değişir.
+	var yolda := heliler().filter(func(a): return a.get("hal", "") == "git")
+	if not yolda.is_empty():
+		yolda.sort_custom(func(a, b): return a.p.distance_to(p) < b.p.distance_to(p))
+		_heli_yolla(yolda[0], p)
+		return
+	for a in heliler():
+		if a.has("sira_hed"):
+			a.sira_hed = p
+			s.soyle("Helikopterin gideceği yer değişti.")
+			return
 
 func _heli_yolla(a: Dictionary, p: Vector2) -> void:
 	a.oto = false
@@ -1920,8 +1936,10 @@ func dugmeler(mod: String, mod_ac: Callable) -> Array:
 	var se := _ekipler()
 	var y := yanan().size()
 	var is_: Array = se.map(func(e): return _is(e).is)
-	if yol_tehdidi() and _kara_araci() < 2: l.append(["İtfaiye", "su", itfaiye_cagir, "tehlike", 0, "Alev yola indi"])
-	if not hava_gorevi or not _ekipler().is_empty(): l.append(["Söndür", "su", sondur, "yesil" if "sondur" in is_ else "", 0, "%d alev" % y])
+	if hava_gorevi:
+		var cagir := yol_tehdidi() and _itfaiye_araci() < 2
+		l.append(["İtfaiye", "su", itfaiye_cagir if cagir else func(): s.soyle("İtfaiye sahada." if _itfaiye_araci() > 0 else "Alev yola inmeden itfaiye gelmez."), "tehlike" if cagir else "gri", 0, "Alev yola indi" if cagir else "Sahada" if _itfaiye_araci() > 0 else "Yol güvende"])
+	l.append(["Söndür", "su", sondur, "gri" if hava_gorevi and _ekipler().is_empty() else "yesil" if "sondur" in is_ else "", 0, "%d alev" % y])
 	var k := kisiler()
 	# Düğmeler yer değiştirmesin: işi biten yer gri kalır.
 	if k.is_empty() and s.q.has("insan") or k.is_empty() and orman and not hava_gorevi: l.append(["Tahliye" if orman else "Kurtar", "kurtar", func(): s.soyle("İçeride kimse kalmadı."), "gri", 1, "Kimse yok"])
@@ -1975,7 +1993,7 @@ func dokun(p: Vector2, nok: Callable) -> bool:
 	if x == null: return false
 	if ne == "sondur" and x.get("zirve", false):
 		# Zirveye dokununca hazır helikopter gider.
-		if bekleme(heliler()) == 0: heli_at(x.yer)
+		if not heliler().is_empty(): heli_at(x.yer)
 		else: s.soyle("Zirveye kara ekibi çıkamaz. Helikopter ya da uçak gönder.", 4)
 		return true
 	if ne == "kurtar": kurtar(x)
@@ -2114,11 +2132,11 @@ func _perde(a: Dictionary, dt: float) -> void:
 	for i in ef.adet(330, dt):
 		var q: Vector2 = a.p + yan * randf_range(-1.6, 1.6) - d * (1.5 + randf() * UCAK_HIZ * dt)
 		var in_ := randf()
-		ef.at("kopuk", Vector3(q.x, ust - randf() * 1.5, q.y), ef.v3(d * randf_range(2, 11) + yan * randf_range(-3.0, 3.0), (-3.0 - in_ * 11.0) * dusus), randf_range(2.0, 3.4), 1.0, 3.2 + in_ * 4.5, Color(.9, randf_range(.3, .42), .3, randf_range(.45, .72)), 0, -1.6, 1.0, .5)
+		ef.at("kopuk", Vector3(q.x, ust - randf() * 1.5, q.y), ef.v3(d * randf_range(2, 11) + yan * randf_range(-3.0, 3.0), (-3.0 - in_ * 11.0) * dusus), randf_range(1.5, 2.5), .9, 2.6 + in_ * 3.4, Color(.9, randf_range(.3, .42), .3, randf_range(.26, .46)), 0, -1.6, 1.0, .5)
 	for i in ef.adet(120, dt):
 		var y := Vector2.from_angle(randf() * TAU)
 		var q: Vector2 = a.p - d * randf_range(0, 5) + yan * randf_range(-4, 4)
-		ef.at("kopuk", _v(q, .5), ef.v3(d * randf_range(2, 6) + y * 2.5, randf_range(.5, 2.6)), randf_range(2.0, 3.2), 1.2, randf_range(3.8, 6.2), Color(.88, .42, .36, .45), 0, -.3, 1.3, .8, 0, .9)
+		ef.at("kopuk", _v(q, .5), ef.v3(d * randf_range(2, 6) + y * 2.5, randf_range(.5, 2.6)), randf_range(1.6, 2.4), 1.0, randf_range(2.8, 4.6), Color(.88, .42, .36, .3), 0, -.3, 1.3, .8, 0, .9)
 
 func ciz_ust(u, t: float) -> void:
 	for ta in tanklar:

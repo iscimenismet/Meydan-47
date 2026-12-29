@@ -2140,6 +2140,7 @@ func _saha_yenile() -> void:
 		else: _u.isi.value = s.gerginlik / 100.0
 		if s.joh == null: _u.isiy.text = "Gerginlik %d" % s.gerginlik
 		_u.isi.self_modulate = Color(1, .6, .6) if s.gerginlik > 70 and fmod(s.saat, .8) < .4 else Color.WHITE
+	ust.bilgi_alt = _u.durum.get_global_rect().end.y - ust.global_position.y
 	_u.dur.text = "▶" if durdu else "Ⅱ"
 	_u.soru.visible = not yerlesim and not bariyer_mod
 	_u.odak.visible = not izle
@@ -2914,6 +2915,7 @@ func _dokun(p: Vector2) -> void:
 			if saha.tarama != null and saha.tarama.yolla(y): Ses.tik()
 			return
 		if e.has("cev"): e.cev = -1
+		e.elle = true
 		saha.ekip_yuru(e, y)
 	Ses.tik()
 

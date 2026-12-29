@@ -43,6 +43,13 @@ betik/ses.gd         sesler (koddan üretilir)
 KISAYOLLAR
 Boşluk anons · P durdur · Y araç yerleşimi · R döndür · 1-9 ekip seç · Esc menü · Tekerlek veya iki parmak yakınlaştırma
 
+SÜRÜM 5.21.0
+- Havadan söndürülen yerde kalan kor artık süresi dolunca söner; görev takılı kalmıyor.
+- Uçak boyası büyüyen haritada doğru yere düşüyor.
+- Zirve görevi: İtfaiye düğmesi boştaki aracı buluyor, yeri sabit; çektiğin ekip geri gönderilmiyor.
+- Helikoptere ikinci emir verilebiliyor, zirveye dokununca devralınıyor.
+- Uçağın karışım bulutu daha saydam, gece ormanı daha aydınlık, rüzgâr oku yazının üstüne binmiyor.
+
 SÜRÜM 5.20.0
 - Orman yangınları büyüdü: daha geniş alanda başlıyor, alev ve duman daha iri.
 - Büyüyen yangına göre alev hızı yeniden ayarlandı.
