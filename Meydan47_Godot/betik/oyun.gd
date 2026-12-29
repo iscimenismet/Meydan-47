@@ -12,6 +12,8 @@ var _kayit := "user://meydan47.dat"
 const YOL_SURESI := 7.0
 const SILAHLI := [2, 9, 12, 15, 16, 34, 41]
 const ITFAIYE := [25, 26, 44, 45]
+## Eskiden bedava verilen araçlar: o kayıtlara sonradan eklenirken yine verilir, yeni oyuncu satın alır.
+const ESKI_BEDAVA := {25: 1, 44: 1, 45: 1}
 ## Bu olaylar listedeki araçlardan en az biri olmadan çözülemez.
 const GEREK := {"armed": [9, 34, 41, 15, 2, 12, 16], "fire": ITFAIYE, "bomb": [35]}
 const HAVA := [5, 14, 30, 42, 43]
@@ -146,7 +148,7 @@ func _yukle() -> void:
 
 ## Eski kayıtlarda bulunmayan araç türlerini başlangıç sayısıyla ekler.
 func _filo_tamamla(e: Dictionary) -> void:
-	for i in range(e.filo.size(), veri.garaj.size()): e.filo.append(veri.garaj[i][2])
+	for i in range(e.filo.size(), veri.garaj.size()): e.filo.append(ESKI_BEDAVA.get(i, veri.garaj[i][2]))
 	for i in EMEKLI:
 		if e.filo[i] > 0: e.para = e.get("para", 0) + e.filo[i] * veri.garaj[i][1]
 		e.filo[i] = 0
@@ -237,6 +239,7 @@ func kazan(para: float = 0, xp: float = 0, guven: float = 0) -> Dictionary:
 func arac_al(i: int) -> bool:
 	var p := arac_fiyati(i)
 	if rutbe() < veri.garaj[i][0] or k.filo[i] >= filo_siniri(i) or k.para < p: return false
+	if i in ITFAIYE and itfaiye_sayisi() == 0: haber.emit("İtfaiyen kuruldu. Sonraki vardiyadan itibaren yangın ihbarları gelecek.")
 	k.filo[i] += 1
 	k.para -= p
 	sayac("bought")
@@ -544,6 +547,15 @@ func yeterli(r: Dictionary, ek: Array = []) -> bool:
 	if q.kind == "search" and r.buyudu == 0 and b.any(func(a): return a in HAVA): return true
 	return guc(b) >= ihtiyac(r)
 
+func itfaiye_sayisi() -> int:
+	var n := 0
+	for a in ITFAIYE: n += k.filo[a]
+	return n
+
+## Küçük yangın tek itfaiye aracıyla, büyüğü en az ikiyle gelir.
+func yangina_hazir(q: Dictionary) -> bool:
+	return q.kind != "fire" or itfaiye_sayisi() >= mini(2, q.fleet.filter(func(a): return a in ITFAIYE).size())
+
 func mesgul(i: int) -> int:
 	var n := 0
 	for r in v.satir:
@@ -606,7 +618,7 @@ func ihtimal(r: Dictionary, birim: Array) -> float:
 
 ## Kasadaki parayla alınacak en yararlı araç. -1: öneri yok.
 func oneri() -> int:
-	for x in [[27, 1], [35, 1], [11, 1], [28, 1], [1, 1], [9, 1], [37, 1], [22, 2], [27, 2], [33, 1], [34, 1], [15, 1], [39, 1], [6, 2]]:
+	for x in ([[25, 1]] if itfaiye_sayisi() == 0 else []) + [[27, 1], [35, 1], [11, 1], [28, 1], [1, 1], [9, 1], [37, 1], [22, 2], [27, 2], [33, 1], [34, 1], [15, 1], [39, 1], [6, 2]]:
 		var i: int = x[0]
 		if i in veri.sira and k.filo[i] < mini(x[1], filo_siniri(i)) and rutbe() >= veri.garaj[i][0] and k.para >= arac_fiyati(i): return i
 	return -1
@@ -627,7 +639,7 @@ func vardiya_baslat() -> void:
 	var toplam: int = 5 if ilk else mini(14, 5 + int((n - 1) * .45) + ru / 2)
 	var idler := []
 	if ilk:
-		for ad in ["Pazar yerinde kavga", "Zincirleme kaza", "Çarşıda dükkân yangını", "Çarşıda kavga", "Kıyı yolunda kavga"]:
+		for ad in ["Pazar yerinde kavga", "Zincirleme kaza", "Çarşıda dükkân yangını" if itfaiye_sayisi() > 0 else "Kayıp çocuklar", "Çarşıda kavga", "Kıyı yolunda kavga"]:
 			for i in veri.ihbar.size():
 				if veri.ihbar[i].name == ad: idler.append(i)
 	else:
@@ -636,7 +648,7 @@ func vardiya_baslat() -> void:
 			if kademe(veri.ihbar[i]) > ru: continue
 			var bu := yeni_satir(i)
 			# Kendi filosu yetmeyen büyük olay, il merkezinden destek alacak parası varsa yine gelir.
-			if not filo_kur(bu, true).is_empty() or (buyuk(veri.ihbar[i]) and k.para >= destek_fiyati(bu) * 1.5): havuz.append(i)
+			if yangina_hazir(veri.ihbar[i]) and not filo_kur(bu, true).is_empty() or (buyuk(veri.ihbar[i]) and k.para >= destek_fiyati(bu) * 1.5): havuz.append(i)
 		var buyukler := 0
 		if n in [2, 3]:   # ikinci vardiya önlem görevini, üçüncü sokak açmayı tanıtır
 			for i in havuz:

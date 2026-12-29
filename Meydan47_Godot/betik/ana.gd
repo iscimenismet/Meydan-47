@@ -492,6 +492,8 @@ func _s_nobet() -> void:
 			sekme = "gorev"
 			goster("karakol")))
 	if Oyun.k.guven < 35: _ek(A.etiket("Halk güveni düşük. Sıfıra inerse görevden uzaklaştırılırsın. İhbar kaçırma, kavgaları konuşarak çöz.", 15, Color("ffd9d3"), true))
+	elif Oyun.k.vardiya > 0 and Oyun.itfaiye_sayisi() == 0 and Oyun.oneri() != 25:
+		_ek(A.etiket("İtfaiye aracın yok, yangın ihbarı gelmiyor. Arazöz %s." % Oyun.lira(Oyun.arac_fiyati(25)), 15, A.SOLUK, true))
 	elif Oyun.k.vardiya > 0 and Oyun.oneri() >= 0:
 		var i := Oyun.oneri()
 		_ek(A.ikili("Önerilen araç · " + Oyun.veri.arac[i], "%s · %s" % [Oyun.veri.rol[i], Oyun.lira(Oyun.arac_fiyati(i))], func(): pencere(Oyun.veri.arac[i] + " alınsın mı?", "%s\n\nFiyatı %s, kasada %s var." % [Oyun.veri.rol[i], Oyun.lira(Oyun.arac_fiyati(i)), Oyun.kasa()], [["Satın al", func():
@@ -856,7 +858,9 @@ func _s_serbest() -> void:
 func _serbest_plan(i: int) -> void:
 	var q: Dictionary = Oyun.veri.ihbar[i]
 	var plan := {}
-	for a in q.fleet: plan[a] = mini(Oyun.kapasite(a), plan.get(a, 0) + 1)
+	# Serbest oyunda itfaiye aracın olmasa da yangın oynanır.
+	var sinir := func(a): return maxi(Oyun.kapasite(a), q.fleet.count(a) if a in Oyun.ITFAIYE else 0)
+	for a in q.fleet: plan[a] = mini(sinir.call(a), plan.get(a, 0) + 1)
 	pencere(q.name, q.get("brief", ""), [["Başlat", func():
 		var f := []
 		for a in plan: for j in plan[a]: f.append(a)
@@ -865,7 +869,7 @@ func _serbest_plan(i: int) -> void:
 		r.birim = f
 		r.serbest = true
 		if q.kind == "fight": r.yontem = "calm" if not q.has("savun") else "baton"
-		_saha_ac(r), "ana"], ["Vazgeç", kapat_pencere, ""]], _filo_secici(plan, func(a): return Oyun.kapasite(a)))
+		_saha_ac(r), "ana"], ["Vazgeç", kapat_pencere, ""]], _filo_secici(plan, sinir))
 
 func _serbest_sonu(s: Dictionary, r: Dictionary) -> void:
 	var ev := func():
