@@ -28,6 +28,8 @@ const YOL_BOSLUK := 5.0              # yol ortasından bu kadarı araçlarındı
 const YANMA_R := 3.6                # alev bundan yakınsa araç hasar alır
 const TUTUSMA := 75.0                # bu hasardan sonra araç alevden çıksa da yanmayı sürdürür
 const ETEK := -24.0                  # zirve görevinde bundan güneyi karadan ulaşılır
+const OLCEK := 1.35                 # orman yangınının büyüklüğü: başlangıç alanı
+const IRI := 1.35                   # alev ve dumanın görünen boyu
 const EL_SN := 10.0                  # oyuncu helikoptere emir verince otomatik uçuş bu kadar susar
 const KACIN := 4.6                  # itfaiyeci yanan noktaya bundan fazla yaklaşmaz
 const KOVA_DOK := 2.2               # kovanın boşalma süresi
@@ -717,7 +719,7 @@ func _komsula() -> void:
 
 func _baslat() -> void:
 	if orman:
-		var n := int(s.q.count)
+		var n := roundi(s.q.count * OLCEK)        # ormanda yangın listedekinden geniş alanda başlar
 		var l := h.filter(func(c): return c.tip == "agac")
 		var odak: Array = [Vector2(randf_range(-13, 13), -76 if arazi == "sirt" else -52 if hava_gorevi else -66)]
 		match int(s.q.get("cephe", 1)):
@@ -2033,18 +2035,18 @@ func ciz(dt: float) -> void:
 		var v := _v(c.yer, c.y)
 		if orman:
 			# Alev gövdeden başlar, güçlendikçe tepeye sıçrar; dibinde kor parıltısı kalır.
-			s.efekt.alev(v + s.efekt.rast(1.0) * Vector3(1, 0, 1) + Vector3(0, .2, 0), .8 + .9 * c.guc, dt * pay, .7, false)
-			if c.guc > .5: s.efekt.alev(v + s.efekt.rast(.6) * Vector3(1, 0, 1) + Vector3(0, 1.3 + c.guc, 0), .9 + 1.3 * c.guc, dt * pay * .7, .45, false)
-			for i in s.efekt.adet(.8 * pay, dt): s.efekt.at("parlama", _v(c.yer, c.y + .5), Vector3.ZERO, 1.1, 6.0, 6.8, Color(1, .36, .06, .11 * c.guc), 4)
+			s.efekt.alev(v + s.efekt.rast(1.4) * Vector3(1, 0, 1) + Vector3(0, .2, 0), (.8 + .9 * c.guc) * IRI, dt * pay, .8, false)
+			if c.guc > .5: s.efekt.alev(v + s.efekt.rast(.6) * Vector3(1, 0, 1) + Vector3(0, 1.6 + c.guc, 0), (.9 + 1.3 * c.guc) * IRI, dt * pay * .7, .5, false)
+			for i in s.efekt.adet(.8 * pay, dt): s.efekt.at("parlama", _v(c.yer, c.y + .5), Vector3.ZERO, 1.1, 6.0 * IRI, 6.8 * IRI, Color(1, .36, .06, .11 * c.guc), 4)
 			for i in s.efekt.adet(2.4 * pay * c.guc * sert, dt): s.efekt.at("alev", v + Vector3(0, 2.5, 0) + s.efekt.rast(1.0), ruz * randf_range(5, 10) + Vector3(randf_range(-1, 1), randf_range(1.5, 4), randf_range(-1, 1)), randf_range(1.0, 2.2), .12, .05, Color(1, .62, .18, 1), 3, -1.2, .3, 1.2, .03)
-			for i in s.efekt.adet(3.2 * pay * c.guc, dt): s.efekt.at("duman", v + Vector3(randf_range(-1, 1), 3.4, randf_range(-1, 1)), ruz * 3.5 + Vector3(0, 3.0, 0), randf_range(2.6, 4.2), 1.8, 5.6, Color(.2, .185, .18, .42), 0, .2, .3, 1.0)
-		else: s.efekt.alev(v, (.55 + .75 * c.guc) * (1.7 if fabrika else 1.0), dt * pay, .5)
+			for i in s.efekt.adet(3.2 * pay * c.guc, dt): s.efekt.at("duman", v + Vector3(randf_range(-1, 1), 3.4, randf_range(-1, 1)), ruz * 3.5 + Vector3(0, 3.0, 0), randf_range(2.6, 4.2), 1.8 * IRI, 5.6 * IRI, Color(.2, .185, .18, .42), 0, .2, .3, 1.0)
+		else: s.efekt.alev(v, (.55 + .75 * c.guc) * (1.7 if fabrika else 1.2), dt * pay, .55)
 		if c.su > 0: s.efekt.buhar(v + Vector3(0, .3, 0), 9, dt)
 	if orman and not y.is_empty():
 		# Cephenin tamamından yükselip rüzgârla yatan duman sütunu.
 		for i in s.efekt.adet(minf(9.0, 1.5 + y.size() * .15), dt):
 			var c: Dictionary = y.pick_random()
-			s.efekt.at("duman", _v(c.yer, c.y + randf_range(5, 8)), ruz * randf_range(3, 6) + Vector3(0, randf_range(3, 4.5), 0), randf_range(4.5, 7), 3.0, randf_range(9, 13), Color(.3, .28, .27, .3), 0, .1, .15, 1.3)
+			s.efekt.at("duman", _v(c.yer, c.y + randf_range(5, 8)), ruz * randf_range(3, 6) + Vector3(0, randf_range(3, 4.5), 0), randf_range(5, 8), 3.0 * IRI, randf_range(9, 13) * IRI, Color(.3, .28, .27, .3), 0, .1, .15, 1.3)
 	for c in h:
 		if c.get("kor", 0.0) > 0 and c.guc <= 0: s.efekt.buhar(_v(c.yer, c.y + .6), .5, dt, Color(.5, .48, .46, .4))
 	for t in tanklar:
