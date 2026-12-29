@@ -135,7 +135,7 @@ func _yol_agi_kur() -> void:
 			if once >= 0 and once != no[k]: yol_agi.connect_points(once, no[k])
 			once = no[k]
 
-const BANKET := 2.6              # aracın yol ortasından kenara yanaşma payı: yanından öteki geçer
+const BANKET := 3.1              # aracın yol ortasından kenara yanaşma payı: yanından öteki geçer
 
 func _yer_araclari(a: Dictionary) -> Array: return s.araclar.filter(func(o): return not o.hava and not is_same(o, a))
 
@@ -174,11 +174,54 @@ func yola_sur(a: Dictionary, p: Vector2) -> void:
 	if yol.size() > 1 and a.p.distance_to(yol[1]) < yol[0].distance_to(yol[1]): yol.remove_at(0)
 	var yon: Vector2 = yol[-1] - (yol[-2] if yol.size() > 1 else a.p)
 	# Son yol noktasına uğramadan çaprazdan kenara yanaşır; yoksa araç durakta yan döner.
-	if durak != null: yol[-1] = durak
+	if durak != null:
+		yol[-1] = durak
+		# Son metreler yola paralel: çapraz durup gövdesiyle yolu kapatmaz.
+		var geri: Vector2 = durak - yon.normalized() * 6.0
+		if a.p.distance_to(durak) > 10:
+			while yol.size() > 1 and yol[-2].distance_to(durak) < 6.5: yol.remove_at(yol.size() - 2)
+			yol.insert(yol.size() - 1, geri)
 	a.destek = false
 	a.yol = yol
 	a.hp = yol[-1]
 	a.ha = s._yone(yon)
+
+## Yolda araçlar sıraya girer: önce giden gider, ötekiler arkasında tampon mesafesiyle izler.
+## Karşıdan gelen geçer; sırada SABIR saniyeden uzun kalan da geçer, böylece kimse kilitlenmez.
+const SABIR := 8.0
+
+## a'nın birkaç metre ilerisi o'nun gövdesine denk geliyor mu.
+func _onunde(a: Dictionary, o: Dictionary) -> bool:
+	var y: Vector2 = (a.yol[0] - a.p).normalized()
+	var yo: Vector2 = (o.yol[0] - o.p).normalized()
+	var La: float = s._olcu(a.tip).y
+	var yari: float = s._olcu(o.tip).y * .5 - 1.0
+	var d := 1.0
+	while d <= La * .5 + 5.0:
+		var p: Vector2 = a.p + y * d
+		if Geometry2D.get_closest_point_to_segment(p, o.p - yo * yari, o.p + yo * yari).distance_to(p) < 3.0: return true
+		d += 1.0
+	return false
+
+func arac_hizi(a: Dictionary, dt: float) -> float:
+	var v := 14.0
+	if a.yol.is_empty() or a.get("gec", 0.0) > _sn: return v
+	var y: Vector2 = (a.yol[0] - a.p).normalized()
+	var sira := s.araclar.find(a)
+	for o in _yer_araclari(a):
+		# Orman yolunda karşıdan gelen geçer; köy meydanında herkes sıraya girer.
+		if o.yol.is_empty() or a.p.y < -2 and (o.yol[0] - o.p).normalized().dot(y) < -.5: continue
+		var f: Vector2 = o.p - a.p
+		var boy: float = (s._olcu(a.tip).y + s._olcu(o.tip).y) * .5
+		if f.length() > boy + 6 or not _onunde(a, o): continue
+		# İkisi de birbirinin önündeyse (yan yana kalkış, kavşak) listede önce gelen geçer.
+		if s.araclar.find(o) > sira and _onunde(o, a): continue
+		v = minf(v, maxf(0.0, o.hz + (f.length() - boy - 2.5) * 2.0))
+	a.bekle = a.get("bekle", 0.0) + dt if v < 1.0 else 0.0
+	if a.bekle > SABIR:
+		a.bekle = 0.0
+		a.gec = _sn + 3.0
+	return v
 
 ## Alevi su topuyla dışarıdan vuracak yol noktası: menzil içinde, alevin dibinde değil, başka aracın üstünde değil.
 func _atis_yeri(a: Dictionary, hed: Vector2) -> Vector2:

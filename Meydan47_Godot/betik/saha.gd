@@ -1188,6 +1188,10 @@ func _surus(a: Dictionary, vmax: float, dt: float) -> void:
 		v = minf(v, sqrt(vk * vk + 15.0 * kal))
 		if i == a.yol.size() - 1 or kal > 30: break
 		kal += once.length()
+	if vmax < .1:      # sırada öndekini bekliyor
+		a.hz = 0.0
+		a.hareket = false
+		return
 	a.hz = maxf(.7, move_toward(a.get("hz", 0.0), v, (9.0 if v > a.get("hz", 0.0) else 22.0) * dt))
 	_yuru(a, a.hz, dt)
 
@@ -2549,7 +2553,7 @@ func _arac_adimi(a: Dictionary, dt: float) -> void:
 	a.gaz = maxf(0, a.gaz - dt)
 	a.su_sn = maxf(0, a.su_sn - dt)
 	if yangin != null and a.tip in [Yangin.HELI, Yangin.UCAK]: return yangin.hava_adim(a, dt)
-	_surus(a, 15.0 if a.hava else 14.0 if yangin != null and yangin.orman else (2.3 if sokak != null and a.indi else _takip(a)), dt)      # toprak yolda ağır gidilir
+	_surus(a, 15.0 if a.hava else yangin.arac_hizi(a, dt) if yangin != null and yangin.orman else (2.3 if sokak != null and a.indi else _takip(a)), dt)      # toprak yolda ağır gidilir
 	if a.hava:
 		if a.destek and a.yol.is_empty() and not kisiler.is_empty() and randf() < dt:
 			var h: Dictionary = kisiler.pick_random()

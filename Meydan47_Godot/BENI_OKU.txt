@@ -43,6 +43,11 @@ betik/ses.gd         sesler (koddan üretilir)
 KISAYOLLAR
 Boşluk anons · P durdur · Y araç yerleşimi · R döndür · 1-9 ekip seç · Esc menü · Tekerlek veya iki parmak yakınlaştırma
 
+SÜRÜM 5.12.3
+- Orman yangınında araçlar sıraya girer: biri gider, ötekiler arkasından izler. Yan yana itilme yok;
+  ancak uzun süre bekleyen ya da yolda karşıdan gelen araç ötekinin içinden geçebilir.
+- Yol kenarında duran araç yola paralel park eder, geçişi kapatmaz.
+
 SÜRÜM 5.12.2
 - Ormanda araçlar karşılaşınca yana fırlamıyor: yolda birbirinin içinden geçer, dururken yine yan yana
   değil ayrı yerlere yanaşır. Araçlar dar yolda gereksiz yere ileri geri dönüp durmuyor.
