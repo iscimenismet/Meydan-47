@@ -226,10 +226,17 @@ func _merdiven_sik(a: Dictionary, dt: float, kat: float) -> void:
 	a.su_sn = .3
 
 ## Seçili merdivenliyle aleve dokunulursa araç yer değiştirmez, merdiven o yana döner.
-func nisan_al(a: Dictionary, p: Vector2) -> bool:
-	if a.tip != MERDIVENLI or not a.indi: return false
-	var c = _yakin(p, 5.0)
-	if c == null or c.yer.distance_to(a.p) > MERDIVEN_MENZIL: return false
+func nisan_al(a: Dictionary, p: Vector2, nok: Callable) -> bool:
+	if a.tip != MERDIVENLI or not a.indi or a.has("kur"): return false
+	var c = null
+	var en := 34.0
+	for x in h:
+		if x.guc <= 0 or x.get("zirve", false) or x.yer.distance_to(a.p) > MERDIVEN_MENZIL: continue
+		var d: float = nok.call(x.yer, x.y + .6).distance_to(p)
+		if d < en:
+			en = d
+			c = x
+	if c == null: return false
 	a.nisan = c
 	s.soyle("Merdiven o aleve çevrildi.")
 	return true
@@ -644,8 +651,12 @@ func _orman_kur() -> void:
 				# Derenin yatağı açık kalır; dağın tepesindeki ağaç bodurdur.
 				if arazi == "vadi" and absf(q.x - dere_x(q.y)) < 3.0: q.x = dere_x(q.y) + (3.0 if q.x > dere_x(q.y) else -3.0)
 				# Yolun üstü açık kalır: ağaç kenara kayar.
-				var yk := yol_yakin(q)
-				if q.distance_to(yk) < 3.0: q = yk + ((q - yk).normalized() if q != yk else Vector2.RIGHT) * 3.0
+				# Bir yoldan itilen ağaç öteki yol parçasına düşebilir: birkaç kez dener, olmazsa dikmez.
+				for dene in 4:
+					var yk := yol_yakin(q)
+					if q.distance_to(yk) >= 2.8: break
+					q = yk + ((q - yk).normalized() if q != yk else Vector2.RIGHT) * 3.0
+				if yol_uzak(q) < 2.5: continue
 				if arazi == "dag" and yer_y(q) > 12.0:
 					o *= .55
 					boy *= .5
@@ -719,6 +730,7 @@ func _zirve_kur() -> void:
 func tutustur(c: Dictionary, g: float) -> void:
 	if c.yandi: return
 	c.guc = maxf(c.guc, g)
+	c.erase("kor")      # yeniden tutuşanın eski koru sayılmaz
 	c.tamam = false
 	c.il = 0.0
 	if not c.var:
@@ -920,7 +932,9 @@ func _pompa_adim(a: Dictionary, dt: float, kat: float) -> void:
 	# Araç üstü topu ekip çalıştırır: ekibi boş bekleyen araç su sıkmaz. Ormana elle sürülen araç sıkar.
 	# Merdivenlinin sepetinde kendi operatörü vardır: emir beklemez.
 	if a.tip != 1 and a.tip != MERDIVENLI and not (orman and a.get("elle", false) and a.p.y < 0) and not s.ekipler.any(func(e): return e.tip == "fire" and is_same(e.kaynak, a) and _is(e).is != ""): return
-	if a.tip == MERDIVENLI: return _merdiven_sik(a, dt, kat)
+	if a.tip == MERDIVENLI:
+		if a.has("kur"): return      # merdiven kurtarmadayken su sıkmaz
+		return _merdiven_sik(a, dt, kat)
 	var c = _yakin(a.p, TOP_MENZIL)
 	if c == null or not _harca(a, dt * .9): return
 	# Yakından sıkılan su daha etkilidir; menzil sonunda dağılır.

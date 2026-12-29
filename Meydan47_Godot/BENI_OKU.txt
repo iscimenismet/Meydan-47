@@ -43,6 +43,12 @@ betik/ses.gd         sesler (koddan üretilir)
 KISAYOLLAR
 Boşluk anons · P durdur · Y araç yerleşimi · R döndür · 1-9 ekip seç · Esc menü · Tekerlek veya iki parmak yakınlaştırma
 
+SÜRÜM 5.14.2
+- Merdivenli, kurtarma yaparken su harcamaz; üst kattaki aleve de dokunarak çevrilir.
+- Geri geri park eden araç ters yöne bakıyor sayılmaz; dönecek yer yoksa üç hamle yerine geri gider.
+- Orman yolunun üstünde kalan ağaçlar kaldırıldı.
+- Yeniden tutuşan ağacın eski koru bir daha tutuşturmaz.
+
 SÜRÜM 5.14.1
 - Merdivenli aracın işe yaradığı yangın görevlerinde, araç listede yoksa görev penceresi bunu söyler.
 

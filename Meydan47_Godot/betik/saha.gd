@@ -1174,8 +1174,9 @@ func _yumusat(bas: Vector2, y: Array, r := 5.5) -> Array:
 const GERI_HIZ := 3.6
 func manevra(a: Dictionary) -> void:
 	a.erase("manevra")
-	if not a.tip in Oyun.ITFAIYE or not a.has("g") or a.yol.is_empty(): return
-	var ileri := Vector2(-sin(a.g.yon), -cos(a.g.yon))
+	if not a.tip in Oyun.ITFAIYE or a.yol.is_empty(): return
+	var bas: float = a.get("bas", a.get("ha", 0.0))      # gövdenin baktığı yön
+	var ileri := Vector2(-sin(bas), -cos(bas))
 	# Yolun birkaç metre ilerisine bakar: ilk noktalar dibinde olabilir.
 	var ilk: Vector2 = a.yol[-1] - a.p
 	for q in a.yol:
@@ -1188,12 +1189,14 @@ func manevra(a: Dictionary) -> void:
 	for q in a.yol:
 		boy += once.distance_to(q)
 		once = q
-	if boy <= 30:
-		a.manevra = {"yol": a.yol, "bas": 0, "son": a.yol.size()}
-		return
 	var yan := ileri.orthogonal()
 	if yan.dot(ilk) < 0: yan = -yan
 	var y: Array = [a.p + ileri * 3.0 + yan * 1.6, a.p + ileri * 4.2 + yan * 3.2, a.p + ileri * .5 - yan * .4]
+	# Kısa yol ya da dönecek yer yoksa (duvar, ağaç, araç) geri geri gider.
+	var o := _olcu(a.tip)
+	if boy <= 30 or y.any(func(q): return engel.arac_yuku(q, bas, o) > 0):
+		a.manevra = {"yol": a.yol, "bas": 0, "son": a.yol.size()}
+		return
 	# Dönüşten sonra yolun geride kalan ilk noktasına uğramaz.
 	var kalan: Array = a.yol.duplicate()
 	while kalan.size() > 1 and a.p.distance_to(kalan[0]) < 5.5: kalan.pop_front()
@@ -1237,6 +1240,9 @@ func _surus(a: Dictionary, vmax: float, dt: float) -> void:
 	a.geri = geri
 	var n: int = a.yol.size()
 	_yuru(a, a.hz, dt)
+	if a.hareket:
+		a.bas = wrapf(a.yon + (PI if geri else 0.0), -PI, PI)
+		if a.yol.is_empty() and geri: a.ha = a.bas      # geri geri park eden burnunu çevirmez
 	if not m.is_empty():
 		var gecen: int = n - a.yol.size()
 		m.bas -= gecen
@@ -2209,7 +2215,6 @@ func arac_yuru(p: Vector2) -> void:
 	if sokak != null and not a.hava: return soyle("Araçlar hatla birlikte ilerler.")
 	a.destek = false
 	if yangin != null and a.tip == Yangin.HELI: return yangin.heli_at(p)
-	if yangin != null and yangin.nisan_al(a, p): return
 	if a.hava:
 		a.yol = [p]
 		return

@@ -2863,6 +2863,7 @@ func _dokun(p: Vector2) -> void:
 		if x[0].grow(5).has_point(p):
 			return _sec(-1 if saha.secili == x[1] and saha.araba_secili == null else x[1])
 	if saha.yangin != null and saha.araba_secili == null and saha.yangin.dokun(p, ust.nok): return Ses.tik()
+	if saha.yangin != null and saha.araba_secili != null and saha.yangin.nisan_al(saha.araba_secili, p, ust.nok): return Ses.tik()
 	for x in ust.nokta_yer:
 		if x[0].grow(4).has_point(p):
 			var e = saha.secili_ekip()
