@@ -2486,20 +2486,20 @@
    "district": 2,
    "kind": "fire",
    "icon": "fire",
-   "brief": "Sarp dorukta yangın. Kara ekibi ve araç çıkamaz: yalnız helikopter ve uçak. Uçağın kırmızı şeridiyle alevin önünü kes, helikopterle cepheyi söndür.",
+   "brief": "Sarp dorukta yangın. Doruğa kara ekibi çıkamaz: helikopter ve uçak. Alev eteğe inip yola yaklaşırsa itfaiye çağırabilirsin. Uçağın kırmızı şeridiyle alevin önünü kes, helikopterle cepheyi söndür.",
    "fleet": [
     42,
     42,
     43
    ],
-   "count": 28,
+   "count": 31,
    "goal": "Yangını söndür",
    "seconds": 180,
    "arazi": "zirve",
    "hava": true,
    "orman": true,
    "ev": 0,
-   "hiz": 1.5,
+   "hiz": 1.65,
    "ruzgar": 0.8,
    "limit": 360,
    "major": true

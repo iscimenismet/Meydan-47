@@ -27,7 +27,8 @@ const MERDIVEN_MENZIL := 29.0        # yükselen sepet öteki araçların yetiş
 const YOL_BOSLUK := 5.0              # yol ortasından bu kadarı araçlarındır
 const YANMA_R := 3.6                # alev bundan yakınsa araç hasar alır
 const TUTUSMA := 75.0                # bu hasardan sonra araç alevden çıksa da yanmayı sürdürür
-const OTO_BEKLE := 4.0               # hazır helikopter oyuncuya bu kadar süre tanır
+const ETEK := -24.0                  # zirve görevinde bundan güneyi karadan ulaşılır
+const EL_SN := 10.0                  # oyuncu helikoptere emir verince otomatik uçuş bu kadar susar
 const KACIN := 4.6                  # itfaiyeci yanan noktaya bundan fazla yaklaşmaz
 const KOVA_DOK := 2.2               # kovanın boşalma süresi
 const ARAZI := {"yamac": "Yamaç", "vadi": "Vadi", "dag": "Dağ", "kanyon": "Kanyon", "sirt": "Sırt", "tepeler": "İki tepe", "zirve": "Zirve"}
@@ -118,9 +119,8 @@ func yollar() -> Array:
 	xs.sort()
 	for x in xs: ana.append(Vector2(x, 4))
 	_yollar.append(ana)
-	if hava_gorevi: return _yollar
 	var iz := []
-	for i in 37:
+	for i in (11 if hava_gorevi else 37):
 		var z := 4.0 - i * 2.5
 		iz.append(Vector2(yol_x(z), z))
 	_yollar.append(iz)
@@ -367,21 +367,21 @@ func _arac_patla(a: Dictionary) -> void:
 	s.soyle("%s patladı%s%s" % [Oyun.veri.arac[a.tip], " ve filondan düştü." if dusen else ".", " Sigorta %s ödedi." % Oyun.lira(odeme) if odeme > 0 else ""], 6)
 	Ses.hata()
 
-var oto_bekle := OTO_BEKLE          # oyuncu nişan alırken uzar
-func heli_oto() -> bool: return not hava_gorevi and Oyun.k.get("heli_oto", true)      # zirvede pilot sensin
+var el_sn := 0.0                    # kalan el ile kullanım süresi
+func heli_oto() -> bool: return Oyun.k.get("heli_oto", true)
 
-## Hazır helikopter bir süre emir gelmezse kendi gider: önce yanan araç, sonra evlere yakın küme, en son kor.
-func _heli_oto_adim(dt: float) -> void:
-	if not heli_oto() or s.asama != "sahada" or bekleme(heliler()) != 0:
-		oto_bekle = OTO_BEKLE
-		return
-	oto_bekle -= dt
-	if oto_bekle > 0: return
-	oto_bekle = OTO_BEKLE
+## Hazır helikopter emir beklemeden kendi gider: önce yanan araç, sonra evlere yakın küme, en son kor.
+func _heli_oto_adim(a: Dictionary) -> void:
+	if a.has("sira_hed"):
+		var p: Vector2 = a.sira_hed
+		a.erase("sira_hed")
+		return _heli_yolla(a, p)
+	if not heli_oto() or el_sn > 0 or s.asama == "son": return
 	var hed = _heli_hedefi()
 	if hed == null: return
-	heli_at(hed)
-	s.soyle("Helikopter kendiliğinden müdahaleye gidiyor.")
+	_heli_yolla(a, hed)
+	a.oto = true
+	s.soyle("Helikopter müdahaleye gidiyor. Yeri sen seçmek istersen Helikopter’e bas.")
 
 func _heli_hedefi():
 	var yk := yanan()
@@ -548,6 +548,49 @@ func _akarsu_yolu() -> Array:
 
 func nehir_x(z: float) -> float: return -68.0 + sin(z * .055) * 5.0 + sin(z * .15) * 1.8
 
+func _su_boyasi(durgun: bool) -> ShaderMaterial:
+	var sh := Shader.new()
+	sh.code = AKAN_SU
+	var mt := ShaderMaterial.new()
+	mt.shader = sh
+	mt.set_shader_parameter("doku", Doga.doku())
+	mt.set_shader_parameter("gol", durgun)
+	mt.set_shader_parameter("renk", Vector3(.02, .07, .12) if s.q.get("night", false) else Vector3(.05, .24, .33))
+	return mt
+
+## Helikopterin su aldığı gölet: çakıllı kıyı, ortası derin su, nilüferler.
+func _golet(ic: Node3D) -> void:
+	var kiyi := Modeller.Kurucu.new()
+	var su := SurfaceTool.new()
+	su.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var r := func(i: int) -> Vector2:
+		var a := TAU * (i % 48) / 48.0
+		return Vector2(cos(a) * 17.0, sin(a) * 14.0) * (1.0 + sin(a * 3.0) * .06 + sin(a * 7.0) * .03)
+	for i in 48:
+		var p: Vector2 = r.call(i)
+		var q: Vector2 = r.call(i + 1)
+		for k in [[1.13, 1.0, .08, Color("8a8067")], [1.06, .98, .1, Color("6f6650")]]:
+			kiyi.yuz(_v(gol + p * k[1], k[2]), _v(gol + p * k[0], k[2]), _v(gol + q * k[0], k[2]), _v(gol + q * k[1], k[2]), k[3])
+		for v in [[gol, 0.0], [gol + p, 1.0], [gol + q, 1.0]]:
+			su.set_uv(Vector2(v[1], 0))
+			su.set_normal(Vector3.UP)
+			su.add_vertex(_v(v[0], .16))
+	var rs := RandomNumberGenerator.new()
+	rs.seed = 29
+	for i in 26:
+		var p: Vector2 = gol + r.call(rs.randi_range(0, 47)) * rs.randf_range(.66, .86)
+		kiyi.koni(p.x, .17, p.y, rs.randf_range(.3, .6), .03, Color("4d7a34"), 8, Color("66963f"))
+		if i % 4 == 0: kiyi.koni(p.x, .2, p.y, .14, .14, Color("f0e6ea"), 6)
+	var km := MeshInstance3D.new()
+	km.mesh = kiyi.bitir()
+	ic.add_child(km)
+	var mesh := su.commit()
+	mesh.surface_set_material(0, _su_boyasi(true))
+	var sm := MeshInstance3D.new()
+	sm.mesh = mesh
+	sm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	ic.add_child(sm)
+
 ## Çakıllı kıyı, akan su, sığlıktaki taşlar, sazlar; ana yol geçiyorsa tahta köprü.
 func _akarsu(ic: Node3D) -> void:
 	var yol := _akarsu_yolu()
@@ -600,12 +643,8 @@ func _akarsu(ic: Node3D) -> void:
 	ic.add_child(km)
 	var sh := Shader.new()
 	sh.code = AKAN_SU
-	var mt := ShaderMaterial.new()
-	mt.shader = sh
-	mt.set_shader_parameter("doku", Doga.doku())
-	mt.set_shader_parameter("renk", Vector3(.02, .07, .12) if s.q.get("night", false) else Vector3(.05, .23, .29))
 	var mesh := su.commit()
-	mesh.surface_set_material(0, mt)
+	mesh.surface_set_material(0, _su_boyasi(false))
 	var sm := MeshInstance3D.new()
 	sm.mesh = mesh
 	sm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -615,15 +654,31 @@ const AKAN_SU := """shader_type spatial;
 render_mode cull_disabled;
 uniform sampler2D doku : repeat_enable, filter_linear_mipmap;
 uniform vec3 renk;
+uniform vec3 gok = vec3(.45, .62, .8);
+uniform bool gol = false;
+varying vec3 wp;
+void vertex(){ wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
 void fragment(){
- vec2 u = vec2(UV.x * .5, UV.y * .09);
- float a = texture(doku, u + vec2(0.0, -TIME * .11)).a, b = texture(doku, u * 1.9 + vec2(.3, -TIME * .19)).a;
- float d = a + b - 1.0, kenar = abs(UV.x - .5) * 2.0;
- vec3 c = mix(renk * .75, renk * 1.7, smoothstep(.2, 1.0, kenar));          // orta derin, kıyı sığ
- float kopuk = smoothstep(.78, .98, kenar + d * .6) + smoothstep(.22, .42, d) * .5;
- ALBEDO = c * (1.0 + d * .5) + vec3(.45, .5, .52) * kopuk;
- ROUGHNESS = .12; SPECULAR = .6;
- NORMAL = normalize((VIEW_MATRIX * vec4((a - .5) * .22, 1.0, (b - .5) * .22, 0.0)).xyz);
+ float t = TIME, kenar = gol ? UV.x : abs(UV.x - .5) * 2.0;
+ vec2 u = gol ? wp.xz * .05 : vec2(UV.x * .55, UV.y * .075);
+ vec2 akis = gol ? vec2(t * .012, t * .008) : vec2(sin(UV.y * .17) * .03, -t * .085);
+ float a = texture(doku, u + akis).a, b = texture(doku, u * 2.3 + vec2(.31, .17) + akis * 1.9).a;
+ float d = a + b - 1.0;
+ // Derinlik: orta koyu mavi, kıyıya doğru açılan yeşil; sığlıkta dipteki çakıl seçilir.
+ vec3 c = mix(renk * .55, renk * 1.5 + vec3(.01, .085, .04), smoothstep(.15, .95, kenar + (a - .5) * .5));
+ float cakil = texture(doku, (gol ? wp.xz * .23 : vec2(UV.x * 1.9, UV.y * .3)) + vec2(d * .05)).r;
+ c = mix(c, vec3(.2, .17, .11) * (.55 + cakil), smoothstep(.6, .98, kenar) * .55);
+ // Akıntı çizgileri.
+ float ak = texture(doku, gol ? u * 1.7 - akis : vec2(UV.x * 1.5, UV.y * .022 - t * .06)).a;
+ c += vec3(.05, .11, .13) * smoothstep(.56, .74, ak) * (1.0 - kenar * .8);
+ vec3 n = normalize((VIEW_MATRIX * vec4((a - .5) * .5 + (b - .5) * .25, 1.0, (b - .5) * .5 - (a - .5) * .2, 0.0)).xyz);
+ // Gökyüzü yansıması ve güneş pırıltısı.
+ c = mix(c, gok * (length(renk) * 2.2), pow(1.0 - clamp(dot(n, VIEW), 0.0, 1.0), 2.0) * .55 + smoothstep(.1, .45, d) * .22);
+ c += vec3(.55) * smoothstep(.34, .5, d) * smoothstep(.62, .75, texture(doku, u * 5.0 - akis * 3.0).a) * length(renk) * 3.0;
+ // Kıyı köpüğü kıpırdar.
+ float kopuk = smoothstep(gol ? .93 : .88, 1.04, kenar + d * (gol ? .25 : .5) + sin(t * 1.6 + (gol ? wp.x + wp.z : UV.y) * .9) * .035);
+ c = mix(c, vec3(.74, .83, .84) * clamp(length(renk) * 4.0, .25, 1.0), kopuk * .85);
+ ALBEDO = c; ROUGHNESS = .07; SPECULAR = .7; NORMAL = n;
 }"""
 
 # --- Kurulum -----------------------------------------------------------------
@@ -1057,7 +1112,7 @@ func _orman_kur() -> void:
 	y.mesh = pm
 	y.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	s.add_child(y)
-	Mekan._su(s, gol, Vector2(34, 28), s.q.get("night", false), .03)
+	_golet(s)
 	for i in s.q.get("ev", 3):
 		var p := Vector2(EV_YER[i][0], EV_YER[i][1])
 		var c := _nokta(p, 3.2, 38, "ev", p + Vector2(0, -5))
@@ -1078,10 +1133,25 @@ func yanan() -> Array: return h.filter(func(c): return c.guc > 0)
 func yerden() -> Array: return h.filter(func(c): return c.guc > 0 and not c.get("zirve", false))
 func zirvede() -> Array: return h.filter(func(c): return c.guc > 0 and c.get("zirve", false))
 
-## Zirve görevinde bütün orman sarp yamaçtır: kara ekibi ve araç çıkamaz.
+## Zirve görevinde doruk sarptır: kara ekibi ve araç çıkamaz. Yola yakın etek karadan söndürülebilir.
 func _zirve_kur() -> void:
 	if not hava_gorevi: return
-	for c in h: if c.tip == "agac": c.zirve = true
+	for c in h: if c.tip == "agac" and c.yer.y < ETEK: c.zirve = true
+
+## Zirve görevinde alev eteğe inip yola yaklaştı mı; itfaiye ancak o zaman gelir.
+func yol_tehdidi() -> bool: return hava_gorevi and not yerden().is_empty()
+
+var _yol_uyari := false
+var _oto_sondur := 0.0
+func _kara_araci() -> int: return s.araclar.filter(func(a): return not a.hava).size()
+
+func itfaiye_cagir() -> void:
+	for t in [45, 25, 44]:
+		if Oyun.bos(t) > s.satir.birim.count(t) or s.satir.get("serbest", false) and s.satir.birim.count(t) < 2:
+			s.destek_cagir(t)
+			Ses.siren()
+			return
+	s.soyle("Boşta itfaiye aracı yok: alevin önünü havadan kes.", 4)
 func tutustur(c: Dictionary, g: float) -> void:
 	if c.yandi: return
 	c.guc = maxf(c.guc, g)
@@ -1176,7 +1246,15 @@ func adim(dt: float, polis: Array) -> void:
 		Ses.telsiz()
 	if _ocak_kalan > 0 and _sn > _ocak: _yeni_ocak()
 	_arac_yanma(dt)
-	_heli_oto_adim(dt)
+	el_sn = maxf(0.0, el_sn - dt)
+	# Zirve görevinde çağrılan itfaiye emir beklemeden etekteki aleve yönelir.
+	if hava_gorevi and _sn > _oto_sondur and yol_tehdidi() and s.ekipler.any(func(e): return e.tip == "fire" and _is(e).is == "" and not s.saglam(e).is_empty()):
+		_oto_sondur = _sn + 4.0
+		sondur()
+	if not _yol_uyari and yol_tehdidi():
+		_yol_uyari = true
+		s.soyle("Alev eteğe indi, yola yaklaşıyor! İtfaiye çağırabilirsin.", 5)
+		Ses.siren()
 	for c in h: c.su = 0.0
 	for t in tanklar: t.su = 0.0
 	var kat: float = (1 + Oyun.amir_gucu(s.satir.amir, s.satir)) * s.beceri() * (1.2 if orman else 1.0)      # ağır araçlar yola geç varır, su daha etkili
@@ -1342,7 +1420,8 @@ func hava_adim(a: Dictionary, dt: float) -> void:
 			a.indi = true
 			a.hal = "hazir"
 			if hava_gorevi: s.baslat()      # zirvede alev emir beklemez
-			s.soyle("Yangın helikopteri hazır. Kendisi müdahale eder; istersen Helikopter’e basıp yeri sen seç." if heli_oto() else "Yangın helikopteri hazır. Helikopter’e bas, suyun düşeceği yere dokun.", 5)
+			s.soyle("Yangın helikopteri hazır. Helikopter’e bas, suyun düşeceği yere dokun.", 5)
+			_heli_oto_adim(a)
 		"git": if a.yol.is_empty():
 			a.hal = "dok"
 			a.bek = KOVA_DOK
@@ -1368,6 +1447,8 @@ func hava_adim(a: Dictionary, dt: float) -> void:
 			if a.bek <= 0:
 				a.hal = "hazir"
 				a.yol = [a.hed + (gol - a.hed).normalized() * 16.0]
+				_heli_oto_adim(a)
+		"hazir": _heli_oto_adim(a)
 
 func heliler() -> Array: return s.araclar.filter(func(a): return a.tip == HELI)
 func ucaklar() -> Array: return s.araclar.filter(func(a): return a.tip == UCAK)
@@ -1388,15 +1469,30 @@ func bekleme(l: Array) -> int:
 		if en < 0 or n < en: en = n
 	return en
 
+## Oyuncunun emri: boştaki helikopter hemen gider, kendi kendine yola çıkmış olan yön değiştirir,
+## su alan ise kovası dolunca oraya gider.
 func heli_at(p: Vector2) -> void:
-	var l := heliler().filter(func(a): return a.get("hal", "") == "hazir")
-	if l.is_empty(): return s.soyle("Kova doluyor, %d saniye." % maxi(1, bekleme(heliler())))
-	l.sort_custom(func(a, b): return a.p.distance_to(p) < b.p.distance_to(p))
-	l[0].hed = p
-	var yon: Vector2 = (p - l[0].p).normalized()
-	l[0].dus_yon = yon
-	l[0].yol = [p - yon * 2.9]
-	l[0].hal = "git"
+	el_sn = EL_SN
+	var l := heliler().filter(func(a): return a.get("hal", "") == "hazir" or a.get("hal", "") == "git" and a.get("oto", false))
+	l.sort_custom(func(a, b): return int(a.hal == "git") * 1000 + a.p.distance_to(p) < int(b.hal == "git") * 1000 + b.p.distance_to(p))
+	if not l.is_empty():
+		_heli_yolla(l[0], p)
+		return
+	for a in heliler():
+		if a.get("hal", "") in ["gel", "don", "dol", "dok"] and not a.has("sira_hed"):
+			a.sira_hed = p
+			s.soyle("Helikopter kovasını doldurunca oraya gidecek.")
+			s.baslat()
+			return
+	s.soyle("Helikopterlerin hepsi senin emrinde, sırayla gidiyorlar.")
+
+func _heli_yolla(a: Dictionary, p: Vector2) -> void:
+	a.oto = false
+	a.hed = p
+	var yon: Vector2 = (p - a.p).normalized()
+	a.dus_yon = yon
+	a.yol = [p - yon * 2.9]
+	a.hal = "git"
 	s.baslat()
 	Ses.telsiz()
 
@@ -1822,7 +1918,8 @@ func dugmeler(mod: String, mod_ac: Callable) -> Array:
 	var se := _ekipler()
 	var y := yanan().size()
 	var is_: Array = se.map(func(e): return _is(e).is)
-	if not hava_gorevi: l.append(["Söndür", "su", sondur, "yesil" if "sondur" in is_ else "", 0, "%d alev" % y])
+	if yol_tehdidi() and _kara_araci() < 2: l.append(["İtfaiye", "su", itfaiye_cagir, "tehlike", 0, "Alev yola indi"])
+	if not hava_gorevi or not _ekipler().is_empty(): l.append(["Söndür", "su", sondur, "yesil" if "sondur" in is_ else "", 0, "%d alev" % y])
 	var k := kisiler()
 	# Düğmeler yer değiştirmesin: işi biten yer gri kalır.
 	if k.is_empty() and s.q.has("insan") or k.is_empty() and orman and not hava_gorevi: l.append(["Tahliye" if orman else "Kurtar", "kurtar", func(): s.soyle("İçeride kimse kalmadı."), "gri", 1, "Kimse yok"])
@@ -1845,7 +1942,7 @@ func dugmeler(mod: String, mod_ac: Callable) -> Array:
 				s.destek_cagir(x[3])
 				Ses.siren(), "", 2, "Merkezden iste"])
 			continue
-		l.append([x[1], x[0], mod_ac.bind(x[0]), "yesil" if mod == x[0] else "gri" if b > 0 else "turuncu", 1, "Yere dokun" if mod == x[0] else "%d sn" % b if b > 0 else "Su dolu" if x[0] == "heli" else "Karışım dolu"])
+		l.append([x[1], x[0], mod_ac.bind(x[0]), "yesil" if mod == x[0] else "gri" if b > 0 and x[0] != "heli" else "turuncu", 1, "Yere dokun" if mod == x[0] else ("Devral" if heli_oto() else "%d sn" % b) if b > 0 and x[0] == "heli" else "%d sn" % b if b > 0 else "Su dolu" if x[0] == "heli" else "Karışım dolu"])
 	var p := pompalar()
 	if not p.is_empty() and not Oyun.hile("gaz"):
 		var dol := p.filter(func(a): return a.has("dol"))
@@ -1892,7 +1989,7 @@ func dokun(p: Vector2, nok: Callable) -> bool:
 	return true
 
 func durum() -> String:
-	if hava_gorevi: return "Orman %%%d · %d alev · yalnız hava" % [roundi(oran() * 100), yanan().size()]
+	if hava_gorevi: return "Orman %%%d · %d alev · %s" % [roundi(oran() * 100), yanan().size(), "yol tehlikede" if yol_tehdidi() else "yalnız hava"]
 	if orman: return "Orman %%%d · %d alev · %d ev" % [roundi(oran() * 100), yanan().size(), evler.filter(func(e): return not e.c.yandi).size()]
 	return "%d alev%s" % [yanan().size(), " · %d kişi mahsur" % kisiler().size() if not kisiler().is_empty() else ""]
 

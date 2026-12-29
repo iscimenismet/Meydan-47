@@ -43,6 +43,12 @@ betik/ses.gd         sesler (koddan üretilir)
 KISAYOLLAR
 Boşluk anons · P durdur · Y araç yerleşimi · R döndür · 1-9 ekip seç · Esc menü · Tekerlek veya iki parmak yakınlaştırma
 
+SÜRÜM 5.19.0
+- Su yenilendi: derinlik rengi, sığlıkta çakıl, akıntı çizgileri, gökyüzü yansıması, kıyı köpüğü;
+  gölet artık doğal kıyılı ve nilüferli.
+- Yangın helikopteri emir beklemeden müdahaleye başlar. Helikopter düğmesiyle her an devralınır.
+- Zirve görevinde alev eteğe inip yola yaklaşırsa İtfaiye düğmesiyle araç çağrılır.
+
 SÜRÜM 5.18.0
 - Orman haritaları yaklaşık 1,7 kat büyüdü; yollar ve yangın ocakları daha derinde.
 - Akan dere ve nehir (çakıllı kıyı, taşlar, sazlar, tahta köprü), toprak ve yosun lekeleri, dört ağaç
