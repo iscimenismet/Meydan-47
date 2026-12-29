@@ -26,7 +26,7 @@ var bombali := false
 var bombalar: Array = []           # {bas, son, t, dugum}
 var _bomba_bek := 8.0
 var _gelen: Dictionary = {}        # arkadan yetişen saldırgan aracı
-var evre := "yol"                  # yol · pusu · kacis
+var evre := "yol"                  # yol · pusu · binis · kacis
 var makam: Dictionary = {}
 var makam_can := 100.0
 var kesen: Dictionary = {}
@@ -44,6 +44,10 @@ var heli_hak := 1
 var pusu_sn := 0.0
 var _takviye_geldi := false
 var _konvoy: Array = []            # yola çıkan kendi araçların, makam dahil
+var artci: Dictionary = {}         # yol açılınca geride kalıp kaçışı koruyan araç
+var _binecek: Array = []           # [ekip, bineceği araç]
+var _gidecek: Array = []           # binenlerle birlikte yola çıkacak araçlar
+var _binis_sn := 0.0
 
 func _init(saha, o := {}) -> void:
 	s = saha
@@ -126,6 +130,9 @@ func adim(dt: float) -> void:
 		"yol":
 			if makam.p.y <= PUSU_Z + .6: _pusu()
 		"pusu": _catisma(dt)
+		"binis":
+			_catisma(dt)
+			if s.asama != "son": _bin(dt)
 		"kacis":
 			_catisma(dt)
 			if makam.p.y <= VARIS_Z + 4: s._sonuc(true)
@@ -230,7 +237,7 @@ func _catisma(dt: float) -> void:
 		if hedef is String:
 			if randf() < .6 * sis: _makam_vur(2.4)
 		elif randf() < (.42 if ileri else .25) * sis: _koruma_vur(hedef, 34.0)
-	if korumalar().is_empty():
+	if korumalar().is_empty() and evre != "kacis":
 		s.neden = "Koruma ekibi etkisiz kaldı, konuk savunmasız."
 		s._sonuc(false)
 	elif s.saat >= s.limit:
@@ -239,7 +246,6 @@ func _catisma(dt: float) -> void:
 
 ## Saldırganların yarısı makam aracını, gerisi en yakın görevliyi hedef alır.
 func _hedef_sec(d: Dictionary):
-	if evre == "kacis": return "makam"
 	if d.no % 2 == 0: return "makam"
 	var en = null
 	var m := MENZIL
@@ -338,6 +344,7 @@ func _bomba_patla(b: Dictionary) -> void:
 
 func durus() -> void:
 	if evre == "yol": return s.soyle("Konvoy yolda.")
+	if evre == "binis": return s.soyle("Ekipler araçlara biniyor.")
 	ileri = not ileri
 	for e in s.ekipler:
 		var m := Vector2.ZERO
@@ -404,18 +411,65 @@ func _heli_ates(dt: float) -> void:
 	s._ates(_heli.p, h.p, false)
 	if randf() < .55: _dusman_vur(h, 50.0)
 
-## Ön taraf temizlenince kamyon itilir ve konvoy yola devam eder.
+## Ön taraf temizlenince kamyon itilir; bir araç ekibiyle geride kalır, ötekiler araçlarına biner.
 func yolu_ac() -> void:
 	if evre != "pusu": return
 	if not onde().is_empty(): return s.soyle("Yolu kesenler hâlâ ateşte: önce öndeki %d saldırganı sustur." % onde().size(), 4)
-	evre = "kacis"
+	evre = "binis"
+	_binis_sn = 0.0
 	kesen.yol = [Vector2(5.0, KESEN_Z - 2.0), Vector2(7.5 if yan <= 0 else -7.5, KESEN_Z - 6.0)]
-	for a in _konvoy:
-		a.indi = true
-		a.yol = [Vector2(0, a.p.y - 6), Vector2(0, VARIS_Z + (a.p.y - makam.p.y))]
-		a.hz = 0.0
-	s.soyle("Yol açıldı! Konvoy hareket ediyor, ekipler arkayı tutuyor.", 5)
+	artci = _artci_sec()
+	var destek_: Array = s.araclar.filter(func(a): return a.get("destek_timi", false) and a.indi)
+	_gidecek = (_konvoy + destek_).filter(func(a): return not is_same(a, artci))
+	_binecek = []
+	for e in s.ekipler:
+		if e.kaynak != null and is_same(e.kaynak, artci): continue
+		# Yakın korumanın aracı yoktur: konukla birlikte makama biner.
+		var arac: Dictionary = makam
+		for a in _gidecek: if e.kaynak != null and is_same(e.kaynak, a): arac = a
+		_binecek.append([e, arac])
+		for u in e.u:
+			if u.yere: continue
+			u.siper = false
+			u.yol = [arac.p + Vector2(1.2 if u.p.x > arac.p.x else -1.2, clampf(u.p.y - arac.p.y, -.7, .7))]
+	s.soyle("Yol açıldı! Araçlara binin, bir araç geride kalıp koruyacak.", 5)
 	Ses.siren()
+
+## PÖH zırhlısı yetiştiyse geride o kalır; yoksa konvoyun en arkadaki ekipli aracı.
+func _artci_sec() -> Dictionary:
+	var ekipli: Array = []
+	for e in s.ekipler:
+		if e.kaynak != null and not is_same(e.kaynak, makam) and e.u.any(func(u): return not u.yere): ekipli.append(e.kaynak)
+	if ekipli.is_empty(): return {}
+	for a in ekipli: if a.get("destek_timi", false): return a
+	var en: Dictionary = ekipli[0]
+	for a in ekipli: if a.p.y > en.p.y: en = a
+	return en
+
+## Aracına varan görevli içeri girer; herkes binince (en geç 6 saniyede) konvoy hareket eder.
+func _bin(dt: float) -> void:
+	_binis_sn += dt
+	var bekleyen := 0
+	for x in _binecek:
+		var e: Dictionary = x[0]
+		for u in e.u.duplicate():
+			if u.yere: continue
+			# Kapıya varanlar sırayla biner.
+			if u.yol.is_empty() and _binis_sn > .7 + u.no * .4 or _binis_sn > 6.0: e.u.erase(u)
+			else: bekleyen += 1
+		if e.u.is_empty(): s.ekipler.erase(e)
+	if bekleyen > 0: return
+	evre = "kacis"
+	var sira := _gidecek.duplicate()
+	sira.sort_custom(func(a, b): return a.p.y < b.p.y)
+	var geri := 0.0
+	for a in sira:
+		a.indi = true
+		# Aralarında en az yedi metre bırakıp tek sıra olurlar.
+		geri = maxf(a.p.y - makam.p.y, geri + 7.0 if a.p.y > makam.p.y else a.p.y - makam.p.y)
+		a.yol = [Vector2(0, a.p.y - 6), Vector2(0, VARIS_Z + geri)]
+		a.hz = 0.0
+	s.soyle("Konvoy hareket ediyor! Geride kalan ekip arkayı tutuyor.", 5)
 
 func dokun(p: Vector2, nok: Callable) -> bool:
 	var en = null
@@ -439,7 +493,7 @@ func dugmeler() -> Array:
 		["Sis at", "gaz", sis, "gri" if bekle or _sis_bek > 0 else "turuncu", 0, "%d sn" % ceili(_sis_bek) if _sis_bek > 0 else "Konuğu gizle"],
 		["PÖH desteği", "arac", destek, "gri" if bekle or destek_kalan <= 0 or _destek_bek > 0 else "tehlike", 0, "%d sn" % ceili(_destek_bek) if _destek_bek > 0 else "%d hak" % destek_kalan],
 		["Helikopter", "heli", helikopter, "gri" if bekle or heli_hak <= 0 else "turuncu", 0, "Havada" if heli_sn > 0 else "%d hak" % heli_hak],
-		["Yolu aç", "ileri", yolu_ac, "yesil" if evre == "pusu" and onde().is_empty() else "gri", 0, "Kaç" if evre == "pusu" and onde().is_empty() else "Önde %d" % onde().size() if evre == "pusu" else "Kaçılıyor" if evre == "kacis" else ""],
+		["Yolu aç", "ileri", yolu_ac, "yesil" if evre == "pusu" and onde().is_empty() else "gri", 0, "Kaç" if evre == "pusu" and onde().is_empty() else "Önde %d" % onde().size() if evre == "pusu" else "Kaçılıyor" if evre == "kacis" else "Biniliyor" if evre == "binis" else ""],
 	]
 
 func imza() -> String: return "%s%s%d%d%d%d%d%d" % [evre, ileri, ceili(_sis_bek), destek_kalan, ceili(_destek_bek), heli_hak, int(heli_sn > 0), onde().size()]
@@ -450,6 +504,7 @@ func durum() -> String:
 
 func ipucu() -> Array:
 	if evre == "yol": return []
+	if evre == "binis": return ["Ekipler araçlara biniyor. Sis binişi korur.", "gaz"]
 	if evre == "kacis": return ["Konvoy kaçıyor. Sis ve helikopter arkayı korur.", ""]
 	if onde().is_empty(): return ["Ön temiz: Yolu aç’a bas ya da hepsini etkisiz hale getir.", "ileri"]
 	if not bombalar.is_empty() and ileri: return ["Bomba atıyorlar: siperden ateşe dön.", "geri"]
