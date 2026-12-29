@@ -855,13 +855,22 @@ func _s_serbest() -> void:
 		if b.disabled: b.modulate.a = .6
 		_ek(b)
 
+## Merdivenlinin işe yaradığı yangında, araç listede yoksa tek satır hatırlatır.
+func _merdiven_ipucu(q: Dictionary, filo: Array) -> String:
+	const M := Yangin.MERDIVENLI
+	if q.kind != "fire" or not (q.get("orman", false) or M in q.fleet) or M in filo: return ""
+	var t := "Merdivenli itfaiye bu görevde işe yarar: uzağa sıkar, evleri ve ağaçları ıslatır."
+	if Oyun.k.filo[M] == 0:
+		t += " Filonda yok: %s%s." % [Oyun.lira(Oyun.arac_fiyati(M)), "" if Oyun.rutbe() >= Oyun.veri.garaj[M][0] else ", daha yüksek rütbe ister"]
+	return "\n[color=#ffd257]%s[/color]" % t
+
 func _serbest_plan(i: int) -> void:
 	var q: Dictionary = Oyun.veri.ihbar[i]
 	var plan := {}
 	# Serbest oyunda itfaiye aracın olmasa da yangın oynanır.
 	var sinir := func(a): return maxi(Oyun.kapasite(a), q.fleet.count(a) if a in Oyun.ITFAIYE else 0)
 	for a in q.fleet: plan[a] = mini(sinir.call(a), plan.get(a, 0) + 1)
-	pencere(q.name, q.get("brief", ""), [["Başlat", func():
+	pencere(q.name, q.get("brief", "") + _merdiven_ipucu(q, plan.keys()), [["Başlat", func():
 		var f := []
 		for a in plan: for j in plan[a]: f.append(a)
 		if f.is_empty(): return
@@ -1157,6 +1166,7 @@ func _ihbar_penceresi(r: Dictionary) -> void:
 	if m.has("name"): t += "\n[color=#ffd257]%s:[/color] %s" % [m.name, m.tip]
 	t += "\nÖdenek yaklaşık %s. Sahada yönetirsen yüzde 60’a kadar fazla." % Oyun.lira(Oyun.tahmini_odul(r))
 	if not gider and filo.is_empty(): t += "\n[color=#ffb3ad]%s[/color]" % ("Silahlı olay için PÖH veya zırhlı birlik gerekir." if q.kind == "armed" and not Oyun.SILAHLI.any(func(a): return Oyun.k.filo[a] > 0) else "Yangın için itfaiye aracı gerekir." if q.kind == "fire" and Oyun.ITFAIYE.all(func(a): return Oyun.bos(a) == 0) else "Şüpheli paket için bomba imha aracı gerekir. Filo sekmesinden al." if q.kind == "bomb" and Oyun.k.filo[35] == 0 else "Uygun araçların görevde. Dönmelerini bekle veya il merkezinden destek al.")
+	if not gider: t += _merdiven_ipucu(q, filo)
 	var sec := [Oyun.en_iyi_amir(r) if not gider else r.amir]
 	var d := []
 	if is_same(r, Oyun.saha_ihbari): d.append(["Sahaya dön", func(): goster("saha"), "ana"])

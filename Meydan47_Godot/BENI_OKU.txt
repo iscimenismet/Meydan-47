@@ -43,6 +43,9 @@ betik/ses.gd         sesler (koddan üretilir)
 KISAYOLLAR
 Boşluk anons · P durdur · Y araç yerleşimi · R döndür · 1-9 ekip seç · Esc menü · Tekerlek veya iki parmak yakınlaştırma
 
+SÜRÜM 5.14.1
+- Merdivenli aracın işe yaradığı yangın görevlerinde, araç listede yoksa görev penceresi bunu söyler.
+
 SÜRÜM 5.14.0
 - Zirve yangını: dağ ve vadinin sarp sırtlarında yalnız helikopter ve uçağın yetişebildiği ocaklar.
   Aleve dokununca hazır helikopter gider. Filoda hava aracı yoksa zirve yangını çıkmaz.
