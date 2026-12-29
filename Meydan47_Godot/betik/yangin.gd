@@ -15,6 +15,8 @@ const KOVA := 6.0                   # helikopter kovasının ıslattığı yarı
 const HAT := Vector2(36, 10)        # uçağın su şeridi
 const UCAK_HIZ := 26.0
 const UCAK_BEKLE := 34.0
+const KARISIM_SN := 110.0             # uçağın geciktirici karışımı bu kadar süre alevi tutar
+const KARISIM := Color(.84, .2, .16)  # gerçek geciktirici gibi kırmızı: nereye atıldığı havadan görünür
 const DOLUM := 11.0                 # araç deposunun dolma süresi
 const ORMAN_X := 42
 const ORMAN_Z0 := -62
@@ -605,6 +607,33 @@ func sula(ic: Callable, guc: float) -> int:
 	for t in tanklar: if not t.pat and ic.call(t.p): t.isi = maxf(8, t.isi - 62)
 	return n
 
+## Uçağın geciktirici karışımı: alevi söndürür, düştüğü yer de uzun süre tutuşmaz.
+func karisim_at(ic: Callable) -> int:
+	var n := 0
+	for c in h:
+		if not ic.call(c.yer): continue
+		c.islak = 1.0
+		c.ilac = KARISIM_SN
+		_boya_kizil(c)
+		if c.guc <= 0: continue
+		c.guc -= .85
+		if c.guc <= .05:
+			_sondur(c)
+			n += 1
+	for t in tanklar: if not t.pat and ic.call(t.p): t.isi = maxf(8, t.isi - 62)
+	# Yere serilen kırmızı şerit (düz zemin; yamaçta ağaçların ve toprağın boyası gösterir).
+	if hat != null:
+		for i in 7:
+			var p: Vector2 = hat.c + hat.d * HAT.x * (i / 6.0 - .5) * .92
+			if absf(yer_y(p)) < .05: s.efekt.leke(p + hat.d.orthogonal() * randf_range(-1.0, 1.0), Vector2(randf_range(6, 8), randf_range(7, 9.5)), atan2(-hat.d.y, hat.d.x), KARISIM_SN, Color(KARISIM, .5))
+	return n
+
+func _boya_kizil(c: Dictionary) -> void:
+	if c.tip != "agac" or _agac.is_empty() or c.yandi: return
+	for i in 3: _agac[0].set_instance_color(c.ag + i, Color.WHITE.lerp(KARISIM, .7))
+	_yer_g.set_pixel(int(c.no / 11), c.no % 11, Color(.62, .13, .09, .82))
+	_yer_kirli = true
+
 func adim(dt: float, polis: Array) -> void:
 	_sn += dt
 	if _sn > _donus:
@@ -631,7 +660,10 @@ func _yay(dt: float, polis: Array) -> void:
 	if not orman and polis.filter(func(x): return x[1].tip != "fire" and x[0].p.distance_to(s._merkez) < 13).size() >= 2: hiz *= .6
 	var k: float = (.021 if orman else .02 if fabrika else .019) * hiz
 	for c in h:
-		if c.islak > 0: c.islak = maxf(0, c.islak - dt / 70.0)
+		if c.get("ilac", 0.0) > 0:
+			c.ilac -= dt
+			c.islak = 1.0
+		elif c.islak > 0: c.islak = maxf(0, c.islak - dt / 70.0)
 		if c.guc <= 0: continue
 		c.guc = clampf(c.guc + (dt * (.045 if orman else .03) * hiz if c.su <= 0 else -c.su * dt), 0, 1)
 		if c.su > 0: for x in c.kom: h[x[0]].islak = minf(1, h[x[0]].islak + dt * .16)
@@ -810,7 +842,7 @@ func heli_at(p: Vector2) -> void:
 
 func ucak_at(p: Vector2) -> void:
 	var l := ucaklar().filter(func(a): return a.get("hal", "") == "hazir")
-	if l.is_empty(): return s.soyle("Uçak su alıyor, %d saniye." % maxi(1, bekleme(ucaklar())))
+	if l.is_empty(): return s.soyle("Uçak karışım alıyor, %d saniye." % maxi(1, bekleme(ucaklar())))
 	# Şerit alevin cephesi boyunca uzanır: rüzgâra dik.
 	var d := ruzgar.orthogonal() if orman else Vector2.RIGHT
 	if d.x < 0: d = -d
@@ -852,7 +884,7 @@ func _ucak_adim(a: Dictionary, dt: float) -> void:
 			a.bek -= dt
 			if a.dugum != null: a.dugum.visible = false
 			if a.bek <= 0:
-				if a.hal == "gel": s.soyle("Yangın uçağı hazır. Uçak’a bas, suyu bırakacağı yere dokun.", 5)
+				if a.hal == "gel": s.soyle("Yangın uçağı hazır. Uçak’a bas, karışımı alevin önüne bırak.", 5)
 				a.hal = "hazir"
 				a.indi = true
 		"ucus":
@@ -861,13 +893,13 @@ func _ucak_adim(a: Dictionary, dt: float) -> void:
 			a.p = hat.c + hat.d * a.u
 			a.g.yon = s._yone(hat.d)
 			if once < 14 and a.u >= 14:      # su yere indiğinde söndürür
-				var n := sula(_serit, .85)
+				var n := karisim_at(_serit)
 				var vur := {}
 				for x in s.herkes():
 					if _serit(x[0].p) and vur.get(x[1].no, 0) < 1:
 						vur[x[1].no] = 1
 						s._vur(x[0], x[1], 999)
-				s.soyle("Tonlarca su ekibin üstüne düştü! Atıştan önce ekibi çek." if not vur.is_empty() else "Uçak suyu bıraktı, %d alev söndü." % n if n > 0 else "Su boşa gitti. Alevin üstüne dokun.", 4)
+				s.soyle("Tonlarca karışım ekibin üstüne düştü! Atıştan önce ekibi çek." if not vur.is_empty() else "Uçak karışımı bıraktı, %d alev söndü. Kırmızı şeridi alev geçemez." % n if n > 0 else "Kırmızı şerit hazır: alev burayı bir süre geçemez.", 4)
 				Ses.gurultu("su", 1.4, .4, .6)
 			if a.u > 140:
 				a.hal = "dol"
@@ -1232,7 +1264,7 @@ func dugmeler(mod: String, mod_ac: Callable) -> Array:
 				s.destek_cagir(x[3])
 				Ses.siren(), "", 2, "Merkezden iste"])
 			continue
-		l.append([x[1], x[0], mod_ac.bind(x[0]), "yesil" if mod == x[0] else "gri" if b > 0 else "turuncu", 1, "Yere dokun" if mod == x[0] else "%d sn" % b if b > 0 else "Su dolu"])
+		l.append([x[1], x[0], mod_ac.bind(x[0]), "yesil" if mod == x[0] else "gri" if b > 0 else "turuncu", 1, "Yere dokun" if mod == x[0] else "%d sn" % b if b > 0 else "Su dolu" if x[0] == "heli" else "Karışım dolu"])
 	var p := pompalar()
 	if not p.is_empty() and not Oyun.hile("gaz"):
 		var dol := p.filter(func(a): return a.has("dol"))
@@ -1290,7 +1322,7 @@ func adim_yazisi() -> Array:
 	if not Oyun.hile("gaz") and pompalar().any(func(a): return depo(a) <= 25 and not a.has("dol")): return ["Araçların suyu bitiyor. Su iste’ye bas.", "depo"]
 	if se.any(func(e): return _is(e).is == ""): return ["Alevin üstüne dokun ya da Söndür’e bas. Ekip kendi cephesinden uzağa gitmez.", "su"]
 	if bekleme(heliler()) == 0: return ["Helikopter hazır. Bas, sonra suyun düşeceği yere dokun.", "heli"]
-	if bekleme(ucaklar()) == 0: return ["Uçak hazır. Bas, sonra alevin önüne dokun. Altında ekip kalmasın.", "ucak"]
+	if bekleme(ucaklar()) == 0: return ["Uçak hazır. Alevin önüne karışım bırak, altında ekip kalmasın.", "ucak"]
 	return []
 
 func kayip_ipucu() -> String:
@@ -1373,16 +1405,16 @@ func _perde(a: Dictionary, dt: float) -> void:
 	var dusus: float = maxf(1.0, (ust - yer_y(a.p)) / 11.0)      # yüksekten atışta su daha hızlı iner
 	for i in ef.adet(700, dt):
 		var q: Vector2 = a.p + yan * randf_range(-1.2, 1.2) - d * (1.0 + randf() * UCAK_HIZ * dt)
-		ef.at("su", Vector3(q.x, ust, q.y), ef.v3(d * randf_range(5, 13) + yan * randf_range(-2.4, 2.4), randf_range(-11, -4) * dusus), randf_range(.8, 1.2), .6, randf_range(1.3, 2.4), Color(.92, .97, 1, .85), 3, -8, .3, .2, .12)
+		ef.at("su", Vector3(q.x, ust, q.y), ef.v3(d * randf_range(5, 13) + yan * randf_range(-2.4, 2.4), randf_range(-11, -4) * dusus), randf_range(.8, 1.2), .6, randf_range(1.3, 2.4), Color(.82, .2, .17, .9), 3, -8, .3, .2, .12)
 	# Aşağı doğru kabaran, ardında asılı kalan perde
 	for i in ef.adet(330, dt):
 		var q: Vector2 = a.p + yan * randf_range(-1.6, 1.6) - d * (1.5 + randf() * UCAK_HIZ * dt)
 		var in_ := randf()
-		ef.at("kopuk", Vector3(q.x, ust - randf() * 1.5, q.y), ef.v3(d * randf_range(2, 11) + yan * randf_range(-3.0, 3.0), (-3.0 - in_ * 11.0) * dusus), randf_range(2.0, 3.4), 1.0, 3.2 + in_ * 4.5, Color(.95, .97, 1, randf_range(.4, .68)), 0, -1.6, 1.0, .5)
+		ef.at("kopuk", Vector3(q.x, ust - randf() * 1.5, q.y), ef.v3(d * randf_range(2, 11) + yan * randf_range(-3.0, 3.0), (-3.0 - in_ * 11.0) * dusus), randf_range(2.0, 3.4), 1.0, 3.2 + in_ * 4.5, Color(.9, randf_range(.3, .42), .3, randf_range(.45, .72)), 0, -1.6, 1.0, .5)
 	for i in ef.adet(120, dt):
 		var y := Vector2.from_angle(randf() * TAU)
 		var q: Vector2 = a.p - d * randf_range(0, 5) + yan * randf_range(-4, 4)
-		ef.at("kopuk", _v(q, .5), ef.v3(d * randf_range(2, 6) + y * 2.5, randf_range(.5, 2.6)), randf_range(2.0, 3.2), 1.2, randf_range(3.8, 6.2), Color(.93, .96, 1, .42), 0, -.3, 1.3, .8, 0, .9)
+		ef.at("kopuk", _v(q, .5), ef.v3(d * randf_range(2, 6) + y * 2.5, randf_range(.5, 2.6)), randf_range(2.0, 3.2), 1.2, randf_range(3.8, 6.2), Color(.88, .42, .36, .45), 0, -.3, 1.3, .8, 0, .9)
 
 func ciz_ust(u, t: float) -> void:
 	for ta in tanklar:
@@ -1404,8 +1436,8 @@ func ciz_ust(u, t: float) -> void:
 		var g: Vector2 = hat.d.orthogonal() * HAT.y / 2
 		var l := [hat.c - f - g, hat.c + f - g, hat.c + f + g, hat.c - f + g].map(func(p): return u.nok(p, .1))
 		if ucaklar().any(func(a): return a.get("u", 0.0) < 0):
-			u.draw_colored_polygon(PackedVector2Array(l), Color(.35, .7, 1, .16 + .08 * sin(t * 9)))
-			for i in 4: u.draw_dashed_line(l[i], l[(i + 1) % 4], Color("bfe6ff"), 3, 10)
+			u.draw_colored_polygon(PackedVector2Array(l), Color(1, .3, .2, .18 + .08 * sin(t * 9)))
+			for i in 4: u.draw_dashed_line(l[i], l[(i + 1) % 4], Color("ffb3a7"), 3, 10)
 
 ## Rüzgâr oku: alevin gittiği yön, ekrandaki gerçek yönüyle.
 func ruzgar_ciz(u, yer: Vector2) -> void:

@@ -114,8 +114,9 @@ func _draw() -> void:
 			_halka(u[0].yol[-1], .8, Color.WHITE)
 	for o in saha.grup_ekip(): for u in o.u: if not u.yere: _yay(u.p, .55, saha.renk(o))
 	if saha.araba_secili != null: _halka(saha.araba_secili.p, 3.2, Color("55f0ff"))
+	if saha.tarama != null: saha.tarama.ciz_ust(self, t)
 	for s in saha.isaretler:
-		if s.tamam: continue
+		if s.tamam or saha.tarama != null: continue
 		if saha.sokak != null: etiket(nok(s.p, 2.5), "Mahsur" + (" %%%d" % int(s.il * 100) if s.il > 0 else ""), Color("057b82"), 13)
 		if s.oda < 0 and saha.yangin == null: _halka(s.p, 1.1 + .15 * sin(t * 4), Color("1fd6c4"))
 		if saha.tur in ["search", "crash", "bomb"]:
@@ -124,7 +125,7 @@ func _draw() -> void:
 			if s.has("sik"):
 				etiket(p, "Sıkışmış" + (" %%%d" % int(s.sik.il * 100) if s.sik.il > 0 else " · %d" % ceili(s.durum)), Color("b42839"), 14)
 				continue
-			etiket(p, {"search": "Sinyal", "crash": "Yaralı", "bomb": ["Şüpheli çanta", "Şüpheli koli", "Düzenek"][saha.paket_turu()]}[saha.tur] + (" %%%d" % int(s.il * 100) if s.il > 0 else ""), Color("057b82"), 14)
+			etiket(p, {"crash": "Yaralı", "bomb": ["Şüpheli çanta", "Şüpheli koli", "Düzenek"][saha.paket_turu()]}[saha.tur] + (" %%%d" % int(s.il * 100) if s.il > 0 else ""), Color("057b82"), 14)
 	if saha.yangin != null:
 		saha.yangin.ciz_ust(self, t)
 		if saha.yangin.orman or saha.yangin.fabrika: saha.yangin.ruzgar_ciz(self, Vector2(sol + 20, 118 if size.y < size.x else 104))

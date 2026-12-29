@@ -39,13 +39,14 @@ Birim testi ya da lint yoktur. Doğrulama, `-s` ile çalışan `SceneTree` botla
 bash test/tum.sh 0/8 1/8 2/8 3/8         # görev taraması, sonra 4/8 … 7/8
 bash test/yangin.sh hic,iyi 1 90 91      # yangın dengesi: yöntemler, tekrar, görevler
 godot --headless --audio-driver Dummy -s ../test/kaza.gd -- 1,12 yavas   # kaza: sıkışma, ambulans, itfaiye
+godot --headless --audio-driver Dummy -s ../test/arama.gd -- 2,27,36        # arama: ekip yollayan oyuncu (bos: hiç oynamayan)
 godot --headless --audio-driver Dummy -s ../test/eski_kayit.gd       # eski kayıt, hava aracı kısıtı
 godot --headless --fixed-fps 30 --resolution 390x844 --audio-driver Dummy -s ../test/arayuz.gd -- 41 90 acik dikey ob   # dokunarak oynar
 xvfb-run -a godot --rendering-driver opengl3 --audio-driver Dummy -s ../test/hiz.gd -- 90   # adım/çizim süresi, çizim çağrısı
 node test/web.js y                       # web_iphone sayfası (y yatay, d dikey); görüntüler CIKTI klasörüne
 ```
 
-`tum.sh` botu yangın emri vermez, savunma ve bazı operasyonları da oynayamaz; bunlarda `ok=false` beklenir.
+`tum.sh` botu yangın emri vermez, arama, savunma ve bazı operasyonları da oynayamaz; bunlarda `ok=false` beklenir.
 
 Tek görevi ekransız çalıştırmak için:
 
@@ -81,7 +82,7 @@ godot --headless --audio-driver Dummy -s /yol/tek.gd -- 0          # 0 = görev 
 - `betik/saha.gd` (`Saha`, Node3D): sahadaki simülasyon ve 3B dünya. Girişi `kur_ihbar(r)` ya da `kur_op(i, filo)`. `adimla(dt)` simülasyonu, `ciz()` görüntüyü ilerletir; ikisi ayrıdır, simülasyon ekransız koşar.
 - `betik/ana.gd` (Control): bütün ekranlar, dokunma ve emir paneli. Sahanın üstündeki etiketleri `ust_cizim.gd` çizer.
 
-**Saha yardımcıları.** Olay türüne özgü kurallar `saha.gd`'den ayrılmış `RefCounted` sınıflardadır; sahayı `s` ile tutar, kendi adımlarını sahadan alırlar. Bir kısmı her görevde vardır (`Gozalti`, `Ikmal`, `Dovus`, `Halk`, `Gelisme`, `Bicak`, `Duzen`, `Havaya`), bir kısmı yalnız ilgili olayda kurulur ve öteki görevlerde `null`'dır (`sokak`, `savunma`, `taktik`, `baskin`, `kusatma`, `yangin`, `saglik`, `kurtarma`). Yeni olay kuralı `saha.gd`'yi büyütmek yerine böyle bir sınıfa yazılır; `yangin.gd` düğmelerini, dokunuşunu ve üst çizimini de kendi verir.
+**Saha yardımcıları.** Olay türüne özgü kurallar `saha.gd`'den ayrılmış `RefCounted` sınıflardadır; sahayı `s` ile tutar, kendi adımlarını sahadan alırlar. Bir kısmı her görevde vardır (`Gozalti`, `Ikmal`, `Dovus`, `Halk`, `Gelisme`, `Bicak`, `Duzen`, `Havaya`), bir kısmı yalnız ilgili olayda kurulur ve öteki görevlerde `null`'dır (`sokak`, `savunma`, `taktik`, `baskin`, `kusatma`, `yangin`, `saglik`, `kurtarma`, `tarama`). Yeni olay kuralı `saha.gd`'yi büyütmek yerine böyle bir sınıfa yazılır; `yangin.gd` düğmelerini, dokunuşunu ve üst çizimini de kendi verir.
 
 **Veri biçimi.** Kişi, ekip, araç ve olay noktaları sınıf değil `Dictionary`'dir. Saha düzlemi `Vector2`'dir (x, z); yükseklik yalnız çizimde eklenir. `_zaman` hep işler, görev süresi `saat` ise yalnız `asama == "sahada"` iken.
 

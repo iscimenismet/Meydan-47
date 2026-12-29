@@ -14,6 +14,7 @@ betik/modeller.gd    ortak model kurucu, sivil, bina, kişi hareketleri
 betik/araclar.gd     araç gövdeleri
 betik/saglik.gd      kazada sedye ekipleri ve ambulans seferi
 betik/kurtarma.gd    araca sıkışan yaralı, merdivenli kurtarma
+betik/arama.gd        kayıp arama: alan, seslenme, iz, getirme
 betik/itfaiye.gd     itfaiye araçları; helikopter ve uçak ağlarını model/ klasöründen yükler
 betik/govde.gd       araç gövde kalıbı: kesitten pahlı kabuk, kesik tekerlek yuvası, kapı, cam, panjur, far
 betik/zirhli.gd      zırhlılar: Kirpi tipi, Vuran tipi, Ejder tipi, Hızır tipi, 8x8, TOMA, polis panzeri, PÖH arazi, destek
@@ -41,6 +42,13 @@ betik/ses.gd         sesler (koddan üretilir)
 
 KISAYOLLAR
 Boşluk anons · P durdur · Y araç yerleşimi · R döndür · 1-9 ekip seç · Esc menü · Tekerlek veya iki parmak yakınlaştırma
+
+SÜRÜM 5.11.0
+- Arama görevleri baştan: kayıpların yeri bilinmez, yalnız arama alanı görünür. Alana dokunup ekip yollarsın,
+  "Seslen" ile cevap dinlersin, iz bulunca alan daralır, bulunanları araca getirirsin. Ekipler artık
+  kendiliğinden aramaz.
+- Yangın uçağı su yerine kırmızı geciktirici karışım atar. Alevi söndürür, düştüğü şeridi alev bir süre
+  geçemez; ağaçlar ve toprak kırmızı kalır. Helikopter su atmaya devam eder.
 
 SÜRÜM 5.10.2
 - Yeni oyuncuya itfaiye aracı verilmez (arazöz, orman arazözü, su tankeri). Arazöz alınana kadar yangın
