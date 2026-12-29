@@ -61,6 +61,7 @@ var ara := 0.0
 var isler: Array = []
 var asama_no := 0
 var vip = null
+var konvoy: Konvoy = null    # VIP koruma görevinde
 var sef := Vector2(0, 9)
 var mesaj := ""
 var _mesaj_sn := 0.0
@@ -145,7 +146,10 @@ func kur_ihbar(r: Dictionary) -> void:
 	if q.has("savun"):
 		tur = "savun"
 		savunma = Savunma.new(self, q)
-	mekan = Mekan.sec(self)
+	if q.has("konvoy"):
+		tur = "konvoy"
+		konvoy = Konvoy.new(self)
+	mekan = "" if konvoy != null else Mekan.sec(self)
 	if tur == "fire": yangin = Yangin.new(self)
 	var orman: bool = yangin != null and yangin.orman
 	if orman: mekan = "orman"
@@ -155,6 +159,7 @@ func kur_ihbar(r: Dictionary) -> void:
 	_dunya(q.district, q.get("night", false))
 	limit = q.get("hazirlik", 45) + 150.0 if tur == "guard" else 220.0 if tur == "search" else (130.0 if tur == "armed" else (120.0 if tur in ["fight", "fire"] else 100.0))
 	if Oyun.buyuk(q) or q.has("dagilim"): limit = q.seconds * 2.0
+	if konvoy != null: limit = 150.0
 	if q.has("dagilim"): joh = Joh.new(self, r.get("paket", Oyun.k.get("joh_paket", "dengeli")))
 	_olay_kur()
 	_trafik()
@@ -165,20 +170,21 @@ func kur_ihbar(r: Dictionary) -> void:
 		kusatma.kur()
 		baskin = Baskin.new(self)
 		hedef += 35
-	halk.kur()
+	if konvoy == null: halk.kur()
 	gelisme.kur()
 	bicak.kur()
 	if tur == "armed": taktik.kordon_kur()
 	_oneri = r.birim.duplicate()
 	for i in r.birim.size(): _arac_gonder(r.birim[i], i, r.gecen >= Oyun.YOL_SURESI)
-	if r.gecen > Oyun.YOL_SURESI and not Oyun.emirsiz(r) and not tur in ["armed", "savun"]:
+	if konvoy != null: konvoy.kur()
+	if r.gecen > Oyun.YOL_SURESI and not Oyun.emirsiz(r) and not tur in ["armed", "savun", "konvoy"]:
 		# Uzaktan ilerleme sahaya taşınır.
 		var f := clampf((r.gecen - 7.0) / (Oyun.sure(r) - 7.0), 0, .8)
 		for i in int(kisiler.size() * f):
 			kisiler.pop_front()
 			cozulen += 1
 		for i in int(isaretler.size() * f): _bitir_isaret(isaretler[i])
-	soyle("Ekip yaklaşıyor." if Oyun.emir_ister(r) else "Ekip iniyor.")
+	soyle("Konvoy yola çıktı." if konvoy != null else "Ekip yaklaşıyor." if Oyun.emir_ister(r) else "Ekip iniyor.")
 
 func kur_op(i: int, filo: Array) -> void:
 	op = i
@@ -530,6 +536,7 @@ func _hedef_sure() -> float:
 	if tur == "guard": return q.get("hazirlik", 45) + 80.0
 	if tur == "bomb": return 45.0 + q.count * 24
 	var parca: int = q.parts.size() if q.has("parts") else 1
+	if tur == "konvoy": return 75.0
 	if tur == "fire": return roundf(limit * .6)
 	if tur == "fight":
 		if noktalar.size() > 1: return roundf(limit * (.5 if noktalar[0].turlar > 1 else .35))
@@ -800,7 +807,7 @@ func _serp(liste: Dictionary) -> void:
 
 ## Olay yüzünden kesilen trafik: çevre caddelerde kuyruk. Tek noktalı olaylarda, geliş yolu dışında kurulur.
 func _trafik() -> void:
-	if op >= 0 or sokak != null or savunma != null or _alp or tur in ["search", "bina", "op"] or noktalar.size() > 1: return
+	if op >= 0 or konvoy != null or sokak != null or savunma != null or _alp or tur in ["search", "bina", "op"] or noktalar.size() > 1: return
 	var liste := {}
 	var rs := RandomNumberGenerator.new()
 	rs.seed = q.get("count", 1) * 13 + q.district
@@ -2427,6 +2434,7 @@ func _adim_a(dt: float) -> void:
 	anons = maxf(0, anons - dt)
 	for a in araclar.duplicate(): _arac_adimi(a, dt)
 	if taktik != null: taktik.adim(dt)
+	if konvoy != null: konvoy.adim(dt)
 	_govde_kur()
 	for e in ekipler:
 		e.gaz = maxf(0, e.gaz - dt)
@@ -2476,6 +2484,7 @@ func _adim_a(dt: float) -> void:
 
 func _adim_b(dt: float) -> void:
 	if asama == "son": return
+	if konvoy != null: return      # kalabalık kuralları yok; bitişi konvoy verir
 	if asama == "sahada" or tur == "op":
 		if tur != "op" and not _govde.is_empty():
 			var ka := _govde_alan
@@ -2611,6 +2620,7 @@ func _sirayla_in(e: Dictionary, a: Dictionary, ilk := 0) -> void:
 func _arac_adimi(a: Dictionary, dt: float) -> void:
 	a.gaz = maxf(0, a.gaz - dt)
 	a.su_sn = maxf(0, a.su_sn - dt)
+	if konvoy != null: return konvoy.arac_adimi(a, dt)
 	if yangin != null and a.tip in [Yangin.HELI, Yangin.UCAK]: return yangin.hava_adim(a, dt)
 	_surus(a, 15.0 if a.hava else yangin.arac_hizi(a, dt) if yangin != null and yangin.orman else (2.3 if sokak != null and a.indi else _takip(a)), dt)      # toprak yolda ağır gidilir
 	if a.hava:
@@ -3309,6 +3319,7 @@ func kayip_ipucu() -> String:
 	var g := 0
 	for e in ekipler: g += saglam(e).size()
 	var kalan := kisiler.size()
+	if konvoy != null: return konvoy.kayip_ipucu()
 	if tur == "bina": return "Daha çok tim götür, girişte flaş kullan. Yaralı artınca Geri çekil, toparlanınca yeniden gir."
 	if tur == "armed": return "Zırhlı araçla ve özel birimle git. Önce Teslim çağrısı yap, yaralı artınca Geri çekil."
 	if tarama != null: return "Arama alanlarına ayrı ekipler yolla, Seslen’le cevap dinle. Gelen sesin üstüne git."
@@ -3327,6 +3338,7 @@ func kayip_ipucu() -> String:
 func pay() -> int:
 	if tur == "bina": return q.floors.size()
 	if tur == "armed": return noktalar.size()
+	if tur == "konvoy": return 2
 	return q.count / 60 if satir != null else 0
 
 func _sonuc(ok: bool) -> void:
@@ -3913,6 +3925,10 @@ func _ekip_eylem(e: Dictionary, u: Dictionary) -> Array:
 	if u.hareket and tur in ["armed", "bina"] and u.hd < (MENZIL_BAK if taktik != null else 16.0) and e.tip != "medic": return [Modeller.NISAN_YURU, 0.0, esya if kalkan else ("tufek" if e.tip in UZUN_SILAH else "tabanca")]
 	if u.hareket: return [Modeller.YURU, 0.0, "cop" if yontem == "baton" and kavga and esya == "" else esya]
 	match tur:
+		"konvoy":
+			var ot2: float = _zaman - u.get("ates_an", -9.0)
+			if ot2 < .5: return [Modeller.DIZ_ATES if u.no % 2 else Modeller.ATES, ot2, "tufek" if e.tip in UZUN_SILAH else "tabanca"]
+			if u.hd < 40: return [Modeller.DIZ_NISAN if u.no % 2 and not u.hareket else Modeller.NISAN, f, "tufek" if e.tip in UZUN_SILAH else "tabanca"]
 		"fire":
 			if e.tip == "fire": return [Modeller.HORTUM, f, esya] if u.alev != null else [Modeller.DUR, f * .3, ""]
 			if u.hd < 14 and u.no % 2 == 0: return [Modeller.TRAFIK, f * .5, esya]
@@ -4064,6 +4080,7 @@ func _ciz() -> void:
 	gelisme.ciz()
 	bicak.ciz()
 	if kusatma != null: kusatma.ciz()
+	if konvoy != null: konvoy.ciz()
 	for ad in _mm: if ad.begins_with("h:"): _say_yaz(ad, _halk_say.get(ad, 0))
 	var say := {}
 	var k := 0

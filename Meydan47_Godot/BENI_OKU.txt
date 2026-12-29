@@ -43,6 +43,13 @@ betik/ses.gd         sesler (koddan üretilir)
 KISAYOLLAR
 Boşluk anons · P durdur · Y araç yerleşimi · R döndür · 1-9 ekip seç · Esc menü · Tekerlek veya iki parmak yakınlaştırma
 
+SÜRÜM 5.23.0
+- Yeni görev: VIP koruma, konvoy pususu. Sinematik açılış; konvoy caddede ilerler, yol kesilir,
+  iki yandan ateş açılır, arkadan ikinci grup gelir. Emirler: Üstlerine / Siperden ateş, Sis at,
+  PÖH desteği, Helikopter, Yolu aç. Saldırgana dokununca ateş ona toplanır.
+- Açık sürümde bu görev her vardiyanın ilk ihbarıdır.
+- Yeni dosya: betik/konvoy.gd.
+
 SÜRÜM 5.22.0
 - Dikey ekranda emir paneli alçaldı.
 - Orman görevleri dikeyde daha uzaktan açılıyor: araçlar, köy ve yangın birlikte görünüyor.

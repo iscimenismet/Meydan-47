@@ -101,7 +101,7 @@ func _golge(l: Label) -> Label:
 ## Yoldaki araçların adı: aynı türler sayıyla toplanır.
 func _konvoy_adi() -> String:
 	var say := {}
-	for a in s.araclar: say[a.tip] = say.get(a.tip, 0) + 1
+	for a in s.araclar: if not a.has("pusu_arac"): say[a.tip] = say.get(a.tip, 0) + 1
 	var d := []
 	for k in say: d.append((str(say[k]) + " " if say[k] > 1 else "") + Oyun.veri.arac[k])
 	return "Yolda: " + ", ".join(d.slice(0, 4)) + (" ve %d araç daha" % (d.size() - 4) if d.size() > 4 else "")
@@ -114,7 +114,22 @@ func _odak() -> Vector2:
 	if s.tur == "bina" or s.op >= 0: return Vector2(0, -2)
 	return s.noktalar[0].p if not s.noktalar.is_empty() else Vector2(0, -3)
 
+## VIP koruma filmi: makam aracının yanında, konvoyun önünde, pusuda bekleyenlerin yanında.
+func _konvoy_filmi(kisa: bool) -> void:
+	var m: Vector2 = s.konvoy.makam.p
+	var e := Vector3(m.x, 0, m.y)
+	var u := 1.25 if dikey else 1.0
+	var fov := 44.0 * (1.2 if dikey else 1.0)
+	planlar = [
+		{"sn": 3.0, "k0": e + Vector3(3.8, 1.3, -9.5), "k1": e + Vector3(3.2, 2.4, -7.0), "b0": e + Vector3(0, 1.2, 0), "b1": e + Vector3(0, 1.1, -1.0), "fov": fov, "konvoy": true, "takip": true},
+		{"sn": 3.0, "k0": e + Vector3(-3.0, 9.0, -22.0) * u, "k1": e + Vector3(-1.0, 16.0, -16.0) * u, "b0": e + Vector3(0, 1, 6), "b1": e + Vector3(0, 1, 2), "fov": fov, "konvoy": true, "takip": true},
+		{"sn": 3.4, "k0": Vector3(3.0, 4.6, -7.0), "k1": Vector3(5.0, 3.0, -12.5), "b0": Vector3(12.0, .9, -20), "b1": Vector3(12.0, 1.0, -19), "fov": fov, "konvoy": true}]
+	if kisa: planlar = [planlar[0], planlar[2]]
+	for a in s.araclar: if not a.yol.is_empty() and not a.indi: _kaydir.append([a, a.p])
+	_kon_yeri(30.0)
+
 func _planla(kisa: bool) -> void:
+	if s.konvoy != null: return _konvoy_filmi(kisa)
 	var o := _odak()
 	var m := Vector3(o.x, 0, o.y)
 	var u := 1.3 if dikey else 1.0
@@ -160,8 +175,8 @@ func _basla_plan() -> void:
 	if planlar[no].has("konvoy"):
 		_kon_yeri(_geri(planlar[no].sn))
 		s.konvoy_tasi()
-		_metin.visible = false
-		_yol.visible = true
+		_metin.visible = planlar[no].has("takip")      # konvoy filminde brifing ilk planlarda okunur
+		_yol.visible = not _metin.visible
 		Ses.siren()
 
 func ilerle(dt: float) -> void:
@@ -181,7 +196,9 @@ func ilerle(dt: float) -> void:
 	kam.near = .4
 	kam.h_offset = 0
 	kam.v_offset = 0
-	kam.look_at_from_position(p.k0.lerp(p.k1, y), p.b0.lerp(p.b1, y))
+	# Takip planında kamera yoldan gelen aracı izler.
+	var kay := Vector3(0, 0, _geri(p.sn)) if p.has("takip") else Vector3.ZERO
+	kam.look_at_from_position(p.k0.lerp(p.k1, y) + kay, p.b0.lerp(p.b1, y) + kay)
 	_kara.color.a = maxf(1.0 - t / KARARMA, 1.0 - (p.sn - t) / KARARMA) if t < KARARMA or p.sn - t < KARARMA else 0.0
 	if toplam > .5: _harf += dt * 52
 	_metin.visible_characters = int(_harf)

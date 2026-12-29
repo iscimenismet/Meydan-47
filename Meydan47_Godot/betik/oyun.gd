@@ -697,6 +697,12 @@ func vardiya_baslat() -> void:
 	v = {"no": n, "acik": true, "satir": [], "gorev": [], "karar": 0 if ilk else (2 if ru > 2 else 1), "karar_sure": randf_range(32, 56),
 		"log": {"para": 0, "xp": 0, "gaz": 0, "silah": 0, "olu": 0, "yarali": 0, "guven0": k.guven}}
 	var an := 0.0
+	# Açık sürümde VIP koruma her vardiyanın ilk ihbarıdır: aramadan denenebilsin.
+	if acik:
+		for i in veri.ihbar.size():
+			if veri.ihbar[i].has("konvoy"):
+				idler.erase(i)
+				idler.push_front(i)
 	for j in idler.size():
 		var q: Dictionary = veri.ihbar[idler[j]]
 		var r := yeni_satir(idler[j])

@@ -127,6 +127,7 @@ func _draw() -> void:
 				etiket(p, "Sıkışmış" + (" %%%d" % int(s.sik.il * 100) if s.sik.il > 0 else " · %d" % ceili(s.durum)), Color("b42839"), 14)
 				continue
 			etiket(p, {"crash": "Yaralı", "bomb": ["Şüpheli çanta", "Şüpheli koli", "Düzenek"][saha.paket_turu()]}[saha.tur] + (" %%%d" % int(s.il * 100) if s.il > 0 else ""), Color("057b82"), 14)
+	if saha.konvoy != null: saha.konvoy.ciz_ust(self)
 	if saha.yangin != null:
 		saha.yangin.ciz_ust(self, t)
 		if saha.yangin.orman or saha.yangin.fabrika: saha.yangin.ruzgar_ciz(self, Vector2(sol + 20, maxf(118 if size.y < size.x else 104, bilgi_alt + 22)))

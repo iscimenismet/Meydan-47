@@ -2503,7 +2503,8 @@
    "ruzgar": 0.8,
    "limit": 360,
    "major": true
-  }
+  },
+  {"name": "VIP koruma: konvoy pususu", "district": 1, "kind": "armed", "icon": "alert", "brief": "Konuğun konvoyu caddeden geçecek, istihbarat pusu uyarısı veriyor. Konvoyu koru; önü kesilirse çatış, destek çağır, yolu açıp konuğu kaçır.", "fleet": [18, 18, 0], "count": 14, "seconds": 75, "goal": "Konuğu sağ salim ulaştır", "konvoy": true, "major": true}
  ],
  "operasyon": [
   {

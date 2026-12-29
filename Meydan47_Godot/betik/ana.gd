@@ -1285,6 +1285,9 @@ func _saha_ac(r, op := -1, filo := []) -> void:
 	hedef = Vector2(0, 8) if saha.sokak != null else Vector2(0, -6) if saha.savunma != null else Vector2(0, -6) if saha.tur == "guard" else (Vector2(0, -2.5) if saha.tur == "armed" else Vector2(0, 3) if saha.tur != "bina" else Vector2(0, -2))
 	izle = true
 	uzaklik = (58.0 if dikey else 40.0) if saha.sokak != null else (96.0 if dikey else 66.0) if saha.savunma != null else 62.0 if saha.tur == "op" else ((84.0 if dikey else 54.0) if saha.tur == "guard" else (50.0 if dikey else 44.0))
+	if saha.konvoy != null:
+		hedef = saha.konvoy.odak_noktasi()
+		uzaklik = 82.0 if dikey else 52.0
 	# Birden çok bölgeli görevde kamera en kalabalık bölgeyle açılır, ötekiler kenarda okla görünür.
 	if saha.tur in ["fight", "op"] and saha.sokak == null and saha.savunma == null and saha.noktalar.size() > 1:
 		var en: Dictionary = saha.noktalar[0]
@@ -1628,6 +1631,7 @@ func _pad_yenile() -> void:
 		for a in s.sokak.tomalar(): im += "%d%s" % [int(a.get("depo", 100.0) / 5), a.get("ariza", 0.0) > 0]
 	for j in s.isler: im += "%s%s%s" % [j.bas >= 0, j.tamam, j.arac == null and j.ekip == null]
 	if s.yangin != null: im += s.yangin.imza() + atis
+	if s.konvoy != null: im += s.konvoy.imza()
 	if im == _pad_imza: return
 	_pad_imza = im
 	_pad_doldur()
@@ -1825,6 +1829,7 @@ func _pad_doldur() -> void:
 	var diger := not _diger_liste().is_empty()
 	var yer: float = size.x + _u.pano.offset_right - _u.pano.offset_left - (0.0 if dikey else en + 14) - (87.0 if diger else 0.0)
 	# Tek tek ekip yönetilen görevlerde kartlar durur; kavga ve önlemde tek Ekipler düğmesi yeter.
+	if saha.konvoy != null: return
 	if saha.tur in ["bina", "op", "savun"]: _kartlari_diz(yer)
 	else: _ekipler_dugmesi()
 	if diger:
@@ -1856,6 +1861,9 @@ func _emirleri_topla() -> void:
 	if bariyer_mod:
 		ek.call("Bitti · %d" % s.bariyer_hak, "tamam", func(): _bariyer_ac(false), "ana", 0)
 		anons.call(1)
+		return
+	if s.konvoy != null:
+		_emirler.append_array(s.konvoy.dugmeler())
 		return
 	if s.yangin != null:
 		# Yangında düğmeler hiç yer değiştirmez; araç seçilince de aynı kalır.
@@ -2112,6 +2120,7 @@ func _saha_yenile() -> void:
 		_u.sure.value = 1 - s.saat / s.limit
 		_u.surey.text = "Yıldız süresi %d" % s.hedef if s.asama == "yol" else ("Yıldıza %d sn" % ceili(s.hedef - s.saat) if s.saat < s.hedef else "Kalan %d sn" % ceili(s.limit - s.saat))
 		if s.yangin != null: _u.durum.text = s.yangin.durum()
+		elif s.konvoy != null: _u.durum.text = s.konvoy.durum()
 		elif s.tur in ["search", "crash"]: _u.durum.text = "%s · %d / %d" % [s.q.goal, s.isaretler.filter(func(x): return x.tamam).size(), s.isaretler.size()]
 		elif s.tur == "bomb": _u.durum.text = "%s · %d / %d" % [s.q.goal, s.isaretler.filter(func(x): return x.tamam).size(), s.isaretler.size()]
 		elif s.tur == "guard":
@@ -2232,6 +2241,7 @@ func _adim_tam() -> Array:
 			if ko != null and ko.get("koc_bek", 0.0) <= 0 and ko.get("koc", -1.0) < 0: return ["Hat barikata dayandı. Koçla’ya bas, araç yıksın.", "koc"]
 			return ["Hat barikata dayandı. Sök’e bas, ekipler elle açsın.", "bariyer"] if ko == null and not s.ekipler.any(func(e): return e.get("sok", false)) else []
 		"crash": return ["Yaralı var: Ambulans’a bas.", "yardim"] if s.ambulans == null else ["Araçta sıkışan var: İtfaiye’ye bas.", "kurtar"] if s.kurtarma.cagirilir() else ["Müdahale’ye bas, ekipler yaralıların yanına gitsin.", "kalkan"] if s.asama == "yol" else []
+		"konvoy": return s.konvoy.ipucu()
 		"fire":
 			if atis != "": return ["Suyun düşeceği yere dokun." if atis == "heli" else "Karışım için alevin önüne dokun. Altında ekip kalmasın.", atis]
 			if s.araba_secili != null: return ["Suyun düşeceği yere dokun." if s.araba_secili.hava else "Aracın gideceği yere dokun. Su topu 19 metreye ulaşır.", ""]
@@ -2274,6 +2284,7 @@ func _ipucu() -> String:
 		"search": return "Kayıp yalnız yakından fark edilir. Arama kurtarma ve köpek daha uzaktan bulur. İz bulunursa alan daralır."
 		"fire": return "Aleve dokun, ekip oraya gitsin." + ("" if s.yangin.orman else " Polis çevreyi tutarsa yangın yavaş yayılır.")
 		"armed": return s.silahli_ipucu()
+		"konvoy": return "Saldırgana dokun, ateş ona toplansın. Ön temizlenince Yolu aç."
 		"guard": return "Riski düşürmek için noktalara ekip ve bariyer dağıt. Kapıdaki ekip arama yapar." if s.hazirlik > 0 else "Noktaları tut. Kavga çıkarsa en yakın ekibi gönder."
 		"bomb": return "Uzman çalışırken diğer ekipler pakete 6 metreden fazla yaklaşmasın."
 		"street":
@@ -2622,6 +2633,7 @@ func _process(dt: float) -> void:
 				hedef = Vector2(3.5 if dikey and _dis_evre else 0.0, 1 if _dis_evre else (-2 if dikey else -7))      # yatayda üst odalar yıldız çubuğunun altında kalmasın
 				uzaklik = (80.0 if dikey else 58.0) if _dis_evre else (50.0 if dikey else 44.0)
 			if saha.sokak != null and izle: hedef = hedef.lerp(Vector2(0, saha.sokak.hat - 6), minf(1, dt * 2.5))
+			if saha.konvoy != null and izle: hedef = hedef.lerp(saha.konvoy.odak_noktasi(), minf(1, dt * 2.0))
 			# Savunmada kamera tehdit altındaki sokağın ağzını gösterir; oyuncu haritayı kaydırırsa bırakır.
 			if saha.savunma != null and izle and not yerlesim and not bariyer_mod:
 				var th: Array = saha.savunma.tehdit()
@@ -2863,6 +2875,9 @@ func _dokun(p: Vector2) -> void:
 				saha.savunma.arac_yolla(ar, x[1])
 				return Ses.tik()
 	if yerlesim: return
+	if saha.konvoy != null:
+		if saha.konvoy.dokun(p, ust.nok): Ses.tik()
+		return
 	if saha.yangin != null:
 		if atis != "":
 			if atis == "heli": saha.yangin.heli_at(_yer(p))
