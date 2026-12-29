@@ -366,7 +366,7 @@ func _arac_patla(a: Dictionary) -> void:
 var oto_bekle := OTO_BEKLE          # oyuncu nişan alırken uzar
 func heli_oto() -> bool: return not hava_gorevi and Oyun.k.get("heli_oto", true)      # zirvede pilot sensin
 
-## Hazır helikopter bir süre emir gelmezse kendi gider: önce yanan araç, sonra zirve, sonra evlere yakın küme.
+## Hazır helikopter bir süre emir gelmezse kendi gider: önce yanan araç, sonra evlere yakın küme, en son kor.
 func _heli_oto_adim(dt: float) -> void:
 	if not heli_oto() or s.asama != "sahada" or bekleme(heliler()) != 0:
 		oto_bekle = OTO_BEKLE
@@ -380,10 +380,11 @@ func _heli_oto_adim(dt: float) -> void:
 	s.soyle("Helikopter kendiliğinden müdahaleye gidiyor.")
 
 func _heli_hedefi():
-	for a in s.araclar:
-		if not a.hava and a.get("hasar", 0.0) > 45: return a.p
 	var yk := yanan()
 	var alinmis := heliler().filter(func(a): return a.get("hal", "") in ["git", "dok"]).map(func(a): return a.hed)
+	# Araca yalnız kendi kendine yanmaya başladıysa (su kurtarır) gider; hasarlı ama sönük araca su dökmenin yararı yoktur.
+	for a in s.araclar:
+		if not a.hava and a.get("hasar", 0.0) >= TUTUSMA and not alinmis.any(func(q): return q.distance_to(a.p) < KOVA): return a.p
 	var en := -1e9
 	var hed = null
 	for c in yk:

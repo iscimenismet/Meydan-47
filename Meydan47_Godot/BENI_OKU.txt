@@ -43,6 +43,9 @@ betik/ses.gd         sesler (koddan üretilir)
 KISAYOLLAR
 Boşluk anons · P durdur · Y araç yerleşimi · R döndür · 1-9 ekip seç · Esc menü · Tekerlek veya iki parmak yakınlaştırma
 
+SÜRÜM 5.17.2
+- Düzeltme: otomatik helikopter yanmayan (yalnız hasarlı) araca tekrar tekrar su döküyordu.
+
 SÜRÜM 5.17.1
 - Uçak ve helikopterdeki gerçek kurum adları uydurma adlarla değiştirildi: ANADOLU HAVA FİLOSU,
   ORMAN KORUMA FİLOSU. Renkler ve desenler aynı.
