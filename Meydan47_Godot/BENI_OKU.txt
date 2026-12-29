@@ -43,6 +43,10 @@ betik/ses.gd         sesler (koddan üretilir)
 KISAYOLLAR
 Boşluk anons · P durdur · Y araç yerleşimi · R döndür · 1-9 ekip seç · Esc menü · Tekerlek veya iki parmak yakınlaştırma
 
+SÜRÜM 5.12.2
+- Ormanda araçlar karşılaşınca yana fırlamıyor: yolda birbirinin içinden geçer, dururken yine yan yana
+  değil ayrı yerlere yanaşır. Araçlar dar yolda gereksiz yere ileri geri dönüp durmuyor.
+
 SÜRÜM 5.12.1
 - Kazada sıkışanı artık yalnız itfaiye aracı çıkarır (arama kurtarma aramada kalır). Kendi arazözün
   varsa ek ödenek alırsın, yoksa belediye itfaiyesi ücretlidir; kendiliğinden çağrılırsa mesaj bunu söyler.
@@ -52,8 +56,7 @@ SÜRÜM 5.12.1
 - Polis ya da jandarma yoldayken Tahliye ikinci bir jandarma çağırmaz.
 
 SÜRÜM 5.12.0
-- Orman yangınında araçlar yolun kenarına yanaşıp sıkar, birbirinin içinden geçmez: öndekini bekler,
-  duranın ya da karşıdan gelenin yanından dolanır. Yakından sıkılan su daha etkilidir.
+- Orman yangınında araçlar yolun kenarına yanaşıp sıkar. Yakından sıkılan su daha etkilidir.
 - Köy tahliyesini yalnız polis ya da jandarma yapar; sahada yoksa jandarma çağrılır. İtfaiye yangında kalır.
 - Alev gövdeden tepeye yükselir, rüzgârda kıvılcım savrulur, cepheden büyük duman kalkar.
 - Havadan su dökülen yer karadan soğutulmazsa yeniden alevlenebilir.

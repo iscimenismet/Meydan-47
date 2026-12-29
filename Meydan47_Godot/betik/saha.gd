@@ -1188,10 +1188,6 @@ func _surus(a: Dictionary, vmax: float, dt: float) -> void:
 		v = minf(v, sqrt(vk * vk + 15.0 * kal))
 		if i == a.yol.size() - 1 or kal > 30: break
 		kal += once.length()
-	if vmax < .1:      # öndeki araç durdurdu
-		a.hz = 0.0
-		a.hareket = false
-		return
 	a.hz = maxf(.7, move_toward(a.get("hz", 0.0), v, (9.0 if v > a.get("hz", 0.0) else 22.0) * dt))
 	_yuru(a, a.hz, dt)
 
@@ -2553,9 +2549,7 @@ func _arac_adimi(a: Dictionary, dt: float) -> void:
 	a.gaz = maxf(0, a.gaz - dt)
 	a.su_sn = maxf(0, a.su_sn - dt)
 	if yangin != null and a.tip in [Yangin.HELI, Yangin.UCAK]: return yangin.hava_adim(a, dt)
-	var orman_: bool = not a.hava and yangin != null and yangin.orman
-	_surus(a, 15.0 if a.hava else yangin.arac_hizi(a) if orman_ else (2.3 if sokak != null and a.indi else _takip(a)), dt)
-	if orman_: yangin.ayir(a, dt)
+	_surus(a, 15.0 if a.hava else 14.0 if yangin != null and yangin.orman else (2.3 if sokak != null and a.indi else _takip(a)), dt)      # toprak yolda ağır gidilir
 	if a.hava:
 		if a.destek and a.yol.is_empty() and not kisiler.is_empty() and randf() < dt:
 			var h: Dictionary = kisiler.pick_random()
@@ -4112,7 +4106,7 @@ func _arac_ciz(a: Dictionary, dt: float) -> void:
 		Modeller.deger(d, "tepe", 1.0)
 	var g: Dictionary = a.g
 	# Yerine oturmuş araçta hesaplanacak bir şey yok; yalnız kulesi işler.
-	var otur: bool = not hava and a.tip != 7 and sokak == null and a.p == g.son and a.get("kay", Vector2.ZERO) == g.get("kay", Vector2.ZERO) and g.hz < .01 and absf(g.ivme) < .05 and g.eh.length_squared() < .0001 and g.egim.length_squared() < .0001 and a.get("indi", false) and not a.has("ka") and (savunma == null or absf(wrapf(a.get("ha", g.yon) - g.yon, -PI, PI)) < .01)
+	var otur: bool = not hava and a.tip != 7 and sokak == null and a.p == g.son and g.hz < .01 and absf(g.ivme) < .05 and g.eh.length_squared() < .0001 and g.egim.length_squared() < .0001 and a.get("indi", false) and not a.has("ka") and (savunma == null or absf(wrapf(a.get("ha", g.yon) - g.yon, -PI, PI)) < .01)
 	if otur and g.get("otur", false):
 		if dt > 0: _su_topu(a, d, dt)
 		return
@@ -4165,9 +4159,7 @@ func _arac_ciz(a: Dictionary, dt: float) -> void:
 			if g.ivme < -4.5 and hz > 1.5:
 				var geri := Vector2(sin(g.yon), cos(g.yon)) * L * .34
 				for s in [-.8, .8]: efekt.toz(efekt.v3(a.p + geri + geri.orthogonal().normalized() * s, .1), efekt.v3(f / dt * .25), efekt.adet(14, dt), Color(.85, .87, .9, .3) if kar_ else Color(.74, .74, .74, .24), 1.5)
-	var kay: Vector2 = a.get("kay", Vector2.ZERO)      # ormanda öteki aracın yanından geçiş
-	g.kay = kay
-	d.position = Vector3(a.p.x + kay.x, yer_y(a.p + kay) + a.get("yuk", 0.0) + (sin(_zaman * 1.5 + a.get("sira", 0)) * .25 if hava else 0.0), a.p.y + kay.y)
+	d.position = Vector3(a.p.x, yer_y(a.p) + a.get("yuk", 0.0) + (sin(_zaman * 1.5 + a.get("sira", 0)) * .25 if hava else 0.0), a.p.y)
 	if a.tip == Yangin.UCAK: d.position.y = a.get("yuk", 14.0)      # araziyi izlemez, sallanmaz
 	d.rotation.y = g.yon
 	if not hava and yangin != null and yangin.orman:

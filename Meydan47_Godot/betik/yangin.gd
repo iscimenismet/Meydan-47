@@ -172,44 +172,13 @@ func yola_sur(a: Dictionary, p: Vector2) -> void:
 	if yol.is_empty(): return
 	# Geride kalan ilk noktaya dönüp gelmez.
 	if yol.size() > 1 and a.p.distance_to(yol[1]) < yol[0].distance_to(yol[1]): yol.remove_at(0)
-	if durak != null: yol.append(durak)
+	var yon: Vector2 = yol[-1] - (yol[-2] if yol.size() > 1 else a.p)
+	# Son yol noktasına uğramadan çaprazdan kenara yanaşır; yoksa araç durakta yan döner.
+	if durak != null: yol[-1] = durak
 	a.destek = false
 	a.yol = yol
 	a.hp = yol[-1]
-	a.ha = s._yone(yol[-1 if durak == null else -2] - (yol[-2 if durak == null else -3] if yol.size() > (1 if durak == null else 2) else a.p))
-
-## Ormanda öndeki aracın hızına iner; duran ya da karşıdan gelenin yanından geçer.
-func arac_hizi(a: Dictionary) -> float:
-	var v := 14.0
-	if a.yol.is_empty(): return v
-	var y: Vector2 = (a.yol[0] - a.p).normalized()
-	for o in _yer_araclari(a):
-		if o.yol.is_empty() or (o.yol[0] - o.p).dot(y) <= 0: continue
-		# Çatalda iki araç birbirini "önümde" görebilir: ilk gelen yol alır, yoksa ikisi de sonsuza dek bekler.
-		if (a.p - o.p).dot((o.yol[0] - o.p).normalized()) > 0 and s.araclar.find(a) < s.araclar.find(o): continue
-		var f: Vector2 = o.p - a.p
-		var bos: float = f.dot(y) - (s._olcu(a.tip).y + s._olcu(o.tip).y) * .5
-		if f.dot(y) > 0 and absf(f.cross(y)) < 2.4 and bos < 6: v = minf(v, maxf(0.0, o.hz + (bos - 1.5) * 2.0))
-	return v
-
-## Gövdeler birbirinin içine girmez: geçen araç ötekinin yanından dolanır. Kayma yalnız görüntü konumundadır
-## (a.kay); araç yol noktalarından sapmadığı için iki araç birbirini kilitlemez.
-func ayir(a: Dictionary, dt: float) -> void:
-	var hedef := Vector2.ZERO
-	if not a.yol.is_empty():
-		var y: Vector2 = (a.yol[0] - a.p).normalized()
-		var sag := y.orthogonal()
-		for o in _yer_araclari(a):
-			var f: Vector2 = a.p - o.p - o.get("kay", Vector2.ZERO)
-			var en: float = (s._olcu(a.tip).x + s._olcu(o.tip).x) * .5 + .5
-			var boy: float = (s._olcu(a.tip).y + s._olcu(o.tip).y) * .5 + 4.0
-			var yanal := f.dot(sag)
-			if absf(f.dot(y)) > boy or absf(yanal) >= en: continue
-			# Karşılaşmada herkes kendi sağına; duran aracın hangi yanı açıksa oradan.
-			var yon := signf(yanal) if o.yol.is_empty() and absf(yanal) > .3 else 1.0
-			hedef = sag * (yon * en - yanal)
-	var k: Vector2 = a.get("kay", Vector2.ZERO).move_toward(hedef, dt * 6.0)
-	a.kay = Vector2.ZERO if k.length() < .02 else k
+	a.ha = s._yone(yon)
 
 ## Alevi su topuyla dışarıdan vuracak yol noktası: menzil içinde, alevin dibinde değil, başka aracın üstünde değil.
 func _atis_yeri(a: Dictionary, hed: Vector2) -> Vector2:
@@ -234,9 +203,11 @@ func _arac_surus(a: Dictionary) -> void:
 	for e in s.ekipler:
 		if e.tip != "fire" or not is_same(e.kaynak, a) or _is(e).is != "sondur": continue
 		var c: Vector2 = e.yg.h.yer
-		if a.p.distance_to(c) <= TOP_MENZIL - 2 and a.p.y < 0: return
+		var d: float = a.p.distance_to(c)
+		if d <= TOP_MENZIL - 2 and a.p.y < 0: return
 		var q := _atis_yeri(a, c)
-		if q.distance_to(a.p) > 4: yola_sur(a, q)
+		# Dar yolda ileri geri dönüp durmasın: yalnız belirgin yaklaşacaksa yer değiştirir.
+		if q.distance_to(a.p) > 4 and (a.p.y >= 0 or q.distance_to(c) < d - 6): yola_sur(a, q)
 		return
 
 func _v(p: Vector2, y := 0.0) -> Vector3: return Vector3(p.x, y + yer_y(p), p.y)
