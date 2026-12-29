@@ -23,6 +23,7 @@ const ORMAN_Z0 := -62
 const MERDIVENLI := 26
 const MERDIVEN_MENZIL := 29.0        # yükselen sepet öteki araçların yetişemediği yere sıkar
 const ZIRVE_Y := 10.0                # bundan yüksekteki sırt karadan ulaşılmaz
+const YOL_BOSLUK := 5.0              # yol ortasından bu kadarı araçlarındır
 const KACIN := 4.6                  # itfaiyeci yanan noktaya bundan fazla yaklaşmaz
 const KOVA_DOK := 2.2               # kovanın boşalma süresi
 const ARAZI := {"yamac": "Yamaç", "vadi": "Vadi", "dag": "Dağ"}
@@ -138,7 +139,7 @@ func _yol_agi_kur() -> void:
 			if once >= 0 and once != no[k]: yol_agi.connect_points(once, no[k])
 			once = no[k]
 
-const BANKET := 3.1              # aracın yol ortasından kenara yanaşma payı: yanından öteki geçer
+const BANKET := 2.7              # aracın yol ortasından kenara yanaşma payı: yanından öteki geçer
 
 func _yer_araclari(a: Dictionary) -> Array: return s.araclar.filter(func(o): return not o.hava and not is_same(o, a))
 
@@ -147,16 +148,34 @@ func _durak_bos(a: Dictionary, p: Vector2) -> bool:
 	var L: float = s._olcu(a.tip).y
 	return _yer_araclari(a).all(func(o): return o.hp.distance_to(p) > (L + s._olcu(o.tip).y) * .5 + 1.2)
 
+## Aracın boyu kadar yolda (iki nokta geriden iki nokta ileriye) yolun ne kadar kıvrıldığı.
+func _viraj(id: int) -> float:
+	var kom := yol_agi.get_point_connections(id)
+	if kom.size() != 2: return 0.0
+	var q := yol_agi.get_point_position(id)
+	var uc := []
+	for k in kom:
+		var once := id
+		var n: int = k
+		for i in 1:
+			for x in yol_agi.get_point_connections(n):
+				if x != once:
+					once = n
+					n = x
+					break
+		uc.append(yol_agi.get_point_position(n))
+	return absf((q - uc[0]).angle_to(uc[1] - q))
+
 ## Yol noktasının kenarındaki boş durak; hedefe bakan kenar önce denenir. Boş yoksa null.
 func _kenar(a: Dictionary, id: int, hed: Vector2):
 	var q := yol_agi.get_point_position(id)
 	var kom := yol_agi.get_point_connections(id)
-	if kom.is_empty(): return null
+	if kom.is_empty() or _viraj(id) > .5: return null      # virajda uzun gövde düz duramaz, ağaca taşar
 	var yan := (yol_agi.get_point_position(kom[0]) - q).normalized().orthogonal()
 	if yan.dot(hed - q) < 0: yan = -yan
 	for m in [BANKET, -BANKET]:
 		var p: Vector2 = q + yan * m
-		if arazi == "vadi" and p.y < -2 and absf(p.x - dere_x(p.y)) < 3.0: continue      # dereye inmez
+		if arazi == "vadi" and p.y < -2 and absf(p.x - dere_x(p.y)) < 3.6: continue      # dereye inmez
 		if _durak_bos(a, p): return p
 	return null
 
@@ -176,14 +195,19 @@ func yola_sur(a: Dictionary, p: Vector2) -> void:
 	# Geride kalan ilk noktaya dönüp gelmez.
 	if yol.size() > 1 and a.p.distance_to(yol[1]) < yol[0].distance_to(yol[1]): yol.remove_at(0)
 	var yon: Vector2 = yol[-1] - (yol[-2] if yol.size() > 1 else a.p)
-	# Son yol noktasına uğramadan çaprazdan kenara yanaşır; yoksa araç durakta yan döner.
 	if durak != null:
+		# Park yönü yolun yönüdür: çapraz duran gövde ağaçlara taşar.
+		var kom := yol_agi.get_point_connections(id)
+		var teget := (yol_agi.get_point_position(kom[0]) - yol_agi.get_point_position(id)).normalized()
+		if teget.dot(yon) < 0: teget = -teget
+		yon = teget
+		# Zaten yanındaysa kıpırdamaz; yan yan kaymak için dönüp durmaz.
+		if a.p.distance_to(durak) < 3.5 and a.yol.is_empty(): return
+		# Son metreler yola paralel: kenara önceden yanaşıp düz girer.
+		var geri: Vector2 = durak - yon * 6.0
+		while yol.size() > 1 and yol[-2].distance_to(durak) < 6.5: yol.remove_at(yol.size() - 2)
 		yol[-1] = durak
-		# Son metreler yola paralel: çapraz durup gövdesiyle yolu kapatmaz.
-		var geri: Vector2 = durak - yon.normalized() * 6.0
-		if a.p.distance_to(durak) > 10:
-			while yol.size() > 1 and yol[-2].distance_to(durak) < 6.5: yol.remove_at(yol.size() - 2)
-			yol.insert(yol.size() - 1, geri)
+		if (durak - a.p).dot(yon) > 6.0 or a.p.distance_to(durak) > 10: yol.insert(yol.size() - 1, geri)
 	a.destek = false
 	a.yol = s._yumusat(a.p, yol, 3.0)      # köşeleri yay çizerek döner
 	a.hp = yol[-1]
@@ -586,7 +610,7 @@ func manzara(ekle: Callable, rs: RandomNumberGenerator, gece: bool) -> void:
 	# Orman tabanı: maki, kaya, devrik kütük. Yanabilen alanın içinde de vardır, yolu kesmez.
 	for i in 260:
 		var p := Vector2(rs.randf_range(-48, 48), rs.randf_range(-70, -4))
-		if yol_uzak(p) < 4.3: continue      # kenara yanaşan araca yer kalır
+		if yol_uzak(p) < YOL_BOSLUK + 1.0: continue      # kenara yanaşan araca yer kalır
 		if i % 7 == 0: koy.call(Sehir.kaya(), p, rs.randf() * TAU, rs.randf_range(.25, .7) * (1.8 if arazi == "dag" else 1.0))
 		elif i % 11 == 3: koy.call(kutuk(), p, rs.randf() * TAU, rs.randf_range(.8, 1.2))
 		else: koy.call(maki(), p, rs.randf() * TAU, rs.randf_range(.6, 1.35))
@@ -652,11 +676,13 @@ func _orman_kur() -> void:
 				if arazi == "vadi" and absf(q.x - dere_x(q.y)) < 3.0: q.x = dere_x(q.y) + (3.0 if q.x > dere_x(q.y) else -3.0)
 				# Yolun üstü açık kalır: ağaç kenara kayar.
 				# Bir yoldan itilen ağaç öteki yol parçasına düşebilir: birkaç kez dener, olmazsa dikmez.
-				for dene in 4:
+				# Boşluk, kenara yanaşan aracın dış yüzü ile ağacın taç yarıçapı kadardır.
+				var bos := YOL_BOSLUK + 1.35 * o
+				for dene in 5:
 					var yk := yol_yakin(q)
-					if q.distance_to(yk) >= 2.8: break
-					q = yk + ((q - yk).normalized() if q != yk else Vector2.RIGHT) * 3.0
-				if yol_uzak(q) < 2.5: continue
+					if q.distance_to(yk) >= bos: break
+					q = yk + ((q - yk).normalized() if q != yk else Vector2.RIGHT) * (bos + .1)
+				if yol_uzak(q) < bos or arazi == "vadi" and absf(q.x - dere_x(q.y)) < 2.6: continue      # dereye dikilmez
 				if arazi == "dag" and yer_y(q) > 12.0:
 					o *= .55
 					boy *= .5

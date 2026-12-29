@@ -43,6 +43,10 @@ betik/ses.gd         sesler (koddan üretilir)
 KISAYOLLAR
 Boşluk anons · P durdur · Y araç yerleşimi · R döndür · 1-9 ekip seç · Esc menü · Tekerlek veya iki parmak yakınlaştırma
 
+SÜRÜM 5.14.3
+- Orman araçları ağaçların içinden geçmiyor: toprak yolun iki yanında açık şerit var, araçlar
+  virajda değil düzlükte ve yola paralel park eder.
+
 SÜRÜM 5.14.2
 - Merdivenli, kurtarma yaparken su harcamaz; üst kattaki aleve de dokunarak çevrilir.
 - Geri geri park eden araç ters yöne bakıyor sayılmaz; dönecek yer yoksa üç hamle yerine geri gider.
