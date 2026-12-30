@@ -1,0 +1,22 @@
+{
+  "name": "yunus01-adana",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "veri": "node tools/isle.mjs",
+    "dev": "vite --host",
+    "build": "tsc --noEmit && vite build && node tools/tek-sayfa.mjs",
+    "preview": "vite preview --host",
+    "test": "node --experimental-strip-types --test tests/*.test.mjs",
+    "e2e": "node tests/oyun-bot.mjs"
+  },
+  "dependencies": {
+    "three": "^0.188.0"
+  },
+  "devDependencies": {
+    "@types/three": "^0.188.0",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6"
+  }
+}

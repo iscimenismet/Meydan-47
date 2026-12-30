@@ -1,0 +1,64 @@
+:root { --lac: rgba(10,18,44,.84); --mavi: #2f6bff; --kirmizi: #e3232f; --o: 1; --ust: env(safe-area-inset-top, 0px); --alt: env(safe-area-inset-bottom, 0px); --sol: env(safe-area-inset-left, 0px); --sag: env(safe-area-inset-right, 0px); }
+* { margin: 0; padding: 0; box-sizing: border-box; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+html, body { width: 100%; height: 100%; overflow: hidden; background: #0b1430; color: #fff; font: 14px system-ui, -apple-system, Arial, sans-serif; touch-action: none; overscroll-behavior: none; position: fixed; }
+#sahne { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+#ui { position: fixed; inset: 0; pointer-events: none; }
+#ui button, #direksiyon, .ortu, .kart { pointer-events: auto; }
+button { font: inherit; font-weight: 700; color: #fff; background: var(--lac); border: 2px solid rgba(255,255,255,.28); border-radius: 14px; min-height: 48px; min-width: 48px; cursor: pointer; }
+button.basili, button:active { background: var(--mavi); }
+.gizli { display: none !important; }
+#harita-kutu { position: absolute; left: calc(8px + var(--sol)); top: calc(8px + var(--ust)); }
+#mini { width: 122px; height: 122px; border-radius: 50%; border: 2px solid rgba(255,255,255,.6); background: #1b2442; display: block; pointer-events: auto; }
+#sokak { margin-top: 4px; max-width: 150px; background: var(--lac); border-radius: 8px; padding: 3px 8px; font-size: 12px; font-weight: 700; }
+#ust-sag { position: absolute; right: calc(8px + var(--sag)); top: calc(8px + var(--ust)); display: flex; gap: 8px; }
+#ust-sag button { width: 56px; height: 52px; font-size: 11px; line-height: 1.1; }
+#ust-sag button b { display: block; font-size: 18px; }
+#siren.acik { background: var(--kirmizi); border-color: #fff; } #cakar.acik { background: var(--mavi); border-color: #fff; }
+#gorev { position: absolute; right: calc(8px + var(--sag)); top: calc(68px + var(--ust)); width: 214px; background: var(--lac); border-radius: 12px; padding: 8px 10px; font-size: 12px; line-height: 1.35; }
+#gorev h4 { font-size: 13px; } #gorev .cubuk { height: 9px; background: #333c60; border-radius: 5px; overflow: hidden; margin: 5px 0 2px; } #gorev .cubuk i { display: block; height: 100%; background: #39d37a; }
+#altyazi { position: absolute; left: 50%; transform: translateX(-50%); top: calc(10px + var(--ust)); width: min(340px, calc(100vw - 524px)); min-width: 240px; display: flex; flex-direction: column; gap: 4px; }
+#altyazi div { background: rgba(0,0,0,.82); border-left: 4px solid var(--mavi); border-radius: 8px; padding: 6px 10px; font-size: 13px; line-height: 1.3; }
+#cagri { position: absolute; left: 50%; transform: translateX(-50%); top: calc(70px + var(--ust)); width: min(330px, calc(100vw - 20px)); background: var(--lac); border: 2px solid var(--kirmizi); border-radius: 14px; padding: 10px 12px; font-size: 12.5px; line-height: 1.4; z-index: 2; }
+#cagri h3 { font-size: 15px; } #cagri .sira { display: flex; gap: 8px; margin-top: 8px; } #cagri button { flex: 1; min-height: 48px; }
+.ana { background: var(--kirmizi); }
+#gosterge { position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(10px + var(--alt)); text-align: center; background: var(--lac); border-radius: 12px; padding: 4px 14px; min-width: 96px; }
+#gosterge b { font-size: 28px; font-variant-numeric: tabular-nums; } #gosterge small { display: block; font-size: 11px; }
+#direksiyon { position: absolute; left: var(--sol); bottom: var(--alt); width: 44vw; height: 46vh; touch-action: none; }
+#kol { position: absolute; left: calc(20px * var(--o)); bottom: calc(26px * var(--o)); width: calc(150px * var(--o)); height: calc(70px * var(--o)); border-radius: 40px; background: rgba(10,18,44,.45); border: 2px solid rgba(255,255,255,.35); pointer-events: none; }
+#kol i { position: absolute; left: 50%; top: 50%; width: calc(58px * var(--o)); height: calc(58px * var(--o)); margin: calc(-29px * var(--o)); border-radius: 50%; background: rgba(255,255,255,.75); }
+#ikili { position: absolute; left: calc(16px + var(--sol)); bottom: calc(24px + var(--alt)); display: flex; gap: 14px; }
+#ikili button { width: calc(82px * var(--o)); height: calc(82px * var(--o)); font-size: 30px; touch-action: none; }
+#pedal { position: absolute; right: calc(12px + var(--sag)); bottom: calc(14px + var(--alt)); display: flex; gap: 12px; align-items: flex-end; }
+#pedal button { border-radius: 24px; touch-action: none; }
+#gaz { width: calc(94px * var(--o)); height: calc(124px * var(--o)); background: rgba(30,140,70,.8); } #fren { width: calc(84px * var(--o)); height: calc(92px * var(--o)); background: rgba(170,40,40,.8); }
+#gaz.basili { background: #2fd06c; } #fren.basili { background: #ff4b4b; }
+#eylem { position: absolute; right: calc(16px + var(--sag)); bottom: calc(150px * var(--o) + var(--alt)); width: calc(190px * var(--o)); min-height: 58px; font-size: 16px; background: var(--mavi); border-color: #fff; touch-action: none; }
+#eylem i { display: block; height: 5px; background: #39d37a; width: 0; border-radius: 3px; }
+body.solak #direksiyon { left: auto; right: var(--sag); } body.solak #kol { left: auto; right: calc(20px * var(--o)); } body.solak #ikili { left: auto; right: calc(16px + var(--sag)); }
+body.solak #pedal { right: auto; left: calc(12px + var(--sol)); flex-direction: row-reverse; } body.solak #eylem { right: auto; left: calc(16px + var(--sol)); }
+.ortu { position: absolute; inset: 0; background: rgba(7,12,32,.9); display: flex; flex-direction: column; align-items: center; overflow: auto; touch-action: pan-y; padding: calc(16px + var(--ust)) calc(16px + var(--sag)) calc(16px + var(--alt)) calc(16px + var(--sol)); z-index: 5; }
+.ortu > .ic { width: min(420px, 100%); margin: auto; display: flex; flex-direction: column; gap: 9px; }
+.ortu h2 { font-size: 22px; text-align: center; } .ortu p, .ortu li { line-height: 1.45; color: #d6def5; } .ortu ul { padding-left: 18px; } .ortu a { color: #8fb4ff; }
+.ortu label { display: flex; justify-content: space-between; align-items: center; gap: 10px; min-height: 40px; } .ortu input[type=range] { width: 55%; touch-action: none; } .ortu input[type=checkbox] { width: 24px; height: 24px; }
+.ortu select { font: inherit; padding: 6px; border-radius: 8px; }
+@media (orientation: landscape) { #menu > .ic { margin: auto auto auto 2vw; width: 300px; } }
+#menu { background: linear-gradient(90deg, rgba(7,12,32,.88), rgba(7,12,32,.25)); } #menu h1 { font-size: 46px; letter-spacing: 3px; text-align: center; } #menu h1 + div { text-align: center; letter-spacing: 6px; font-size: 13px; color: #ffb4b8; margin-bottom: 8px; }
+.atif { font-size: 11px; text-align: center; color: #b7c2e4; }
+#tam { position: absolute; inset: 0; z-index: 6; background: #101834; pointer-events: auto; touch-action: none; } #tam canvas { width: 100%; height: 100%; display: block; }
+#tam .ust { position: absolute; top: calc(8px + var(--ust)); left: calc(8px + var(--sol)); right: calc(8px + var(--sag)); display: flex; gap: 8px; align-items: center; pointer-events: none; } #tam .ust span { flex: 1; background: var(--lac); border-radius: 8px; padding: 6px 10px; font-size: 12px; } #tam .ust button { pointer-events: auto; }
+#tam .alt { position: absolute; bottom: calc(6px + var(--alt)); left: 0; right: 0; text-align: center; font-size: 11px; background: rgba(0,0,0,.6); }
+#hata-ayik { position: absolute; left: calc(8px + var(--sol)); top: calc(170px + var(--ust)); font: 11px monospace; background: rgba(0,0,0,.6); padding: 4px 6px; white-space: pre; }
+#dondur { background: var(--lac); border-radius: 10px; padding: 6px 8px 6px 12px; display: none; align-items: center; justify-content: center; gap: 8px; font-size: 12px; }
+@media (orientation: portrait) {
+  #dondur { display: flex; }
+  #mini { width: 100px; height: 100px; } #sokak { max-width: 120px; }
+  #altyazi { width: calc(100vw - 20px); top: calc(170px + var(--ust)); }
+  #cagri { top: calc(232px + var(--ust)); }
+  #gorev { width: 178px; }
+  #gosterge { left: auto; right: calc(12px + var(--sag)); transform: none; bottom: calc(232px * var(--o) + var(--alt)); }
+  #gaz { width: calc(82px * var(--o)); height: calc(112px * var(--o)); } #fren { width: calc(72px * var(--o)); height: calc(84px * var(--o)); }
+  #direksiyon { width: 46vw; height: 34vh; }
+  #eylem { bottom: calc(140px * var(--o) + var(--alt)); width: calc(160px * var(--o)); }
+  body.solak #gosterge { right: auto; left: 12px; }
+}
+@media (max-height: 420px) { #gorev { font-size: 11px; } #menu h1 { font-size: 34px; } #menu button { min-height: 44px; } #mini { width: 104px; height: 104px; } }
