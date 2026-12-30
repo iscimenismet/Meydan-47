@@ -47,6 +47,14 @@ def calistir():
             if "mesh" not in nd:
                 continue
             ad, M = nd.get("name", ""), matris(nd)
+            teker = None
+            if ad.startswith("Wheel"):      # eksen ve yarıçap tekerin bütününden: parça parça alınırsa jant lastikten ayrı döner
+                hepsi = []
+                for p in j["meshes"][nd["mesh"]]["primitives"]:
+                    q = dizi(j, b, p["attributes"]["POSITION"]).astype(float)
+                    hepsi.append((np.c_[q, np.ones(len(q))] @ M.T)[:, :3])
+                h = oyun(np.concatenate(hepsi))
+                teker = ((h.max(0) + h.min(0)) / 2, (h[:, 1].max() - h[:, 1].min()) / 2)
             for p in j["meshes"][nd["mesh"]]["primitives"]:
                 v = dizi(j, b, p["attributes"]["POSITION"]).astype(float)
                 v = (np.c_[v, np.ones(len(v))] @ M.T)[:, :3]
@@ -86,9 +94,8 @@ def calistir():
                         pal_yeri = ((h.max(0) + h.min(0)) / 2).round(3)
                     s = s - pal_yeri
                 if tk:
-                    h = oyun(v)
-                    orta = (h.max(0) + h.min(0)) / 2
-                    ekle(y, "boya", s, renk, (2 if orta[2] < 0 else 1, round(float((h[:, 1].max() - h[:, 1].min()) / 2), 3)),
+                    orta, yaricap = teker
+                    ekle(y, "boya", s, renk, (2 if orta[2] < 0 else 1, round(float(yaricap), 3)),
                          (round(float(orta[0]), 3), round(float(orta[2]), 3)))
                 elif isim in ("Smoke", "Armoured glass", "Canopy"):
                     ekle(y, "cam", s, renk)

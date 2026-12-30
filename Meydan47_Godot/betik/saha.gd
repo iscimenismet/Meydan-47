@@ -3944,6 +3944,7 @@ func _ekip_eylem(e: Dictionary, u: Dictionary) -> Array:
 	if taktik != null and e.get("cevre", false): return [Modeller.YURU if u.hareket else Modeller.DUR, f * .3, "tabanca" if u.no == 1 else ""]
 	if kalkan and tur in ["armed", "bina"] and not oncu(e, u): return [Modeller.YURU, 0.0, esya] if u.hareket else [Modeller.KALKAN if u.hd < 15 else Modeller.DUR, f, esya]
 	if u.hareket and tur in ["armed", "bina"] and u.hd < (MENZIL_BAK if taktik != null else 16.0) and e.tip != "medic": return [Modeller.NISAN_YURU, 0.0, esya if kalkan else ("tufek" if e.tip in UZUN_SILAH else "tabanca")]
+	if u.hareket and konvoy is Dag: return [Modeller.NISAN_YURU if u.hd < 34 else Modeller.YURU, 0.0, "tufek"]
 	if u.hareket: return [Modeller.YURU, 0.0, "cop" if yontem == "baton" and kavga and esya == "" else esya]
 	match tur:
 		"konvoy":

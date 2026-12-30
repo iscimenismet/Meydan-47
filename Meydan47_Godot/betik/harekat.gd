@@ -523,7 +523,7 @@ func _catisma(dt: float) -> void:
 		u.hd = u.p.distance_to(h.p)
 		var f: Vector2 = h.p - u.p
 		if u.yol.is_empty(): u.yon = atan2(-f.x, -f.y)
-		if u.at_bek > 0 or not u.yol.is_empty(): continue
+		if u.at_bek > 0 or not u.yol.is_empty() and not yuruyerek_atar(): continue
 		u.at_bek = randf_range(.8, 1.5) * (.75 if ileri else 1.0)
 		var kulede: bool = h.get("tip", "") == "nisanci"
 		var h_ := {"acik": true, "son": h.p, "yuk": 0.0} if kulede else _hat(u.p, h.p)
@@ -536,6 +536,7 @@ func _catisma(dt: float) -> void:
 		# İçeride karanlık isabeti düşürür; fişek aydınlatır, flaş düşmanı açıkta bırakır.
 		var gor := 1.0 if not ic else (1.6 if flas_sn > 0 else 1.0 if fisek_sn > 0 else .6)
 		var ort := .6 if kulede else (.4 if kapali(h.p, u.p) else 1.15)
+		if not u.yol.is_empty(): gor *= .5      # yürürken isabet yarıya iner
 		if randf() < .2 * clampf(1.3 - u.hd / MENZIL, .35, 1.0) * (1.6 if h == odak else 1.0) * gor * ort: _vuruldu(h, 34.0)
 	for d in canli(): _dusman_adim(d, dostlar, dt)
 	if not ic and evre == "pusu": _bos_tim(dt)
@@ -558,6 +559,9 @@ func _bos_tim(dt: float) -> void:
 			if e.u[i].yere: continue
 			e.u[i].siper = false
 			e.u[i].yol = [l[i]]
+
+## Dağdaki komandolar yürürken de ateş eder.
+func yuruyerek_atar() -> bool: return false
 
 func _vuruldu(d: Dictionary, g: float) -> void:
 	_dusman_vur(d, g)

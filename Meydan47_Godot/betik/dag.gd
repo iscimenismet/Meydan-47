@@ -11,6 +11,7 @@ const ALMA_YER := [Vector2(-9, -112), Vector2(9, -112)]
 const YOGUN_SN := 12.0              # helikopterin yoğun ateş süresi
 const NOBET_MENZIL := 52.0          # komandolardan bu kadar uzaktaki silahlıya havadan ateş edilmez
 const MAGARA_IC := Vector2(0, -4.0) # mağara ağzından odanın ortası
+const CATISMA := 30.0              # bu kadar yakında görülen silahlıda tim durup çatışır
 const EB_MENZIL := 22.0
 # Kamptaki silahlılar: [yer, tür]. Mevzide, kulede, çadır arasında ve komuta binasının önünde.
 const KAMPTA := [[Vector2(-30, -146.3), "mg"], [Vector2(-9, -141.3), ""], [Vector2(13, -143.3), "mg"], [Vector2(33, -149.3), ""], [Vector2(-44.6, -176), ""], [Vector2(46.6, -180), ""],
@@ -26,6 +27,10 @@ var otomatik := false               # tim kendi ilerler: bir kez basmak yeter
 var _oto_bek := 0.0
 var _sokul := 0                     # aynı yerde kaldıkça tim düşmana daha çok yaklaşır
 var _son_canli := -1
+var _catisiyor := false
+var _temiz_sn := 0.0
+var _sikisma := 0.0                 # ateş hattında kimse düşmeden geçen süre
+var _atil_sn := 0.0                 # bu sürede temas olsa da yürünür
 var tahliye := false
 var temas := false
 var _temas_bildi := false
@@ -145,10 +150,27 @@ func _ucus(h: Dictionary, dt: float) -> void:
 				a.dugum.visible = false
 				_hal(h, "uzakta")
 		"destek":
-			a.yuk = move_toward(a.yuk, 13.0, 4.0 * dt)
-			var t: float = s._zaman * .42
-			# Cephenin ilerisinde döner: timin üstünü kapatmaz.
-			_git(a, _cephe() + Vector2(cos(t) * 24.0, sin(t) * 8.0 - 9.0), 20.0, dt)
+			a.yuk = move_toward(a.yuk, 12.0, 4.0 * dt)
+			var t: float = s._zaman * .55
+			# Ateş edeceği silahlının ilerisinde döner: hedefi ve timi ekranda kapatmaz. Hedef yoksa timin ilerisinde.
+			var d = _heli_hedef()
+			var m: Vector2 = d.p if d != null else _cephe()
+			_git(a, m + Vector2(cos(t) * 13.0, sin(t) * 5.0 - 17.0), 24.0, dt)
+
+## Nişancının hedefi: işaretli silahlı, yoksa komandolara en yakın olan. Mağaradakini göremez.
+func _heli_hedef():
+	var dostlar := korumalar()
+	if odak != null and odak.can > 0 and not odak.has("magara"): return odak
+	var en = null
+	var m := NOBET_MENZIL
+	for d in canli():
+		if d.has("magara"): continue
+		for u in dostlar:
+			var x: float = u.p.distance_to(d.p)
+			if x < m:
+				m = x
+				en = d
+	return en
 
 func _hal(h: Dictionary, ne: String) -> void:
 	h.hal = ne
@@ -224,7 +246,8 @@ func adim(dt: float) -> void:
 	if not temas: _temas_sn = 0.0
 	if temas and not _temas_bildi:
 		_temas_bildi = true
-		for e in s.ekipler: _siper(e, Vector2.ZERO)
+		if not otomatik:
+			for e in s.ekipler: _siper(e, Vector2.ZERO)
 		s.soyle("Temas! Tim siper aldı. Yandan sarmak için yere dokun.", 5)
 		Ses.siren()
 	if yakin > 60.0: _temas_bildi = false
@@ -283,6 +306,7 @@ func _bitis_bak() -> void:
 		s._sonuc(false)
 
 func _bos_tim(dt: float) -> void:
+	if otomatik: return
 	for e in s.ekipler:
 		e.emir = maxf(0.0, e.get("emir", 0.0) - dt)
 		var ayakta: Array = e.u.filter(func(u): return not u.yere)
@@ -340,6 +364,7 @@ func _siper(e: Dictionary, _m: Vector2) -> void:
 	for i in e.u.size():
 		var u: Dictionary = e.u[i]
 		if u.yere: continue
+		u.erase("sira_yol")
 		u.siper = true
 		u.yol = _rota(u.p, l[i])
 
@@ -487,21 +512,25 @@ func _nobet_ates(dt: float) -> void:
 	heli_sn = maxf(0.0, heli_sn - dt)
 	_heli_bek -= dt
 	if _heli_bek > 0 or tahliye: return
-	_heli_bek = .45 if heli_sn > 0 else 2.2
-	var dostlar := korumalar()
+	_heli_bek = .25 if heli_sn > 0 else 1.1
+	var d = _heli_hedef()
+	if d == null: return
 	for h in heliler:
-		if h.hal != "destek": continue
-		# Mağaradakini ve damın altındakini göremez.
-		var l := canli().filter(func(d): return not d.has("magara") and d.p.distance_to(h.a.p) < MENZIL + 20.0 and dostlar.any(func(u): return u.p.distance_to(d.p) < NOBET_MENZIL))
-		if l.is_empty(): continue
-		var d: Dictionary = odak if odak != null and l.has(odak) else l.pick_random()
+		if h.hal != "destek" or d.p.distance_to(h.a.p) > MENZIL + 6.0: continue
 		var a: Vector3 = s.efekt.v3(h.a.p, yer_y(h.a.p) + h.a.yuk + .6)
 		var hedef: Vector3 = s.efekt.v3(d.p, yer_y(d.p) + .6)
 		s.efekt.namlu(a, (hedef - a).normalized())
-		for i in 4: s.efekt.mermi_izi(a, hedef + Vector3(randf_range(-1.1, 1.1), 0, randf_range(-1.1, 1.1)), false)
-		s.efekt.toz(hedef, Vector3(0, 1.5, 0), 5, Color(.8, .68, .48, .7), .8)
-		Ses.gurultu("silah", .45, .45, .7)
-		if randf() < (.45 if heli_sn > 0 else .2): _dusman_vur(d, 40.0)
+		for i in 5:
+			var q := hedef + Vector3(randf_range(-1.3, 1.3), 0, randf_range(-1.3, 1.3))
+			_kalin_iz(a.lerp(q, randf() * .25), q)
+			s.efekt.toz(q, Vector3(0, 2.0, 0), 2, Color(.85, .7, .48, .8), 1.0)
+		Ses.gurultu("silah", .55, .45, .7)
+		if randf() < (.3 if heli_sn > 0 else .16): _dusman_vur(d, 40.0)
+
+## Havadan açılan ateş uzaktan da seçilsin diye kalın iz bırakır.
+func _kalin_iz(a: Vector3, b: Vector3) -> void:
+	var f := b - a
+	s.efekt.at("alev", a, f.normalized() * 60.0, maxf(.06, f.length() / 60.0), .34, .3, Color(1, .86, .35, 1), 3, 0, 0, 0, .05)
 
 # --- Oyuncunun emirleri -------------------------------------------------------
 
@@ -511,28 +540,87 @@ func ileri_git() -> void:
 	otomatik = not otomatik
 	if not otomatik:
 		for e in s.ekipler:
-			for u in e.u: u.yol = []
+			for u in e.u:
+				u.erase("sira_yol")
+				u.yol = []
 		return s.soyle("Tim durdu.", 2)
 	_sokul = 0
 	_oto_bek = 0.0
+	_catisiyor = false
+	_sikisma = 0.0
+	_atil_sn = 0.0
 	_yuru_emri()
 	s.soyle("Tim mağaralara gidiyor." if canli().is_empty() else "Tim vadiden kampa ilerliyor.", 3)
 	Ses.telsiz()
 
-## Otomatik ilerleme: tim durmuş ve ateş edecek kimse görmüyorsa bir sonraki hedefe yürür.
+func yuruyerek_atar() -> bool: return true
+
+## Otomatik ilerleme: görünen silahlı varsa tim durup çatışır, temizlenince yürüyüşe döner.
 func _oto_adim(dostlar: Array, dt: float) -> void:
 	if canli().size() != _son_canli:
 		_son_canli = canli().size()
 		_sokul = 0
-	if not otomatik or tahliye or temiz(): return
-	if dostlar.any(func(u): return not u.yol.is_empty() or u.get("hed") != null):
+		_sikisma = 0.0
+	# Tek sıra kurulsun diye arkadakiler sırayla yola çıkar.
+	for u in dostlar:
+		if not u.has("sira_yol"): continue
+		u.sira_bek -= dt
+		if u.sira_bek <= 0:
+			u.yol = u.sira_yol
+			u.erase("sira_yol")
+	if not otomatik or tahliye or temiz():
+		_catisiyor = false
+		return
+	_atil_sn = maxf(0.0, _atil_sn - dt)
+	if _atil_sn > 0: return
+	if dostlar.any(func(u): return _gorulen(u.p, CATISMA) != null):
+		_temiz_sn = 0.0
+		if not _catisiyor:
+			_catisiyor = true
+			_mevzilen(dostlar)
+			s.soyle("Temas! Tim durdu, çatışıyor.", 3)
+		_sikisma += dt
+		if _sikisma > 9.0:      # uzaktan sonuç alınamıyor: sokul
+			_sikisma = 0.0
+			_sokul += 1
+			_catisiyor = false
+			_atil_sn = 3.5
+			_yuru_emri()
+		return
+	if _catisiyor:
+		_temiz_sn += dt
+		if _temiz_sn < 1.5: return
+		_catisiyor = false
+		_yuru_emri()
+		return
+	if dostlar.any(func(u): return not u.yol.is_empty() or u.has("sira_yol")):
 		_oto_bek = 0.0
 		return
 	_oto_bek += dt
-	if _oto_bek < 2.5: return
+	if _oto_bek < 1.5: return
 	_oto_bek = 0.0
 	_sokul += 1
 	_yuru_emri()
+
+## Herkes olduğu yerde durur; birkaç adımda siper varsa arkasına geçer.
+func _mevzilen(dostlar: Array) -> void:
+	var dolu: Array = []
+	for u in dostlar:
+		u.erase("sira_yol")
+		u.yol = []
+		u.siper = false
+		var en = null
+		var m := 6.0
+		for k in engeller:
+			if k[3] >= 1.75: continue
+			var q: Vector2 = k[0] + Vector2(0, .9)
+			if u.p.distance_to(q) < m and not dolu.any(func(x): return x.distance_to(q) < 1.1):
+				m = u.p.distance_to(q)
+				en = q
+		if en != null:
+			dolu.append(en)
+			u.siper = true
+			u.yol = _rota(u.p, en)
 
 func _yuru_emri() -> void:
 	if canli().is_empty():
@@ -540,12 +628,48 @@ func _yuru_emri() -> void:
 			if not magaralar[i].bakildi: return topluca(DagHarita.MAGARA[i] + MAGARA_IC)
 		return
 	var c := _merkez()
-	if c.y > -105.0: return topluca(Vector2(0, -116.0))
 	var d = null
+	var m := 1e9
 	for o in canli():
-		if d == null or c.distance_to(o.p) < c.distance_to(d.p): d = o
+		for u in korumalar():
+			if u.p.distance_to(o.p) < m:
+				m = u.p.distance_to(o.p)
+				d = o
+	if d == null: return
+	# Vadide tek sıra; silahlı yakınsa ya da kampa girildiyse üstüne gidilir.
+	if c.y > -105.0 and m > 26.0: return _sira_yuru(-116.0)
 	if d.has("magara"): topluca(DagHarita.MAGARA[d.magara] + Vector2(0, -2.0 if _sokul > 0 else 5.0))
 	else: topluca(d.p + Vector2(0, maxf(4.0, 17.0 - _sokul * 4.0)))
+
+## Vadinin kenarındaki yürüyüş çizgisi.
+func _yan(z: float, yon: float) -> Vector2:
+	return DagHarita.kisit(Vector2(DagHarita.orta(z) + yon * minf(DagHarita.genis(z) - 4.0, 6.5), z))      # dikey telefonda ikisi de ekranda kalsın
+
+## İki kol: tim vadinin iki yamacı boyunca tek sıra yürür.
+func _sira_yuru(hz: float) -> void:
+	var l := korumalar()
+	l.sort_custom(func(a, b): return a.p.x < b.p.x)
+	var yari := (l.size() + 1) / 2
+	for k in 2:
+		var kol := l.slice(0, yari) if k == 0 else l.slice(yari)
+		kol.sort_custom(func(a, b): return a.p.y < b.p.y)      # en öndeki başta
+		var yon := -1.0 if k == 0 else 1.0
+		for r in kol.size():
+			var u: Dictionary = kol[r]
+			var son: float = hz + r * 3.0
+			var yol: Array = []
+			var p: Vector2 = u.p
+			var z: float = u.p.y - 9.0
+			while z > son:
+				var q := _yan(z, yon)
+				yol.append_array(_rota(p, q))
+				p = q
+				z -= 14.0
+			yol.append_array(_rota(p, _yan(minf(son, u.p.y), yon)))
+			u.siper = false
+			u.yol = []
+			u.sira_yol = yol
+			u.sira_bek = r * .6
 
 func _merkez() -> Vector2:
 	var l := korumalar()
@@ -578,6 +702,7 @@ func topluca(q: Vector2) -> void:
 		for i in e.u.size():
 			var u: Dictionary = e.u[i]
 			if u.yere: continue
+			u.erase("sira_yol")
 			u.siper = siperde
 			u.yol = _rota(u.p, l[i])
 		e.emir = 12.0
@@ -677,6 +802,7 @@ func tahliye_iste() -> void:
 		for u in e.u:
 			if u.yere: continue
 			u.siper = false
+			u.erase("sira_yol")
 			var q: Vector2 = ALMA_YER[no % 2] + Vector2(((no / 2) % 3 - 1) * 1.6, -7.0 - (no / 6) * 1.4)
 			u.yol = _rota(u.p, q)
 			no += 1
@@ -746,8 +872,8 @@ func ipucu() -> Array:
 func odak_noktasi() -> Vector2:
 	if evre == "yol": return Vector2(0, DagHarita.LZ_Z - 6.0)
 	if tahliye: return DagHarita.ALMA + Vector2(0, -2)
-	var c := _cephe()
-	return c + Vector2(0, -10 if temas else -7)
+	var c := _cephe() if temas else _merkez()
+	return c + Vector2(0, -10 if temas else -5)
 
 func kayip_ipucu() -> String:
 	return "Açıkta kalma: tim mevzi, taş ev ve araçların arkasında az vurulur. Helikopterin yoğun ateşini kamp ağzına sakla."
@@ -801,4 +927,4 @@ func ciz_ust(u) -> void:
 		u.etiket(u.nok(d.p, KULE_Y + 2.4 if tip == "nisanci" else 2.5), ad, Color("c2410c") if odak == d else Color("8a1c2c"), 12)
 	# Kamp ekranda değilken yönü ve uzaklığı yazılır.
 	var uz := cephe.distance_to(DagHarita.KAMP)
-	if uz > 90.0 and not tahliye: u.etiket(Vector2(u.size.x * .5, 128), "▲ Kamp %d m" % (int(uz / 10.0) * 10), Color("6a3fd0"), 15)
+	if uz > 90.0 and not tahliye: u.etiket(Vector2(u.size.x * .5, 128), "Kamp %d m kuzeyde" % (int(uz / 10.0) * 10), Color("6a3fd0"), 15)

@@ -47,6 +47,12 @@ betik/ses.gd         sesler (koddan üretilir)
 KISAYOLLAR
 Boşluk anons · P durdur · Y araç yerleşimi · R döndür · 1-9 ekip seç · Esc menü · Tekerlek veya iki parmak yakınlaştırma
 
+SÜRÜM 5.35.0
+- Dağ: tim vadinin iki yanında tek sıra yürür, silahlı görünce durup siper alır ve çatışır, yürürken de ateş eder.
+- Helikopter ateş edeceği silahlının üstünde döner; ateşi kalın iz ve toz olarak görünür.
+- Makam aracı ve orman arazözünün tekerleri yerinde döner (jant lastikten ayrı dönüyordu).
+- iPhone'da boş kutu çıkan simge (kamp yönü, kamera döndürme) yazıya çevrildi.
+
 SÜRÜM 5.34.0
 - Dağ operasyonu: tim artık tek parça. Tim seçmek yok: yere dokun, hepsi oraya gider; düşmana dokun, ateş ona toplanır.
   "Kampa ilerle"ye bir kez basmak yeter, tim hedef hedef kendi yürür.

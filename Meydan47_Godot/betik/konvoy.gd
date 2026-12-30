@@ -749,8 +749,8 @@ func _artci_gostergesi(u) -> void:
 	var alt: float = u.size.y * .66
 	if p.x < -9000 or p.y > alt:
 		p = Vector2(u.size.x * .5, alt)
-		yazi += "  ▼"
+		yazi += " · geride"
 	elif p.y < 120:
 		p = Vector2(u.size.x * .5, 120)
-		yazi += "  ▲"
+		yazi += " · ileride"
 	u.etiket(p, yazi, renk, 17)

@@ -1442,7 +1442,7 @@ func _saha_ekrani() -> void:
 	_u.soru = A.dugme("?", _ne_yapayim)
 	var yanlar := [_u.dur, _u.soru, _u.odak]
 	if not telefon: yanlar.append_array([A.dugme("+", func(): uzaklik = maxf(_en_yakin_bakis(), uzaklik * .8)), A.dugme("−", func(): uzaklik = minf(240, uzaklik * 1.25))])
-	if saha.konvoy is Dag: yanlar.append(A.dugme("⟲", func(): kam_aci = wrapf(kam_aci + PI / 4, -PI, PI)))
+	if saha.konvoy is Dag: yanlar.append(A.dugme("360°", func(): kam_aci = wrapf(kam_aci + PI / 4, -PI, PI)))
 	for b in yanlar:
 		b.custom_minimum_size = Vector2(46, 44)
 		b.focus_mode = Control.FOCUS_NONE
