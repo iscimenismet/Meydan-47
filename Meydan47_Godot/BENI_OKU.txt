@@ -27,6 +27,7 @@ betik/mekan.gd       görev mekânları: zemin, yapılar, kenar eşyası
 betik/liman.gd       silahlı baskınların sanayi sahası
 betik/konak.gd       bina baskınlarının çevresi ve oda ayrıntıları
 betik/kar_izi.gd     karda ayak izi, kar tozu ve nefes
+betik/kapi_karari.gd bina baskınında kapıdaki süreli karar
 betik/op_yeri.gd     silahlı olay mekânları, siper eşyası ve bütün haritalardaki küçük ayrıntı
 betik/taktik.gd      silahlı olay taktiği: kol düzeni, zırhlıyla ilerleme, siper, çember, çatışma
 betik/sinema.gd      ihbar açılış filmi
@@ -50,6 +51,16 @@ betik/ses.gd         sesler (koddan üretilir)
 
 KISAYOLLAR
 Boşluk anons · P durdur · Y araç yerleşimi · R döndür · 1-9 ekip seç · Esc menü · Tekerlek veya iki parmak yakınlaştırma
+
+SÜRÜM 5.43.0 · KAPIDA SÜRELİ KARAR
+Bina baskını ve rehine görevlerinde geçerlidir (betik/kapi_karari.gd).
+- Tim kapıya dizilince ağır çekim başlar; kapıdan bir ses gelir, 6 saniyede Flaş, Sessiz ya da
+  Teslim çağrısı seçilir. Her oda için bir kez sorulur.
+- Habersizlerse sessiz, kapıyı kolluyorlarsa flaş, çözülüyorlarsa teslim çağrısı doğrudur.
+- Doğru karar: şüpheliler hazırlıksız yakalanır, her biri için %6 (en çok %30) fazla ödenek.
+- Yanlış karar: içeridekiler hazırdır, rehine vurulabilir.
+- Dinle: ipucunu kesinleştirir ama süre yer. Keşfi yapılmış odada ipucu zaten kesindir.
+- Timlere bırak: o görevde bir daha sorulmaz. Süre dolarsa tim seçili biçimiyle girer.
 
 SÜRÜM 5.42.0 · BASKIN VE VIP KORUMA GÖRSELLERİ
 Bütün silahlı, rehine ve VIP koruma görevlerinde geçerlidir.

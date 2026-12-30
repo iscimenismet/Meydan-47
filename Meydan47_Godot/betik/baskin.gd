@@ -166,6 +166,7 @@ func kapiya(e: Dictionary, i: int) -> void:
 	e.nokta = -1
 	e.kapi = i
 	e.ort = -1
+	e.erase("giris_t")
 	var n: Dictionary = s.noktalar[i]
 	var y := signf(n.p.x)
 	var duvar: bool = s.joh != null and s.joh.giris(e) == "duvar"
@@ -189,8 +190,10 @@ func _yuklen(dt: float) -> void:
 	if h.is_empty():
 		_haz = 0.0
 		return
+	if s.kapi.acik != null: return
 	_haz += dt
 	if h.size() == b.size() and _haz > HAZIR or _haz > BEKLE or hemen:
+		if not hemen and s.kapi.tut(h): return
 		_haz = 0.0
 		hemen = false
 		s.gir_simdi(h)
@@ -207,14 +210,15 @@ func ihtar(e: Dictionary) -> void:
 	var n: Dictionary = s.noktalar[e.kapi]
 	e.flas = false
 	e.sessiz = false
+	var bicim: String = e.get("giris_t", giris)      # kapıda karar verildiyse o biçim
 	if n.n <= 0 or not s.kisiler.any(func(a): return a.nokta == e.kapi):
 		e.ihtar = [e.kapi, 0.0, "gir"]
 		return
-	if giris == "sessiz":
+	if bicim == "sessiz":
 		e.sessiz = true
 		e.ihtar = [e.kapi, .35, "gir"]
 		return
-	e.ihtar = [e.kapi, UYAR if giris == "flas" else CAGRI, "uyar"]
+	e.ihtar = [e.kapi, UYAR if bicim == "flas" else CAGRI, "uyar"]
 	var l := _bosta(e)
 	var p: Vector2 = l[0].p if not l.is_empty() else e.p
 	s.seslen(p, "SİLAHINI BIRAK, TESLİM OL!", 1.9)
@@ -232,9 +236,10 @@ func _ihtarlar(dt: float) -> void:
 		e.ihtar[1] -= dt
 		if e.ihtar[1] > 0: continue
 		if e.ihtar[2] == "uyar":
-			_teslim_dene(i, TESLIM if giris == "flas" else TESLIM_C)
+			var bicim: String = e.get("giris_t", giris)
+			_teslim_dene(i, TESLIM if bicim == "flas" else TESLIM_C)
 			var n: Dictionary = s.noktalar[i]
-			if giris == "flas" and s.flas_hak > 0:
+			if bicim == "flas" and s.flas_hak > 0:
 				# Kapıya en yakın görevli flaşı içeri atar; oda patlayınca açılır.
 				s.flas_hak -= 1
 				e.flas = true

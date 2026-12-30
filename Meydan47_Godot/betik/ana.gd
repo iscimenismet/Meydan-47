@@ -919,6 +919,7 @@ func _ek_satirlar(s: Dictionary) -> String:
 	var t := ""
 	if s.get("artci_kayip", false): t += _madde(false, "Artçı ekip kurtarılamadı: bir yıldız kırıldı")
 	if s.get("ek_yazi", "") != "": t += _madde(s.ek, "Ek hedef: %s%s" % [s.ek_yazi, " · %15 fazla ödenek" if s.ek else ""])
+	if s.get("kapi_toplam", 0) > 0: t += _madde(s.kapi_dogru * 2 >= s.kapi_toplam, "Kapı kararları %d/%d doğru · %%%d fazla ödenek" % [s.kapi_dogru, s.kapi_toplam, roundi(s.kapi_pay * 100)])
 	for o in s.get("olay", []): if o[0] != "İkinci yer": t += _madde(o[1], o[2] if o.size() > 2 and o[2] != "" else o[0])
 	if s.get("kacan", 0) > 0: t += _madde(false, "%d şüpheli kaçtı" % s.kacan)
 	if s.get("serbest", 0) > 0: t += _madde(false, "%d kişi araç yetmediği için bırakıldı" % s.serbest)
@@ -1308,6 +1309,7 @@ func _saha_ac(r, op := -1, filo := []) -> void:
 		saha.kur_op(op, filo)
 		_son_op = op
 	ust.saha = saha
+	if saha.kapi != null: saha.kapi.sorulsun = true
 	saha.secimsiz = true
 	saha.secili = -1
 	ust.sag = 74 + _pay().z
@@ -1430,6 +1432,7 @@ func _son_bitir() -> void:
 
 func _saha_kapat() -> void:
 	if saha == null: return
+	_kapi_paneli_sil()
 	if not _son.is_empty():
 		_son = []
 		arka.visible = true
@@ -2173,6 +2176,78 @@ func _taktik() -> void:
 			kapat_pencere())
 	pencere("Taktik", "Bunlar isteğe bağlı. Baskın bunlarsız da yürür.", [["Tamam", kapat_pencere, "ana"]], g)
 
+## Kapıdaki süreli karar: ipucu, geri sayım ve üç giriş biçimi. Saha bu sırada ağır çekimdedir.
+var _kapi_kutu: Control
+var _kapi_no: Dictionary = {}
+func _kapi_paneli_yenile() -> void:
+	var q = saha.kapi.acik if saha != null and saha.kapi != null and saha.asama != "son" else null
+	if q == null or pencere_acik():
+		_kapi_paneli_sil()
+		return
+	if _kapi_kutu != null and is_same(_kapi_no, q) and _kapi_kutu.get_meta("dinlendi") == q.dinlendi:
+		(_kapi_kutu.get_meta("cubuk") as ProgressBar).value = q.sure
+		_kapi_yerles()
+		return
+	_kapi_paneli_sil()
+	_kapi_no = q
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 6)
+	v.add_child(A.etiket("KAPI · " + String(q.ad).to_upper(), 14, Color("ffd257")))
+	v.add_child(A.etiket(q.ipucu, 17, Color.WHITE, true))
+	var c := ProgressBar.new()
+	c.max_value = KapiKarari.SURE
+	c.value = q.sure
+	c.show_percentage = false
+	c.custom_minimum_size.y = 8
+	v.add_child(c)
+	var sira := HBoxContainer.new()
+	sira.add_theme_constant_override("separation", 6)
+	for x in KapiKarari.SECIM:
+		var kod: String = x[0]
+		var b := A.dugme(x[1] + (" · %d" % saha.flas_hak if kod == "flas" else ""), func(): saha.kapi.sec(kod), "yesil")
+		b.disabled = kod == "flas" and saha.flas_hak <= 0
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.custom_minimum_size.y = 58 if size.y > size.x else 46
+		sira.add_child(b)
+	v.add_child(sira)
+	var alt := HBoxContainer.new()
+	alt.add_theme_constant_override("separation", 6)
+	var d := A.dugme("Dinle (süre gider)", func(): saha.kapi.dinle())
+	d.disabled = q.dinlendi
+	var o := A.dugme("Timlere bırak", func():
+		saha.kapi.sorulsun = false
+		saha.kapi.sec(""))
+	for b in [d, o]:
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		alt.add_child(b)
+	v.add_child(alt)
+	var p := PanelContainer.new()
+	var st := StyleBoxFlat.new()
+	st.bg_color = Color(.04, .1, .19, .96)
+	st.set_corner_radius_all(14)
+	st.set_content_margin_all(12)
+	st.border_color = Color("ffd257")
+	st.set_border_width_all(2)
+	p.add_theme_stylebox_override("panel", st)
+	p.add_child(v)
+	p.set_meta("cubuk", c)
+	p.set_meta("dinlendi", q.dinlendi)
+	arka.add_child(p)
+	_kapi_kutu = p
+	_kapi_yerles()
+
+## Satırlara bölünen yazının boyu ancak genişlik verildikten sonra belli olur: her karede yeniden oturtulur.
+func _kapi_yerles() -> void:
+	var p := _kapi_kutu
+	var w := minf(520, arka.size.x - 20)
+	p.size = Vector2(w, p.get_combined_minimum_size().y)
+	p.position = Vector2((arka.size.x - w) * .5, arka.size.y - p.size.y - 8)
+
+func _kapi_paneli_sil() -> void:
+	if _kapi_kutu == null: return
+	if is_instance_valid(_kapi_kutu): _kapi_kutu.queue_free()
+	_kapi_kutu = null
+
 ## Baskın sürerken giriş biçimini değiştirir.
 func _giris_penceresi() -> void:
 	var g := VBoxContainer.new()
@@ -2719,10 +2794,12 @@ func _process(dt: float) -> void:
 		"saha":
 			if saha == null: return
 			if not acik and not durdu and not yerlesim:
-				saha.ilerlet(dt * hiz)
+				saha.ilerlet(dt * hiz * (.15 if saha.kapi != null and saha.kapi.acik != null else 1.0))
+				if saha.kapi != null: saha.kapi.say(dt)
 				if saha.op < 0: Oyun.vardiya_adimi(dt * hiz * .25, false)
 			if saha == null: return
 			saha.ciz()
+			_kapi_paneli_yenile()
 			if saha.kusatma != null and _dis_evre != saha.kusatma.dis:
 				_dis_evre = saha.kusatma.dis
 				izle = true

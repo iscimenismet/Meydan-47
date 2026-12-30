@@ -819,6 +819,7 @@ func kapat(r: Dictionary, s: Dictionary) -> Dictionary:
 	if s.get("ek", false):
 		para *= 1.15
 		xp *= 1.15
+	para *= 1.0 + s.get("kapi_pay", 0.0)
 	if ok: para += s.get("itfaiye_ek", 0)
 	para -= r.ceza
 	var g := kazan(para, xp, guven * m.get("trust", 1.0))
