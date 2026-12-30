@@ -47,6 +47,12 @@ betik/ses.gd         sesler (koddan üretilir)
 KISAYOLLAR
 Boşluk anons · P durdur · Y araç yerleşimi · R döndür · 1-9 ekip seç · Esc menü · Tekerlek veya iki parmak yakınlaştırma
 
+SÜRÜM 5.37.0
+- Dağ: geride kalan asker ateş edebileceği yere ilerler; kamp girişinde tim sol ve sağ kola ayrılır ("Birleş" ile toplanır).
+- Dağ: "Sipere dağıl" ile herkes ayrı bir siper (kum torbası, kaya, kütük, ağaç) tutup ateş eder.
+- VIP koruma: korumalar tek aracın başına yığılmaz, tehlike bitince kendi aracına döner.
+- Dağ görüntüsü: daha yakın kamera, canlı renkler, daha çok ot, askerlerin altında halka.
+
 SÜRÜM 5.36.0
 - Dağ: helikopter yalnız çağırınca gelir, 20 saniye ateş eder ve ayrılır (3 çağrı).
 - Operasyona kaç helikopter gideceğini sen seçersin (1-3, her biri 6 komando).

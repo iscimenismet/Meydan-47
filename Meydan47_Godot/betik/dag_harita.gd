@@ -61,8 +61,8 @@ func _v(p: Vector2, y := 0.0) -> Vector3: return Vector3(p.x, yer(p) + y, p.y)
 func _renk(x: float, z: float, y: float, egim: float) -> Color:
 	var n := _gurultu.get_noise_2d(x * 2.2, z * 2.2)
 	var m := _gurultu.get_noise_2d(x * 7.0 + 40.0, z * 7.0)
-	var c := Color("8f7a58").lerp(Color("a2905a"), smoothstep(-.05, .35, n))      # toprak ile sararmış ot
-	c = c.lerp(Color("66663f"), smoothstep(.12, .42, -n))                          # koyu maki
+	var c := Color("8a7250").lerp(Color("9d9a52"), smoothstep(-.1, .3, n))      # toprak ile sararmış ot
+	c = c.lerp(Color("56683a"), smoothstep(.06, .36, -n))                          # koyu maki
 	var yol := absf(x - orta(z))
 	var dere := absf(x - orta(z) - 9.0 - 3.0 * sin(z * .06))
 	if z < 160 and z > -130: c = c.lerp(Color("b4aa94"), 1.0 - smoothstep(1.2, 4.0, dere + m))
@@ -573,19 +573,24 @@ func _dogal(kayalar: Array) -> void:
 		var p := Vector2(_r(-105, 105), _r(-285, 250))
 		if not _bos_mu(p, 8.5): continue
 		var o := _r(.75, 1.5)
-		if i % 3 == 0 and (absf(p.x - orta(p.y)) > 12.0 or i % 2 == 0): camlar.append(Transform3D(Basis(Vector3.UP, _r(0, TAU)).scaled(Vector3.ONE * o), _v(p, -.15)))
+		# Vadinin içindeki ağaç ve kayalar siperdir.
+		var vadide: bool = absf(p.x - orta(p.y)) < genis(p.y) - 1.0 and p.y > -130.0 and p.y < 170.0
+		if i % 3 == 0 and (absf(p.x - orta(p.y)) > 12.0 or i % 2 == 0):
+			camlar.append(Transform3D(Basis(Vector3.UP, _r(0, TAU)).scaled(Vector3.ONE * o), _v(p, -.15)))
+			if vadide: _engel(p, 0.0, Vector2(.35, .35), 1.2)
 		elif i % 3 == 1: calilar.append(Transform3D(Basis(Vector3.UP, _r(0, TAU)).scaled(Vector3(o, o * .75, o)), _v(p, -.1)))
 		elif i % 6 == 2:
 			o = _r(.4, 2.4) * (1.6 if absf(p.x - orta(p.y)) > genis(p.y) else .7)
 			kayalar.append(Transform3D(Basis(Vector3.UP, _r(0, TAU)).scaled(Vector3(o, o * _r(.6, 1.1), o)), _v(p, -.25 * o)))
+			if vadide and o > .65: _engel(p, 0.0, Vector2.ONE * minf(1.2, o * .55), 1.2)
 	for i in 500:
 		var p := Vector2(_r(-260, 260), _r(-420, 320))
 		if absf(p.x) < 100 and p.y > -270 and p.y < 250: continue
 		uzak_cam.append(Transform3D(Basis().scaled(Vector3.ONE * _r(1.2, 2.2)), _v(p, -.3)))
-	for i in 5200:
+	for i in 7600:
 		var p := Vector2(_r(-60, 60), _r(-238, 222))
 		p.x = orta(p.y) + p.x * genis(p.y) / 55.0
-		if (p.y < -135 and absf(p.x) < 55 and i % 3 != 0) or absf(p.x - orta(p.y)) < 2.4: continue
+		if (p.y < -135 and absf(p.x) < 55 and i % 2 != 0) or absf(p.x - orta(p.y)) < 2.4: continue
 		otlar.append(Transform3D(Basis(Vector3.UP, _r(0, TAU)).scaled(Vector3.ONE * _r(.7, 1.3)), _v(p)))
 	for i in 2600:
 		var p := Vector2(_r(-45, 45), _r(-238, 222))
@@ -606,7 +611,7 @@ func _dogal(kayalar: Array) -> void:
 	_serpme(Yangin.maki(), calilar)
 	# İniş alanı: ezilmiş ot, işaret taşları
 	var b := Modeller.Kurucu.new()
-	for sx in [-11.0, 11.0]:
+	for sx in [-15.0, 15.0]:
 		for i in 14:
 			var q := Vector2(sx, LZ_Z) + Vector2(cos(TAU * i / 14.0), sin(TAU * i / 14.0)) * 7.0
 			b.kutu(q.x, yer(q), q.y, .4, .22, .32, Color("d9d4c6"), .7, i * .45)
@@ -621,12 +626,12 @@ func _isik() -> void:
 			e.background_color = Color("e9bd9c")
 			e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 			e.ambient_light_color = Color("a7b8dc")
-			e.ambient_light_energy = .85
+			e.ambient_light_energy = .72
 			e.fog_enabled = true
 			e.fog_light_color = Color("d9c2b4")
-			e.fog_density = .0015
+			e.fog_density = .0007
 			e.fog_sky_affect = 0.0
 	if s.gunes != null:
 		s.gunes.light_color = Color("ffd3a6")
-		s.gunes.light_energy = 1.55
+		s.gunes.light_energy = 1.7
 		s.gunes.rotation_degrees = Vector3(-27, 62, 0)

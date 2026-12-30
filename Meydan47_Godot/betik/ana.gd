@@ -1313,7 +1313,7 @@ func _saha_ac(r, op := -1, filo := []) -> void:
 	uzaklik = (58.0 if dikey else 40.0) if saha.sokak != null else (96.0 if dikey else 66.0) if saha.savunma != null else 62.0 if saha.tur == "op" else ((84.0 if dikey else 54.0) if saha.tur == "guard" else (50.0 if dikey else 44.0))
 	if saha.konvoy != null:
 		hedef = saha.konvoy.odak_noktasi()
-		uzaklik = (72.0 if saha.konvoy is Miting else 82.0) if dikey else 52.0
+		uzaklik = (72.0 if saha.konvoy is Miting else 64.0 if saha.konvoy is Dag else 82.0) if dikey else 44.0 if saha.konvoy is Dag else 52.0
 	# Birden çok bölgeli görevde kamera en kalabalık bölgeyle açılır, ötekiler kenarda okla görünür.
 	if saha.tur in ["fight", "op"] and saha.sokak == null and saha.savunma == null and saha.noktalar.size() > 1:
 		var en: Dictionary = saha.noktalar[0]

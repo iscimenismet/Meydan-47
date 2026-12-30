@@ -38,6 +38,7 @@ var odak = null                    # oyuncunun işaretlediği saldırgan
 var destek_kalan := 2
 var _destek_bek := 0.0
 var _sis_bek := 0.0
+var _dagil_bek := 0.0
 var sis_sn := 0.0
 var heli_sn := 0.0
 var _heli: Dictionary = {}
@@ -185,10 +186,20 @@ func _siper(e: Dictionary, merkez: Vector2) -> void:
 			if h != null: yer = u.p.move_toward(h.p, maxf(0.0, u.p.distance_to(h.p) - 9.0))
 		u.yol = [Vector2(clampf(yer.x, -12, 12), yer.y)]
 
+## Yakınında silahlı kalmayan ekip başka araca yığılı durmaz: kendi aracının siperine döner.
+func _araclara_don() -> void:
+	if evre != "pusu" or ileri: return
+	for e in s.ekipler:
+		var merkez: Vector2 = e.kaynak.p if e.kaynak != null else makam.p
+		var l: Array = e.u.filter(func(u): return not u.yere)
+		if l.is_empty() or l.any(func(u): return not u.yol.is_empty() or u.p.distance_to(merkez) < 7.0): continue
+		if l.any(func(u): return _gorulen(u.p, MENZIL) != null): continue
+		_siper(e, merkez)
+
 ## Olduğu yerden kimseyi göremeyen görevli beklemez: saldırganı gören en yakın araç siperine koşar.
 func _yardima(u: Dictionary) -> void:
 	u.bos = 0.0
-	var l := canli()
+	var l := canli().filter(func(d): return u.p.distance_to(d.p) < MENZIL * 2.0)
 	if l.is_empty(): return
 	l.sort_custom(func(a, b): return u.p.distance_squared_to(a.p) < u.p.distance_squared_to(b.p))
 	var dolu: Array = korumalar().filter(func(o): return o != u).map(func(o): return o.yol[-1] if not o.yol.is_empty() else o.p)
@@ -197,6 +208,8 @@ func _yardima(u: Dictionary) -> void:
 		var m := 1e9
 		for a in s.araclar:
 			if a.hava or a == kesen or a.hz > .5: continue
+			# Bir aracın siperine en çok beş kişi sığar: herkes öndeki araca yığılmaz.
+			if dolu.filter(func(q): return q.distance_to(a.p) < 4.6).size() >= 5: continue
 			var yarim: float = (5.8 if is_same(a, makam) else s._olcu(a.tip).y) * .5
 			for x in [-1.35, -.6, .6, 1.35]:
 				for z in [-1.0, 1.0]:
@@ -212,7 +225,9 @@ func _yardima(u: Dictionary) -> void:
 			return
 	# Uygun siper yoksa en yakın saldırgana doğru açılır.
 	var h: Dictionary = l[0]
-	if u.p.distance_to(h.p) > 16.0: u.yol = [u.p.move_toward(h.p, u.p.distance_to(h.p) - 16.0)]
+	if u.p.distance_to(h.p) > 16.0:
+		var q: Vector2 = u.p.move_toward(h.p, u.p.distance_to(h.p) - 16.0) + Vector2((u.no % 5 - 2) * 1.5, (u.no % 3 - 1) * 1.6)
+		u.yol = [Vector2(clampf(q.x, -12.0, 12.0), q.y)]
 
 func canli() -> Array: return dusman.filter(func(d): return d.can > 0)
 func onde() -> Array: return canli().filter(func(d): return d.kesici)
@@ -253,6 +268,7 @@ func _hat(bas: Vector2, son: Vector2, haric = null) -> Dictionary:
 		var u: Vector2 = (bas - p).rotated(k_[1])
 		var v: Vector2 = (son - p).rotated(k_[1])
 		var h: Vector2 = k_[2] - Vector2(.15, .15)
+		if Geometry2D.get_closest_point_to_segment(p, bas, son).distance_squared_to(p) > h.length_squared() + .5: continue      # hattın uzağındaki engele bakılmaz
 		var t0 := 0.0
 		var t1 := 1.0
 		var kesti := true
@@ -325,6 +341,10 @@ func _catisma(dt: float) -> void:
 	if not _takviye_geldi and pusu_sn >= TAKVIYE_AN and evre == "pusu": _takviye()
 	# Bizimkiler ateş eder: işaretlenen saldırgan menzildeyse önce ona.
 	_arac_atesi(dt)
+	_dagil_bek -= dt
+	if _dagil_bek <= 0:
+		_dagil_bek = 2.0
+		_araclara_don()
 	for u in korumalar():
 		u.at_bek = u.get("at_bek", randf_range(.3, 1.2)) - dt
 		if u.at_bek <= 0 or not u.has("hed") or u.hed == null or u.hed.can <= 0: u.hed = _gorulen(u.p, MENZIL)
