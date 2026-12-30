@@ -845,7 +845,7 @@ func _s_serbest() -> void:
 		b.add_theme_font_size_override("font_size", 16)
 		g.add_child(A.esnek(b))
 	_ek(A.esnek(g))
-	var l := range(Oyun.veri.ihbar.size()).filter(func(i): return _tur_adi(Oyun.veri.ihbar[i]) == _tur)
+	var l := range(Oyun.veri.ihbar.size()).filter(func(i): return _tur_adi(Oyun.veri.ihbar[i]) == _tur and (Oyun.HAREKAT_ACIK or not Oyun.veri.ihbar[i].has("harekat")))
 	if _tur == "fire": l = l.filter(func(i): return i >= 90) + l.filter(func(i): return i < 90)
 	if _tur == "isyan": l = l.filter(func(i): return Oyun.veri.ihbar[i].has("savun")) + l.filter(func(i): return Oyun.veri.ihbar[i].has("sokak")) + l.filter(func(i): return not Oyun.veri.ihbar[i].has("sokak") and not Oyun.veri.ihbar[i].has("savun"))
 	for i in l:

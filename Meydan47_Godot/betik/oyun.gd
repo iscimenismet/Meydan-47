@@ -19,6 +19,7 @@ const GEREK := {"armed": [9, 34, 41, 15, 2, 12, 16], "fire": ITFAIYE, "bomb": [3
 const HAVA := [5, 14, 30, 42, 43, 46]
 const ASKERI_HAVA := [46]      # yalnız askeri harekâtta gönderilir
 const ASKERI := [12, 13, 34]   # biri filodaysa harekât görevi gelir
+const HAREKAT_ACIK := false    # askeri harekât görevleri ve F-16 şimdilik kapalı; true yapınca geri gelir
 ## Tek gaz aracı kaldı. Eski gaz araçları kayıtlarda karşılığıyla değiştirilir, bedeli kasaya döner.
 const EMEKLI := {17: 37, 19: 37, 38: 37, 20: 11, 23: 11}
 ## Sahada seçilip elle kullanılan araçlar: TOMA, gaz aracı, ses yayını, kuleli zırhlılar.
@@ -65,6 +66,10 @@ func _ready() -> void:
 	if acik: _kayit = "user://meydan47_acik.dat"
 	veri = _tamsayi(JSON.parse_string(FileAccess.get_file_as_string("res://veri/oyun.json")))
 	if acik: for i in veri.sinir.size(): if i != 37 and not i in EMEKLI: veri.sinir[i] = maxi(veri.sinir[i], 9)
+	if not HAREKAT_ACIK:
+		for i in ASKERI_HAVA:
+			veri.sira.erase(i)
+			veri.sinir[i] = 0
 	k = yeni_kariyer()
 	v = bos_vardiya()
 	_yukle()
@@ -145,6 +150,7 @@ func _yukle() -> void:
 		if not d.k.has("kal_yeni"): k.kalite = maxi(k.kalite, 1)
 		k.kal_yeni = 1
 		v = d.v
+		if not HAREKAT_ACIK: v.satir = v.get("satir", []).filter(func(r): return not veri.ihbar[r.id].has("harekat"))
 		for r in v.get("satir", []): r.birim = r.birim.map(func(a): return EMEKLI.get(a, a))
 		if acik: _hepsini_ac(k)
 
@@ -155,6 +161,10 @@ func _filo_tamamla(e: Dictionary) -> void:
 		if e.filo[i] > 0: e.para = e.get("para", 0) + e.filo[i] * veri.garaj[i][1]
 		e.filo[i] = 0
 	e.filo[37] = mini(e.filo[37], veri.sinir[37])
+	if not HAREKAT_ACIK:      # satın alınmış F-16'nın parası geri verilir
+		for i in ASKERI_HAVA:
+			if e.filo[i] > 0: e.para = e.get("para", 0) + e.filo[i] * veri.garaj[i][1]
+			e.filo[i] = 0
 
 func kayit_kodu() -> String: return Marshalls.variant_to_base64({"k": k})
 
@@ -657,7 +667,7 @@ func vardiya_baslat() -> void:
 	else:
 		var havuz := []
 		for i in veri.ihbar.size():
-			if kademe(veri.ihbar[i]) > ru: continue
+			if kademe(veri.ihbar[i]) > ru or veri.ihbar[i].has("harekat") and not HAREKAT_ACIK: continue
 			var bu := yeni_satir(i)
 			# Kendi filosu yetmeyen büyük olay, il merkezinden destek alacak parası varsa yine gelir.
 			if (not veri.ihbar[i].has("harekat") or ASKERI.any(func(x): return k.filo[x] > 0)) and yangina_hazir(veri.ihbar[i]) and not filo_kur(bu, true).is_empty() or (buyuk(veri.ihbar[i]) and k.para >= destek_fiyati(bu) * 1.5): havuz.append(i)
@@ -707,7 +717,7 @@ func vardiya_baslat() -> void:
 				idler.erase(i)
 				idler.push_front(i)
 		for i in range(veri.ihbar.size() - 1, -1, -1):
-			if veri.ihbar[i].has("harekat"):
+			if HAREKAT_ACIK and veri.ihbar[i].has("harekat"):
 				idler.erase(i)
 				idler.push_front(i)
 	for j in idler.size():

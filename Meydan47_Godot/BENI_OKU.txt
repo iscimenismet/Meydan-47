@@ -45,6 +45,10 @@ betik/ses.gd         sesler (koddan üretilir)
 KISAYOLLAR
 Boşluk anons · P durdur · Y araç yerleşimi · R döndür · 1-9 ekip seç · Esc menü · Tekerlek veya iki parmak yakınlaştırma
 
+SÜRÜM 5.31.0
+- Askeri harekât görevleri (Zerkan) ve F-16 şimdilik kapalı; kod duruyor, sonra açılacak
+  (betik/oyun.gd içinde HAREKAT_ACIK := true). Satın alınmış F-16'nın parası geri verilir.
+
 SÜRÜM 5.30.0
 - Askeri harekât: düşman artık düz sıra değil. Kum torbalı mevziler, kaya ve beton siperler, çadırlar ve
   nöbet kuleleri var; makineli, nişancı ve hücumcu farklı davranır, tüfekliler vurulunca yer değiştirir.
