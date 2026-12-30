@@ -53,6 +53,13 @@ var bariyer_mod := false
 var final: Final = null       # hikâyenin son sahnesi
 var sinema: Sinema = null   # ihbar açılış filmi oynarken dolu
 var _gorus := [Vector2.ZERO, 46.0]   # yerleşimden önceki bakış
+var kam_aci := 0.0         # dağ görevinde kamera döndürülür
+var _burgu := 100.0        # iki parmağın son açısı
+
+func _en_yakin_bakis() -> float: return 9.0 if saha != null and saha.konvoy is Dag else 18.0
+func _sinir_hedef(h: Vector2) -> Vector2:
+	if saha != null and saha.konvoy is Dag: return h.clamp(Vector2(-90, -255), Vector2(90, 235))
+	return h.clamp(Vector2(-115, -150), Vector2(115, 70))
 
 
 func _ready() -> void:
@@ -870,6 +877,7 @@ func _serbest_plan(i: int) -> void:
 	var plan := {}
 	# Serbest oyunda itfaiye aracın olmasa da yangın oynanır.
 	var sinir := func(a): return maxi(Oyun.kapasite(a), q.fleet.count(a) if a in Oyun.ITFAIYE else 0)
+	if q.has("dag"): sinir = func(a): return 2 if a == 14 else 0      # kampa yalnız askeri helikopter gider
 	for a in q.fleet: plan[a] = mini(sinir.call(a), plan.get(a, 0) + 1)
 	pencere(q.name, q.get("brief", "") + _merdiven_ipucu(q, plan.keys()), [["Başlat", func():
 		var f := []
@@ -1222,7 +1230,7 @@ func _sevk_penceresi(r: Dictionary, amir: int) -> void:
 		var f: Array = liste.call()
 		if f.is_empty(): return
 		Oyun.ekip_gonder(r, f, amir)
-		kapat_pencere(), "ana"], ["Geri", func(): _ihbar_penceresi(r), ""]], A.kutudaki([_filo_secici(plan, func(a): return Oyun.bos(a), yaz, Oyun.ihbar(r).get("hava", false), Oyun.ihbar(r).has("harekat")), l]))
+		kapat_pencere(), "ana"], ["Geri", func(): _ihbar_penceresi(r), ""]], A.kutudaki([_filo_secici(plan, func(a): return 0 if Oyun.ihbar(r).has("dag") and a != 14 else Oyun.bos(a), yaz, Oyun.ihbar(r).get("hava", false), Oyun.ihbar(r).has("harekat")), l]))
 
 func _emir_penceresi(r: Dictionary) -> void:
 	var q := Oyun.ihbar(r)
@@ -1286,6 +1294,7 @@ func _saha_ac(r, op := -1, filo := []) -> void:
 	ust.sol = 18 + _pay().x
 	hedef = Vector2(0, 8) if saha.sokak != null else Vector2(0, -6) if saha.savunma != null else Vector2(0, -6) if saha.tur == "guard" else (Vector2(0, -2.5) if saha.tur == "armed" else Vector2(0, 3) if saha.tur != "bina" else Vector2(0, -2))
 	izle = true
+	kam_aci = 0.0
 	uzaklik = (58.0 if dikey else 40.0) if saha.sokak != null else (96.0 if dikey else 66.0) if saha.savunma != null else 62.0 if saha.tur == "op" else ((84.0 if dikey else 54.0) if saha.tur == "guard" else (50.0 if dikey else 44.0))
 	if saha.konvoy != null:
 		hedef = saha.konvoy.odak_noktasi()
@@ -1432,7 +1441,8 @@ func _saha_ekrani() -> void:
 	_u.odak.visible = false
 	_u.soru = A.dugme("?", _ne_yapayim)
 	var yanlar := [_u.dur, _u.soru, _u.odak]
-	if not telefon: yanlar.append_array([A.dugme("+", func(): uzaklik = maxf(18, uzaklik * .8)), A.dugme("−", func(): uzaklik = minf(240, uzaklik * 1.25))])
+	if not telefon: yanlar.append_array([A.dugme("+", func(): uzaklik = maxf(_en_yakin_bakis(), uzaklik * .8)), A.dugme("−", func(): uzaklik = minf(240, uzaklik * 1.25))])
+	if saha.konvoy is Dag: yanlar.append(A.dugme("⟲", func(): kam_aci = wrapf(kam_aci + PI / 4, -PI, PI)))
 	for b in yanlar:
 		b.custom_minimum_size = Vector2(46, 44)
 		b.focus_mode = Control.FOCUS_NONE
@@ -2658,15 +2668,17 @@ func _process(dt: float) -> void:
 				var it := Vector2(int(fp.x > size.x - 44) - int(fp.x < 44), int(fp.y > size.y - 90) - int(fp.y < 80))
 				if it != Vector2.ZERO:
 					_gezdir(Vector2.ZERO, Vector2.ZERO)
-					hedef = (hedef + it * dt * uzaklik * .45).clamp(Vector2(-115, -150), Vector2(115, 70))
+					hedef = _sinir_hedef(hedef + it * dt * uzaklik * .45)
 					_tut.hp += it * dt * uzaklik * .45
 			kam.h_offset = 0
 			kam.v_offset = 0
-			var h := Vector3(hedef.x, saha.yer_y(hedef), hedef.y + (4 if dikey else (5 if telefon else 2)))
+			var geri_: float = 4 if dikey else (5 if telefon else 2)
+			if saha.konvoy is Dag: geri_ *= clampf((uzaklik - 9.0) / 35.0, 0.0, 1.0)      # yakın bakışta dokunulan yer ortada kalır
+			var h := Vector3(hedef.x, saha.yer_y(hedef), hedef.y) + Vector3(0, 0, geri_).rotated(Vector3.UP, kam_aci)
 			kam.near = clampf(uzaklik * .12, .5, 8.0)
 			Isik.golge(saha.gunes, uzaklik)
 			saha.cakar_isigi(hedef)
-			kam.look_at_from_position(h + Vector3(0, .8, .6) * uzaklik, h)
+			kam.look_at_from_position(h + Vector3(0, .8, .6).rotated(Vector3.UP, kam_aci) * uzaklik, h)
 			# Yazı ve düğmeler saniyede 12 kez yenilenir; her karede yeniden dizmek telefonu yoruyordu.
 			_kare_bak()
 			_kare_ipucu()
@@ -2683,7 +2695,7 @@ func _yer(p: Vector2) -> Vector2:
 	var y := kam.project_ray_normal(p)
 	if y.y > -.01: return hedef
 	var v := o + y * (-o.y / y.y)
-	if saha != null and saha.yangin != null and saha.yangin.orman:
+	if saha != null and saha.yukseltili():
 		# Yükseltili arazide parmağın değdiği ilk yer aranır.
 		var t := 0.0
 		for i in 600:
@@ -2700,6 +2712,7 @@ func _input(e: InputEvent) -> void:
 	if e is InputEventScreenTouch and not e.pressed:
 		_parmak.erase(e.index)
 		_kistir = 0.0
+		_burgu = 100.0
 	elif e is InputEventScreenDrag and _parmak.has(e.index):
 		var eski: Vector2 = _parmak[e.index]
 		_parmak[e.index] = e.position
@@ -2716,8 +2729,11 @@ func _input(e: InputEvent) -> void:
 			_surukle = true
 			var v := _parmak.values()
 			var d: float = v[0].distance_to(v[1])
-			if d > 5 and _kistir > 5: uzaklik = clampf(uzaklik * _kistir / d, 18, 240)
+			if d > 5 and _kistir > 5: uzaklik = clampf(uzaklik * _kistir / d, _en_yakin_bakis(), 240)
 			_kistir = d
+			var burgu: float = (v[1] - v[0]).angle()
+			if saha.konvoy is Dag and _burgu < 10.0: kam_aci = wrapf(kam_aci + angle_difference(_burgu, burgu), -PI, PI)
+			_burgu = burgu
 			_gezdir(e.position - (e.position - eski) * .5, e.position)
 
 func _unhandled_input(e: InputEvent) -> void:
@@ -2752,9 +2768,9 @@ func _unhandled_input(e: InputEvent) -> void:
 			if _parmak.is_empty(): _ilk = e.position
 			_parmak[e.index] = e.position
 			_kistir = 0.0
-	elif e is InputEventMagnifyGesture: uzaklik = clampf(uzaklik / e.factor, 18, 240)
+	elif e is InputEventMagnifyGesture: uzaklik = clampf(uzaklik / e.factor, _en_yakin_bakis(), 240)
 	elif e is InputEventMouseButton:
-		if e.button_index == MOUSE_BUTTON_WHEEL_UP: uzaklik = maxf(18, uzaklik * .92)
+		if e.button_index == MOUSE_BUTTON_WHEEL_UP: uzaklik = maxf(_en_yakin_bakis(), uzaklik * .92)
 		elif e.button_index == MOUSE_BUTTON_WHEEL_DOWN: uzaklik = minf(240, uzaklik * 1.08)
 		elif e.button_index == MOUSE_BUTTON_LEFT:
 			if e.pressed:
@@ -2853,7 +2869,7 @@ func _kare_birak(sec: bool) -> void:
 
 func _gezdir(eski: Vector2, yeni: Vector2) -> void:
 	izle = false
-	hedef = (hedef + _yer(eski) - _yer(yeni)).clamp(Vector2(-115, -150), Vector2(115, 70))
+	hedef = _sinir_hedef(hedef + _yer(eski) - _yer(yeni))
 
 func _dokun(p: Vector2) -> void:
 	if bariyer_mod:

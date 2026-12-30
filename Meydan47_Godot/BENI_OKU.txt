@@ -28,6 +28,8 @@ betik/op_yeri.gd     silahlı olay mekânları, siper eşyası ve bütün harita
 betik/taktik.gd      silahlı olay taktiği: kol düzeni, zırhlıyla ilerleme, siper, çember, çatışma
 betik/sinema.gd      ihbar açılış filmi
 betik/harekat_harita.gd  harekât haritaları (vadi, kasaba, mağara içi)
+betik/dag.gd         dağ operasyonu: helikopterle iniş, kamp baskını, tahliye, yol bulma
+betik/dag_harita.gd  1000 × 1000 m dağ arazisi ve terör kampı
 betik/harekat.gd     askeri harekât: komando, savunma hatları, F-16, mağara ve meskûn mahal
 betik/uniforma.gd    birim üniformaları, başlıklar, silahlar (BIRIM tablosu)
 betik/ana.gd         ekranlar ve girdi
@@ -44,6 +46,15 @@ betik/ses.gd         sesler (koddan üretilir)
 
 KISAYOLLAR
 Boşluk anons · P durdur · Y araç yerleşimi · R döndür · 1-9 ekip seç · Esc menü · Tekerlek veya iki parmak yakınlaştırma
+
+SÜRÜM 5.33.0
+- Yeni görev: "Dağ operasyonu: Kartalkaya kampı". İki askeri helikopter 12 komandoyu (üç tim) indirir,
+  tim vadiden 380 m yürür, kamptaki silahlıları etkisiz bırakır, iki mağarayı arar, helikopterle tahliye olur.
+  Açık sürümde her vardiyanın ilk ihbarıdır; normal oyunda filoda askeri helikopter varsa gelir.
+  Kamera: iki parmakla döndürme ve ⟲ düğmesi, yakın bakış (kum torbası dikişleri görünür).
+- Yeni araç: küçük yangın uçağı (dar şerit, daha sık tur).
+- Orman arazözü ve makam aracı yeni modellerle değişti.
+- Gerçek marka amblem ve yazıları kaldırıldı; yerlerine kurgusal işaretler kondu (koruma aracı dahil).
 
 SÜRÜM 5.32.0
 - Bina baskınında helikopterler ön kapının üstünde asılı kalıp yapıyı kapatıyordu; artık yanlarda bekler,

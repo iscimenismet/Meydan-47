@@ -556,6 +556,7 @@ func yeterli(r: Dictionary, ek: Array = []) -> bool:
 	var q := ihbar(r)
 	var b: Array = r.birim + ek
 	if q.get("hava", false): return b.any(func(x): return x in YANGIN_HAVA)
+	if q.has("dag"): return 14 in b      # komandoları askeri helikopter getirir
 	if GEREK.has(q.kind) and not b.any(func(a): return a in GEREK[q.kind]): return false
 	if q.kind == "search" and r.buyudu == 0 and b.any(func(a): return a in HAVA): return true
 	return guc(b) >= ihtiyac(r)
@@ -595,6 +596,10 @@ func filo_kur(r: Dictionary, hepsi := false) -> Array:
 				kalan[a] -= 1
 				hv.append(a)
 		return hv
+	if q.has("dag"):
+		var h := []
+		for i in mini(int(kalan[14]), 2): h.append(14)
+		return h
 	if r.buyudu == 0 and r.birim.is_empty():
 		var tam := true
 		for a in q.fleet:
@@ -609,7 +614,7 @@ func filo_kur(r: Dictionary, hepsi := false) -> Array:
 						f.append(a)
 						break
 			return f
-	var tercih: Array = TERCIH.harekat if q.has("harekat") else TERCIH[q.kind]
+	var tercih: Array = TERCIH.harekat if q.has("harekat") else [14] if q.has("dag") else TERCIH[q.kind]
 	var sec := []
 	if GEREK.has(q.kind) and not r.birim.any(func(a): return a in GEREK[q.kind]):
 		for a in GEREK[q.kind]:
@@ -620,7 +625,7 @@ func filo_kur(r: Dictionary, hepsi := false) -> Array:
 		if sec.is_empty(): return []
 	for a in q.fleet + tercih + veri.sira:
 		if a in YANGIN_HAVA and q.kind != "fire": continue
-		if a in ASKERI_HAVA and not q.has("harekat"): continue
+		if a in ASKERI_HAVA and not q.has("harekat") or q.has("dag") and a != 14: continue
 		while not yeterli(r, sec) and sec.size() < 9 and kalan[a] > 0 and veri.guc[a] > 0:
 			kalan[a] -= 1
 			sec.append(a)
@@ -670,7 +675,7 @@ func vardiya_baslat() -> void:
 			if kademe(veri.ihbar[i]) > ru or veri.ihbar[i].has("harekat") and not HAREKAT_ACIK: continue
 			var bu := yeni_satir(i)
 			# Kendi filosu yetmeyen büyük olay, il merkezinden destek alacak parası varsa yine gelir.
-			if (not veri.ihbar[i].has("harekat") or ASKERI.any(func(x): return k.filo[x] > 0)) and yangina_hazir(veri.ihbar[i]) and not filo_kur(bu, true).is_empty() or (buyuk(veri.ihbar[i]) and k.para >= destek_fiyati(bu) * 1.5): havuz.append(i)
+			if (not veri.ihbar[i].has("harekat") or ASKERI.any(func(x): return k.filo[x] > 0)) and (not veri.ihbar[i].has("dag") or k.filo[14] > 0) and yangina_hazir(veri.ihbar[i]) and not filo_kur(bu, true).is_empty() or (buyuk(veri.ihbar[i]) and k.para >= destek_fiyati(bu) * 1.5): havuz.append(i)
 		var buyukler := 0
 		if n in [2, 3]:   # ikinci vardiya önlem görevini, üçüncü sokak açmayı tanıtır
 			for i in havuz:
@@ -717,7 +722,7 @@ func vardiya_baslat() -> void:
 				idler.erase(i)
 				idler.push_front(i)
 		for i in range(veri.ihbar.size() - 1, -1, -1):
-			if HAREKAT_ACIK and veri.ihbar[i].has("harekat"):
+			if veri.ihbar[i].has("dag") or HAREKAT_ACIK and veri.ihbar[i].has("harekat"):
 				idler.erase(i)
 				idler.push_front(i)
 	for j in idler.size():

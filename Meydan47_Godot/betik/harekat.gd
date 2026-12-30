@@ -531,7 +531,7 @@ func _catisma(dt: float) -> void:
 			u.hed = null
 			continue
 		u.ates_an = s._zaman
-		if kulede: s.efekt.mermi_izi(s.efekt.v3(u.p, 1.3), Vector3(h.p.x, KULE_Y + .9, h.p.y), false)
+		if kulede: s.efekt.mermi_izi(s.efekt.v3(u.p, s.yer_y(u.p) + 1.3), Vector3(h.p.x, s.yer_y(h.p) + KULE_Y + .9, h.p.y), false)
 		else: _mermi(u.p, h.p + Vector2(randf_range(-.4, .4), randf_range(-.4, .4)), h_, false)
 		# İçeride karanlık isabeti düşürür; fişek aydınlatır, flaş düşmanı açıkta bırakır.
 		var gor := 1.0 if not ic else (1.6 if flas_sn > 0 else 1.0 if fisek_sn > 0 else .6)
@@ -593,7 +593,7 @@ func _dusman_adim(d: Dictionary, dostlar: Array, dt: float) -> void:
 	if d.bek > 0 or not d.yol.is_empty(): return
 	d.bek = randf_range(.3, .55) if tip == "mg" else randf_range(3.5, 5.0) if tip == "nisanci" else randf_range(1.2, 2.4)
 	d.ates_an = s._zaman
-	if tip == "nisanci": s.efekt.mermi_izi(Vector3(d.p.x, KULE_Y + 1.2, d.p.y), s.efekt.v3(en.p, 1.0), true)
+	if tip == "nisanci": s.efekt.mermi_izi(Vector3(d.p.x, s.yer_y(d.p) + KULE_Y + 1.2, d.p.y), s.efekt.v3(en.p, s.yer_y(en.p) + 1.0), true)
 	else: _mermi(d.p, en.p + Vector2(randf_range(-.5, .5), randf_range(-.5, .5)), _hat(d.p, en.p), true)
 	var sansi := .055 if tip == "mg" else .4 if tip == "nisanci" else .16
 	var sarildi: bool = not kapali(en.p, d.p)

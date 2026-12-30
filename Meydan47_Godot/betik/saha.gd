@@ -146,9 +146,9 @@ func kur_ihbar(r: Dictionary) -> void:
 	if q.has("savun"):
 		tur = "savun"
 		savunma = Savunma.new(self, q)
-	if q.has("konvoy") or q.has("miting") or q.has("harekat"):
+	if q.has("konvoy") or q.has("miting") or q.has("harekat") or q.has("dag"):
 		tur = "konvoy"
-		konvoy = Miting.new(self) if q.has("miting") else Harekat.new(self, q.harekat) if q.has("harekat") else Konvoy.new(self, q.konvoy)
+		konvoy = Dag.new(self) if q.has("dag") else Miting.new(self) if q.has("miting") else Harekat.new(self, q.harekat) if q.has("harekat") else Konvoy.new(self, q.konvoy)
 	mekan = "" if konvoy != null and not konvoy is Miting else Mekan.sec(self)
 	if tur == "fire": yangin = Yangin.new(self)
 	var orman: bool = yangin != null and yangin.orman
@@ -918,7 +918,7 @@ func _coklu(ad: String, m: Mesh, n: int) -> void:
 	mm.instance_count = n
 	for i in n: mm.set_instance_color(i, Color.WHITE)
 	mm.visible_instance_count = 0
-	mm.custom_aabb = AABB(Vector3(-200, -5, -200), Vector3(400, 40, 400))
+	mm.custom_aabb = AABB(Vector3(-300, -5, -300), Vector3(600, 80, 600))
 	var i := MultiMeshInstance3D.new()
 	i.multimesh = mm
 	add_child(i)
@@ -1853,7 +1853,9 @@ func _kalanlar() -> void:
 		ekip_yuru(e, yola_cek(en.p))
 
 ## Zeminin yüksekliği; yalnız orman görevinde sıfırdan farklıdır.
-func yer_y(p: Vector2) -> float: return yangin.yer_y(p) if yangin != null else 0.0
+func yer_y(p: Vector2) -> float: return yangin.yer_y(p) if yangin != null else konvoy.yer_y(p) if konvoy is Dag else 0.0
+## Zemin düz değilse dokunulan yer ışınla aranır.
+func yukseltili() -> bool: return konvoy is Dag or yangin != null and yangin.orman
 
 func _yuk(i: int) -> float:
 	var n := .01
