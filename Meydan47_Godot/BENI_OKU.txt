@@ -47,6 +47,12 @@ betik/ses.gd         sesler (koddan üretilir)
 KISAYOLLAR
 Boşluk anons · P durdur · Y araç yerleşimi · R döndür · 1-9 ekip seç · Esc menü · Tekerlek veya iki parmak yakınlaştırma
 
+SÜRÜM 5.40.0
+- VIP koruma pususu artık üç biçimde gelir (kurayla): yol kesme, yol kenarına döşenmiş bomba, keskin nişancı.
+- Bomba öndeki aracı vurur: "Dikkatli" seyirde çoğu zaman önceden fark edilir, "Açık" düzende yandaki araç etkilenmez.
+- Keskin nişancı makamı döver: ona dokunup ateşi topla, sis at ya da helikopter çağır.
+- Açık düzende arkadan gelen saldırgan aracı kendi son aracının içine park ediyordu, düzeltildi.
+
 SÜRÜM 5.39.1
 - VIP koruma pususu: saldırgan araçları artık yoktan belirmiyor; yolun ilerisinden sürüp gelir, frenleyip yolu keser, adamlar durunca iner.
 - Otobanda pusu araçları bazen orta refüje denk geliyordu, düzeltildi. Arkadan gelen araç da frenlerken dönerek yanaşır.
