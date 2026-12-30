@@ -47,6 +47,10 @@ betik/ses.gd         sesler (koddan üretilir)
 KISAYOLLAR
 Boşluk anons · P durdur · Y araç yerleşimi · R döndür · 1-9 ekip seç · Esc menü · Tekerlek veya iki parmak yakınlaştırma
 
+SÜRÜM 5.36.0
+- Dağ: helikopter yalnız çağırınca gelir, 20 saniye ateş eder ve ayrılır (3 çağrı).
+- Operasyona kaç helikopter gideceğini sen seçersin (1-3, her biri 6 komando).
+
 SÜRÜM 5.35.0
 - Dağ: tim vadinin iki yanında tek sıra yürür, silahlı görünce durup siper alır ve çatışır, yürürken de ateş eder.
 - Helikopter ateş edeceği silahlının üstünde döner; ateşi kalın iz ve toz olarak görünür.

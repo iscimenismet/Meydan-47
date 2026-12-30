@@ -1,14 +1,15 @@
 class_name Dag
 extends Harekat
-## Dağ operasyonu: iki askeri helikopter 12 komandoyu iniş alanına bırakır, tim tek parça yürür,
+## Dağ operasyonu: gönderilen askeri helikopterler (her biri 6 komando) timi iniş alanına bırakır, tim tek parça yürür,
 ## kamptaki silahlıları etkisiz bırakır, iki mağarayı arar ve helikopterle tahliye edilir.
-## Oyuncu timi bütün olarak yönetir; bir helikopter havada kalıp kapı nişancısıyla kendi ateş eder.
+## Oyuncu timi bütün olarak yönetir. Helikopter yalnız çağrılınca gelir, kapı nişancısıyla ateş eder, süresi dolunca gider.
 ## Ateş hattı, siper, mermi ve bomba kuralları Harekat ile Konvoy'dan gelir.
 
 const HELI := 14
-const INIS := [Vector2(-11, DagHarita.LZ_Z), Vector2(11, DagHarita.LZ_Z)]
-const ALMA_YER := [Vector2(-9, -112), Vector2(9, -112)]
-const YOGUN_SN := 12.0              # helikopterin yoğun ateş süresi
+const HELI_EN_COK := 3
+const INIS := [Vector2(-11, DagHarita.LZ_Z), Vector2(11, DagHarita.LZ_Z), Vector2(0, DagHarita.LZ_Z + 22)]
+const ALMA_YER := [Vector2(-9, -112), Vector2(9, -112), Vector2(0, -92)]
+const CAGRI_SN := 20.0              # çağrılan helikopterin havada kaldığı süre
 const NOBET_MENZIL := 52.0          # komandolardan bu kadar uzaktaki silahlıya havadan ateş edilmez
 const MAGARA_IC := Vector2(0, -4.0) # mağara ağzından odanın ortası
 const CATISMA := 30.0              # bu kadar yakında görülen silahlıda tim durup çatışır
@@ -57,10 +58,10 @@ func kur() -> void:
 	# Kampa araç yolu yoktur: filodan gönderilen kara araçları geri döner.
 	var hazir: Array = []
 	for a in s.araclar.duplicate():
-		if a.hava and a.tip == HELI and hazir.size() < 2: hazir.append(a)
+		if a.hava and a.tip == HELI and hazir.size() < HELI_EN_COK: hazir.append(a)
 		else: a.dugum.queue_free()
 		s.araclar.erase(a)
-	for i in 2:
+	for i in (hazir.size() if not hazir.is_empty() else 2):      # kaç helikopter gönderildiyse o kadar
 		var a: Dictionary = hazir[i] if i < hazir.size() else _arac(HELI, Vector2.ZERO, 0.0)
 		a.hava = true
 		a.indi = true
@@ -85,7 +86,7 @@ func kur() -> void:
 		if x in YOLDA: d.gozcu = true
 		dusman.append(d)
 	for p in DagHarita.MAGARA: magaralar.append({"p": p + Vector2(0, 1.5), "bakildi": false, "cikti": false})
-	heli_hak = 2
+	heli_hak = 3
 	destek_kalan = 0
 	s.toplam = KAMPTA.size() + YOLDA.size() + DagHarita.MAGARA.size()
 
@@ -142,10 +143,9 @@ func _ucus(h: Dictionary, dt: float) -> void:
 			a.yuk = move_toward(a.yuk, 15.0, 3.4 * dt)
 			if a.yuk < 8.0: _pervane_tozu(a, dt)
 			if a.yuk > 9.0: _git(a, a.p + Vector2(0, 40), 12.0, dt)
-			# İlk helikopter havada nöbette kalır, ikincisi ayrılır.
-			if h.t > 6.0 and not tahliye: _hal(h, "destek" if h.sira == 0 else "git")
+			if h.t > 6.0 and not tahliye: _hal(h, "git")      # indirdikten sonra hepsi ayrılır
 		"git":
-			if _git(a, Vector2(50.0 if h.sira else -50.0, 300), 24.0, dt) < 40.0:
+			if _git(a, Vector2([-50.0, 50.0, 0.0][h.sira], 300), 24.0, dt) < 40.0:
 				s.araclar.erase(a)
 				a.dugum.visible = false
 				_hal(h, "uzakta")
@@ -187,21 +187,23 @@ func _indir_biri(h: Dictionary) -> void:
 	var no: int = h.indirilen
 	h.indirilen += 1
 	# Her helikopterden altı komando: iki helikopter üç tim kurar.
-	var t: int = (h.sira * 6 + no) / 4
+	var t: int = (h.sira * 6 + no) / 4      # altışar gelen komandolar dörderli timlere ayrılır
 	while s.ekipler.size() <= t:
 		var e: Dictionary = s._ekip_kur("komando", 4, h.a.p)
 		e.u.clear()
 	var e: Dictionary = s.ekipler[t]
-	var yan_: float = -1.0 if h.sira == 0 else 1.0
+	var yan_: float = 1.0 if h.sira == 1 else -1.0
 	var kapi: Vector2 = h.a.p + Vector2(yan_ * 1.8, .4)
 	var u := {"atla": 1.1, "p": kapi, "yol": [], "can": 100.0, "yere": false, "yon": 0.0, "hareket": false, "koru": 0.0, "salla": 0.0, "bek": 0.0, "no": e.u.size(), "gorev": null, "tutsak": null, "is_": "", "mud": 0.0, "hed": null, "hk": null, "hd": 99.0, "alev": null, "at": 9.0, "atis": ""}
-	var toplan := Vector2([-7.0, 0.0, 7.0][t], DagHarita.LZ_Z - 14.0)
+	var toplan := Vector2([-7.0, 0.0, 7.0][t % 3], DagHarita.LZ_Z - 14.0 + (t / 3) * 5.0)
 	u.yol = [kapi + Vector2(yan_ * 3.0, 0), toplan + Vector2((e.u.size() % 2) * 1.2 - .6, (e.u.size() / 2) * 1.3)]
 	e.u.append(u)
 	if h.indirilen == 1: Ses.telsiz()
 
 ## Komandolar indi mi?
 func indi_mi() -> bool: return heliler.all(func(h): return h.indirilen >= 6)
+
+func komando_sayisi() -> int: return heliler.size() * 6
 
 # --- Adım ---------------------------------------------------------------------
 
@@ -504,15 +506,20 @@ func _eb_adim(dt: float) -> void:
 	_eb.dugum.queue_free()
 	_eb = {}
 
-## Harekat'ın süreli helikopter ateşi burada yok: nişancı _nobet_ates ile sürekli ateş eder.
+## Harekat'ın süreli helikopter ateşi burada yok: nişancıyı _nobet_ates yürütür.
 func _heli_ates(_dt: float) -> void: pass
 
-## Havadaki helikopter komut beklemeden ateş eder; Helikopter düğmesi bir süre yoğunlaştırır.
+## Çağrılan helikopter süresi boyunca ateş eder, sonra ayrılır.
 func _nobet_ates(dt: float) -> void:
 	heli_sn = maxf(0.0, heli_sn - dt)
 	_heli_bek -= dt
-	if _heli_bek > 0 or tahliye: return
-	_heli_bek = .25 if heli_sn > 0 else 1.1
+	if tahliye: return
+	for h in heliler:
+		if h.hal == "destek" and heli_sn <= 0:
+			_hal(h, "git")
+			s.soyle("Helikopter ayrılıyor.", 2)
+	if _heli_bek > 0 or heli_sn <= 0: return
+	_heli_bek = .45
 	var d = _heli_hedef()
 	if d == null: return
 	for h in heliler:
@@ -525,7 +532,7 @@ func _nobet_ates(dt: float) -> void:
 			_kalin_iz(a.lerp(q, randf() * .25), q)
 			s.efekt.toz(q, Vector3(0, 2.0, 0), 2, Color(.85, .7, .48, .8), 1.0)
 		Ses.gurultu("silah", .55, .45, .7)
-		if randf() < (.3 if heli_sn > 0 else .16): _dusman_vur(d, 40.0)
+		if randf() < .3: _dusman_vur(d, 40.0)
 
 ## Havadan açılan ateş uzaktan da seçilsin diye kalın iz bırakır.
 func _kalin_iz(a: Vector3, b: Vector3) -> void:
@@ -637,7 +644,8 @@ func _yuru_emri() -> void:
 				d = o
 	if d == null: return
 	# Vadide tek sıra; silahlı yakınsa ya da kampa girildiyse üstüne gidilir.
-	if c.y > -105.0 and m > 26.0: return _sira_yuru(-116.0)
+	# En öndeki kamp ağzına varınca kol biter: kalabalık kolda ortadaki asker oraya hiç ulaşmaz.
+	if korumalar().all(func(u): return u.p.y > -110.0) and m > 26.0: return _sira_yuru(-116.0)
 	if d.has("magara"): topluca(DagHarita.MAGARA[d.magara] + Vector2(0, -2.0 if _sokul > 0 else 5.0))
 	else: topluca(d.p + Vector2(0, maxf(4.0, 17.0 - _sokul * 4.0)))
 
@@ -746,16 +754,31 @@ func sis() -> void:
 
 func helikopter() -> void:
 	if evre != "pusu" or tahliye: return s.soyle("Henüz değil.")
-	if heli_hak <= 0: return s.soyle("Nişancının yedek mermisi kalmadı.")
-	if not havada() or heli_sn > 0: return s.soyle("Helikopter henüz hazır değil.")
+	if heli_hak <= 0: return s.soyle("Helikopterlerin yakıtı yetmez.")
+	if havada() or heli_sn > 0: return s.soyle("Helikopter zaten havada.")
+	var h = bostaki()
+	if h == null: return s.soyle("Helikopter henüz hazır değil.")
 	heli_hak -= 1
-	heli_sn = YOGUN_SN
+	heli_sn = CAGRI_SN
 	_heli_bek = 0.0
 	s.takviye += 1
-	s.soyle("Kapı nişancısı yoğun ateşe geçti." if odak == null else "Kapı nişancısı işaretli hedefe yükleniyor.", 4)
+	var a: Dictionary = h.a
+	if not s.araclar.has(a):      # uzaktan geri gelir; hâlâ görünürdeyse olduğu yerden döner
+		a.p = Vector2(30, _cephe().y + 120.0)
+		a.yuk = 16.0
+		a.dugum.visible = true
+		s.araclar.append(a)
+	_hal(h, "destek")
+	s.soyle("Helikopter çağrıldı: kapı nişancısı ateş açacak." if odak == null else "Helikopter işaretli hedefe geliyor.", 4)
 	Ses.telsiz()
 
 func havada() -> bool: return heliler.any(func(h): return h.hal == "destek")
+
+## Çağrılabilecek helikopter: indirmeyi bitirip ayrılmış olan.
+func bostaki():
+	for h in heliler:
+		if h.hal in ["git", "uzakta"]: return h
+	return null
 
 func el_bombasi() -> void:
 	if evre != "pusu" or eb_hak <= 0 or not _eb.is_empty(): return s.soyle("El bombası hazır değil.")
@@ -787,7 +810,7 @@ func tahliye_iste() -> void:
 	tahliye = true
 	otomatik = false
 	heli_sn = 0.0
-	for i in 2:
+	for i in heliler.size():
 		var h: Dictionary = heliler[i]
 		var a: Dictionary = h.a
 		if not s.araclar.has(a):
@@ -803,13 +826,14 @@ func tahliye_iste() -> void:
 			if u.yere: continue
 			u.siper = false
 			u.erase("sira_yol")
-			var q: Vector2 = ALMA_YER[no % 2] + Vector2(((no / 2) % 3 - 1) * 1.6, -7.0 - (no / 6) * 1.4)
+			var n := heliler.size()
+			var q: Vector2 = ALMA_YER[no % n] + Vector2(((no / n) % 3 - 1) * 1.6, -7.0 - (no / (n * 3)) * 1.4)
 			u.yol = _rota(u.p, q)
 			no += 1
 	s.soyle("Tahliye: helikopterler kampın güneyine iniyor. Timler toplanma yerine.", 5)
 	Ses.telsiz()
 
-## İki helikopter de inince bekleyen komandolar kapıya koşar; herkes binince havalanır.
+## Helikopterlerin hepsi inince bekleyen komandolar kapıya koşar; herkes binince havalanır.
 func _tahliye_adim(dt: float) -> void:
 	if _kalkis_sn > 0:
 		_kalkis_sn += dt
@@ -823,7 +847,9 @@ func _tahliye_adim(dt: float) -> void:
 	for e in s.ekipler:
 		for u in e.u.duplicate():
 			if u.yere: continue
-			var a: Dictionary = heliler[0].a if u.p.distance_to(heliler[0].a.p) < u.p.distance_to(heliler[1].a.p) else heliler[1].a
+			var a: Dictionary = heliler[0].a
+			for h in heliler:
+				if u.p.distance_to(h.a.p) < u.p.distance_to(a.p): a = h.a
 			var kapi: Vector2 = a.p + Vector2(1.8 if u.p.x > a.p.x else -1.8, .4)
 			if u.p.distance_to(kapi) < 1.0 or _yuru_bek > 30.0:
 				e.u.erase(u)
@@ -844,14 +870,14 @@ func dugmeler() -> Array:
 	return [
 		["Dur" if otomatik and not bitti else "Mağaraları ara" if magaraya else "Kampa ilerle", "geri" if otomatik and not bitti else "ileri", ileri_git, "yesil" if hazir and not otomatik and not bitti else "" if hazir and not bitti else "gri", 0, "Otomatik" if otomatik and not bitti else ""],
 		["Siperden ateş" if ileri else "Baskı yap", "geri" if ileri else "ekip", durus, "" if hazir else "gri", 0, "Güvenli" if ileri else "Riskli, hızlı"],
-		["Helikopter", "heli", helikopter, "turuncu" if hazir and heli_hak > 0 and havada() and heli_sn <= 0 else "gri", 0, "Ateşte" if heli_sn > 0 else "Yoğun ateş · %d" % heli_hak],
+		["Helikopter", "heli", helikopter, "turuncu" if hazir and heli_hak > 0 and heli_sn <= 0 and bostaki() != null else "gri", 0, "Ateşte %d sn" % ceili(heli_sn) if heli_sn > 0 else "Çağır · %d" % heli_hak],
 		["Sis at", "gaz", sis, "turuncu" if hazir and _sis_bek <= 0 else "gri", 0, "%d sn" % ceili(_sis_bek) if _sis_bek > 0 else "Perde"],
 		["El bombası", "hedef", el_bombasi, "turuncu" if hazir and eb_hak > 0 and _eb.is_empty() else "gri", 0, "%d adet" % eb_hak],
 		["Tahliye", "arac", tahliye_iste, "yesil" if bitti and not tahliye else "gri", 0, "Yolda" if tahliye else "Hazır" if bitti else "%d silahlı" % canli().size() if not canli().is_empty() else "Mağara ara"],
 	]
 
 func imza() -> String:
-	return "%s%s%s%s%d%d%d%d%d%d%s%s" % [evre, ileri, otomatik, tahliye, canli().size(), ceili(_sis_bek), heli_hak, int(heli_sn > 0), eb_hak + int(_eb.is_empty()) * 10, magaralar.filter(func(m): return m.bakildi).size(), temas, havada()]
+	return "%s%s%s%s%d%d%d%d%d%d%s%s" % [evre, ileri, otomatik, tahliye, canli().size(), ceili(_sis_bek), heli_hak, ceili(heli_sn), eb_hak + int(_eb.is_empty()) * 10, magaralar.filter(func(m): return m.bakildi).size(), temas, bostaki() != null]
 
 func durum() -> String:
 	if evre == "yol": return "Helikopterler iniş alanında"
@@ -866,7 +892,7 @@ func ipucu() -> Array:
 	if canli().is_empty(): return ["Mağaralar aranmadı: Mağaraları ara’ya bas.", "ileri"]
 	if not temas and not otomatik: return ["Kampa ilerle’ye bas: tim kendi yürür.", "ileri"]
 	if not bombalar.is_empty() and ileri: return ["Bomba atıyorlar: siperden ateşe dön.", "geri"]
-	if heli_hak > 0 and heli_sn <= 0 and canli().size() > 6: return ["Kalabalıksa Helikopter: nişancı yoğun ateş açar.", "heli"]
+	if heli_hak > 0 and heli_sn <= 0 and canli().size() > 6: return ["Sıkışırsan Helikopter’i çağır.", "heli"]
 	return ["Düşmana dokun: ateş ona toplanır. Yere dokun: tim oraya gider.", ""]
 
 func odak_noktasi() -> Vector2:
@@ -876,7 +902,7 @@ func odak_noktasi() -> Vector2:
 	return c + Vector2(0, -10 if temas else -5)
 
 func kayip_ipucu() -> String:
-	return "Açıkta kalma: tim mevzi, taş ev ve araçların arkasında az vurulur. Helikopterin yoğun ateşini kamp ağzına sakla."
+	return "Açıkta kalma: tim mevzi, taş ev ve araçların arkasında az vurulur. Helikopter çağrılarını kamp ağzına sakla."
 
 # --- Görüntü ------------------------------------------------------------------
 
