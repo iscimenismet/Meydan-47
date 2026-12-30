@@ -1397,7 +1397,7 @@ func _saha_ekrani() -> void:
 	if Oyun.v.acik and saha.op < 0:
 		_u.sehir = A.dugme("Şehir", func(): goster("sehir"))
 		sag.add_child(_u.sehir)
-	if not telefon and saha.sokak == null and saha.konvoy == null and saha.tur != "bina" and not saha.q.get("hava", false): sag.add_child(A.dugme("Araç yerleşimi", func(): _yerlesim_ac(not yerlesim)))
+	if not telefon and not dikey and saha.sokak == null and saha.konvoy == null and saha.tur != "bina" and not saha.q.get("hava", false): sag.add_child(A.dugme("Araç yerleşimi", func(): _yerlesim_ac(not yerlesim)))
 	# Telsiz sağ üst köşededir: destek tek dokunuşla istenir.
 	if saha.satir == null or not saha.satir.get("joh", false):
 		_u.telsiz = A.dugme("Telsiz", _telsiz_penceresi, "yesil")

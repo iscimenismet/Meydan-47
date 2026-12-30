@@ -45,6 +45,11 @@ betik/ses.gd         sesler (koddan üretilir)
 KISAYOLLAR
 Boşluk anons · P durdur · Y araç yerleşimi · R döndür · 1-9 ekip seç · Esc menü · Tekerlek veya iki parmak yakınlaştırma
 
+SÜRÜM 5.32.0
+- Bina baskınında helikopterler ön kapının üstünde asılı kalıp yapıyı kapatıyordu; artık yanlarda bekler,
+  timlerini yine ön kapının önüne indirir. Birden çok hava aracı üst üste binmez.
+- Dar masaüstü penceresinde görev adının harf harf alt alta dizilmesi düzeltildi.
+
 SÜRÜM 5.31.0
 - Askeri harekât görevleri (Zerkan) ve F-16 şimdilik kapalı; kod duruyor, sonra açılacak
   (betik/oyun.gd içinde HAREKAT_ACIK := true). Satın alınmış F-16'nın parası geri verilir.

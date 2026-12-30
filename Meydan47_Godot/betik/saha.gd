@@ -1523,9 +1523,15 @@ func _duvar_ciz() -> void:
 		d.dugum.rotation = Vector3(o * 1.45 + s, d.aci, 0)
 		d.dugum.position.y = o * .1 + maxf(0, 1 - d.sn * 5) * 1.2
 
+## Hava araçları üst üste asılı kalmaz. Bina baskınında yapıyı ve timleri kapatmamak için yanlarda bekler.
+func _hava_yeri() -> Vector2:
+	var n: int = araclar.filter(func(o): return o.hava).size()
+	if tur == "bina": return Vector2(-19.0 if n % 2 == 0 else 19.0, 8.0 + (n / 2) * 12.0)
+	return Vector2([-9.0, 9.0, 0.0][n % 3], 13.0 + (n / 3) * 9.0)
+
 func _arac_gonder(tip: int, i: int, hazir: bool) -> void:
 	var hava: bool = tip in Oyun.HAVA
-	var y: Array = [Vector2(0, 40), 0.0] if sokak != null and not hava else _yer_bul(tip) if not hava else [Vector2(-7 + (i % 5) * 3.6, 13), 0.0]
+	var y: Array = [Vector2(0, 40), 0.0] if sokak != null and not hava else _yer_bul(tip) if not hava else [_hava_yeri(), 0.0]
 	var p: Vector2 = y[0]
 	var bas := p + Vector2(0, 34 + (i % 5) * 5) if hava or _alp else Vector2(2.7 if i % 2 else -2.7, 40 + (i % 10) / 2 * 9.5)
 	var a := {"tip": tip, "p": p if hazir else bas, "hp": p, "ha": y[1], "yol": [], "hz": 0.0 if hazir else 15.0, "su_sn": 0.0, "su_hedef": Vector3.ZERO, "yon": 0.0, "indi": false, "hava": hava, "su": false, "bek": 0.0, "gaz": 0.0, "hareket": false,
@@ -2669,6 +2675,8 @@ func _arac_adimi(a: Dictionary, dt: float) -> void:
 	var tip: String = Oyun.veri.ekip[a.tip]
 	if satir != null and q.district == 2 and tip in ["police", "yunus"]: tip = "gendarme"
 	var on: Vector2 = a.p + Vector2(-sin(a.ha), -cos(a.ha)) * (_olcu(a.tip).y * .5 + 1.6)
+	# Baskında helikopter yanda bekler ama timini ön kapının önüne indirir.
+	if a.hava and tur == "bina": on = Vector2(-2.0 if a.p.x < 0 else 2.0, 9.0)
 	# Baskında tim ikiye bölünür: biri odaya girerken öbürü koridoru tutar.
 	var iki: bool = tur == "bina" and tip in SALDIRI and n >= 6
 	var e := _ekip_kur(tip, ceili(n / 2.0) if iki else n, on, a)
