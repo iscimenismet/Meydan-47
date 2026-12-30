@@ -47,6 +47,10 @@ betik/ses.gd         sesler (koddan üretilir)
 KISAYOLLAR
 Boşluk anons · P durdur · Y araç yerleşimi · R döndür · 1-9 ekip seç · Esc menü · Tekerlek veya iki parmak yakınlaştırma
 
+SÜRÜM 5.39.1
+- VIP koruma pususu: saldırgan araçları artık yoktan belirmiyor; yolun ilerisinden sürüp gelir, frenleyip yolu keser, adamlar durunca iner.
+- Otobanda pusu araçları bazen orta refüje denk geliyordu, düzeltildi. Arkadan gelen araç da frenlerken dönerek yanaşır.
+
 SÜRÜM 5.39.0
 - VIP koruma artık konuttan konuta bir yolculuk: konuk kapıdan çıkar, koruma makamın arka kapısını açar, konuk biner.
 - Yola çıkmadan ve yolda konvoy sırası seçilir ("Öne" / "Arkaya"); hız (Normal, Hızlı, Dikkatli) ve araç aralığı ayarlanır.

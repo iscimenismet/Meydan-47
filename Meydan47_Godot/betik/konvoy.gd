@@ -47,8 +47,7 @@ var kamera_iste := false           # pusu patladı: kamera geniş açıya geçsi
 var toren: Toren = null
 var _haber_sn := 7.0
 var _haber_no := 0
-var _sakli: Array = []             # pusu patlayana kadar görünmeyen saldırgan araçları: [düğüm, yer]
-var _belir := 1.0                  # saldırganların ortaya çıkışı, 0..1
+var _saldiran: Array = []          # pusuda yolun ilerisinden sürüp gelen araçlar; durunca içindekiler iner
 var makam: Dictionary = {}
 var makam_can := 100.0
 var kesen: Dictionary = {}
@@ -82,7 +81,7 @@ func _init(saha, o := {}) -> void:
 	uzun = not (self is Harekat or self is Miting)
 	if uzun:
 		# Pusu yolun neresinde belli değil: hem gidiş hem kalan yol her seferinde farklıdır.
-		if yan != 0 and randf() < .5: yan = -yan
+		if harita == "dag" and randf() < .5: yan = -yan      # otobanda sağ taraf orta refüje denk gelirdi
 		oncu_z = -8.0 + randf_range(300.0, 480.0)
 		yol_sonu = oncu_z + 100.0
 		varis = -randf_range(100.0, 190.0)
@@ -91,7 +90,7 @@ func _init(saha, o := {}) -> void:
 
 # --- Kuruluş -----------------------------------------------------------------
 
-## Araçlar gönderildikten sonra hepsi tek sıraya dizilir ve saldırganlar ara sokaklarda bekler.
+## Araçlar gönderildikten sonra hepsi tek sıraya dizilir; saldırganlar pusu patlayınca yolun ilerisinden gelir.
 func kur() -> void:
 	var sira: Array = s.araclar.filter(func(a): return not a.hava)
 	makam = _arac(MAKAM, Vector2(0, 0), 0.0)
@@ -110,9 +109,9 @@ func kur() -> void:
 		a.dugum.position = Vector3(a.p.x, 0, a.p.y)
 		a.dugum.rotation.y = 0.0
 	s.araclar.append(makam)
-	kesen = _arac(13, Vector2(0, KESEN_Z - 40.0), PI)
+	kesen = _arac(13, Vector2(0, KESEN_Z - 70.0), PI)
 	s.araclar.append(kesen)
-	# Saldırganlar kendi araçlarının arkasında bekler. [araç yeri, açısı, görünüm, adamlar, yolu kesiyor, uzak]
+	# Saldırgan araçlarının duracağı yerler. [araç yeri, açısı, görünüm, adamlar, yolu kesiyor, uzak]
 	var diz: Array = []
 	if yan != 0:
 		diz = [[Vector2(yan * 4.4, -24), PI / 2, 9, [Vector2(yan * 1.7, -24.9), Vector2(yan * 7.2, -24.9)], true, false],
@@ -126,15 +125,18 @@ func kur() -> void:
 			[Vector2(-6.0, -22), PI / 2, 16, [Vector2(-8.9, -22.9), Vector2(-3.1, -22.9)], true, true],
 			[Vector2(6.0, -22), PI / 2, 2, [Vector2(8.9, -22.9), Vector2(3.1, -22.9)], true, true]]
 	for x in diz:
-		var arac_: MeshInstance3D = s._dekor(Doga.trafikte(x[2]), x[0], x[1])
-		_engel_ekle(arac_, x[0], x[1])
+		# Yanda duracaklar düz gelir; yolu kapatacaklar sonradan gelip son metrelerde enine kayar.
+		var yol_: float = (75.0 if absf(x[0].x) < 5.0 else 95.0) if x[4] else 70.0
+		var bas: Vector2 = x[0] - Vector2(0, yol_)
+		var arac_: MeshInstance3D = s._dekor(Doga.trafikte(x[2]), bas, PI)
 		arac_.visible = false
-		_sakli.append([arac_, x[0]])
+		var adamlar: Array = []
 		for p in x[3]:
 			var d := _dusman(p)
 			d.kesici = x[4]
 			d.uzak = x[5]
-			dusman.append(d)
+			adamlar.append(d)
+		_saldiran.append({"dugum": arac_, "p": bas, "hedef": x[0], "aci": x[1], "enine": x[4], "adamlar": adamlar})
 	s.toplam = PUSU_SAYI + TAKVIYE_SAYI
 	kesen.dugum.visible = false
 	toren = Toren.new(self)
@@ -193,7 +195,7 @@ func arac_adimi(a: Dictionary, dt: float) -> void:
 		if a == _heli: _heli_ucus(a, dt)
 		return
 	if evre == "yol" and uzun and _konvoy.any(func(o): return is_same(o, a)): return _konvoyda(a, dt)
-	var v := HIZ if evre != "pusu" else 7.0
+	var v := HIZ if evre != "pusu" else 18.0 if a == kesen else 7.0
 	if evre == "yol" and s.asama == "son": v = 0.0
 	s._surus(a, v, dt)
 	# Destek zırhlısı yerine varınca timi iner.
@@ -206,7 +208,7 @@ func arac_adimi(a: Dictionary, dt: float) -> void:
 
 func adim(dt: float) -> void:
 	if s.asama == "son": return
-	if _belir < 1.0: _ortaya_cik(dt)
+	if evre != "yol" and not _saldiran.is_empty(): _surup_gel(dt)
 	match evre:
 		"yol":
 			oncu_z -= SURUS[surus_no][1] * dt
@@ -233,24 +235,39 @@ func _pusu() -> void:
 	for a in _konvoy:
 		a.yol = []
 		a.hz = 0.0
-	_belir = 0.0
 	kamera_iste = true
 	kesen.dugum.visible = true
-	for x in _sakli: x[0].visible = true
-	_ortaya_cik(0.0)
-	for d in dusman: d.bek += 1.0 + (1.2 if surus_no == 1 else 0.0)      # siperlerine geçmeleri gerekir
+	for x in _saldiran: x.dugum.visible = true
 	kesen.yol = [Vector2(-2.0, KESEN_Z - 3.0), Vector2(.5, KESEN_Z)]
 	s.soyle("PUSU! Yol kesildi, %s ateş açılıyor. Ekipler araçların arkasına iniyor." % ("iki uçtan" if yan == 0 else "önden ve yandan"), 5)
 	Ses.siren()
 	Ses.gurultu("silah", .5, .3, .9)
 	_ekipleri_indir()
 
-## Saldırgan araçları yol kenarından hızla çıkıp yerlerini alır.
-func _ortaya_cik(dt: float) -> void:
-	_belir = minf(1.0, _belir + dt / 1.1)
-	for x in _sakli: x[0].position.x = x[1].x + signf(x[1].x) * _kayma()
+## Saldırgan araçları hızla gelir, frene basıp yerinde durur; adamlar o zaman iner.
+func _surup_gel(dt: float) -> void:
+	for x in _saldiran.duplicate():
+		var kalan: float = x.hedef.y - x.p.y
+		x.p.y = minf(x.hedef.y, x.p.y + minf(26.0, sqrt(2.0 * 18.0 * maxf(0.0, kalan)) + 1.5) * dt)
+		x.dugum.position = Vector3(x.p.x, 0, x.p.y)
+		# Güneye bakarak gelir; yolu kapatan son 9 metrede direksiyon kırıp yan döner.
+		var son: float = PI + x.aci if not x.enine else PI / 2
+		x.dugum.rotation.y = lerp_angle(PI, son, smoothstep(9.0, 0.0, kalan) if x.enine else smoothstep(6.0, 0.0, kalan))
+		if x.hedef.y - x.p.y > .05: continue
+		_saldiran.erase(x)
+		_engel_ekle(x.dugum, x.hedef, x.aci)
+		s.efekt.toz(s.efekt.v3(x.hedef, .2), Vector3(0, .8, 0), 8, Color(.75, .72, .66, .5), .9)
+		Ses.gurultu("silah", .3, .4, .8)
+		for d in x.adamlar:
+			var yer: Vector2 = d.p
+			d.p = x.hedef + (yer - x.hedef) * .4      # kapıdan iner, yerine koşar
+			d.hedef_yer = yer
+			d.yol = [yer]
+			d.bek = randf_range(.3, 1.0) + (1.0 if surus_no == 1 else 0.0)
+			dusman.append(d)
 
-func _kayma() -> float: return 14.0 * pow(1.0 - _belir, 2)
+## Yolu kesenlerin hepsi gelip inmiş ve susturulmuş mu?
+func on_temiz() -> bool: return _saldiran.is_empty() and onde().is_empty()
 
 ## Makamın yakın koruması ve konvoydaki araçların ekipleri araçların siperine iner.
 func _ekipleri_indir() -> void:
@@ -552,7 +569,7 @@ func _makam_vur(g: float) -> void:
 
 func _takviye() -> void:
 	_takviye_geldi = true
-	_gelen = {"p": Vector2(0, 70), "dugum": s._dekor(Doga.trafikte(9), Vector2(0, 70), 0.0), "indi": false}
+	_gelen = {"p": Vector2(0, 90), "dugum": s._dekor(Doga.trafikte(9), Vector2(0, 90), 0.0), "indi": false}
 	s.soyle("Arkadan bir araç daha geliyor! Destek çağır ya da yolu açıp kaç.", 5)
 	Ses.siren()
 
@@ -561,9 +578,9 @@ func _gelen_adim(dt: float) -> void:
 	if _gelen.indi: return
 	_gelen.p = _gelen.p.move_toward(Vector2(0, 34), 16.0 * dt)
 	_gelen.dugum.position = Vector3(_gelen.p.x, 0, _gelen.p.y)
+	_gelen.dugum.rotation.y = lerp_angle(0.0, PI / 2, smoothstep(43.0, 34.0, _gelen.p.y))      # frenle birlikte yan döner
 	if _gelen.p.y > 34.1: return
 	_gelen.indi = true
-	_gelen.dugum.rotation.y = PI / 2
 	_engel_ekle(_gelen.dugum, _gelen.p, PI / 2)
 	for i in TAKVIYE_SAYI:
 		var x := (1.0 if i % 2 else -1.0) * (2.9 + (i / 2) * .6)
@@ -728,7 +745,7 @@ func _heli_ates(dt: float) -> void:
 
 ## Ön taraf temizlenince kamyon itilir; bir araç ekibiyle geride kalır, ötekiler araçlarına biner.
 func yolu_ac() -> void:
-	if evre != "pusu": return
+	if evre != "pusu" or not _saldiran.is_empty(): return
 	if not onde().is_empty(): return s.soyle("Yolu kesenler hâlâ ateşte: önce öndeki %d saldırganı sustur." % onde().size(), 4)
 	evre = "binis"
 	_binis_sn = 0.0
@@ -843,14 +860,15 @@ func dugmeler() -> Array:
 		["Sis at", "gaz", sis, "gri" if bekle or _sis_bek > 0 else "turuncu", 0, "%d sn" % ceili(_sis_bek) if _sis_bek > 0 else "Artçıyı gizle" if evre == "kacis" else "Konuğu gizle"],
 		["PÖH desteği", "arac", destek, "gri" if bekle or destek_kalan <= 0 or _destek_bek > 0 else "tehlike", 0, "%d sn" % ceili(_destek_bek) if _destek_bek > 0 else "%d hak" % destek_kalan],
 		["Helikopter", "heli", helikopter, "gri" if bekle or heli_hak <= 0 else "turuncu", 0, "Havada" if heli_sn > 0 else "%d hak" % heli_hak],
-		["Yolu aç", "ileri", yolu_ac, "yesil" if evre == "pusu" and onde().is_empty() else "gri", 0, "Kaç" if evre == "pusu" and onde().is_empty() else "Önde %d" % onde().size() if evre == "pusu" else "Kaçılıyor" if evre == "kacis" else "Biniliyor" if evre == "binis" else ""],
+		["Yolu aç", "ileri", yolu_ac, "yesil" if evre == "pusu" and on_temiz() else "gri", 0, "Kaç" if evre == "pusu" and on_temiz() else "Geliyorlar" if evre == "pusu" and not _saldiran.is_empty() else "Önde %d" % onde().size() if evre == "pusu" else "Kaçılıyor" if evre == "kacis" else "Biniliyor" if evre == "binis" else ""],
 	]
 
-func imza() -> String: return "%d%d%s%s%d%d%d%d%d%d" % [surus_no, aralik_no, evre, ileri, ceili(_sis_bek), destek_kalan, ceili(_destek_bek), heli_hak, int(heli_sn > 0), onde().size()]
+func imza() -> String: return "%d%d%d%s%s%d%d%d%d%d%d" % [_saldiran.size(), surus_no, aralik_no, evre, ileri, ceili(_sis_bek), destek_kalan, ceili(_destek_bek), heli_hak, int(heli_sn > 0), onde().size()]
 
 func durum() -> String:
 	if evre == "yol": return "Konvoy yolda · pusu yeri bilinmiyor" if uzun else "Konvoy ilerliyor"
 	var t := "Makam aracı %%%d · %d saldırgan" % [ceili(makam_can), canli().size()]
+	if not _saldiran.is_empty(): t = "Makam aracı %%%d · saldırgan araçları yaklaşıyor" % ceili(makam_can)
 	if evre == "kacis" and artci_toplam > 0: t += " · artçı %d/%d" % [artci_ayakta(), artci_toplam]
 	return t
 
@@ -858,6 +876,7 @@ func ipucu() -> Array:
 	if evre == "yol": return ["Konvoy sende: hız, aralık ve sırayı ayarla.", "arac"] if uzun else []
 	if evre == "binis": return ["Ekipler araçlara biniyor. Sis binişi korur.", "gaz"]
 	if evre == "kacis": return ["Artçıyı koru: sis at, helikopter ya da PÖH çağır.", "gaz"]
+	if not _saldiran.is_empty(): return ["Yolu kesmeye geliyorlar: ekipler siper alıyor.", "arac"]
 	if onde().is_empty(): return ["Ön temiz: Yolu aç’a bas ya da hepsini etkisiz hale getir.", "ileri"]
 	if not bombalar.is_empty() and ileri: return ["Bomba atıyorlar: siperden ateşe dön.", "geri"]
 	if sis_sn <= 0 and _sis_bek <= 0 and makam_can < 75: return ["Makam aracı vuruluyor: Sis at.", "gaz"]
@@ -885,7 +904,7 @@ func ciz() -> void:
 		elif not d.yol.is_empty(): x = [Modeller.NISAN_YURU, 0.0, "tufek"]
 		elif ot < .6: x = [Modeller.DIZ_ATES if d.no % 2 else Modeller.ATES, ot, "tufek"]
 		else: x = [Modeller.COMEL, 0.0, "tufek"]
-		s._halk(d, d.p + Vector2(signf(d.p.x) * _kayma() if _belir < 1.0 else 0.0, 0), d.yon, 0, x, ["karmaske", 26, 7, d.no % 4, 0])
+		s._halk(d, d.p, d.yon, 0, x, ["karmaske", 26, 7, d.no % 4, 0])
 		i += 1
 
 	for b in bombalar:
