@@ -214,7 +214,7 @@ func _resimleri_cek() -> void:
 		var m := Modeller.arac_dugum(k)
 		kok.add_child(m)
 		if k in [5, 14]: m.position = Vector3(0, -2.3, -1.7)      # kuyruk uzun: kareye ortala
-		c.size = 12.0 if k == 5 else 14.5 if k == 14 else 5.4 if k == 42 else 9.5 if k == 43 else 13.0 if k == 46 else (2.6 if k in [7, 30] else m.mesh.get_aabb().size.z * .66)
+		c.size = 12.0 if k == 5 else 14.5 if k == 14 else 5.4 if k == 42 else 9.5 if k == 43 else 13.0 if k == 46 else 6.2 if k == 47 else (2.6 if k in [7, 30] else m.mesh.get_aabb().size.z * .66)
 		await RenderingServer.frame_post_draw
 		await RenderingServer.frame_post_draw
 		resim[k] = ImageTexture.create_from_image(v.get_texture().get_image())
@@ -1569,7 +1569,7 @@ func _telsiz_penceresi(hepsi := false) -> void:
 	var yalniz_hava: bool = saha.op < 0 and saha.q.get("hava", false) and not saha.yangin.yol_tehdidi()
 	var harekat: bool = saha.op < 0 and saha.q.has("harekat")
 	if harekat: ilk = Oyun.TERCIH.harekat
-	if saha.op < 0 and saha.q.get("hava", false): ilk = Oyun.YANGIN_HAVA.duplicate() if yalniz_hava else [45, 25, 42, 43]
+	if saha.op < 0 and saha.q.get("hava", false): ilk = Oyun.YANGIN_HAVA.duplicate() if yalniz_hava else [45, 25, 42, 43, 47]
 	for a in ilk + Oyun.veri.sira: if (not yalniz_hava or a in Oyun.YANGIN_HAVA) and not a in l and a in Oyun.veri.sira and (tur == "fire" or not a in Oyun.YANGIN_HAVA) and (harekat or not a in Oyun.ASKERI_HAVA) and sinir.call(a) > 0: l.append(a)
 	var fazla := l.size() > 6 and not hepsi
 	for a in (l.slice(0, 6) if fazla else l):

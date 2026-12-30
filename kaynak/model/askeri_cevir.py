@@ -115,64 +115,69 @@ def ekle(y, ad, t, renk, uv=(0, 0), uv2=(0, 0)):
 def teker_mi(ad):
     return ad.startswith(("Wheel", "Front-", "Front1", "Rear-", "Rear1"))
 
-sonuc = {}
-for kisa, (dosya, olcek, hedef) in MODEL.items():
-    j, b = oku(os.path.join(os.path.dirname(os.path.abspath(__file__)), "askeri", dosya + ".glb"))
-    dugum = []
-    def gez(i, P):
-        nd = j["nodes"][i]
-        M = P @ matris(nd)
-        if "mesh" in nd:
-            pr = []
-            for p in j["meshes"][nd["mesh"]]["primitives"]:
-                v = dizi(j, b, p["attributes"]["POSITION"]).astype(float)
-                v = (np.c_[v, np.ones(len(v))] @ M.T)[:, :3]
-                v = np.c_[v[:, 2], v[:, 1], -v[:, 0]] * olcek          # burun +X -> -Z
-                ix = dizi(j, b, p["indices"]).ravel().astype(int) if "indices" in p else np.arange(len(v))
-                pr.append((v[ix].reshape(-1, 3, 3), j["materials"][p["material"]]))
-            dugum.append((nd.get("name", ""), pr))
-        for c in nd.get("children", []):
-            gez(c, M)
-    for r in j["scenes"][0]["nodes"]:
-        gez(r, np.eye(4))
-    toplam = sum(len(t) for _, pr in dugum for t, _ in pr)
-    oran = min(1.0, hedef / toplam)
-    govde, taret, taret_yeri = bos(), bos(), None
-    for ad, pr in dugum:
-        kule = ad in ("Turret", "Roof station")
-        if kule:
-            hepsi = np.concatenate([t.reshape(-1, 3) for t, _ in pr])
-            taret_yeri = [round(float((hepsi[:, 0].max() + hepsi[:, 0].min()) / 2), 3), round(float(hepsi[:, 1].min()), 3)]
-            alt = hepsi[hepsi[:, 1] < hepsi[:, 1].min() + .25]
-            taret_yeri.append(round(float((alt[:, 2].max() + alt[:, 2].min()) / 2), 3))      # dönme ekseni: tabanın ortası
-        tk = teker_mi(ad)
-        if tk:
-            hepsi = np.concatenate([t.reshape(-1, 3) for t, _ in pr])
-            orta = (hepsi.max(0) + hepsi.min(0)) / 2
-            yaricap = (hepsi[:, 1].max() - hepsi[:, 1].min()) / 2
-            on = 2 if kisa != "paletli" and orta[2] < -1.0 else 1
-        for t, m in pr:
-            pbr = m.get("pbrMetallicRoughness", {})
-            renk = srgb(pbr.get("baseColorFactor", [1, 1, 1]))
-            isim = m.get("name", "")
-            if "baseColorTexture" in pbr:
-                renk = KAMO
-            y = taret if kule else govde
-            s = sade(t, max(oran * (.6 if tk else 1.0), .05) if oran < 1 else 1.0)
+def calistir():
+    sonuc = {}
+    for kisa, (dosya, olcek, hedef) in MODEL.items():
+        j, b = oku(os.path.join(os.path.dirname(os.path.abspath(__file__)), "askeri", dosya + ".glb"))
+        dugum = []
+        def gez(i, P):
+            nd = j["nodes"][i]
+            M = P @ matris(nd)
+            if "mesh" in nd:
+                pr = []
+                for p in j["meshes"][nd["mesh"]]["primitives"]:
+                    v = dizi(j, b, p["attributes"]["POSITION"]).astype(float)
+                    v = (np.c_[v, np.ones(len(v))] @ M.T)[:, :3]
+                    v = np.c_[v[:, 2], v[:, 1], -v[:, 0]] * olcek          # burun +X -> -Z
+                    ix = dizi(j, b, p["indices"]).ravel().astype(int) if "indices" in p else np.arange(len(v))
+                    pr.append((v[ix].reshape(-1, 3, 3), j["materials"][p["material"]]))
+                dugum.append((nd.get("name", ""), pr))
+            for c in nd.get("children", []):
+                gez(c, M)
+        for r in j["scenes"][0]["nodes"]:
+            gez(r, np.eye(4))
+        toplam = sum(len(t) for _, pr in dugum for t, _ in pr)
+        oran = min(1.0, hedef / toplam)
+        govde, taret, taret_yeri = bos(), bos(), None
+        for ad, pr in dugum:
+            kule = ad in ("Turret", "Roof station")
             if kule:
-                s = s - np.array(taret_yeri)
+                hepsi = np.concatenate([t.reshape(-1, 3) for t, _ in pr])
+                taret_yeri = [round(float((hepsi[:, 0].max() + hepsi[:, 0].min()) / 2), 3), round(float(hepsi[:, 1].min()), 3)]
+                alt = hepsi[hepsi[:, 1] < hepsi[:, 1].min() + .25]
+                taret_yeri.append(round(float((alt[:, 2].max() + alt[:, 2].min()) / 2), 3))      # dönme ekseni: tabanın ortası
+            tk = teker_mi(ad)
             if tk:
-                ekle(y, "boya", s, renk, (on, round(float(yaricap), 3)), (round(float(orta[0]), 3), round(float(orta[2]), 3)))
-            elif "glass" in isim.lower() or isim in ("Windows", "Canopy"):
-                ekle(y, "cam", s, renk)
-            elif isim == "Stop":
-                ekle(y, "isik", s, renk, (5, 0))
-            elif isim in ("Lens", "Amber"):
-                ekle(y, "isik", s, renk)
-            else:
-                ekle(y, "boya", s, renk, (0, -1) if kisa != "f16" else (0, 0))      # UV.y=-1: mat askeri boya
-    sonuc[kisa] = {"govde": govde}
-    if taret_yeri:
-        sonuc[kisa]["kule"] = taret
-    print(kisa, "ucgen", toplam, "->", sum(len(q["v"]) // 3 for g in sonuc[kisa].values() for q in g.values()), "kule", taret_yeri)
-json.dump(sonuc, open(sys.argv[1], "w"))
+                hepsi = np.concatenate([t.reshape(-1, 3) for t, _ in pr])
+                orta = (hepsi.max(0) + hepsi.min(0)) / 2
+                yaricap = (hepsi[:, 1].max() - hepsi[:, 1].min()) / 2
+                on = 2 if kisa != "paletli" and orta[2] < -1.0 else 1
+            for t, m in pr:
+                pbr = m.get("pbrMetallicRoughness", {})
+                renk = srgb(pbr.get("baseColorFactor", [1, 1, 1]))
+                isim = m.get("name", "")
+                if "baseColorTexture" in pbr:
+                    renk = KAMO
+                y = taret if kule else govde
+                s = sade(t, max(oran * (.6 if tk else 1.0), .05) if oran < 1 else 1.0)
+                if kule:
+                    s = s - np.array(taret_yeri)
+                if tk:
+                    ekle(y, "boya", s, renk, (on, round(float(yaricap), 3)), (round(float(orta[0]), 3), round(float(orta[2]), 3)))
+                elif "glass" in isim.lower() or isim in ("Windows", "Canopy"):
+                    ekle(y, "cam", s, renk)
+                elif isim == "Stop":
+                    ekle(y, "isik", s, renk, (5, 0))
+                elif isim in ("Lens", "Amber"):
+                    ekle(y, "isik", s, renk)
+                else:
+                    ekle(y, "boya", s, renk, (0, -1) if kisa != "f16" else (0, 0))      # UV.y=-1: mat askeri boya
+        sonuc[kisa] = {"govde": govde}
+        if taret_yeri:
+            sonuc[kisa]["kule"] = taret
+        print(kisa, "ucgen", toplam, "->", sum(len(q["v"]) // 3 for g in sonuc[kisa].values() for q in g.values()), "kule", taret_yeri)
+    json.dump(sonuc, open(sys.argv[1], "w"))
+
+
+if __name__ == "__main__":
+    calistir()

@@ -87,9 +87,35 @@ def ekle(ad, t, renk, uv=(0, 0), uv2=(0, 0)):
             q["v"].append(tri[i].round(4).tolist()); q["n"].append(nn[i].round(3).tolist())
             q["c"].append(renk); q["uv"].append(list(uv)); q["uv2"].append(list(uv2))
 
+# Marka amblemi alınmaz: ön ve arkadaki yuvarlak işaretin yerine kurgusal baklava konur. [y, z, yarıçap]
+AMBLEM = [(.69, 2.47, .1), (.84, -2.43, .08)]
+
+def ambleksiz(v):
+    t = v.reshape(-1, 3, 3)
+    m = t.mean(1)
+    at = np.zeros(len(t), bool)
+    for y, z, r in AMBLEM:
+        at |= (np.hypot(t[:, :, 0], t[:, :, 1] - y).max(1) < r * 1.2) & (np.abs(m[:, 2] - z) < .07)
+    return t[~at].reshape(-1, 3)
+
+def baklava(y, z, r):
+    s = np.sign(z)
+    p = [np.array([0, y + r, z]), np.array([r, y, z]), np.array([0, y - r, z]), np.array([-r, y, z])]
+    c = np.array([0, y, z + s * .002])
+    ic = [c + (q - c) * .55 for q in p]
+    t = []
+    for i in range(4):
+        a, b, cc, d = p[i], p[(i + 1) % 4], ic[(i + 1) % 4], ic[i]
+        t += [[a, b, cc], [a, cc, d], [a, cc, b], [a, d, cc]]
+    ekle("boya", np.array(t), [.82, .86, .9])
+
 tekerler = {}
 for no, m in enumerate(ham):
     v = np.array(m["v"]).reshape(-1, 3)
+    if no >= 16:
+        v = ambleksiz(v)
+        if not len(v):
+            continue
     r, g, b = m["renk"]
     renk = [round(r, 3), round(g, 3), round(b, 3)]
     if no < 16:                                   # dört teker, her biri dört ağ
@@ -108,6 +134,8 @@ for no, m in enumerate(ham):
         ekle("cam", v.reshape(-1, 3, 3), renk)      # camlar sadeleşince delinir
     else:
         ekle("boya", sade(v, .3), renk)
+for y, z, r in AMBLEM:
+    baklava(y, z, r * .75)
 for k, q in yuzey.items():
     print(k, len(q["v"]) // 3)
 json.dump(yuzey, open(sys.argv[2], "w"))

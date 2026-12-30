@@ -774,6 +774,7 @@ static func arac(k: int) -> ArrayMesh:
 	if k == 18: return _passat()
 	if HAZIR.has(k):
 		_bellek[k] = _hazir_ag(HAZIR[k])
+		if HAZIR_LAMBA.has(k): _lambalar[k] = HAZIR_LAMBA[k]
 		return _bellek[k]
 	_lamba = []
 	var b := Kurucu.new()
@@ -793,7 +794,6 @@ static func arac(k: int) -> ArrayMesh:
 		b.pah = k in ZIRHLI
 		b.mat = k in MAT
 		Araclar.yap(b, k)
-		if k == 97: _makam(b)
 	_bellek[k] = b.bitir(3)
 	_lambalar[k] = _lamba
 	return _bellek[k]
@@ -811,7 +811,10 @@ static func _iki_yuzlu(tur: int) -> ShaderMaterial:
 	return _mat[ad]
 
 ## Modeli hazır gelen askeri araçlar (kaynak/model/askeri_cevir.py).
-const HAZIR := {12: "paletli", 13: "ural", 34: "kirpi", 46: "f16"}
+const HAZIR := {12: "paletli", 13: "ural", 34: "kirpi", 45: "orman", 46: "f16", 47: "kucuk_ucak", 97: "makam"}
+# Hazır modellerin yanıp sönen lambaları: [yer, renk, sağ sol yeri]
+const HAZIR_LAMBA := {45: [[Vector3(-.85, 2.86, -2.0), Color("ff1020"), .2], [Vector3(.85, 2.86, -2.0), Color("ff1020"), .8]],
+	97: [[Vector3(-.3, .63, -2.93), Color("ff1020"), .2], [Vector3(.3, .63, -2.93), Color("1a3cff"), .8]]}
 
 static func _hazir_ag(ad: String) -> ArrayMesh:
 	var m: ArrayMesh = load("res://model/%s.res" % ad)
@@ -830,26 +833,6 @@ static func _passat() -> ArrayMesh:
 	_lambalar[18] = [[Vector3(.26, 1.86, -.25), mavi, .2], [Vector3(.275, .31, -2.9), mavi, .2], [Vector3(-.275, .31, -2.9), kirmizi, .8], [Vector3(-.26, 1.86, -.25), kirmizi, .8]]
 	_bellek[18] = m
 	return m
-
-## Makam aracının süsü: krom ızgara, yan çıta, cam çerçevesi, jant göbeği ve çamurluklarda forslar.
-static func _makam(b: Kurucu) -> void:
-	var krom := Color("dbe2ea")
-	var W := 2.02
-	var L := 5.8
-	b.kutu(0, .5, -L * .5 - .025, .86, .34, .05, Color("10141a"))
-	for i in 7: b.kutu(-.39 + i * .13, .52, -L * .5 - .06, .035, .3, .03, krom)
-	for y in [.49, .83]: b.kutu(0, y, -L * .5 - .055, .94, .04, .05, krom)
-	b.kutu(0, .86, -L * .5 + .02, .05, .13, .05, krom)
-	b.kutu(0, .32, -L * .5 - .03, 1.5, .04, .06, krom)
-	b.kutu(0, .32, L * .5 + .03, 1.5, .04, .06, krom)
-	for s in [-1, 1]:
-		b.kutu(s * (W * .5 + .02), .5, 0, .025, .05, L * .66, krom)
-		b.kutu(s * (W * .5 + .012), .98, .12, .02, .035, L * .5, krom)
-		# fors: ince direk, kırmızı bayrakta beyaz nokta
-		var x: float = s * (W * .5 - .14)
-		b.kutu(x, .9, -L * .4, .025, .55, .025, krom)
-		b.kutu(x + s * .16, 1.28, -L * .4, .3, .19, .02, Color("e3212f"))
-		b.kutu(x + s * .14, 1.34, -L * .4 - .013, .07, .07, .006, Color.WHITE)
 
 ## Araç düğümü: gövde ağı, "Govde" altında yazılar ve taret, merdiven, pervane gibi hareketli parçalar.
 static func arac_dugum(k: int) -> MeshInstance3D:
@@ -906,15 +889,23 @@ static func arac_dugum(k: int) -> MeshInstance3D:
 		40:
 			for s in [-1, 1]: parca.call("Kanat%d" % s, kule(140 if s > 0 else 141), Vector3(s * 1.27, .12, -3.98 if s > 0 else -4.14)).rotation.y = s * PI
 		25, 91: parca.call("Kule", kule(25), Vector3(0, 3.03, -.95))
-		45: parca.call("Kule", kule(25), Vector3(0, 2.62, -.1))
+		45: parca.call("Kule", kule(25), Vector3(0, 2.55, 1.0))
+		47:
+			parca.call("PalOn", load("res://model/kucuk_ucak_kule.res"), Vector3(.025, 1.796, -3.052)).material_override = malzeme(0)
+			var disk_: Node3D = parca.call("DiskPalOn", disk(), Vector3(.025, 1.796, -3.1))
+			disk_.rotation.x = PI / 2
+			disk_.scale = Vector3.ONE * .3
 		26:
 			var m = parca.call("Merdiven", merdiven(0), Vector3(0, 2.62, 2.6))
 			var u := MeshInstance3D.new()
 			u.name = "Uzanti"
 			u.mesh = merdiven(1)
 			m.add_child(u)
-	if k in Itfaiye.KARA: Itfaiye.yazilar(ic, k)
-	if k in Itfaiye.KARA or k in [42, 43] or not ARAC.has(k) or ARAC[k][7] == "": return d
+	if k == 45: _orman_yazilari(ic)
+	elif k in Itfaiye.KARA: Itfaiye.yazilar(ic, k)
+	if k == 47:
+		for s in [-1.0, 1.0]: _yazi_koy(ic, "YK-47", Vector3(s * .47, 1.95, 1.1), s * PI / 2, .0042, Color("14181d"))
+	if k in Itfaiye.KARA or k in [42, 43, 47] or not ARAC.has(k) or ARAC[k][7] == "": return d
 	var a: Array = ARAC[k]
 	if a[6] in ["kamyon", "apv", "zirh", "kama"] or k == 9:
 		Zirh.yazilar(ic, k, a)
@@ -960,6 +951,19 @@ static func arac_dugum(k: int) -> MeshInstance3D:
 		l.rotation = Vector3(-PI / 2, 0, 0)
 		ic.add_child(l)
 	return d
+
+static func _yazi_koy(ic: Node3D, metin: String, p: Vector3, yan: float, olcek: float, renk := Color.WHITE) -> void:
+	var l := _yazi(metin, renk, olcek)
+	l.position = p
+	l.rotation.y = yan
+	ic.add_child(l)
+
+## Orman arazözünün yazıları kurgusaldır: kurum amblemi ve marka adı yoktur.
+static func _orman_yazilari(ic: Node3D) -> void:
+	for s in [-1.0, 1.0]:
+		_yazi_koy(ic, "ORMAN YANGIN", Vector3(s * 1.06, 2.26, 1.4), s * PI / 2, .0048)
+		_yazi_koy(ic, "ACİL 112", Vector3(s * .99, 1.47, 1.3), s * PI / 2, .0034)
+	_yazi_koy(ic, "ANKA", Vector3(0, 1.46, -3.16), PI, .0032)
 
 ## Su topu. Namlu -z yönüne bakar; ucu (0, .32, -1.55) noktasındadır.
 static func kule(k: int) -> ArrayMesh:

@@ -4533,7 +4533,7 @@
    0
   ],
   [2, 900, 0],
-  [1, 640, 0], [7, 9000, 0]],
+  [1, 640, 0], [7, 9000, 0], [4, 1900, 0]],
  "sira": [
   0,
   36,
@@ -4558,7 +4558,7 @@
   45,
   44,
   42,
-  43,
+  43, 47,
   5,
   18,
   4,
@@ -4575,7 +4575,7 @@
   13,
   12,
   14,
-  16, 46],
+  16, 46, 47],
  "sinir": [
   6,
   5,
@@ -4622,7 +4622,7 @@
   2,
   1,
   4,
-  5, 1],
+  5, 1, 2],
  "guc": [
   4,
   0,
@@ -4669,7 +4669,7 @@
   9,
   12,
   5,
-  8, 16],
+  8, 16, 7],
  "arac": [
   "Polis aracı",
   "TOMA",
@@ -4716,7 +4716,7 @@
   "Yangın helikopteri",
   "Yangın uçağı",
   "Su tankeri",
-  "Orman arazözü", "F-16"],
+  "Orman arazözü", "F-16", "Küçük yangın uçağı"],
  "rol": [
   "4 polis",
   "Su · yangın",
@@ -4763,7 +4763,7 @@
   "Yangın · su kovası",
   "Yangın · geniş su şeridi",
   "Yangın · su ikmali, 2 itfaiyeci",
-  "Yangın · arazi, 3 itfaiyeci", "Harekât · hava saldırısı"],
+  "Yangın · arazi, 3 itfaiyeci", "Harekât · hava saldırısı", "Yangın · dar gövde, sık tur"],
  "kod": [
   [
    "Sarı kod",
@@ -5078,7 +5078,7 @@
   0,
   0,
   2,
-  3, 0],
+  3, 0, 0],
  "ekip": [
   "police",
   "police",
@@ -5125,7 +5125,7 @@
   "fire",
   "fire",
   "fire",
-  "fire", "soldier"],
+  "fire", "soldier", "fire"],
  "birim": {"komando": "Komando", 
   "gendarme": "Jandarma",
   "soldier": "Destek birliği",

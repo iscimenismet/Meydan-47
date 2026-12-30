@@ -2214,7 +2214,7 @@ func _taret_hedefi(a: Dictionary, m: float):
 	return en
 
 ## Karttan ya da üstüne dokunarak seçilen araçlar.
-func kumandali(a: Dictionary) -> bool: return a.tip == 1 or a.hava and a.tip != Yangin.UCAK or yangin != null and a.tip in Yangin.POMPA or a.tip in Oyun.KUMANDALI and tur in ["fight", "guard", "op", "street", "savun"]
+func kumandali(a: Dictionary) -> bool: return a.tip == 1 or a.hava and not a.tip in Yangin.UCAKLAR or yangin != null and a.tip in Yangin.POMPA or a.tip in Oyun.KUMANDALI and tur in ["fight", "guard", "op", "street", "savun"]
 
 func su_ac() -> void:
 	if araba_secili != null and araba_secili.tip in [37, 39]:
@@ -2635,7 +2635,7 @@ func _arac_adimi(a: Dictionary, dt: float) -> void:
 	a.gaz = maxf(0, a.gaz - dt)
 	a.su_sn = maxf(0, a.su_sn - dt)
 	if konvoy != null: return konvoy.arac_adimi(a, dt)
-	if yangin != null and a.tip in [Yangin.HELI, Yangin.UCAK]: return yangin.hava_adim(a, dt)
+	if yangin != null and (a.tip == Yangin.HELI or a.tip in Yangin.UCAKLAR): return yangin.hava_adim(a, dt)
 	_surus(a, 15.0 if a.hava else yangin.arac_hizi(a, dt) if yangin != null and yangin.orman else (2.3 if sokak != null and a.indi else _takip(a)), dt)      # toprak yolda ağır gidilir
 	if a.hava:
 		if a.destek and a.yol.is_empty() and not kisiler.is_empty() and randf() < dt:
@@ -4236,7 +4236,7 @@ func _arac_ciz(a: Dictionary, dt: float) -> void:
 			var hv := f / dt if yol_ > 0 else Vector2.ZERO
 			g.ivh = g.ivh.lerp((hv - g.hv) / dt, minf(1, dt * 4))
 			g.hv = hv
-			if hz > .6 and a.tip != Yangin.UCAK: g.yon = lerp_angle(g.yon, _yone(f), 1 - exp(-2.6 * dt))
+			if hz > .6 and not a.tip in Yangin.UCAKLAR: g.yon = lerp_angle(g.yon, _yone(f), 1 - exp(-2.6 * dt))
 			# Gövde gittiği yöne burun verir, frenlerken geriye yaslanır.
 			var ileri := Vector2(-sin(g.yon), -cos(g.yon))
 			var it: Vector2 = hv * .017 + g.ivh * .012
@@ -4269,7 +4269,7 @@ func _arac_ciz(a: Dictionary, dt: float) -> void:
 				var geri := Vector2(sin(g.yon), cos(g.yon)) * L * .34
 				for s in [-.8, .8]: efekt.toz(efekt.v3(a.p + geri + geri.orthogonal().normalized() * s, .1), efekt.v3(f / dt * .25), efekt.adet(14, dt), Color(.85, .87, .9, .3) if kar_ else Color(.74, .74, .74, .24), 1.5)
 	d.position = Vector3(a.p.x, yer_y(a.p) + a.get("yuk", 0.0) + (sin(_zaman * 1.5 + a.get("sira", 0)) * .25 if hava else 0.0), a.p.y)
-	if a.tip == Yangin.UCAK: d.position.y = a.get("yuk", 14.0)      # araziyi izlemez, sallanmaz
+	if a.tip in Yangin.UCAKLAR: d.position.y = a.get("yuk", 14.0)      # araziyi izlemez, sallanmaz
 	d.rotation.y = g.yon
 	if not hava and yangin != null and yangin.orman:
 		# Yamaçtaki araç zemine oturur.
@@ -4277,7 +4277,7 @@ func _arac_ciz(a: Dictionary, dt: float) -> void:
 		d.basis = Basis(Quaternion(Vector3.UP, n)) * Basis(Vector3.UP, g.yon)
 		d.position.y += .2 if a.p.y < 0 else 0.0
 	if a.tip == 7 and a.get("indi", false): g.egim = g.egim.lerp(Vector2(0, .2), minf(1, dt * 4))
-	if a.tip == Yangin.UCAK: g.egim = Vector2.ZERO      # uçak hızından burun vermez, düz süzülür
+	if a.tip in Yangin.UCAKLAR: g.egim = Vector2.ZERO      # uçak hızından burun vermez, düz süzülür
 	# Toprak yolda giden ağır araç sarsılır.
 	var sars := 0.0
 	if not hava and a.p.y < -2 and yangin != null and yangin.orman and g.hz > .5: sars = minf(1.0, g.hz / 8.0)
@@ -4291,7 +4291,7 @@ func _arac_ciz(a: Dictionary, dt: float) -> void:
 			elif n.name == "KuyrukModel": n.rotation.x = _zaman * 43.0
 			elif n.name.begins_with("Pal"): n.rotation.z = _zaman * 37.0
 		if dt > 0: _motor_sesi(a)
-		if not a.tip in [30, Yangin.UCAK] and dt > 0:
+		if a.tip != 30 and not a.tip in Yangin.UCAKLAR and dt > 0:
 			for i in efekt.adet(9, dt):
 				var y := Vector2.from_angle(randf() * TAU)
 				efekt.toz(efekt.v3(a.p + y * randf_range(1.5, 3.5), .1 + yer_y(a.p)), efekt.v3(y * 5), 1, Color(.95, .97, 1, .22) if kar_ else Color(.8, .77, .7, .13), 2.2)
@@ -4304,7 +4304,7 @@ func _arac_ciz(a: Dictionary, dt: float) -> void:
 ## Helikopter pervanesi ve uçak motoru: yaklaşırken yükselir, uzaklaşırken söner.
 func _motor_sesi(a: Dictionary) -> void:
 	if a.tip == 30: return
-	if a.tip != Yangin.UCAK: return Ses.motor("heli", .3 if a.yol.is_empty() and a.get("hal", "") != "dok" else .6)
+	if not a.tip in Yangin.UCAKLAR: return Ses.motor("heli", .3 if a.yol.is_empty() and a.get("hal", "") != "dok" else .6)
 	if a.get("hal", "") == "ucus": Ses.motor("ucak", clampf(1.0 - absf(a.u) / 165.0, .12, 1.0) * .85)
 	elif a.get("hal", "") == "gel" and a.bek < 5: Ses.motor("ucak", .04 + (5.0 - a.bek) * .025)
 

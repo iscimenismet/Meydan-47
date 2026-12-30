@@ -6,6 +6,8 @@ extends RefCounted
 
 const HELI := 42
 const UCAK := 43
+const UCAKLAR := [43, 47]        # büyük ve küçük yangın uçağı
+const KUCUK_UCAK_BEKLE := 22.0    # küçük uçak daha çabuk döner
 const TANKER := 44                   # su tankeri: topu yoktur, yakınındaki araçları besler
 const POMPA := [25, 26, 44, 45, 1]   # su taşıyan araçlar
 const DEPO_KAT := {44: 3.5, 45: .75}  # deponun arazöze göre büyüklüğü
@@ -1415,7 +1417,7 @@ func su_iste() -> void:
 
 ## Hava araçları kendi uçuşunu yapar. Her adımda çağrılır.
 func hava_adim(a: Dictionary, dt: float) -> void:
-	if a.tip == UCAK: return _ucak_adim(a, dt)
+	if a.tip in UCAKLAR: return _ucak_adim(a, dt)
 	a.destek = false
 	if not a.has("hal"):
 		a.hal = "gel"
@@ -1459,7 +1461,7 @@ func hava_adim(a: Dictionary, dt: float) -> void:
 		"hazir": _heli_oto_adim(a)
 
 func heliler() -> Array: return s.araclar.filter(func(a): return a.tip == HELI)
-func ucaklar() -> Array: return s.araclar.filter(func(a): return a.tip == UCAK)
+func ucaklar() -> Array: return s.araclar.filter(func(a): return a.tip in UCAKLAR)
 ## Kaç saniye sonra hazır; 0 hazır, -1 yok.
 func bekleme(l: Array) -> int:
 	var en := -1
@@ -1473,7 +1475,7 @@ func bekleme(l: Array) -> int:
 				"don": n = ceili(a.p.distance_to(gol) / 22.0 + 3.5)
 				"dol": n = maxi(1, ceili(a.bek))
 				"ucus": n = int(UCAK_BEKLE) + 5
-				"gel": n = maxi(1, ceili(a.bek)) if a.tip == UCAK else 5
+				"gel": n = maxi(1, ceili(a.bek)) if a.tip in UCAKLAR else 5
 		if en < 0 or n < en: en = n
 	return en
 
@@ -1577,7 +1579,7 @@ func _ucak_adim(a: Dictionary, dt: float) -> void:
 				Ses.gurultu("su", 1.4, .4, .6)
 			if a.u > 140:
 				a.hal = "dol"
-				a.bek = UCAK_BEKLE
+				a.bek = UCAK_BEKLE if a.tip == UCAK else KUCUK_UCAK_BEKLE
 				hat = null
 				a.p = Vector2(0, -900)
 
@@ -1957,6 +1959,7 @@ func dugmeler(mod: String, mod_ac: Callable) -> Array:
 	var buyuk: bool = orman or fabrika or Oyun.buyuk(s.q)
 	for x in [["heli", "Helikopter", heliler(), HELI], ["ucak", "Uçak", ucaklar(), UCAK]]:
 		var b := bekleme(x[2])
+		if x[0] == "ucak" and Oyun.bos(UCAK) == 0 and Oyun.bos(47) > 0: x[3] = 47      # merkezde yalnız küçüğü varsa o gelir
 		if b < 0:
 			if buyuk and Oyun.bos(x[3]) > 0: l.append([x[1], x[0], func():
 				s.destek_cagir(x[3])
@@ -2075,7 +2078,7 @@ func ciz(dt: float) -> void:
 		if hs >= TUTUSMA or hs > 0 and not a.hava and h.any(func(c): return c.guc > .25 and c.y < 3 and c.yer.distance_to(a.p) < YANMA_R):
 			s.efekt.alev(_v(a.p, 2.4), .5 + hs / 100.0, dt, .8)
 		if a.tip == HELI: _kova_ciz(a, dt)
-		elif a.tip == UCAK and a.get("hal", "") == "ucus":
+		elif a.tip in UCAKLAR and a.get("hal", "") == "ucus":
 			if a.dugum != null:
 				a.dugum.scale = Vector3.ONE * 1.25
 			if absf(a.u) < HAT.x / 2 + 2 and dt > 0: _perde(a, dt)
