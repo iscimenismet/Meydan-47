@@ -2472,7 +2472,7 @@ func _adim_a(dt: float) -> void:
 			var once: Vector2 = u.p
 			if yangin != null and yangin.tut(u, e): pass
 			elif izler(e, u): _izle(u, 3.4, dt)
-			else: _yuru(u, (4.2 if u.gorev.has("bek") else 3.0) if u.gorev != null else (4.9 if tur == "bina" and (e.kapi >= 0 or e.nokta >= 0) else 2.3 if sokak != null and e.get("hatta", true) and u.tutsak == null and u.get("kap") == null and not u.yol.is_empty() and u.p.distance_to(u.yol[-1]) < 1.6 else ((5.2 if u.get("kos", 0.0) > _zaman else h) if u.get("kap") == null else Gozalti.KOSU)), dt)
+			else: _yuru(u, (4.2 if u.gorev.has("bek") else 3.0) if u.gorev != null else (4.9 if tur == "bina" and (e.kapi >= 0 or e.nokta >= 0) else 2.3 if sokak != null and e.get("hatta", true) and u.tutsak == null and u.get("kap") == null and not u.yol.is_empty() and u.p.distance_to(u.yol[-1]) < 1.6 else ((5.2 if u.get("kos", 0.0) > _zaman else h) if u.get("kap") == null else Gozalti.KOSU)) * u.get("tempo", 1.0), dt)
 			if u.gorev != null and tur == "bina" and not u.gorev.has("bek"): u.gorev.p = u.gorev.p.lerp(u.p - Vector2(sin(u.yon), cos(u.yon)) * -.75, minf(1, dt * 8))
 			if u.p != once: engel.carp(u, once, dt, 3)
 			elif u.yol.is_empty() and u.tutsak == null and not u.has("uzan"): engel.dur(u, dt, .3)
@@ -3702,6 +3702,7 @@ func _op_son(ok: bool) -> void:
 
 # --- Çizim -------------------------------------------------------------------
 
+const ADIMLI := [Modeller.KOSAR, Modeller.YOKUS, Modeller.INIS_YURU, Modeller.KAYA_YURU, Modeller.EGIL_YURU, Modeller.TOPALLA, Modeller.DAG_YURU]      # adımı gidilen yola bağlı dağ yürüyüşleri
 const YERINDE := [Modeller.GARD, Modeller.TAHRIK, Modeller.DUR, Modeller.YUMRUK, Modeller.KALKAN]      # yer değiştirince yürüyen duruşlar
 
 ## Figürü çizer. o: kişinin kendi kaydı; dönüş, adım fazı ve poz geçişi burada saklanır.
@@ -3723,7 +3724,7 @@ func _kukla(ad: String, n: int, o: Dictionary, p: Vector2, yon: float, y: float,
 		v.h = lerpf(v.h, yol_ / cdt, minf(1, cdt * 12))
 		# Geri çekilen adımını geriye atar.
 		var geri: bool = (v.c - onc).dot(Vector2(-sin(v.yon), -cos(v.yon))) < -.25 * yol_
-		v.ad = fposmod(v.ad + yol_ * (2.6 if v.e == Modeller.KOSU else 4.0) * (-1 if geri and v.h < 2.4 else 1), TAU * 10)
+		v.ad = fposmod(v.ad + yol_ * (2.6 if v.e == Modeller.KOSU or v.e == Modeller.KOSAR else 4.0 * o.get("adim", 1.0)) * (-1 if geri and v.h < 2.4 else 1), TAU * 10)
 		v.yon = lerp_angle(v.yon, yon, 1 - exp(-7.5 * cdt))
 	# Adım, gidilen yola bağlıdır; ayak kaymaz. Hızlanınca koşuya geçer.
 	if v.h > (.42 if v.e != Modeller.YURU else .3) and ey in YERINDE: ey = Modeller.YURU
@@ -3731,6 +3732,9 @@ func _kukla(ad: String, n: int, o: Dictionary, p: Vector2, yon: float, y: float,
 		faz = v.ad
 		if v.h < .2: ey = Modeller.NISAN
 		elif v.h > 3.6: ey = Modeller.KOSU
+	if ey in ADIMLI:
+		faz = v.ad
+		if v.h < .2: ey = Modeller.TETIKTE
 	if ey == Modeller.YURU or ey == Modeller.TASI or ey == Modeller.KELEPCE_YURU:
 		faz = v.ad
 		if ey == Modeller.YURU:
@@ -3756,6 +3760,7 @@ func _kukla(ad: String, n: int, o: Dictionary, p: Vector2, yon: float, y: float,
 	if egik != 0: t = t * Basis(Vector3.BACK, egik)
 	var yer := Transform3D(t.scaled(Vector3.ONE * 1.12 * o.get("ol", 1.0)), Vector3(c.x, y + yer_y(c), c.y))
 	var oz := (Modeller.ozel_birim(ey, faz, x[2], esya_ek[0]) if esya_ek.size() == 1 else Modeller.ozel(ey, faz, x[2], esya_ek[0], esya_ek[1], esya_ek[2], esya_ek[3], esya_ek[4] if esya_ek.size() > 4 else 0))
+	oz.r += 64.0 * o.get("bak", 0)
 	var gc := Color(1, 1, 1, v.eo + v.w * .97)
 	var mm: MultiMesh = _mm[ad]
 	mm.set_instance_transform(n, yer)
@@ -3918,6 +3923,7 @@ func _ekip_eylem(e: Dictionary, u: Dictionary) -> Array:
 	var kalkan: bool = e.don == "kalkan" or oncu(e, u) or u.get("kalkanli", false)
 	if kalkan: esya = "kalkan"
 	var kavga: bool = tur in ["fight", "guard"]
+	if konvoy is Dag and u.has("rol"): return konvoy.tim.eylem(konvoy, u)
 	if u.yere: return [Modeller.YATIS, 0.0, ""]
 	if konvoy != null and konvoy.toren != null and konvoy.toren.acik: return [Modeller.YURU if u.hareket else Modeller.DUR, f * .2, ""]      # uğurlama: silah çekilmez
 	if u.get("kalkanli", false): return [Modeller.YURU if u.hareket else Modeller.KALKAN, 0.0 if u.hareket else f, "kalkan"]      # harekâtta öndeki
@@ -4121,7 +4127,7 @@ func _ciz() -> void:
 				continue
 			if e.tip != "k9" and not u.hareket and not u.yere and u.salla <= 0 and u.at > 2 and _durgun(u, u.p, say): continue
 			if not u.has("fark"): u.fark = [Uniforma.fark(e.no * 131 + u.no * 17 + 5)]
-			_kukla(_birim_mm(e.tip), _sirala(say, e.tip) if _gorunur(u.p) else -1, u, u.p, u.yon, u.get("atla", 0.0), _ekip_eylem(e, u), u.fark, u.get("egik", 0.0))
+			_kukla(_birim_mm(e.tip), _sirala(say, e.tip) if _gorunur(u.p) else -1, u, u.p, u.yon, u.get("atla", 0.0) + u.get("tirman", 0.0), _ekip_eylem(e, u), u.fark, u.get("egik", 0.0))
 			if e.tip == "k9" and not u.yere and k < 12:
 				var yn: float = u._v.yon
 				var c: Vector2 = u.p + Vector2(cos(yn), -sin(yn)) * .8 - Vector2(sin(yn), cos(yn)) * .5

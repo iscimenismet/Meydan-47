@@ -18,6 +18,7 @@ var karakol3b: Node3D
 var kam: Camera3D
 var hedef := Vector2.ZERO
 var uzaklik := 46.0
+var _sahne_once: Array = []      # saha içi sahne başlamadan önceki bakış: [hedef, uzaklık, plan]
 var izle := true            # sokak görevinde kamera hattı izler
 var hiz := 1.0
 var masa_hizi := 1.0
@@ -1414,6 +1415,7 @@ func _saha_kapat() -> void:
 	ust.saha = null
 	yerlesim = false
 	ust.yerlesim = false
+	_sahne_once = []
 	Oyun.saha_ihbari = null
 
 func _saha_ekrani() -> void:
@@ -2703,7 +2705,21 @@ func _process(dt: float) -> void:
 				izle = true
 				hedef = saha.konvoy.odak_noktasi()
 				uzaklik = 50.0 if dikey else 32.0
-			if saha.konvoy != null and izle: hedef = hedef.lerp(saha.konvoy.odak_noktasi(), minf(1, dt * 2.0))
+			# Dağ operasyonunun kısa sahneleri: kamera alçalıp yaklaşır, bitince oyuncunun bakışına döner.
+			var sahne_: Dictionary = saha.konvoy.tim.kamera() if saha.konvoy is Dag else {}
+			if saha.konvoy != null and izle and sahne_.is_empty(): hedef = hedef.lerp(saha.konvoy.odak_noktasi(), minf(1, dt * 2.0))
+			if not sahne_.is_empty():
+				if _sahne_once.is_empty(): _sahne_once = [hedef, uzaklik, -1]
+				if _sahne_once[2] != sahne_.no:      # kesme: yeni plana atlanır, sonra yavaşça yaklaşılır
+					_sahne_once[2] = sahne_.no
+					hedef = sahne_.p
+					uzaklik = sahne_.uz * (1.6 if dikey else 1.15)
+				hedef = hedef.lerp(sahne_.p, minf(1, dt * 3.0))
+				uzaklik = lerpf(uzaklik, sahne_.uz * (1.35 if dikey else 1.0), minf(1, dt * .9))
+			elif not _sahne_once.is_empty():
+				hedef = _sahne_once[0] if not izle else saha.konvoy.odak_noktasi() if saha.konvoy != null else hedef
+				uzaklik = _sahne_once[1]
+				_sahne_once = []
 			if saha.konvoy != null and saha.konvoy.uzun:
 				if saha.konvoy.kamera_iste:
 					saha.konvoy.kamera_iste = false
@@ -2737,7 +2753,11 @@ func _process(dt: float) -> void:
 			kam.far = 420.0 if saha.yangin == null else 900.0      # uzaktan gelen uçak kesilmez
 			Isik.golge(saha.gunes, uzaklik)
 			saha.cakar_isigi(hedef)
-			kam.look_at_from_position(h + Vector3(0, .8, .6).rotated(Vector3.UP, kam_aci) * uzaklik, h)
+			if sahne_.is_empty(): kam.look_at_from_position(h + Vector3(0, .8, .6).rotated(Vector3.UP, kam_aci) * uzaklik, h)
+			else:
+				var goz := h + Vector3(0, sahne_.egim, 1.0 - sahne_.egim * .5).normalized().rotated(Vector3.UP, kam_aci + sahne_.don) * uzaklik
+				goz.y = maxf(goz.y, saha.yer_y(Vector2(goz.x, goz.z)) + 2.0)
+				kam.look_at_from_position(goz, h + Vector3(0, .9, 0))
 			# Yazı ve düğmeler saniyede 12 kez yenilenir; her karede yeniden dizmek telefonu yoruyordu.
 			_kare_bak()
 			_kare_ipucu()
@@ -2768,6 +2788,8 @@ var _ilk := Vector2.ZERO
 ## Sahnede başlayan parmak burada izlenir. Düğmenin üstünden geçse de, bu sırada pencere açılsa da izi kaybolmaz.
 ## iPhone her dokunuşa yeni numara verir; kalkışı kaçan parmak bir daha silinmez ve kaydırmayı kilitler.
 func _input(e: InputEvent) -> void:
+	# Ekrana dokunmak saha içi sahneyi geçer.
+	if saha != null and saha.konvoy is Dag and (e is InputEventScreenTouch or e is InputEventMouseButton) and e.pressed: saha.konvoy.tim.gec()
 	if e is InputEventScreenTouch and not e.pressed:
 		_parmak.erase(e.index)
 		_kistir = 0.0

@@ -21,6 +21,7 @@ const KAMPTA := [[Vector2(-30, -146.3), "mg"], [Vector2(-9, -141.3), ""], [Vecto
 const YOLDA := [[Vector2(-10, -3), ""], [Vector2(-5, 3), ""], [Vector2(8, -34), ""]]      # terk edilmiş evdeki gözcüler
 
 var dag_harita: DagHarita
+var tim := DagTim.new()
 var duman: Array = []
 var heliler: Array = []                    # {a, hal, t, sira, indirilen, pilot}
 var magaralar: Array = []                  # {p, bakildi, cikti}
@@ -182,6 +183,8 @@ func _pervane_tozu(a: Dictionary, dt: float) -> void:
 		var yon := Vector2.from_angle(randf() * TAU)
 		var q: Vector2 = a.p + yon * randf_range(2.5, 6.5)
 		s.efekt.toz(Vector3(q.x, y + .15, q.y), Vector3(yon.x * 7.0, .3, yon.y * 7.0), 1, Color(.78, .66, .48, .34 * clampf(1.2 - a.yuk / 9.0, .2, 1.0)), 3.2)
+		# Pervane rüzgârının kopardığı ot ve çalı parçaları.
+		if i % 2: s.efekt.at("duman", Vector3(q.x, y + .2, q.y), Vector3(yon.x * 9.0, randf_range(1.0, 3.0), yon.y * 9.0), randf_range(.5, 1.0), .2, .14, Color(.36, .45, .18, 1) if i % 4 == 1 else Color(.62, .55, .28, 1), 1, 5.0, 1.2, .6)
 
 func _indir_biri(h: Dictionary) -> void:
 	var no: int = h.indirilen
@@ -196,7 +199,8 @@ func _indir_biri(h: Dictionary) -> void:
 	var kapi: Vector2 = h.a.p + Vector2(yan_ * 1.8, .4)
 	var u := {"atla": 1.1, "p": kapi, "yol": [], "can": 100.0, "yere": false, "yon": 0.0, "hareket": false, "koru": 0.0, "salla": 0.0, "bek": 0.0, "no": e.u.size(), "gorev": null, "tutsak": null, "is_": "", "mud": 0.0, "hed": null, "hk": null, "hd": 99.0, "alev": null, "at": 9.0, "atis": ""}
 	var toplan := Vector2([-7.0, 0.0, 7.0][t % 3], DagHarita.LZ_Z - 14.0 + (t / 3) * 5.0)
-	u.yol = [kapi + Vector2(yan_ * 3.0, 0), toplan + Vector2((e.u.size() % 2) * 1.2 - .6, (e.u.size() / 2) * 1.3)]
+	tim.kaydet(u, h.sira * 6 + no)
+	u.inis_yol = [kapi + Vector2(yan_ * 3.0, 0), toplan + Vector2((e.u.size() % 2) * 1.2 - .6, (e.u.size() / 2) * 1.3)]
 	e.u.append(u)
 	if h.indirilen == 1: Ses.telsiz()
 
@@ -233,6 +237,7 @@ func adim(dt: float) -> void:
 	if _tut_sn <= 0:
 		_tut_sn = .3
 		for p in duman: s.efekt.at("duman", p, Vector3(randf_range(-.1, .4), randf_range(.8, 1.3), randf_range(-.2, .2)), randf_range(2.5, 4.0), .3, 2.0, Color(.3, .28, .27, .34), 0, .02, .3, .2)
+	tim.adim(self, dt)
 	if evre == "yol":
 		if indi_mi():
 			evre = "pusu"
@@ -252,20 +257,33 @@ func adim(dt: float) -> void:
 		s.soyle("Temas! Tim siper aldı. Yandan sarmak için yere dokun.", 5)
 		Ses.siren()
 	if yakin > 60.0: _temas_bildi = false
-	# Temas yokken tim koşar adım ilerler.
-	if yakin > 48.0:
+	# Kamp uzaktayken tim tempolu koşar; yaklaştıkça yürüyüşe geçer.
+	if yakin > 75.0:
 		for u in dostlar:
-			if not u.yol.is_empty(): s._yuru(u, 2.4, dt)
+			if not u.yol.is_empty(): s._yuru(u, 1.2, dt)
 	_oto_adim(dostlar, dt)
 	_catisma(dt)
 	if s.asama == "son": return
 	for u in dostlar: u.p = _disari(u.p)
+	_takilan(dostlar, dt)
 	for d in canli(): d.p = _disari(d.p)
 	_magara_bak(dostlar)
 	_nobet_ates(dt)
 	for u in dostlar:
 		if u.get("atla", 0.0) > 0: u.atla = maxf(0.0, u.atla - dt * 3.4)
 	if tahliye: _tahliye_adim(dt)
+
+## Hedefi duvarın içinde kalan komando orada itişip durmaz: beş saniyede ilerleyemezse emri düşer.
+func _takilan(dostlar: Array, dt: float) -> void:
+	for u in dostlar:
+		if u.yol.is_empty() or u.p.distance_to(u.get("tak_p", u.p + Vector2(9, 0))) > 1.0:
+			u.tak_p = u.p
+			u.tak_sn = 0.0
+			continue
+		u.tak_sn = u.get("tak_sn", 0.0) + dt
+		if u.tak_sn > 5.0:
+			u.yol = []
+			u.tak_sn = 0.0
 
 ## Duvar, çadır, araç gibi yüksek engellerin içinde kalan birim en yakın kenara itilir.
 func _disari(p: Vector2) -> Vector2:
@@ -437,6 +455,7 @@ func _mermi(bas: Vector2, son: Vector2, h: Dictionary, kirmizi: bool) -> void:
 
 func _patlat(p: Vector2) -> void:
 	var y := yer_y(p)
+	tim.patlama(self, p)
 	s.efekt.namlu(s.efekt.v3(p, y + .4), Vector3.UP)
 	s.efekt.toz(s.efekt.v3(p, y + .3), Vector3(0, 2, 0), 18, Color(.8, .7, .55, .6), 2.6)
 	for i in 14: s.efekt.at("duman", s.efekt.v3(p, y + .6), s.efekt.rast(2.0) + Vector3(0, 1.5, 0), randf_range(.8, 1.8), .8, 2.6, Color(.2, .18, .16, .6), 0, .05, .3, .2)
@@ -707,7 +726,8 @@ func _yetis(dostlar: Array, dt: float) -> void:
 			if o.has("magara"): continue
 			if d == null or u.p.distance_to(o.p) < u.p.distance_to(d.p): d = o
 		if d == null or u.p.distance_to(d.p) > 80.0: continue
-		var ara: Vector2 = d.p.move_toward(u.p, 19.0)
+		# Silahlı yakında ama görünmüyorsa (duvar, kaya arkası) yarı mesafeye sokulur: yerinde dönüp durmaz.
+		var ara: Vector2 = d.p.move_toward(u.p, minf(19.0, u.p.distance_to(d.p) * .5))
 		var en = null
 		var m := 1e9
 		for k in engeller:
@@ -811,7 +831,8 @@ func _kume(timler: Array, q: Vector2) -> void:
 	if dar:
 		for m in DagHarita.MAGARA:
 			if q.distance_to(m + MAGARA_IC) < 16.0: q = m + Vector2(0, clampf(q.y - m.y, -4.0, 5.0))
-	var ofs: Array = [Vector2(-1.5, .5), Vector2(0, -1.6), Vector2(1.5, .5), Vector2(0, 1.8), Vector2(0, 4.0)] if dar else [Vector2(-5.5, .6), Vector2(0, -.4), Vector2(5.5, .6), Vector2(-2.8, 4.2), Vector2(2.8, 4.2)]
+	# Mağara ağzı dardır: orada kümeler iki yana açılmaz.
+	var ofs: Array = [Vector2(-.6, .5), Vector2(.3, -1.6), Vector2(.8, .5), Vector2(0, 1.8), Vector2(0, 4.0)] if dar else [Vector2(-5.5, .6), Vector2(0, -.4), Vector2(5.5, .6), Vector2(-2.8, 4.2), Vector2(2.8, 4.2)]
 	var dolu: Array = []
 	var no := 0
 	for uyeler in timler:
@@ -1025,7 +1046,7 @@ func odak_noktasi() -> Vector2:
 	if evre == "yol": return Vector2(0, DagHarita.LZ_Z - 6.0)
 	if tahliye: return DagHarita.ALMA + Vector2(0, -2)
 	var c := _cephe() if temas else _merkez()
-	return c + Vector2(0, -10 if temas else -5)
+	return c + Vector2(0, -5 if temas else -3)
 
 func kayip_ipucu() -> String:
 	return "Açıkta kalma: tim mevzi, taş ev ve araçların arkasında az vurulur. Helikopter çağrılarını kamp ağzına sakla."
@@ -1044,6 +1065,7 @@ func ciz() -> void:
 		elif d.no % 3 == 0 and not temas: x = [Modeller.DUR, 0.0, "tufek"]
 		else: x = [Modeller.COMEL, 0.0, "tufek"]
 		var yon: float = d.yon if temas or not d.yol.is_empty() else PI + (d.no % 7 - 3) * .35
+		x = tim.dusman_eylem(d, x)
 		s._halk(d, d.p, yon, KULE_Y if tip == "nisanci" else 0.0, x, ["karmaske", 26, 7, d.no % 4, 0])
 	for b in bombalar:
 		var k: float = b.t / 1.6
@@ -1057,12 +1079,12 @@ func ciz() -> void:
 			var o: Dictionary = h["p%d" % i]
 			var yan_: float = -2.4 if i == 0 else 2.4
 			var p: Vector2 = h.a.p + Vector2(yan_, -4.6)
-			s._halk(o, p, 0.0 if i == 0 else PI * .15, 0.0, [Modeller.DUR, 0.0, ""], ["kisa", 5, 3, i, 0])
+			s._halk(o, p, 0.0 if i == 0 else PI * .15, 0.0, [Modeller.DUR, 0.0, ""], ["bere2", 7, 6, i, 0])
 
 func ciz_ust(u) -> void:
 	for b in bombalar: u._halka(b.son, BOMBA_R, Color(1.0, .25, .15, .9), .22)
 	if not _eb.is_empty(): u._halka(_eb.son, EB_R, Color(.6, .9, .3, .9), .2)
-	if evre == "yol": return
+	if evre == "yol" or not tim.kamera().is_empty(): return      # sahne oynarken harita işaretleri gizlenir
 	if not tahliye:
 		for i in magaralar.size():
 			var m: Dictionary = magaralar[i]

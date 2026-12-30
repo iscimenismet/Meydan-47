@@ -29,6 +29,7 @@ betik/taktik.gd      silahlı olay taktiği: kol düzeni, zırhlıyla ilerleme, 
 betik/sinema.gd      ihbar açılış filmi
 betik/harekat_harita.gd  harekât haritaları (vadi, kasaba, mağara içi)
 betik/dag.gd         dağ operasyonu: helikopterle iniş, kamp baskını, tahliye, yol bulma
+betik/tim.gd         dağ timinin canlandırması: görevler, pozlar, bakış, sahneler
 betik/dag_harita.gd  1000 × 1000 m dağ arazisi ve terör kampı
 betik/harekat.gd     askeri harekât: komando, savunma hatları, F-16, mağara ve meskûn mahal
 betik/uniforma.gd    birim üniformaları, başlıklar, silahlar (BIRIM tablosu)
@@ -46,6 +47,16 @@ betik/ses.gd         sesler (koddan üretilir)
 
 KISAYOLLAR
 Boşluk anons · P durdur · Y araç yerleşimi · R döndür · 1-9 ekip seç · Esc menü · Tekerlek veya iki parmak yakınlaştırma
+
+SÜRÜM 5.41.0 · DAĞ TİMİ CANLANDIRMASI
+- Komandoların altı görevi var: öncü, komutan, telsizci, ağır yük, sıhhiye, artçı. Her biri farklı tempoyla yürür, çevreye farklı bakar, boşta farklı iş yapar.
+- Yeni hâller: yokuş çıkış, iniş, taşlık, tempolu koşu, eğilerek ilerleme, engel aşma, tırmanma, el işareti, telsiz, soluklanma, teçhizat düzeltme, çanta karıştırma, şaşırma, patlamada eğilme, inişte diz kırma, aksama, görev sonu.
+- Baş gövdeden önce döner; düşmanı görünce herkes farklı gecikmeyle irkilir. Silahlılar da şaşırır ve eğilir.
+- Kısa sahneler: helikopterden iniş, kampın ilk görünüşü, kampa giriş. Ekrana dokununca geçilir; ayarlardaki "İhbar sinematiği" kapalıysa oynamaz.
+- Pervane rüzgârında ot ve toz, ayak izi tozu, yuvarlanan taş, patlamada toprak, rüzgâr ve teçhizat sesi.
+- Kamp yakınında tim koşmayı bırakıp yürür. Pilotlar artık sivil gibi görünmüyor.
+- Düzeltildi: tim, göremediği bir silahlının yakınında yerinde dönüp süreyi bitirebiliyordu. Mağarada hedefi duvara denk gelen komando orada takılıyordu.
+- Yeni dosya: betik/tim.gd.
 
 SÜRÜM 5.40.1
 - Ses: patlama, silah, gaz ve su efektleri oyunda ilk çalan hâline kilitleniyordu; her biri artık kendi sesiyle çalar.
