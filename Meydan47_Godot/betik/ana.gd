@@ -122,7 +122,7 @@ func _pay() -> Vector4:
 
 ## Akıcılık bekçisi: telefon yetişemezse önce çözünürlük, en son gölge ve parlama iner; rahatlayınca geri çıkar.
 ## Seçilen ayarı değiştirmez. Çözünürlük işe yaramıyorsa (düşük güç modu gibi) görüntüyü boşuna bozmaz.
-const KADEME := [[1.0, 2], [.85, 2], [.72, 2], [.72, 0], [.6, 0]]
+const KADEME := [[1.0, 2], [.9, 2], [.9, 1], [.85, 0], [.75, 0]]      # önce gölge kısılır, çözünürlük en son
 var _kademe := 0
 var _olc := [0.0, 0]          # süre, kare
 var _olc_z := 0.0
@@ -172,8 +172,8 @@ func _kalite() -> void:
 	var n: int = Oyun.kal()
 	Doga.sade = n == 0
 	var v := get_viewport()
-	v.msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_4X][n]
-	v.scaling_3d_scale = minf([.85, 1.0, 1.0][Oyun.k.kalite], KADEME[_kademe][0])
+	v.msaa_3d = [Viewport.MSAA_2X, Viewport.MSAA_2X, Viewport.MSAA_4X][n]      # kenar yumuşatma hiç kapanmaz: araçlar piksel piksel görünür
+	v.scaling_3d_scale = minf([.9, 1.0, 1.0][Oyun.k.kalite], KADEME[_kademe][0])
 	# Tarayıcı zaten ekran hızında çağırır; ayrıca sınır koymak kare atlatır.
 	Engine.max_fps = 60 if telefon and not OS.has_feature("web") else 0
 	RenderingServer.directional_shadow_atlas_set_size([1024, 2048, 4096][n], true)

@@ -43,7 +43,7 @@ var sis_sn := 0.0
 var heli_sn := 0.0
 var _heli: Dictionary = {}
 var _heli_bek := 0.0
-var heli_hak := 1
+var heli_hak := 2
 var pusu_sn := 0.0
 var _takviye_geldi := false
 var engeller: Array = []           # saldırgan araçları: [yer, açı, yarı boyut, yükseklik]
@@ -225,6 +225,12 @@ func _yardima(u: Dictionary) -> void:
 			return
 	# Uygun siper yoksa en yakın saldırgana doğru açılır.
 	var h: Dictionary = l[0]
+	# Araç görüşü kapatıyorsa yanına iki adım açılır.
+	for x in [2.2, -2.2, 3.8, -3.8]:
+		var yer := Vector2(clampf(u.p.x + x, -12.0, 12.0), u.p.y)
+		if yer.distance_to(h.p) < MENZIL - 2.0 and not dolu.any(func(q): return q.distance_to(yer) < .7) and _hat(yer, h.p).acik:
+			u.yol = [yer]
+			return
 	if u.p.distance_to(h.p) > 16.0:
 		var q: Vector2 = u.p.move_toward(h.p, u.p.distance_to(h.p) - 16.0) + Vector2((u.no % 5 - 2) * 1.5, (u.no % 3 - 1) * 1.6)
 		u.yol = [Vector2(clampf(q.x, -12.0, 12.0), q.y)]
@@ -353,6 +359,11 @@ func _catisma(dt: float) -> void:
 		if h == null:
 			u.hd = 99.0
 			if u.bos > BOS_SN: _yardima(u)
+			# Hedefi görmese de saldırganın geldiği yöne bakar ve silahını doğrultur.
+			if u.yol.is_empty():
+				var en = null
+				for d in canli(): if en == null or u.p.distance_to(d.p) < u.p.distance_to(en.p): en = d
+				if en != null: u.yon = atan2(u.p.x - en.p.x, u.p.y - en.p.y)
 			continue
 		u.hd = u.p.distance_to(h.p)
 		var f: Vector2 = h.p - u.p
@@ -393,7 +404,7 @@ func _catisma(dt: float) -> void:
 		d.ates_an = s._zaman
 		_mermi(d.p, q + Vector2(randf_range(-.5, .5), randf_range(-.5, .5)), hat, true)
 		if not hat.acik: continue
-		var sis := .35 if sis_sn > 0 else 1.0
+		var sis := (.35 if sis_sn > 0 else 1.0) * _baski()
 		if hedef is String:
 			if randf() < .6 * sis: _makam_vur(2.4)
 		elif randf() < (.42 if ileri else .17 if evre == "kacis" else .25) * sis: _koruma_vur(hedef, 34.0)      # artçı iyice siner
@@ -560,37 +571,65 @@ func karsila(a: Dictionary) -> void:
 
 func helikopter() -> void:
 	if evre == "yol": return s.soyle("Henüz bir şey yok.")
+	if heli_sn > 0: return s.soyle("Helikopter zaten havada.")
 	if heli_hak <= 0: return s.soyle("Helikopter yakıt ikmaline döndü.")
 	heli_hak -= 1
 	heli_sn = HELI_SN
+	_heli_bek = .8
 	s.takviye += 1
-	_heli = _arac(5, Vector2(24, 40), 0.0)
-	_heli.hava = true
-	_heli.yuk = 11.0
-	_heli.destek = true
-	s.araclar.append(_heli)
-	s.soyle("Polis helikopteri havada: keskin nişancı saldırganları tarıyor.", 4)
+	if not _heli.is_empty() and s.araclar.has(_heli):      # ikinci çağrıda aynı helikopter döner
+		s.soyle("Polis helikopteri geri dönüyor.", 3)
+	else:
+		_heli = _arac(5, makam.p + Vector2(20, 18), 0.0)
+		_heli.hava = true
+		_heli.yuk = 8.0
+		_heli.destek = true
+		s.araclar.append(_heli)
+		s.soyle("Polis helikopteri havada: yolu kesenleri tarıyor, ateş altındaki saldırgan iyi nişan alamıyor.", 5)
 	Ses.telsiz()
 
 func _heli_ucus(a: Dictionary, dt: float) -> void:
 	var merkez: Vector2 = artci.p if evre == "kacis" and artci_toplam > 0 else makam.p
-	var t: float = s._zaman * .55
-	var q := merkez + Vector2(cos(t) * 15.0, sin(t) * 14.0) if heli_sn > 0 else Vector2(40, -90)
+	var t: float = s._zaman * .8
+	# Makam ile saldırganlar arasında döner: ekranda görünür, gölgesi hedefin üstünden geçer.
+	var q := merkez + Vector2(cos(t) * 9.0, sin(t) * 6.0 - 4.0) if heli_sn > 0 else Vector2(40, -90)
 	var f: Vector2 = q - a.p
-	a.p += f.limit_length(16.0 * dt)
+	a.p += f.limit_length(24.0 * dt)
 	if f.length() > .2: a.ha = lerp_angle(a.ha, atan2(-f.x, -f.y), minf(1, dt * 3))
+
+## Helikopter ateşi altındaki saldırgan yarı yarıya kötü nişan alır.
+func _baski() -> float: return .5 if heli_sn > 0 and not s.konvoy is Harekat else 1.0
 
 func _heli_ates(dt: float) -> void:
 	heli_sn -= dt
 	_heli_bek -= dt
 	if _heli_bek > 0 or _heli.is_empty(): return
-	_heli_bek = 1.1
+	var harekat: bool = s.konvoy is Harekat
+	_heli_bek = 1.1 if harekat else .4
 	var l := canli()
 	if l.is_empty(): return
 	var h: Dictionary = odak if odak != null and odak.can > 0 else l.pick_random()
-	if _heli.p.distance_to(h.p) > MENZIL + 8.0: return      # geniş dönüş: menzil de geniş
-	s._ates(_heli.p, h.p, false)
-	if randf() < .55: _dusman_vur(h, 50.0)
+	if harekat:
+		if _heli.p.distance_to(h.p) > MENZIL + 8.0: return      # geniş dönüş: menzil de geniş
+		s._ates(_heli.p, h.p, false)
+		if randf() < .55: _dusman_vur(h, 50.0)
+		return
+	# Önce işaretlenen, sonra yolu kesenler, sonra makama en yakın olan. Havadan siper işlemez.
+	if odak == null or odak.can <= 0:
+		var once := onde()
+		var k: Array = once if not once.is_empty() else l
+		h = k[0]
+		for d in k: if d.p.distance_to(makam.p) < h.p.distance_to(makam.p): h = d
+	if _heli.p.distance_to(h.p) > MENZIL + 14.0: return
+	var namlu: Vector3 = s.efekt.v3(_heli.p, _heli.yuk - .6)
+	s.efekt.namlu(namlu, Vector3(h.p.x - _heli.p.x, -8, h.p.y - _heli.p.y).normalized())
+	for i in 3:
+		var son: Vector3 = s.efekt.v3(h.p + Vector2(randf_range(-.6, .6), randf_range(-.6, .6)), .7)
+		var f: Vector3 = son - namlu
+		s.efekt.at("alev", namlu + f * i * .18, f.normalized() * 60.0, maxf(.06, f.length() / 75.0), .32, .26, Color(1, .86, .35, 1), 3, 0, 0, 0, .05)
+	s.efekt.toz(s.efekt.v3(h.p, .2), Vector3(0, 1.4, 0), 5, Color(.85, .8, .65, .6), .5)
+	Ses.gurultu("silah", .45, .4, .7)
+	if randf() < .34: _dusman_vur(h, 50.0)
 
 ## Ön taraf temizlenince kamyon itilir; bir araç ekibiyle geride kalır, ötekiler araçlarına biner.
 func yolu_ac() -> void:

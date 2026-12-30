@@ -47,6 +47,11 @@ betik/ses.gd         sesler (koddan üretilir)
 KISAYOLLAR
 Boşluk anons · P durdur · Y araç yerleşimi · R döndür · 1-9 ekip seç · Esc menü · Tekerlek veya iki parmak yakınlaştırma
 
+SÜRÜM 5.38.0
+- VIP koruma: polis helikopteri 2 kez çağrılır, seri ateş eder, önce yolu kesenleri vurur; havadayken saldırganların isabeti yarıya iner.
+- VIP koruma: ekipler başını tutup çömelmez; diz çöküp silah doğrultur, görüşü kapalıysa yana açılır.
+- Makam aracının basamaklı görünen parçaları düzeltildi; kenar yumuşatma artık kapanmıyor.
+
 SÜRÜM 5.37.0
 - Dağ: geride kalan asker ateş edebileceği yere ilerler; kamp girişinde tim sol ve sağ kola ayrılır ("Birleş" ile toplanır).
 - Dağ: "Sipere dağıl" ile herkes ayrı bir siper (kum torbası, kaya, kütük, ağaç) tutup ateş eder.

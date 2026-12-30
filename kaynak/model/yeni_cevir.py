@@ -10,7 +10,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from askeri_cevir import oku, dizi, matris, parcalar, sade, ekle, bos, srgb
 
 # ad: (ölçek, hedef üçgen)
-MODEL = {"makam": (1.09, 16000), "orman": (.82, 18000), "kucuk_ucak": (.65, 9000)}
+MODEL = {"makam": (1.09, 60000), "orman": (.82, 18000), "kucuk_ucak": (.65, 9000)}
 KROM = [.82, .86, .9]
 
 def amblem_parcasi(model, dugum, mat, lo, hi, n):
