@@ -666,7 +666,7 @@ func _dunya(bolge: int, gece: bool) -> void:
 	if sokak != null: sokak.binalar(ekle, gece)
 	elif savunma != null: savunma.binalar(ekle, gece, kar)
 	elif konvoy is Harekat: konvoy.manzara(ekle, gece)
-	elif _yolda(): Yol.manzara(ekle, rs, konvoy.harita, gece)
+	elif _yolda(): Yol.manzara(ekle, rs, konvoy.harita, gece, konvoy)
 	elif yangin != null and yangin.orman: yangin.manzara(ekle, rs, gece)
 	elif _alp:
 		for i in 190:
@@ -3919,6 +3919,7 @@ func _ekip_eylem(e: Dictionary, u: Dictionary) -> Array:
 	if kalkan: esya = "kalkan"
 	var kavga: bool = tur in ["fight", "guard"]
 	if u.yere: return [Modeller.YATIS, 0.0, ""]
+	if konvoy != null and konvoy.toren != null and konvoy.toren.acik: return [Modeller.YURU if u.hareket else Modeller.DUR, f * .2, ""]      # uğurlama: silah çekilmez
 	if u.get("kalkanli", false): return [Modeller.YURU if u.hareket else Modeller.KALKAN, 0.0 if u.hareket else f, "kalkan"]      # harekâtta öndeki
 	if u.has("nam"):
 		var tb := "tufek" if e.tip in UZUN_SILAH and e.don == "" else "tabanca"

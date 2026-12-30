@@ -62,7 +62,9 @@ func kur(saha, kamera: Camera3D, dik: bool, kisa: bool, pay: Vector4, telefon: b
 	var ad := _golge(A.baslik(s.q.title if s.op >= 0 else s.q.name, 34 if dikey else 46))
 	ad.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_kutu.add_child(ad)
-	_metin = _golge(A.etiket(s.q.get("brief", s.q.get("desc", "")), 16 if dikey else 19, Color.WHITE, true))
+	var brif: String = s.q.get("brief", s.q.get("desc", ""))
+	if s.konvoy != null and s.konvoy.uzun: brif = "Sayın Başkan konuttan ayrılıyor. Diğer konuta kadar güvenliği sizde. Yolda pusu bekleniyor ama yeri bilinmiyor."
+	_metin = _golge(A.etiket(brif, 16 if dikey else 19, Color.WHITE, true))
 	_metin.visible_characters = 0
 	_kutu.add_child(_metin)
 	_yol = _golge(A.baslik(_konvoy_adi(), 20 if dikey else 24, A.TURKUAZ))
@@ -114,8 +116,21 @@ func _odak() -> Vector2:
 	if s.tur == "bina" or s.op >= 0: return Vector2(0, -2)
 	return s.noktalar[0].p if not s.noktalar.is_empty() else Vector2(0, -3)
 
+## VIP uğurlaması: konuk konuttan çıkar, koruma kapıyı açar, biner; konvoy yola koyulur. Pusu gösterilmez.
+func _ugurlama() -> void:
+	var m: Vector2 = s.konvoy.makam.p
+	var e := Vector3(m.x, 0, m.y)
+	var fov := 46.0 * (1.2 if dikey else 1.0)
+	planlar = [
+		{"sn": 4.6, "k0": e + Vector3(1.5, 6.2, 12.0), "k1": e + Vector3(3.6, 4.0, 8.0), "b0": e + Vector3(9.0, 1.0, .2), "b1": e + Vector3(2.2, .9, .4), "fov": fov},
+		{"sn": 3.0, "k0": e + Vector3(-9.0, 4.5, 8.0), "k1": e + Vector3(-11.0, 8.0, 11.0), "b0": e + Vector3(3.0, 1.0, 0), "b1": e + Vector3(3.0, 1.0, -2.0), "fov": fov},
+		{"sn": 3.4, "k0": e + Vector3(-5.0, 2.4, -19.0), "k1": e + Vector3(-4.0, 6.5, -15.0), "b0": e + Vector3(0, 1.0, -2.0), "b1": e + Vector3(0, 1.0, -12.0), "fov": fov, "kalkis": true}]
+	for a in s.konvoy._konvoy: _kaydir.append([a, a.p])
+	s.konvoy.toren.basla()
+
 ## VIP koruma filmi: makam aracının yanında, konvoyun önünde, pusuda bekleyenlerin yanında.
 func _konvoy_filmi(kisa: bool) -> void:
+	if s.konvoy.uzun: return _ugurlama()
 	var m: Vector2 = s.konvoy.makam.p
 	var y: float = s.konvoy.yan
 	var e := Vector3(m.x, 0, m.y)
@@ -191,6 +206,12 @@ func ilerle(dt: float) -> void:
 		_basla_plan()
 		p = planlar[no]
 	if p.has("konvoy"): _kon_yeri(_geri(p.sn))
+	if s.konvoy != null and s.konvoy.uzun and s.konvoy.toren != null:
+		s.konvoy.toren.ilerle(toplam)
+		if p.has("kalkis"):      # konvoy ağır ağır hızlanır
+			for x in _kaydir: x[0].p = x[1] + Vector2(0, -1.3 * t * t)
+			_yol.visible = true
+			_metin.visible = false
 	var k := t / float(p.sn)
 	var y := lerpf(k, smoothstep(0.0, 1.0, k), .6)
 	kam.fov = p.fov
@@ -209,6 +230,7 @@ func bitir() -> void:
 	_bitti = true
 	for x in _kaydir: x[0].p = x[1]
 	for x in _yon: x[0].yon = x[1]
+	if s.konvoy != null and s.konvoy.toren != null: s.konvoy.toren.bitir()
 	s.konvoy_tasi()
 	bitti.emit()
 

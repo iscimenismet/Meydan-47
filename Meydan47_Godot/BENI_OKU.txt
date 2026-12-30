@@ -47,6 +47,12 @@ betik/ses.gd         sesler (koddan üretilir)
 KISAYOLLAR
 Boşluk anons · P durdur · Y araç yerleşimi · R döndür · 1-9 ekip seç · Esc menü · Tekerlek veya iki parmak yakınlaştırma
 
+SÜRÜM 5.39.0
+- VIP koruma artık konuttan konuta bir yolculuk: konuk kapıdan çıkar, koruma makamın arka kapısını açar, konuk biner.
+- Yola çıkmadan ve yolda konvoy sırası seçilir ("Öne" / "Arkaya"); hız (Normal, Hızlı, Dikkatli) ve araç aralığı ayarlanır.
+- Pusunun yeri bilinmez (yaklaşık 40-90 saniyelik yolda herhangi bir yerde); saldırganlar pusu patlayana kadar görünmez.
+- Yeni dosya: betik/toren.gd (konutlar ve uğurlama).
+
 SÜRÜM 5.38.0
 - VIP koruma: polis helikopteri 2 kez çağrılır, seri ateş eder, önce yolu kesenleri vurur; havadayken saldırganların isabeti yarıya iner.
 - VIP koruma: ekipler başını tutup çömelmez; diz çöküp silah doğrultur, görüşü kapalıysa yana açılır.

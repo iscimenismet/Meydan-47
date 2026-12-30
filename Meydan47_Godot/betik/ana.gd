@@ -59,6 +59,7 @@ var _burgu := 100.0        # iki parmağın son açısı
 func _en_yakin_bakis() -> float: return 9.0 if saha != null and saha.konvoy is Dag else 18.0
 func _sinir_hedef(h: Vector2) -> Vector2:
 	if saha != null and saha.konvoy is Dag: return h.clamp(Vector2(-90, -255), Vector2(90, 235))
+	if saha != null and saha.konvoy != null and saha.konvoy.uzun: return h.clamp(Vector2(-60, -220), Vector2(60, saha.konvoy.yol_sonu - 40.0))
 	return h.clamp(Vector2(-115, -150), Vector2(115, 70))
 
 
@@ -1314,6 +1315,7 @@ func _saha_ac(r, op := -1, filo := []) -> void:
 	if saha.konvoy != null:
 		hedef = saha.konvoy.odak_noktasi()
 		uzaklik = (72.0 if saha.konvoy is Miting else 64.0 if saha.konvoy is Dag else 82.0) if dikey else 44.0 if saha.konvoy is Dag else 52.0
+		if saha.konvoy.uzun: uzaklik = 58.0 if dikey else 40.0      # yolda yakın bakış; pusuda açılır
 	# Birden çok bölgeli görevde kamera en kalabalık bölgeyle açılır, ötekiler kenarda okla görünür.
 	if saha.tur in ["fight", "op"] and saha.sokak == null and saha.savunma == null and saha.noktalar.size() > 1:
 		var en: Dictionary = saha.noktalar[0]
@@ -1342,8 +1344,41 @@ func _saha_ac(r, op := -1, filo := []) -> void:
 	_kalite()
 	if Oyun.k.rehber == 3: Oyun.k.rehber = 4
 	goster("saha")
+	if saha.konvoy != null and saha.konvoy.uzun: return _duzen_penceresi(r, true)
 	if Oyun.k.sinema == 1 and (r == null or not r.has("sinema")) and not saha.konvoy is Harekat: return _sinema_ac(r)
 	_saha_hazir()
+
+## Konvoy sırası: en üstteki en önde gider. Yola çıkmadan ve yolda değiştirilebilir.
+func _duzen_penceresi(r, bas: bool) -> void:
+	var k = saha.konvoy
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 6)
+	for i in k._konvoy.size():
+		var a: Dictionary = k._konvoy[i]
+		var makam_: bool = is_same(a, k.makam)
+		var sira: String = "%d" % (i + 1) + (" · en önde" if i == 0 else " · en arkada" if i == k._konvoy.size() - 1 else "")
+		var ad := A.kutudaki([A.baslik("Makam aracı (konuk)" if makam_ else Oyun.veri.arac[a.tip], 17, A.ALTIN if makam_ else Color.WHITE), A.etiket(sira, 11, A.SOLUK)])
+		ad.add_theme_constant_override("separation", -2)
+		for x in ad.get_children(): x.clip_text = true
+		var tasi := func(yon_: int):
+			k.tasi(i, yon_)
+			if bas: k.dizil()
+			Ses.tik()
+			_duzen_penceresi(r, bas)
+		var one := A.dugme("Öne", func(): tasi.call(-1))
+		var arka_ := A.dugme("Arkaya", func(): tasi.call(1))
+		one.disabled = i == 0
+		arka_.disabled = i == k._konvoy.size() - 1
+		var p := PanelContainer.new()
+		p.add_theme_stylebox_override("panel", A.kutu(A.KART, 11, Color("2f5a83"), 6))
+		p.add_child(A.kutudaki([A.esnek(ad), one, arka_], false))
+		v.add_child(p)
+	var bitti := func():
+		if not bas or saha == null: return
+		kapat_pencere()
+		if Oyun.k.sinema == 1 and (r == null or not r.has("sinema")): _sinema_ac(r)
+		else: _saha_hazir()
+	pencere("Konvoy düzeni", "Üstteki en önde gider. Öndeki araç pusuyu ilk karşılar; en arkadaki, yol açılınca geride kalıp kaçışı korur.", [["Yola çık" if bas else "Tamam", bitti, "ana"]], v)
 
 ## Açılış filmi: aynı olay türü daha önce görüldüyse kısa sürümü oynar.
 func _sinema_ac(r) -> void:
@@ -2669,6 +2704,14 @@ func _process(dt: float) -> void:
 				hedef = saha.konvoy.odak_noktasi()
 				uzaklik = 50.0 if dikey else 32.0
 			if saha.konvoy != null and izle: hedef = hedef.lerp(saha.konvoy.odak_noktasi(), minf(1, dt * 2.0))
+			if saha.konvoy != null and saha.konvoy.uzun:
+				if saha.konvoy.kamera_iste:
+					saha.konvoy.kamera_iste = false
+					izle = true
+					uzaklik = 82.0 if dikey else 52.0
+				if saha.konvoy.duzen_iste and not pencere_acik():
+					saha.konvoy.duzen_iste = false
+					_duzen_penceresi(Oyun.saha_ihbari, false)
 			# Savunmada kamera tehdit altındaki sokağın ağzını gösterir; oyuncu haritayı kaydırırsa bırakır.
 			if saha.savunma != null and izle and not yerlesim and not bariyer_mod:
 				var th: Array = saha.savunma.tehdit()
