@@ -4,23 +4,37 @@ import { Yol, sinirla } from './yol.ts';
 
 export interface Girdi { gaz: number; fren: number; yon: number; sert: boolean; }
 export interface Kutu { x: number; z: number; a: number; en: number; boy: number; v?: number; }
-export interface Motor { x: number; z: number; a: number; v: number; yatis: number; yunuslama: number; dire: number; geriT: number; toparlan: number; kaldirim: boolean; }
-export const yeniMotor = (x: number, z: number, a: number): Motor => ({ x, z, a, v: 0, yatis: 0, yunuslama: 0, dire: 0, geriT: 0, toparlan: 0, kaldirim: false });
+export interface Motor { x: number; z: number; a: number; v: number; yatis: number; yunuslama: number; dire: number; geriT: number; toparlan: number; kaldirim: boolean; vites: number; devir: number; vitesT: number; gazY: number; susV: number; kayma: number; }
+export const yeniMotor = (x: number, z: number, a: number): Motor => ({ x, z, a, v: 0, yatis: 0, yunuslama: 0, dire: 0, geriT: 0, toparlan: 0, kaldirim: false, vites: 1, devir: 0.12, vitesT: 0, gazY: 0, susV: 0, kayma: 0 });
+/** Vites üst hızları (m/s). */
+const VITES = [0, 9, 14.5, 19.5, 24.5, 29.5, 35];
 
 export function hizAdim(m: Motor, g: Girdi, dt: number): void {
   const M = AYAR.motor, onceki = m.v;
-  const gaz = m.toparlan > 0 ? 0 : g.gaz;
+  // gaz kolu bir anda açılmaz
+  m.gazY += ((m.toparlan > 0 ? 0 : g.gaz) - m.gazY) * Math.min(1, dt * (g.gaz > m.gazY ? 9 : 16));
+  const gaz = m.gazY < 0.02 ? 0 : m.gazY;
+  // vites ve devir
+  const h = Math.abs(m.v);
+  if (m.vitesT > 0) m.vitesT -= dt;
+  else if (m.vites < 6 && h > VITES[m.vites] * 0.97) { m.vites++; m.vitesT = 0.16; }
+  else if (m.vites > 1 && h < VITES[m.vites - 1] * 0.78) { m.vites--; m.vitesT = 0.08; }
+  const alt = VITES[m.vites - 1] * 0.55, hedefDevir = h < 1 ? 0.1 + gaz * 0.25 : sinirla(0.18 + 0.82 * (h - alt) / (VITES[m.vites] - alt), 0.15, 1);
+  m.devir += (hedefDevir - m.devir) * Math.min(1, dt * 14);
+  const cekis = m.vitesT > 0 ? 0.45 : 0.9 + 0.24 * Math.sin(m.devir * Math.PI);
   if (g.sert) m.v = Math.sign(m.v) * Math.max(0, Math.abs(m.v) - M.sertFren * dt);
   else if (g.fren > 0) {
     if (m.v > 0.05) m.v = Math.max(0, m.v - M.fren * g.fren * dt);
     else { m.geriT += dt; m.v = m.geriT > M.geriBekle ? -M.geri : 0; }
   } else if (m.v < 0) m.v = 0;
   if (g.fren <= 0) m.geriT = 0;
-  if (gaz > 0 && g.fren <= 0 && !g.sert) m.v = Math.min(M.azami, m.v + M.ivme * gaz * (1 - Math.pow(Math.max(0, m.v) / (M.azami * 1.04), 1.7)) * dt);
+  if (gaz > 0 && g.fren <= 0 && !g.sert) m.v = Math.min(M.azami, m.v + M.ivme * cekis * gaz * (1 - Math.pow(Math.max(0, m.v) / (M.azami * 1.04), 1.7)) * dt);
   else if (m.v > 0 && g.fren <= 0) m.v = Math.max(0, m.v - (0.9 + 0.0022 * m.v * m.v) * dt);
   if (m.kaldirim && m.v > 7) m.v -= 5 * dt;
   const ivme = (m.v - onceki) / dt;
-  m.yunuslama += (sinirla(-ivme * 0.008, -0.07, 0.07) - m.yunuslama) * Math.min(1, dt * 8);
+  // süspansiyon: frende öne dalar, gazda geriye oturur, yaylanarak toparlar
+  const hedef = sinirla(-ivme * 0.0085, -0.06, 0.085);
+  m.susV += ((hedef - m.yunuslama) * 110 - m.susV * 11) * dt; m.yunuslama += m.susV * dt;
 }
 
 export function donusHizi(v: number, yon: number): number {
@@ -37,8 +51,12 @@ export function motorAdim(m: Motor, g: Girdi, dt: number, yol: Yol, kutular: Kut
   if (m.toparlan > 0) m.toparlan -= dt;
   hizAdim(m, g, dt);
   m.dire += (g.yon - m.dire) * Math.min(1, dt * 9);
-  const w = donusHizi(m.v, m.dire);
-  m.yatis += (sinirla(Math.atan(m.v * w / 9.8), -0.7, 0.7) - m.yatis) * Math.min(1, dt * 7);
+  // hızlıyken motor önce yatar, dönüş yatıştan doğar; yavaşken gidon doğrudan çevirir
+  const istek = donusHizi(m.v, m.dire), hedefYatis = sinirla(Math.atan(m.v * istek / 9.8), -0.75, 0.75);
+  m.yatis += (hedefYatis - m.yatis) * Math.min(1, dt * 8.5);
+  const k = sinirla((Math.abs(m.v) - 4) / 8, 0, 1);
+  const w = Math.abs(m.v) < 0.05 ? 0 : istek * (1 - k) + (Math.tan(m.yatis) * 9.8 / (m.v || 1)) * k;
+  m.kayma = (g.sert && m.v > 6) || (g.fren > 0 && m.v > 17) || (Math.abs(m.yatis) > 0.62 && g.fren > 0) ? 1 : Math.max(0, m.kayma - dt * 6);
   let temas: Temas | null = null;
   const N = 3;
   for (let i = 0; i < N; i++) {

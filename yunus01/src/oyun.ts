@@ -12,7 +12,9 @@ import { haritaTuvali, miniCiz, isaretCiz, type Isaretler } from './harita.ts';
 import { Ses } from './ses.ts';
 import { yukle, yaz } from './kayit.ts';
 import { uzak, sinirla, aciFark, type Nokta } from './yol.ts';
-import { yayaDirek } from './yardim.ts';
+import { yukleVarlik } from './varlik.ts';
+import { zaman } from './kaplama.ts';
+import { Son } from './son.ts';
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 const kayit = yukle(), A = kayit.ayar;
@@ -29,7 +31,7 @@ ui.innerHTML = `
  <div id="ust-sag"><button id="korna-hizli"><b>📯</b>KORNA</button><button id="siren"><b>♪</b>SİREN</button><button id="cakar"><b>✦</b>ÇAKAR</button><button id="telsiz"><b>☰</b>TELSİZ</button></div>
  <div id="gorev" class="gizli"></div>
  <div id="cagri" class="kart gizli"></div>
- <div id="gosterge"><b id="hiz">0</b> km/sa<small id="durum"></small></div>
+ <div id="gosterge"><span id="vites">N</span><b id="hiz">0</b> km/sa<div id="devir"><i></i></div><small id="durum"></small></div>
  <div id="direksiyon"><div id="kol"><i></i></div></div>
  <div id="ikili" class="gizli"><button data-y="-1">◀</button><button data-y="1">▶</button></div>
  <div id="pedal"><button id="fren">FREN</button><button id="gaz">GAZ</button></div>
@@ -39,12 +41,17 @@ ui.innerHTML = `
 <div id="altyazi"></div>
 <div id="katman"></div>`;
 
+$('katman').innerHTML = '<div class="ortu"><div class="ic"><h2>YUNUS 01</h2><p style="text-align:center">Adana sokakları yükleniyor…</p></div></div>';
+await new Promise((c) => setTimeout(c, 30));
+let varlik: Awaited<ReturnType<typeof yukleVarlik>>;
+try { varlik = await yukleVarlik(); } catch (e) { hata('Grafik dosyaları açılamadı. Sayfayı yenileyin. (' + (e as Error).message + ')'); throw e; }
 const sim = new Benzetim(veri, gorevler as any[], (Date.now() % 100000) + 1);
-const dunya = new Dunya(sim.yol);
+const dunya = new Dunya(sim.yol, varlik);
 dunya.lambaKur(sim.yol, sim.trafik.isikKume);
 const sahne = dunya.sahne;
 const kamera = new THREE.PerspectiveCamera(62, 1, 0.25, 520);
-const polis = polisMotoru(); sahne.add(polis.kok);
+const polis = polisMotoru(varlik.motor); sahne.add(polis.kok);
+const son = new Son();
 const ses = new Ses();
 const harita = haritaTuvali(sim.yol);
 dunya.akis(sim.motor.x, sim.motor.z, true);
@@ -53,7 +60,7 @@ dunya.akis(sim.motor.x, sim.motor.z, true);
 {
   const bolum = new Map<string, THREE.BufferGeometry[]>();
   for (const a of sim.trafik.park) {
-    const m = aracModel(a.tur, a.renk, a.en, a.boy, a.ozel); m.kok.position.set(a.x, 0, a.z); m.kok.rotation.y = a.a; m.kok.updateMatrixWorld(true);
+    const m = aracModel(a.tur, a.renk, a.en, a.boy, a.ozel, false, true); m.kok.position.set(a.x, 0, a.z); m.kok.rotation.y = a.a; m.kok.updateMatrixWorld(true);
     const k = Math.floor(a.x / 200) + ',' + Math.floor(a.z / 200); if (!bolum.has(k)) bolum.set(k, []);
     m.kok.traverse((o: any) => { if (o.isMesh && o.material === MAT) { const g = o.geometry.clone().applyMatrix4(o.matrixWorld); bolum.get(k)!.push(g); } });
   }
@@ -148,14 +155,18 @@ addEventListener('pointerdown', () => ses.ac(), { capture: true });
 for (const ad of ['gesturestart', 'dblclick', 'contextmenu']) document.addEventListener(ad, (e) => e.preventDefault());
 
 function boyut() {
-  const w = innerWidth, h = innerHeight, oran = A.kalite === 'dusuk' ? 1 : A.kalite === 'orta' ? 1.4 : 2;
+  const w = innerWidth, h = innerHeight, oran = A.kalite === 'dusuk' ? 1 : A.kalite === 'orta' ? 1.5 : 2;
   cizer.setPixelRatio(Math.min(devicePixelRatio || 1, oran)); cizer.setSize(w, h, false);
+  const d = cizer.getDrawingBufferSize(new THREE.Vector2()); son.boyut(d.x, d.y, A.kalite === 'yuksek' ? 4 : 2); // telefon GPU belleği için
   kamera.aspect = w / h; kamera.updateProjectionMatrix();
 }
 function ayarUygula() {
   document.documentElement.style.setProperty('--o', String(A.olcek));
   document.body.classList.toggle('solak', A.solak);
   cizer.shadowMap.enabled = A.kalite !== 'dusuk';
+  cizer.toneMapping = A.kalite === 'dusuk' ? THREE.ACESFilmicToneMapping : THREE.NoToneMapping;
+  const g = A.kalite === 'yuksek' ? 2048 : 1536;
+  if (dunya.gunes.shadow.mapSize.x !== g) { dunya.gunes.shadow.mapSize.set(g, g); dunya.gunes.shadow.map?.dispose(); dunya.gunes.shadow.map = null; }
   sahne.traverse((o: any) => { if (o.material) o.material.needsUpdate = true; });
   sim.trafikSayi = (AYAR.trafik as any)[A.kalite]; sim.yayaSayi = (AYAR.yaya as any)[A.kalite];
   sim.cagriAraligi = A.siklik;
@@ -223,9 +234,9 @@ function ayarlar(geri: () => void) {
   const kutu = (k: string, ad: string) => `<label>${ad}<input type="checkbox" data-k="${k}" ${(A as any)[k] ? 'checked' : ''}></label>`;
   katman(`<h2>Ayarlar</h2>
   <label>Görüntü kalitesi<select data-k="kalite">${[['dusuk', 'Düşük'], ['orta', 'Orta'], ['yuksek', 'Yüksek']].map(([v, a]) => `<option value="${v}" ${A.kalite === v ? 'selected' : ''}>${a}</option>`).join('')}</select></label>
-  ${kaydir('hassasiyet', 'Direksiyon hassasiyeti', 0.5, 1.8, 0.1)}${kaydir('olcek', 'Düğme boyutu', 0.85, 1.25, 0.05)}${kutu('solak', 'Solak düzeni')}${kutu('ikili', 'İki düğmeli direksiyon')}${kutu('otoGaz', 'Otomatik gaz yardımı')}${kutu('sarsinti', 'Kamera sarsıntısı')}
+  ${kaydir('hassasiyet', 'Direksiyon hassasiyeti', 0.5, 1.8, 0.1)}${kaydir('olcek', 'Düğme boyutu', 0.85, 1.25, 0.05)}${kutu('solak', 'Solak düzeni')}${kutu('ikili', 'İki düğmeli direksiyon')}${kutu('otoGaz', 'Otomatik gaz yardımı')}${kutu('sarsinti', 'Kamera sarsıntısı')}${kutu('bulanik', 'Hız bulanıklığı')}${kutu('otoKalite', 'Kaliteyi otomatik ayarla')}
   ${kaydir('parlaklik', 'Çakar parlaklığı', 0.2, 1, 0.1)}${kaydir('motor', 'Motor sesi', 0, 1, 0.1)}${kaydir('siren', 'Siren sesi', 0, 1, 0.1)}${kaydir('telsiz', 'Telsiz sesi', 0, 1, 0.1)}${kaydir('ortam', 'Ortam sesi', 0, 1, 0.1)}${kaydir('siklik', 'Çağrı arası (sn)', 15, 180, 15)}${kutu('ayik', 'Hata ayıklama bilgisi')}
-  <p class="atif">Harita verisi ${(veri as any).bilgi.tarih.slice(0, 10)} tarihli OpenStreetMap kesitidir. Bina oturumlarının bir bölümü, işletme adları, plakalar ve araçlar kurgusaldır.</p>${ATIF}`);
+  <p class="atif">Dokular ve gökyüzü: Poly Haven (CC0). Harita verisi ${(veri as any).bilgi.tarih.slice(0, 10)} tarihli OpenStreetMap kesitidir. Bina oturumlarının bir bölümü, işletme adları, plakalar ve araçlar kurgusaldır.</p>${ATIF}`);
   for (const e of $('katman').querySelectorAll<HTMLInputElement>('[data-k]')) e.oninput = () => { const k = e.dataset.k!; (A as any)[k] = e.type === 'checkbox' ? e.checked : e.tagName === 'SELECT' ? e.value : +e.value; ayarUygula(); };
   dugmeler([['Geri', geri, 'ana']]);
 }
@@ -310,8 +321,8 @@ function esle(dt: number) {
     gorulen.add(a.id);
     const binicisiz = !!a.ozel.bos, anahtar = a.id;
     let md = modeller.get(anahtar);
-    if (md && (md as any).bos !== binicisiz) { sahne.remove(md.kok); md = undefined; }
-    if (!md) { md = aracModel(a.tur, a.renk, a.en, a.boy, a.ozel); (md as any).bos = binicisiz; if (binicisiz) yayaDirek(md.kok); sahne.add(md.kok); modeller.set(anahtar, md); }
+    if (!md) { md = aracModel(a.tur, a.renk, a.en, a.boy, a.ozel); sahne.add(md.kok); modeller.set(anahtar, md); }
+    if (md.surucu) md.surucu.visible = !binicisiz; // bırakılan scooter sahipsiz görünür
     md.kok.visible = uzak(a.x, a.z, ben.x, ben.z) < 280;
     if (!md.kok.visible) continue;
     md.kok.position.set(a.x, 0, a.z); md.kok.rotation.y = a.a;
@@ -334,7 +345,7 @@ function esle(dt: number) {
   // oyuncu
   polis.kok.position.set(m.x, m.kaldirim && !sim.yayaModu ? 0.04 + Math.sin(t * 40) * 0.01 * Math.min(1, Math.abs(m.v)) : 0, m.z); polis.kok.rotation.y = m.a;
   const hedef = sim.kacak || (gr?.gorunur ? gr.hedef : null);
-  polis.guncelle({ v: m.v, yatis: m.yatis, yunuslama: m.yunuslama, dire: m.dire, fren: giris.fren > 0 || giris.sert, cakar: sim.cakar, t, bakis: hedef ? aciFark(Math.atan2(hedef.x - m.x, hedef.z - m.z), m.a) : 0, yayaModu: sim.yayaModu, gece: dunya.geceMi, parlaklik: A.parlaklik, dt });
+  polis.guncelle({ v: m.v, yatis: m.yatis, yunuslama: m.yunuslama, dire: m.dire, fren: giris.fren > 0 || giris.sert, cakar: sim.cakar, t, bakis: hedef ? aciFark(Math.atan2(hedef.x - m.x, hedef.z - m.z), m.a) : 0, yayaModu: sim.yayaModu, gece: dunya.geceMi, parlaklik: A.parlaklik, dt, kask: kaskKam && !sim.yayaModu && mod !== 'menu' });
   yayaKendi.kok.visible = yayaEkip.kok.visible = sim.yayaModu;
   if (sim.yayaModu) {
     const y = sim.yaya; fazBen += dt * y.v * 3.2; yayaKendi.kok.position.set(y.x, 0, y.z); yayaKendi.kok.rotation.y = y.a; yayaKendi.yuru(fazBen, y.v);
@@ -352,36 +363,64 @@ function esle(dt: number) {
 }
 
 // ---------------- kamera ----------------
-let kamA = sim.motor.a, sarsinti = 0;
+let kamA = sim.motor.a, sarsinti = 0, kamIvme = 0, onceV = 0, kamYatis = 0;
 const kamP = new THREE.Vector3(), kamB = new THREE.Vector3();
 function kameraAdim(dt: number) {
-  const m = sim.motor, dik = innerHeight > innerWidth;
-  let fov = (dik ? 76 : 60) + Math.min(14, Math.abs(m.v) * 0.45);
+  const m = sim.motor, dik = innerHeight > innerWidth, hiz = Math.abs(m.v);
+  let fov = (dik ? 74 : 56) + Math.min(22, hiz * 0.68);
   if (mod === 'menu') {
-    const a = m.a + Math.PI * 0.78 + Math.sin(performance.now() / 7000) * 0.25;
-    kamera.position.set(m.x + Math.sin(a) * 4.6, 1.9, m.z + Math.cos(a) * 4.6); kamera.lookAt(m.x + (dik ? 0 : Math.cos(a) * 1.3), dik ? 0.3 : 1, m.z - (dik ? 0 : Math.sin(a) * 1.3));
+    const a = m.a + Math.PI * 0.74 + Math.sin(performance.now() / 6500) * 0.35;
+    fov = dik ? 58 : 44;
+    kamera.position.set(m.x + Math.sin(a) * 3.7, 1.35, m.z + Math.cos(a) * 3.7); kamera.lookAt(m.x - (dik ? 0 : Math.cos(a) * 1.15), dik ? 0.5 : 0.8, m.z + (dik ? 0 : Math.sin(a) * 1.15));
   } else {
     const p = sim.yayaModu ? sim.yaya : m;
-    const hedefA = sim.yayaModu ? yayaKam : m.a - m.dire * 0.18 + (giris.arka ? Math.PI : 0);
-    kamA += aciFark(hedefA, kamA) * Math.min(1, dt * (giris.arka ? 20 : sim.yayaModu ? 12 : 5.5));
+    const hedefA = sim.yayaModu ? yayaKam : m.a - m.dire * 0.16 + (giris.arka ? Math.PI : 0);
+    kamA += aciFark(hedefA, kamA) * Math.min(1, dt * (giris.arka ? 20 : sim.yayaModu ? 12 : 6.5));
+    // hızlanınca kamera geride kalır, frende yaklaşır
+    const ivme = dt > 0 ? (m.v - onceV) / dt : 0; onceV = m.v;
+    kamIvme += (sinirla(ivme * 0.075, -0.55, 0.5) - kamIvme) * Math.min(1, dt * 3.5);
+    kamYatis += (m.yatis - kamYatis) * Math.min(1, dt * 6);
     const s = Math.sin(kamA), c = Math.cos(kamA);
     if (kaskKam && !sim.yayaModu) {
-      const ba = m.a + (giris.arka ? Math.PI : 0);
-      kamera.position.set(m.x + Math.sin(m.a) * 0.15, 1.72, m.z + Math.cos(m.a) * 0.15);
-      kamera.lookAt(m.x + Math.sin(ba) * 10, 1.3, m.z + Math.cos(ba) * 10); kamera.rotateZ(m.yatis * 0.5); fov += 8;
+      const ba = m.a + (giris.arka ? Math.PI : 0), yan = Math.sin(-kamYatis) * 1.45;
+      kamera.position.set(m.x - Math.sin(m.a) * 0.2 - Math.cos(m.a) * yan, 1.58 * Math.cos(kamYatis) - m.yunuslama * 0.6, m.z - Math.cos(m.a) * 0.2 + Math.sin(m.a) * yan);
+      kamera.lookAt(m.x + Math.sin(ba) * 12, 0.9 - m.yunuslama * 6, m.z + Math.cos(ba) * 12); kamera.rotateZ(kamYatis * 0.85); fov += 6;
     } else {
-      let geri = sim.yayaModu ? 3.2 : 4.7;
+      let geri = sim.yayaModu ? 3.2 : (dik ? 4.0 : 3.35) + kamIvme + hiz * 0.012;
+      const tam = geri;
       // duvara yaklaşınca kamera öne gelir
-      while (geri > 1.2 && !sim.yol.gorur(p.x, p.z, p.x - s * (geri + 0.4), p.z - c * (geri + 0.4))) geri -= 0.35;
+      while (geri > 1.2 && !sim.yol.gorur(p.x, p.z, p.x - s * (geri + 0.4), p.z - c * (geri + 0.4))) geri -= 0.3;
       const omuz = sim.yayaModu ? 0.6 : 0;
-      kamP.set(p.x - s * geri - c * omuz, (sim.yayaModu ? 2.1 : 2.25) + (4.7 - geri) * (sim.yayaModu ? 0 : 0.35), p.z - c * geri + s * omuz);
+      kamP.set(p.x - s * geri - c * omuz, (sim.yayaModu ? 2.1 : 1.92) + (tam - geri) * (sim.yayaModu ? 0 : 0.35), p.z - c * geri + s * omuz);
       kamera.position.copy(kamP);
-      kamB.set(p.x + s * 4 - c * omuz, sim.yayaModu ? 1.4 : 1.15, p.z + c * 4 + s * omuz);
+      kamB.set(p.x + s * 4.5 - c * omuz, sim.yayaModu ? 1.4 : 1.12, p.z + c * 4.5 + s * omuz);
       kamera.lookAt(kamB);
+      if (!sim.yayaModu) kamera.rotateZ(kamYatis * 0.34);
     }
-    if (A.sarsinti) { sarsinti = Math.max(sarsinti * Math.exp(-dt * 6), m.toparlan > 0 ? 0.12 : m.kaldirim && !sim.yayaModu ? Math.min(0.025, Math.abs(m.v) / 500) : Math.abs(m.v) / 9000); kamera.position.x += (Math.random() - 0.5) * sarsinti; kamera.position.y += (Math.random() - 0.5) * sarsinti; }
+    if (A.sarsinti) {
+      const t = sim.t;
+      sarsinti = Math.max(sarsinti * Math.exp(-dt * 6), m.toparlan > 0 ? 0.14 : m.kaldirim && !sim.yayaModu ? Math.min(0.03, hiz / 450) : Math.max(0, hiz - 12) / 2600);
+      kamera.position.x += Math.sin(t * 53) * Math.sin(t * 29) * sarsinti; kamera.position.y += Math.sin(t * 61 + 1) * sarsinti;
+    }
   }
   if (Math.abs(kamera.fov - fov) > 0.05) { kamera.fov += (fov - kamera.fov) * Math.min(1, dt * 3); kamera.updateProjectionMatrix(); }
+}
+
+// ---------------- lastik izi ----------------
+const IZ = 500;
+const izGeo = new THREE.BufferGeometry(); izGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(IZ * 18), 3));
+const izler = new THREE.Mesh(izGeo, new THREE.MeshBasicMaterial({ color: 0x08080a, transparent: true, opacity: 0.55, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, side: THREE.DoubleSide }));
+izler.frustumCulled = false; sahne.add(izler);
+let izNo = 0, izOnce: [number, number] | null = null;
+function lastikIzi() {
+  const m = sim.motor;
+  if (!m.kayma || sim.yayaModu || Math.abs(m.v) < 3) { izOnce = null; return; }
+  const x = m.x - Math.sin(m.a) * 0.76, z = m.z - Math.cos(m.a) * 0.76;
+  if (!izOnce) { izOnce = [x, z]; return; }
+  const [ox, oz] = izOnce; if (uzak(x, z, ox, oz) < 0.35) return;
+  const nx = Math.cos(m.a) * 0.07, nz = -Math.sin(m.a) * 0.07, p = izGeo.getAttribute('position') as THREE.BufferAttribute, k = (izNo++ % IZ) * 6, y = 0.042;
+  [[ox - nx, oz - nz], [ox + nx, oz + nz], [x + nx, z + nz], [ox - nx, oz - nz], [x + nx, z + nz], [x - nx, z - nz]].forEach((q, i) => p.setXYZ(k + i, q[0], y, q[1]));
+  p.needsUpdate = true; izOnce = [x, z];
 }
 
 // ---------------- HUD ----------------
@@ -402,6 +441,8 @@ function hud(dt: number) {
   if ((hudT -= dt) > 0) return; hudT = 0.1;
   const m = sim.motor, g = sim.gorev, p = sim.yayaModu ? sim.yaya : m;
   $('hiz').textContent = String(Math.round(Math.abs(sim.yayaModu ? sim.yaya.v : m.v) * 3.6));
+  $('vites').textContent = sim.yayaModu ? '–' : m.v < -0.1 ? 'R' : Math.abs(m.v) < 0.3 ? 'N' : String(m.vites);
+  ($('devir').firstElementChild as HTMLElement).style.width = `${sim.yayaModu ? 0 : Math.round(m.devir * 100)}%`;
   $('durum').textContent = (sim.siren ? '♪ SİREN AÇIK' : sim.cakar ? '✦ ÇAKAR' : sim.yayaModu ? '🚶 YAYA' : m.v < -0.1 ? '⟲ GERİ' : '') + (g?.arama ? ' · 🔍 ARAMA' : g && g.durum === 'takip' ? ' · ◎ TAKİP' : '');
   $('siren').classList.toggle('acik', sim.siren); $('cakar').classList.toggle('acik', sim.cakar);
   miniCiz($<HTMLCanvasElement>('mini'), harita, isaretler());
@@ -464,7 +505,13 @@ function girisOku() {
   giris.arka = k('KeyB');
   giris.kam = yayaKam;
 }
-let once = performance.now(), birikim = 0, akisT = 0, lambaT = 0;
+let once = performance.now(), birikim = 0, akisT = 0, lambaT = 0, yavasT = 0;
+// kare hızı uzun süre düşük kalırsa kalite bir kademe iner
+function kaliteBak(dt: number) {
+  if (!A.otoKalite) return;
+  yavasT = fps < 24 ? yavasT + dt : Math.max(0, yavasT - dt * 2);
+  if (yavasT > 6 && A.kalite !== 'dusuk') { yavasT = -10; A.kalite = A.kalite === 'yuksek' ? 'orta' : 'dusuk'; ayarUygula(); sim.mesaj('Sistem', `Akıcılık için görüntü kalitesi “${A.kalite === 'orta' ? 'Orta' : 'Düşük'}” yapıldı.`); }
+}
 function dongu(simdi: number) {
   requestAnimationFrame(dongu);
   let dt = (simdi - once) / 1000; once = simdi;
@@ -491,12 +538,17 @@ function dongu(simdi: number) {
     if ((akisT -= dt) <= 0) { akisT = 0.15; dunya.akis(p.x, p.z); }
     if ((lambaT -= dt) <= 0) { lambaT = 0.25; dunya.lambaGuncelle((d, a) => sim.trafik.lamba(d, a)); }
     esle(dt); kameraAdim(dt); dunya.golgeTakip(p.x, p.z);
-    if (mod === 'oyun') { hud(dt); ses.guncelle(sim.motor.v, giris.gaz, sim.siren, sim.t, true); }
+    if (mod === 'oyun') { hud(dt); ses.guncelle(sim.motor.v, sim.motor.gazY, sim.siren, sim.t, true, sim.motor.devir, sim.motor.kayma); }
     else ses.guncelle(0, 0, false, sim.t, mod === 'menu');
-    cizer.render(sahne, kamera);
+    zaman.value = sim.t; cizer.info.reset();
+    if (mod === 'oyun') { lastikIzi(); kaliteBak(dt); }
+    if (A.kalite === 'dusuk') cizer.render(sahne, kamera);
+    else son.ciz(cizer, sahne, kamera, mod === 'oyun' && A.bulanik && !sim.yayaModu ? sinirla((Math.abs(sim.motor.v) - 10) / 24, 0, 1) * 0.085 : 0, dunya.geceMi);
   }
 }
 cizer.shadowMap.type = THREE.PCFShadowMap;
+cizer.info.autoReset = false;
+$('katman').innerHTML = '';
 ayarUygula(); anaMenu(); boyut();
 requestAnimationFrame(dongu);
 (window as any).__oyun = { sim, dunya, cizer, get mod() { return mod; }, basla };

@@ -3,16 +3,19 @@ import * as THREE from 'three';
 const tmp = new THREE.Color();
 export class Kur {
   p: number[] = []; n: number[] = []; c: number[] = []; uv: number[] = [];
+  /** 0'dan büyükse doku koordinatı dünya düzleminden alınır (metre / olcek). */
+  dunya: number;
+  constructor(dunya = 0) { this.dunya = dunya; }
   dort(a: number[], b: number[], c: number[], d: number[], renk: number, uv?: number[]) {
     const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
     let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; const L = Math.hypot(nx, ny, nz) || 1; nx /= L; ny /= L; nz /= L;
     tmp.set(renk);
     const [u0, v0, u1, v1] = uv || [0, 0, 1, 1], U = [[u0, v0], [u1, v0], [u1, v1], [u0, v1]], K = [a, b, c, d];
-    for (const i of [0, 1, 2, 0, 2, 3]) { this.p.push(...K[i]); this.n.push(nx, ny, nz); this.c.push(tmp.r, tmp.g, tmp.b); this.uv.push(...U[i]); }
+    for (const i of [0, 1, 2, 0, 2, 3]) { this.p.push(...K[i]); this.n.push(nx, ny, nz); this.c.push(tmp.r, tmp.g, tmp.b); if (this.dunya) this.uv.push(K[i][0] / this.dunya, -K[i][2] / this.dunya); else this.uv.push(...U[i]); }
   }
   ucgen(a: number[], b: number[], c: number[], renk: number) {
     tmp.set(renk);
-    for (const k of [a, b, c]) { this.p.push(...k); this.n.push(0, 1, 0); this.c.push(tmp.r, tmp.g, tmp.b); this.uv.push(0, 0); }
+    for (const k of [a, b, c]) { this.p.push(...k); this.n.push(0, 1, 0); this.c.push(tmp.r, tmp.g, tmp.b); if (this.dunya) this.uv.push(k[0] / this.dunya, -k[2] / this.dunya); else this.uv.push(0, 0); }
   }
   /** Merkezi (x,y,z), boyutu (w,h,d), y ekseninde a kadar dönük kutu. */
   kutu(x: number, y: number, z: number, w: number, h: number, d: number, renk: number, a = 0, ust?: number) {

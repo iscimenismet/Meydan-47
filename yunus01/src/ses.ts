@@ -3,7 +3,7 @@ export class Ses {
   c: AudioContext | null = null;
   duzey = { motor: 0.7, siren: 0.6, telsiz: 0.8, ortam: 0.5 };
   private k: Record<string, GainNode> = {};
-  private osc: OscillatorNode[] = []; private suz!: BiquadFilterNode; private mg!: GainNode; private rg!: GainNode; private rf!: BiquadFilterNode; private sg!: GainNode; private so!: OscillatorNode; private gurultu!: AudioBuffer;
+  private osc: OscillatorNode[] = []; private suz!: BiquadFilterNode; private mg!: GainNode; private rg!: GainNode; private rf!: BiquadFilterNode; private sg!: GainNode; private so!: OscillatorNode; private gurultu!: AudioBuffer; private kg!: GainNode;
   ac() {
     if (this.c) { this.c.resume(); return; }
     try {
@@ -12,22 +12,27 @@ export class Ses {
       this.ayar();
       this.gurultu = c.createBuffer(1, c.sampleRate * 2, c.sampleRate);
       const d = this.gurultu.getChannelData(0); let son = 0; for (let i = 0; i < d.length; i++) { son = son * 0.6 + (Math.random() * 2 - 1) * 0.4; d[i] = son; }
-      this.suz = c.createBiquadFilter(); this.suz.type = 'lowpass'; this.mg = c.createGain(); this.mg.gain.value = 0; this.suz.connect(this.mg).connect(this.k.motor);
-      for (const [tip, kat] of [['sawtooth', 1], ['square', 0.5], ['triangle', 2.01]] as [OscillatorType, number][]) { const o = c.createOscillator(); o.type = tip; const g = c.createGain(); g.gain.value = kat === 2.01 ? 0.25 : 0.5; o.connect(g).connect(this.suz); o.start(); this.osc.push(o); (o as any).kat = kat; }
+      this.suz = c.createBiquadFilter(); this.suz.type = 'lowpass'; this.suz.Q.value = 3; this.mg = c.createGain(); this.mg.gain.value = 0;
+      // egzoz: yumuşak kırpma ile hırıltı
+      const bozucu = c.createWaveShaper(), egri = new Float32Array(1024); for (let i = 0; i < 1024; i++) egri[i] = Math.tanh((i / 512 - 1) * 2.6); bozucu.curve = egri;
+      bozucu.connect(this.suz).connect(this.mg).connect(this.k.motor);
+      const ger = new Float32Array(16), san = new Float32Array(16); for (let i = 1; i < 16; i++) san[i] = (i % 2 ? 1 : 0.6) / Math.pow(i, 0.85);
+      const dalga = c.createPeriodicWave(ger, san);
+      for (const [kat, ses] of [[1, 0.55], [1.5, 0.3], [0.5, 0.5]]) { const o = c.createOscillator(); o.setPeriodicWave(dalga); o.detune.value = kat * 7; const g = c.createGain(); g.gain.value = ses; o.connect(g).connect(bozucu); o.start(); this.osc.push(o); (o as any).kat = kat; }
       const dongu = (tip: BiquadFilterType, f: number, hedef: GainNode, g0: number) => { const s = c.createBufferSource(); s.buffer = this.gurultu; s.loop = true; const fl = c.createBiquadFilter(); fl.type = tip; fl.frequency.value = f; const g = c.createGain(); g.gain.value = g0; s.connect(fl).connect(g).connect(hedef); s.start(); return [g, fl] as const; };
-      [this.rg, this.rf] = dongu('bandpass', 700, this.k.ortam, 0); dongu('lowpass', 260, this.k.ortam, 0.16); dongu('bandpass', 1500, this.k.ortam, 0.012);
+      [this.rg, this.rf] = dongu('bandpass', 700, this.k.ortam, 0); [this.kg] = dongu('bandpass', 2300, this.k.motor, 0); dongu('lowpass', 260, this.k.ortam, 0.16); dongu('bandpass', 1500, this.k.ortam, 0.012);
       this.so = c.createOscillator(); this.so.type = 'square'; const sf = c.createBiquadFilter(); sf.type = 'lowpass'; sf.frequency.value = 2200; this.sg = c.createGain(); this.sg.gain.value = 0; this.so.connect(sf).connect(this.sg).connect(this.k.siren); this.so.start();
     } catch { this.c = null; }
   }
   ayar() { if (this.c) for (const [ad, g] of Object.entries(this.k)) g.gain.value = (this.duzey as any)[ad]; }
-  guncelle(hiz: number, gaz: number, siren: boolean, t: number, calisiyor: boolean) {
+  guncelle(hiz: number, gaz: number, siren: boolean, t: number, calisiyor: boolean, devir = 0.1, kayma = 0) {
     if (!this.c) return;
     const n = this.c.currentTime, v = Math.abs(hiz);
-    const vites = Math.min(4, Math.floor(v / 8)), devir = v < 0.5 ? 0 : (v - vites * 8) / 8;
-    const f = 42 + devir * 58 + vites * 9 + gaz * 8;
-    for (const o of this.osc) o.frequency.setTargetAtTime(f * (o as any).kat, n, 0.06);
-    this.suz.frequency.setTargetAtTime(260 + gaz * 750 + v * 18, n, 0.08);
-    this.mg.gain.setTargetAtTime(calisiyor ? 0.09 + gaz * 0.09 + devir * 0.03 : 0, n, 0.08);
+    const f = 34 + devir * 118;
+    for (const o of this.osc) o.frequency.setTargetAtTime(f * (o as any).kat, n, 0.035);
+    this.suz.frequency.setTargetAtTime(320 + devir * 1400 + gaz * 900, n, 0.05);
+    this.mg.gain.setTargetAtTime(calisiyor ? 0.085 + gaz * 0.09 + devir * 0.05 : 0, n, 0.05);
+    this.kg.gain.setTargetAtTime(calisiyor ? kayma * 0.35 : 0, n, 0.04);
     this.rg.gain.setTargetAtTime(calisiyor ? Math.min(0.35, v * v / 3000) : 0, n, 0.2); this.rf.frequency.setTargetAtTime(500 + v * 35, n, 0.2);
     this.sg.gain.setTargetAtTime(siren && calisiyor ? 0.09 : 0, n, 0.05);
     const faz = (t % 1.3) / 1.3;

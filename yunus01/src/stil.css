@@ -22,6 +22,7 @@ button.basili, button:active { background: var(--mavi); }
 #cagri h3 { font-size: 15px; } #cagri .sira { display: flex; gap: 8px; margin-top: 8px; } #cagri button { flex: 1; min-height: 48px; }
 .ana { background: var(--kirmizi); }
 #gosterge { position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(10px + var(--alt)); text-align: center; background: var(--lac); border-radius: 12px; padding: 4px 14px; min-width: 96px; }
+#vites { display: inline-block; min-width: 20px; margin-right: 6px; font-weight: 800; color: #ffcf4a; font-size: 18px; } #devir { height: 4px; border-radius: 2px; background: rgba(255,255,255,.18); overflow: hidden; margin: 1px 0; } #devir i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #39d37a 0 60%, #ffcf4a 80%, #ff4b4b); }
 #gosterge b { font-size: 28px; font-variant-numeric: tabular-nums; } #gosterge small { display: block; font-size: 11px; }
 #direksiyon { position: absolute; left: var(--sol); bottom: var(--alt); width: 44vw; height: 46vh; touch-action: none; }
 #kol { position: absolute; left: calc(20px * var(--o)); bottom: calc(26px * var(--o)); width: calc(150px * var(--o)); height: calc(70px * var(--o)); border-radius: 40px; background: rgba(10,18,44,.45); border: 2px solid rgba(255,255,255,.35); pointer-events: none; }
