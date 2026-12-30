@@ -1514,6 +1514,9 @@ void vertex(){
  p.x += y.w * smoothstep(.05, .66, p.y);
  p.y += b.w;
  if (g.z > .001) { float a = g.z * 1.5708; p = dx(p, O, a); n = dx(n, O, a); p.y += .17 * g.z; p.z -= (ey == 35 ? .12 : .8) * g.z; }
+ // Oran: küçük baş, uzun bacak; oyuncak görünümü kırar. Poz bittikten sonra uygulandığı için her hâlde tutar.
+ if (parca == 5) p = vec3(0.0, 1.27, p.z * .06) + (p - vec3(0.0, 1.27, p.z * .06)) * .87;
+ p.y += clamp(p.y, 0.0, .7) * .13;
  VERTEX = p; NORMAL = normalize(n);
  vec3 r = COLOR.rgb;
  if (tur == 1) r *= boya[w & 31];

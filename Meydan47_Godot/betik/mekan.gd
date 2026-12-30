@@ -212,6 +212,7 @@ static func kur(s, m: String, ekle: Callable, kuzey: bool, gece: bool, kar: bool
 	var bir := Vector3.ONE
 	var agac := func(i: int, p: Vector2, o := 1.0): ekle.call(Modeller.agac(true) if kar else Doga.agac(i), p, i * 1.7, bir * o)
 	if m in OpYeri.VERI: OpYeri.kur(s, m, b, ekle, yazi, gece, kar)
+	if s.tur == "armed" and m in Liman.MEKANLAR: Liman.kur(b, ekle, yazi, m, gece, kar, int(s.satir.id) if s.satir != null else 0)
 	match m:
 		"carsi":
 			for sx in [-1, 1]:

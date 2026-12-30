@@ -94,6 +94,7 @@ var _grid: AStarGrid2D
 var _gece := false
 var _son_ciz := 0.0
 var _cdt := 0.0             # son çizimden bu yana geçen saha süresi
+var sars := 0.0             # patlamada kameranın kısa sarsıntısı (ana.gd söndürür)
 var _tuten: Array = []      # kazalı araçlardan çıkan buhar noktaları
 var _hortum := {}
 var _sef := {}
@@ -603,7 +604,9 @@ func _dunya(bolge: int, gece: bool) -> void:
 		if sokak.o.tema == "liman": Mekan._su(self, Vector2(90, -30), Vector2(131, 330), gece, -.03, true)
 	elif savunma != null: savunma.zemin(b, kar)
 	elif konvoy is Harekat: konvoy.zemin(b)
-	elif _yolda(): Yol.zemin(self, b, konvoy.harita)
+	elif _yolda():
+		Yol.zemin(self, b, konvoy.harita)
+		Yol.donati(self, b, konvoy.harita)
 	elif yangin != null and yangin.orman: yangin.zemin(b)
 	elif _alp:
 		b.kutu(0, -.2, -30, 320, .2, 320, Color("c3ced6"))
@@ -1655,6 +1658,7 @@ func _ses_bombasi(e: Dictionary, hdf = null) -> void:
 	_efekt.append({"tur": "ses", "p": g[0].p, "h": a.p, "t": -.78, "sn": .8})   # el .78 sn sonra bırakır
 
 func _patla(p: Vector2) -> void:
+	sars = 1.0
 	son_patlama = _zaman
 	son_patlama_yer = p
 	son_patlama_r = 22.0
@@ -1673,6 +1677,7 @@ func _patla(p: Vector2) -> void:
 
 ## Flaş bombası: kör eden beyaz ışık, halka ve tiz çınlama. Yaralamaz.
 func flas_patla(p: Vector2) -> void:
+	sars = maxf(sars, .6)
 	son_patlama = _zaman
 	son_patlama_yer = p
 	son_patlama_r = 22.0
@@ -3709,7 +3714,7 @@ const YERINDE := [Modeller.GARD, Modeller.TAHRIK, Modeller.DUR, Modeller.YUMRUK,
 func _kukla(ad: String, n: int, o: Dictionary, p: Vector2, yon: float, y: float, x: Array, esya_ek: Array, egik := 0.0) -> void:
 	var v = o.get("_v")
 	if v == null:
-		v = {"c": p, "yon": yon, "ad": randf() * 6.0, "h": 0.0, "e": x[0], "eo": x[0], "w": 1.0, "dg": false, "atla": false, "ek": 0.0, "n": -1, "ad2": "", "uz": false, "kal": -1}
+		v = {"c": p, "boy": randf_range(.955, 1.045), "en": randf_range(.9, 1.0), "yon": yon, "ad": randf() * 6.0, "h": 0.0, "e": x[0], "eo": x[0], "w": 1.0, "dg": false, "atla": false, "ek": 0.0, "n": -1, "ad2": "", "uz": false, "kal": -1}
 		o._v = v
 	var ey: int = x[0]
 	var faz: float = x[1]
@@ -3758,7 +3763,7 @@ func _kukla(ad: String, n: int, o: Dictionary, p: Vector2, yon: float, y: float,
 	var t := Basis(Vector3.UP, v.yon)
 	var c: Vector2 = v.c + o.get("kay", Vector2.ZERO)
 	if egik != 0: t = t * Basis(Vector3.BACK, egik)
-	var yer := Transform3D(t.scaled(Vector3.ONE * 1.12 * o.get("ol", 1.0)), Vector3(c.x, y + yer_y(c), c.y))
+	var yer := Transform3D(t * Basis.from_scale(Vector3(v.en, v.boy, v.en) * 1.1 * o.get("ol", 1.0)), Vector3(c.x, y + yer_y(c), c.y))
 	var oz := (Modeller.ozel_birim(ey, faz, x[2], esya_ek[0]) if esya_ek.size() == 1 else Modeller.ozel(ey, faz, x[2], esya_ek[0], esya_ek[1], esya_ek[2], esya_ek[3], esya_ek[4] if esya_ek.size() > 4 else 0))
 	oz.r += 64.0 * o.get("bak", 0)
 	var gc := Color(1, 1, 1, v.eo + v.w * .97)
@@ -4020,6 +4025,29 @@ func ciz() -> void:
 	_ciz()
 	_zaman -= _art
 
+var _izler: KarIzi
+var _kid := 0
+## Karda dışarıda yürüyen herkes iz bırakır; bina içine girenler bırakmaz.
+func _kar_izi() -> void:
+	if _cdt <= 0: return
+	if _izler == null:
+		_izler = KarIzi.new()
+		add_child(_izler)
+	var iceride := tur == "bina" and (kusatma == null or not kusatma.dis)
+	var l := []
+	var ekle := func(o: Dictionary):
+		if o.get("ic", false) or o.get("yere", false): return
+		var p: Vector2 = o.p
+		if iceride and p.y < 2.4 and p.y > -16.3 and absf(p.x) < 11.5: return
+		if not _gorunur(p): return
+		if not o.has("_kid"):
+			_kid += 1
+			o._kid = _kid
+		l.append([o._kid, p, yer_y(p)])
+	for e in ekipler: for u in e.u: ekle.call(u)
+	for a in kisiler: if a.git <= 0: ekle.call(a)
+	_izler.adim(l, efekt, _cdt)
+
 ## Ekran dışındaki kişinin yalnız yeri tutulur; duruşu ve çizimi hesaplanmaz.
 func _sakla(o: Dictionary, p: Vector2, yon: float) -> void:
 	var v = o.get("_v")
@@ -4045,6 +4073,7 @@ func _ciz() -> void:
 	_son_ciz = _zaman
 	efekt.ilerle(_zaman)
 	_kadraj_olc()
+	if kar_: _kar_izi()
 	_duvar_ciz()
 	_halk_say.clear()
 	var i := 0

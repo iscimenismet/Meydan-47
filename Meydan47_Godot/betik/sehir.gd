@@ -722,7 +722,10 @@ static func kat_plani(b, ic: String, odalar: Array, delik := [false, false, fals
 			b.k = 0
 	b.kutu(0, .1, -16.1, 22.8, 1.35, .45, dis)
 	b.kutu(0, 1.45, -16.1, 22.9, .07, .5, kes)
-	for i in 4: _esya(b, String(odalar[i]).to_lower(), Vector2(-6.8 if i % 2 == 0 else 6.8, -11.5 if i < 2 else -2.5), i)
+	for i in 4:
+		var yer_ := Vector2(-6.8 if i % 2 == 0 else 6.8, -11.5 if i < 2 else -2.5)
+		_esya(b, String(odalar[i]).to_lower(), yer_, i)
+		Konak.oda(b, ic, String(odalar[i]).to_lower(), yer_, i)
 
 static func _esya(b, ad: String, p: Vector2, no: int) -> void:
 	var s := signf(p.x)

@@ -18,6 +18,9 @@ var karakol3b: Node3D
 var kam: Camera3D
 var hedef := Vector2.ZERO
 var uzaklik := 46.0
+var _son: Array = []           # görev sonu çekimi: [kalan sn, sonuç]; bitince sonuç penceresi
+var _yak := 1.0              # olay kamerası: çatışmada uzaklığın çarpanı
+var _yak_p := Vector2.ZERO    # ve bakışın olaya kayması
 var _sahne_once: Array = []      # saha içi sahne başlamadan önceki bakış: [hedef, uzaklık, plan]
 var izle := true            # sokak görevinde kamera hattı izler
 var hiz := 1.0
@@ -1294,7 +1297,7 @@ func _saha_ac(r, op := -1, filo := []) -> void:
 	add_child(saha)
 	move_child(saha, 0)
 	Oyun.saha_ihbari = r
-	saha.bitti.connect(func(s): _kuyruk.append(func(): _saha_sonu(s)))
+	saha.bitti.connect(_saha_bitti)
 	# Emir gerekince pencere açılmaz: alttaki düğmeler ve üstlerindeki satır zaten bunu sorar.
 	saha.emir_gerek.connect(func(): Ses.telsiz())
 	if r != null:
@@ -1312,6 +1315,8 @@ func _saha_ac(r, op := -1, filo := []) -> void:
 	hedef = Vector2(0, 8) if saha.sokak != null else Vector2(0, -6) if saha.savunma != null else Vector2(0, -6) if saha.tur == "guard" else (Vector2(0, -2.5) if saha.tur == "armed" else Vector2(0, 3) if saha.tur != "bina" else Vector2(0, -2))
 	izle = true
 	kam_aci = 0.0
+	_yak = 1.0
+	_yak_p = Vector2.ZERO
 	uzaklik = (58.0 if dikey else 40.0) if saha.sokak != null else (96.0 if dikey else 66.0) if saha.savunma != null else 62.0 if saha.tur == "op" else ((84.0 if dikey else 54.0) if saha.tur == "guard" else (50.0 if dikey else 44.0))
 	if saha.konvoy != null:
 		hedef = saha.konvoy.odak_noktasi()
@@ -1406,8 +1411,28 @@ func _sinema_kapat() -> void:
 func _saha_hazir() -> void:
 	if Oyun.k.yerlesim == 1 and saha.tur != "bina" and saha.sokak == null and saha.araclar.any(func(a): return not a.hava): _yerlesim_ac(true)
 
+## Sonuç penceresinden önce üç saniyelik olay sonrası: düğmeler gizlenir, kamera timin üstüne iner.
+func _saha_bitti(s: Dictionary) -> void:
+	# Ekransız botlar, dağ ve yangın görevleri beklemeden sonuca geçer.
+	if DisplayServer.get_name() == "headless" or saha.konvoy is Dag or saha.yangin != null or sinema != null or ekran != "saha":
+		_kuyruk.append(func(): _saha_sonu(s))
+		return
+	_son = [3.2, s]
+	izle = true
+	arka.visible = false
+
+func _son_bitir() -> void:
+	if _son.is_empty(): return
+	var s: Dictionary = _son[1]
+	_son = []
+	arka.visible = true
+	_kuyruk.append(func(): _saha_sonu(s))
+
 func _saha_kapat() -> void:
 	if saha == null: return
+	if not _son.is_empty():
+		_son = []
+		arka.visible = true
 	if sinema != null: sinema.bitir()
 	if saha.asama != "son": saha.birak()
 	saha.queue_free()
@@ -2660,6 +2685,10 @@ func _process(dt: float) -> void:
 		Ses.kalabalik(clampf(saha.kisiler.size() / 90.0, .08, .8) if not saha.kisiler.is_empty() and saha.tur in ["fight", "op", "guard", "street", "savun"] else 0.0)
 		return
 	_hiz_bekcisi()
+	if not _son.is_empty() and saha != null:
+		saha.canlandir(dt)
+		_son[0] -= dt
+		if _son[0] <= 0: _son_bitir()
 	if not _kuyruk.is_empty() and not pencere_acik(): _kuyruk.pop_front().call()
 	var acik := pencere_acik()
 	match ekran:
@@ -2749,11 +2778,20 @@ func _process(dt: float) -> void:
 			var geri_: float = 4 if dikey else (5 if telefon else 2)
 			if saha.konvoy is Dag: geri_ *= clampf((uzaklik - 9.0) / 35.0, 0.0, 1.0)      # yakın bakışta dokunulan yer ortada kalır
 			var h := Vector3(hedef.x, saha.yer_y(hedef), hedef.y) + Vector3(0, 0, geri_).rotated(Vector3.UP, kam_aci)
-			kam.near = clampf(uzaklik * .12, .5, 8.0)
+			var u := uzaklik
+			if sahne_.is_empty():
+				_olay_kamerasi(dt)
+				u *= _yak
+				h += Vector3(_yak_p.x, 0, _yak_p.y)
+				if saha.sars > 0:
+					saha.sars = maxf(0, saha.sars - dt * 2.6)
+					var z := Time.get_ticks_msec() * .001
+					h += Vector3(sin(z * 61.0), 0, cos(z * 47.0)) * saha.sars * saha.sars * u * .009
+			kam.near = clampf(u * .12, .5, 8.0)
 			kam.far = 420.0 if saha.yangin == null else 900.0      # uzaktan gelen uçak kesilmez
 			Isik.golge(saha.gunes, uzaklik)
 			saha.cakar_isigi(hedef)
-			if sahne_.is_empty(): kam.look_at_from_position(h + Vector3(0, .8, .6).rotated(Vector3.UP, kam_aci) * uzaklik, h)
+			if sahne_.is_empty(): kam.look_at_from_position(h + Vector3(0, .8, .6).rotated(Vector3.UP, kam_aci) * u, h)
 			else:
 				var goz := h + Vector3(0, sahne_.egim, 1.0 - sahne_.egim * .5).normalized().rotated(Vector3.UP, kam_aci + sahne_.don) * uzaklik
 				goz.y = maxf(goz.y, saha.yer_y(Vector2(goz.x, goz.z)) + 2.0)
@@ -2767,6 +2805,49 @@ func _process(dt: float) -> void:
 				_hud_sn = .08
 				_saha_yenile()
 	Ses.kalabalik(clampf((saha.kisiler.size() + saha.taraftar.size() * .6) / 120.0 + maxf(0, saha.gerginlik) / 300.0, .05, 1) if ekran == "saha" and saha != null and not acik and not durdu and not yerlesim and saha.tur in ["fight", "op", "guard", "street"] and saha.kisiler.size() + saha.taraftar.size() > 0 else 0.0)
+
+## Çatışma sürerken kamera olaya yaklaşır ve ortasına bakar; dövüş bitince ya da oyuncu haritayı
+## kaydırınca kendi görünümüne döner. Uzaklık ayarı değişmez, üstüne çarpan uygulanır.
+func _olay_kamerasi(dt: float) -> void:
+	var l := PackedVector2Array()
+	var en := .55
+	if not _son.is_empty():
+		en = .6
+		var pl := []
+		# Baskını yapan tim; konvoyda korumalar.
+		var ekip: Array = saha.taktik.timler() if saha.taktik != null else saha.ekipler.filter(func(e): return saha.kusatma == null or not e.get("cevre", false))
+		if saha.konvoy != null: for x in saha.konvoy.korumalar(): pl.append(x.p)
+		else: for e in ekip: for x in saha.saglam(e): if not x.get("ic", false): pl.append(x.p)
+		if not pl.is_empty():
+			pl.sort_custom(func(a, b): return a.y < b.y)
+			var orta_: Vector2 = pl[pl.size() / 2]
+			for p in pl: if p.distance_to(orta_) < 7.0: l.append(p)
+	elif izle and not yerlesim and not bariyer_mod:
+		var t = saha.taktik
+		if t != null and saha.asama == "sahada" and t.faz in ["ilerle", "ates"]:
+			# Geride kalan tek tük polis kadrajı açık tutmasın: timin ortasındakiler alınır.
+			var pl := []
+			for e in t.timler(): for x in saha.saglam(e): if not x.get("ic", false): pl.append(x.p)
+			if not pl.is_empty():
+				pl.sort_custom(func(a, b): return a.y < b.y)
+				var orta_: Vector2 = pl[pl.size() / 2]
+				for p in pl: if p.distance_to(orta_) < 6.0: l.append(p)
+			for a in saha.kisiler: if a.git <= 0 and a.can > 0: l.append(a.p)
+		elif saha.konvoy != null and not saha.konvoy is Harekat and saha.konvoy.get("evre") == "pusu":
+			en = .66
+			for x in saha.konvoy.korumalar(): l.append(x.p)
+			for d in saha.konvoy.onde(): l.append(d.p)
+		elif saha.kusatma != null and not saha.kusatma.dis and saha.baskin.oto: en = .86
+	var k := 1.0 if l.is_empty() and en == .55 else en
+	var kay := Vector2.ZERO
+	if not l.is_empty():
+		var kutu := Rect2(l[0], Vector2.ZERO)
+		for p in l: kutu = kutu.expand(p)
+		var gerek := maxf(kutu.size.x * (3.1 if dikey else .9), kutu.size.y * 1.25) + (15.0 if dikey else 7.0)
+		k = clampf(gerek / uzaklik, en, 1.0)
+		kay = (kutu.get_center() - hedef + Vector2(0, -uzaklik * .05)) * clampf((1.0 - k) * 2.6 + (1.0 if dikey else 0.0), 0.0, 1.0)      # üstteki yazılar olayı örtmesin; dar ekranda tam ortalanır
+	_yak = lerpf(_yak, k, minf(1, dt * 1.3))
+	_yak_p = _yak_p.lerp(kay, minf(1, dt * 1.3))
 
 var _dis_evre := false
 func _yer(p: Vector2) -> Vector2:
@@ -2788,6 +2869,10 @@ var _ilk := Vector2.ZERO
 ## Sahnede başlayan parmak burada izlenir. Düğmenin üstünden geçse de, bu sırada pencere açılsa da izi kaybolmaz.
 ## iPhone her dokunuşa yeni numara verir; kalkışı kaçan parmak bir daha silinmez ve kaydırmayı kilitler.
 func _input(e: InputEvent) -> void:
+	if not _son.is_empty() and (e is InputEventScreenTouch or e is InputEventMouseButton) and e.pressed:
+		_son_bitir()
+		get_viewport().set_input_as_handled()
+		return
 	# Ekrana dokunmak saha içi sahneyi geçer.
 	if saha != null and saha.konvoy is Dag and (e is InputEventScreenTouch or e is InputEventMouseButton) and e.pressed: saha.konvoy.tim.gec()
 	if e is InputEventScreenTouch and not e.pressed:

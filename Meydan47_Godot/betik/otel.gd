@@ -27,6 +27,8 @@ var _hak := 0
 var _uyari := 0.0
 var _dugum: Node3D
 var _solma := 0.0
+var _baca: Array = []       # karlı otelde dumanı tüten bacalar
+var _duman := 0.0
 
 func _init(saha) -> void: s = saha
 
@@ -37,6 +39,7 @@ func kur() -> void:
 	s.add_child(_dugum)
 	var b := Modeller.Kurucu.new()
 	Sehir.dis_cephe(b, ic, s._gece, kar)
+	Konak.cephe(b, ic, s._gece, kar)
 	var n := MeshInstance3D.new()
 	n.mesh = b.bitir()
 	_dugum.add_child(n)
@@ -49,6 +52,8 @@ func kur() -> void:
 		var k := Modeller._yazi(ad, Color("fff0c9"), .0085)
 		k.position = Vector3(0, 2.72, 5.12)
 		_dugum.add_child(k)
+	Konak.cevre(s, kar, s._gece, ic.length())
+	if kar: _baca = Konak.baca_yerleri(ic)
 	# Çevredeki ağaçlar ve otopark girişten sonra da kalır.
 	for a in [[-16.5, 4.5, 1], [16.5, 4.5, 2], [-15.6, -15.5, 3], [15.6, -15.5, 4], [-15.6, .5, 5], [15.6, .5, 6]]:
 		var ag: Mesh = Modeller.agac(true) if kar else Doga.agac(a[2])
@@ -226,5 +231,9 @@ func etiket(i: int) -> Array:
 	return [y + " · açık", Color("bf3543")]
 
 func ciz() -> void:
+	_duman -= s._cdt
+	if dis and _duman <= 0:
+		_duman = .28
+		for p in _baca: s.efekt.at("duman", p, Vector3(.35 + randf() * .2, .75, .1), 3.6, .35, 1.7, Color(.78, .8, .84, .34), 0, 0, .1, 1.0)
 	for m in misafir: s._halk(m, m.p, m.yon, 0, [Modeller.YURU, 0.0, ""], s._sivil(m.no))
 	for a in kacak: s._halk(a, a.p, a.yon, 0, [Modeller.YURU, 0.0, ""], s._gor(a))

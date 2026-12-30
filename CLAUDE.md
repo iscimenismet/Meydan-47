@@ -85,6 +85,8 @@ godot --headless --audio-driver Dummy -s /yol/tek.gd -- 0          # 0 = görev 
 
 **Saha yardımcıları.** Olay türüne özgü kurallar `saha.gd`'den ayrılmış `RefCounted` sınıflardadır; sahayı `s` ile tutar, kendi adımlarını sahadan alırlar. Bir kısmı her görevde vardır (`Gozalti`, `Ikmal`, `Dovus`, `Halk`, `Gelisme`, `Bicak`, `Duzen`, `Havaya`), bir kısmı yalnız ilgili olayda kurulur ve öteki görevlerde `null`'dır (`sokak`, `savunma`, `taktik`, `baskin`, `kusatma`, `yangin`, `saglik`, `kurtarma`, `tarama`, `konvoy`; `Miting` ve `Harekat`, `Konvoy`'dan türer; `Dag` da `Harekat`'tan türer (arazisi yüksekli, `saha.yer_y`; komando canlandırması `DagTim`) ve hepsi `konvoy` alanında durur). Yeni olay kuralı `saha.gd`'yi büyütmek yerine böyle bir sınıfa yazılır; `yangin.gd` düğmelerini, dokunuşunu ve üst çizimini de kendi verir.
 
+**Sahne süsü** olay kuralı değildir, görev numarasına bağlanmaz: mekâna ve olay türüne göre her görevde kurulur. Sanayi/liman baskınları `Liman`, bina baskınlarının cephesi, çevresi ve odaları `Konak`, karda ayak izi `KarIzi`, konvoy yolları `Yol.donati`. Karda zemin ağına eklenen yüksek şeyler beyaza boyanır; dikili eşya ayrı ağda kurulur.
+
 **Veri biçimi.** Kişi, ekip, araç ve olay noktaları sınıf değil `Dictionary`'dir. Saha düzlemi `Vector2`'dir (x, z); yükseklik yalnız çizimde eklenir. `_zaman` hep işler, görev süresi `saat` ise yalnız `asama == "sahada"` iken.
 
 **`veri/oyun.json` sıra numarasıyla çalışır.**
