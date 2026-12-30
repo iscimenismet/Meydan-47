@@ -1753,7 +1753,7 @@ func _diz(e: Dictionary, p: Vector2, izle := false) -> void:
 	var a := saglam(e)
 	var sut := _sutun(e)
 	for i in a.size():
-		if a[i].gorev != null or a[i].tutsak != null or a[i].get("kap") != null: continue
+		if a[i].gorev != null or a[i].tutsak != null or a[i].get("kap") != null or a[i].get("tasir") != null: continue
 		var s := i / sut
 		var satirdaki := mini(sut, a.size() - s * sut)
 		var kay := Vector2((i % sut - (satirdaki - 1) / 2.0) * 1.0, s * 1.05)
@@ -2774,7 +2774,7 @@ func _saglik(dt: float) -> void:
 	for e in ekipler:
 		for u in e.u:
 			if u.can >= 100: continue
-			if tur == "bina" or u.p.distance_to(ambulans.p) < ((26.0 if u.yere else 13.0) if sokak != null else 19.0 if taktik != null else 8.2):
+			if tur == "bina" and (not u.yere or baskin.tahliye.tedaviye_hazir(u)) or u.p.distance_to(ambulans.p) < ((26.0 if u.yere else 13.0) if sokak != null else 19.0 if taktik != null else 8.2):
 				u.can = minf(100, u.can + dt * ((7.5 if tur in ["bina", "armed"] else 20.0) if u.yere else (4.0 if tur in ["bina", "armed"] else 11.0)) * (1 + Oyun.etki("revir") + (.3 if Oyun.yapildi("hastane") else 0.0)))
 				if u.yere and u.can >= 98: _kalk(u, e)
 				elif u.yere: mesgul = true
@@ -3270,7 +3270,7 @@ func _bina(dt: float, polis: Array) -> void:
 		for s in isaretler:
 			if s.tamam or s.cikis or s.oda != e.nokta: continue
 			var r = null
-			for u in saglam(e): if u.gorev == null and u.tutsak == null and oda_no(u.p) == e.nokta and (r == null or u.p.distance_to(s.p) < r.p.distance_to(s.p)): r = u
+			for u in saglam(e): if u.gorev == null and u.tutsak == null and u.get("tasir") == null and oda_no(u.p) == e.nokta and (r == null or u.p.distance_to(s.p) < r.p.distance_to(s.p)): r = u
 			if r == null: break
 			s.cikis = true
 			s.bek = true

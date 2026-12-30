@@ -22,7 +22,32 @@ var _gec := 0.0
 var _tik := 0.0
 var _tak := 3.0
 
-func _init(saha) -> void: s = saha
+var tahliye: Tahliye
+
+func _init(saha) -> void:
+	s = saha
+	tahliye = Tahliye.new(saha)
+
+## Görevliler iç içe kalmaz: duranlar yan yana açılır, yürüyenler yalnız üst üste bindiyse.
+func _ayir(dt: float) -> void:
+	var l := []
+	for e in s.ekipler:
+		for u in e.u:
+			if not u.yere and u.get("tasir") == null and not u.has("uzan"): l.append(u)
+	for i in l.size():
+		for j in range(i + 1, l.size()):
+			var u: Dictionary = l[i]
+			var v: Dictionary = l[j]
+			var f: Vector2 = v.p - u.p
+			var d := f.length()
+			var en: float = .6 if u.yol.is_empty() and v.yol.is_empty() else .42
+			if d >= en: continue
+			var yon: Vector2 = f / d if d > .01 else Vector2.from_angle(float(i + j * 3))
+			var it: float = minf(en - d, dt * 2.4) * .5
+			for x in [[u, -it], [v, it]]:
+				var once: Vector2 = x[0].p
+				x[0].p += yon * x[1]
+				s.engel.carp(x[0], once, dt, 3)
 
 ## İçeride en çok iki tim (dört yarım) bulunur; fazlası dışarıda yedek bekler.
 const ICERIDE := 2
@@ -64,6 +89,8 @@ func adim(dt: float) -> void:
 	if s.kusatma != null and s.kusatma.dis: return _toplan(dt)
 	_ihtarlar(dt)
 	_egil(dt)
+	tahliye.adim(dt)
+	_ayir(dt)
 	_yuklen(dt)
 	if _tik > 0: return
 	_tik = .25
@@ -181,7 +208,7 @@ func kapiya(e: Dictionary, i: int) -> void:
 		var yan := 1.0 if j % 2 == 0 else -1.0
 		l[j].yol = s.yol(l[j].p, Vector2(y * (1.75 if not duvar else Joh.DIS + .5), n.p.y + yan * (1.15 + (j / 2) * .72)))
 
-func _bosta(e: Dictionary) -> Array: return s.saglam(e).filter(func(u): return u.gorev == null and u.tutsak == null)
+func _bosta(e: Dictionary) -> Array: return s.saglam(e).filter(func(u): return u.gorev == null and u.tutsak == null and u.get("tasir") == null)
 
 ## Kapıdaki timler birlikte girer. Biri gecikirse yerini alanlar beklemez.
 func _yuklen(dt: float) -> void:
@@ -331,7 +358,11 @@ func _dal(e: Dictionary, en_cok := 2) -> void:
 	g.faz = "ic"
 	for j in mini(en_cok, g.kapi.size()):
 		var u: Dictionary = g.kapi.pop_front()
-		var k: Vector2 = YAYIL[(g.ic.size() + (2 if s.oncu(e, u) else 0)) % YAYIL.size()]
+		var dolu: Array = g.ic.map(func(o): return o.get("yer", -1))
+		var yer: int = 2 if s.oncu(e, u) else 0
+		while yer in dolu and dolu.size() < YAYIL.size(): yer = (yer + 1) % YAYIL.size()
+		u.yer = yer
+		var k: Vector2 = YAYIL[yer]
 		if g.duvar: k.x = -k.x
 		u.egik = 0.0
 		u.erase("bak")
@@ -444,7 +475,7 @@ func catisma(dt: float) -> void:
 	girisler(dt)
 	var tim := []
 	for e in s.ekipler:
-		for u in s.saglam(e): if u.gorev == null and u.tutsak == null: tim.append([u, e, e.nokta if e.nokta >= 0 and _iceride(u, e.nokta) else (4 if _koridorda(u.p) else -1)])
+		for u in s.saglam(e): if u.gorev == null and u.tutsak == null and u.get("tasir") == null: tim.append([u, e, e.nokta if e.nokta >= 0 and _iceride(u, e.nokta) else (4 if _koridorda(u.p) else -1)])
 	# Hedefin bulunduğu bölge: 0-3 oda, 4 koridor
 	var hedef := []
 	for a in s.kisiler: if a.can > 0 and a.git <= 0: hedef.append([a, a.nokta if _iceride(a, a.nokta) else (4 if _koridorda(a.p) else -1)])
@@ -542,6 +573,7 @@ func kat_degis() -> void:
 		if not t.has("oda"): continue
 		if t.has("arac"): s.gozalti.vazgec(t)
 		t.sn = 0.0
+	tahliye.bitir()
 	_haz = 0.0
 	_tak = 3.0
 
