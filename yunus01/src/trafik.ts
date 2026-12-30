@@ -33,6 +33,8 @@ export class Trafik {
   yol: Yol; araclar: Arac[] = []; park: Arac[] = []; parkIz = new Izgara<Arac>(24);
   iz = new Izgara<Arac>(12);
   kilitler = new Map<number, Map<number, number>>(); // düğüm -> araç -> yaklaşma açısı
+  /** Yol kesme noktaları: ekip araçları dışındakiler önünde durur. */
+  engeller: { x: number; z: number; r: number }[] = [];
   isikKume = new Map<number, { x: number; z: number; aci: number; faz: number }>();
   t = 0; sayac = 1; rast: () => number;
   siren = false; oyuncu = { x: 0, z: 0, a: 0, v: 0, ex: 1e9 }; bakis = 0;
@@ -240,6 +242,7 @@ export class Trafik {
       }
       if (Math.abs(x - o.x) < a.en / 2 + 0.75 && Math.abs(z - o.z) < a.en / 2 + 0.75) return { m, kim: null, oyuncu: true };
       if (Math.abs(x - o.ex) < a.en / 2 + 0.6) return { m, kim: null };
+      if (!a.ozel.destek) for (const e of this.engeller) if (Math.abs(x - e.x) < e.r && Math.abs(z - e.z) < e.r) return { m, kim: null };
       for (const p of this.yayalar) if (p.yolda && Math.abs(x - p.x) < a.en / 2 + 0.6 && Math.abs(z - p.z) < a.en / 2 + 0.6) return { m, kim: null };
     }
     return { m: 999, kim: null };
@@ -286,7 +289,7 @@ export class Trafik {
     }
     // ışık ve kavşak sırası
     const ambArkada = this.siren && ambIleri > 0 && ambIleri < 45 && Math.cos(a.a - ambulans!.a) > 0.7 && uzak(a.x, a.z, ambulans!.x, ambulans!.z) < 45;
-    const amIsik = ambArkada || (amb && (a.ozel.acil || (this.siren && uzak(o.x, o.z, a.x, a.z) < 60)));
+    const amIsik = ambArkada || a.ozel.ihlal === 'isik' || (amb && (a.ozel.acil || (this.siren && uzak(o.x, o.z, a.x, a.z) < 60)));
     let isikta = false;
     if (!kacan && !amIsik && par.hat && kavsagaKalan < 28 && kavsagaKalan > -1) {
       const d = par.son, dg = y.komsu[d].length;

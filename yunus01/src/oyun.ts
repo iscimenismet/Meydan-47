@@ -11,6 +11,7 @@ import { aracModel, polisMotoru, insan, MAT, type AracModel, type Insan } from '
 import { Polisler, destekAraci } from './ekip.ts';
 import { Canli } from './canli.ts';
 import { EKIPLER, type EkipTuru } from './destek.ts';
+import { IHLALLER, type Ihlal } from './asayis.ts';
 import { haritaTuvali, miniCiz, isaretCiz, type Isaretler } from './harita.ts';
 import { Ses } from './ses.ts';
 import { yukle, yaz } from './kayit.ts';
@@ -32,10 +33,14 @@ catch { hata('Bu cihazda ya da tarayıcıda 3B grafik (WebGL) açılamadı. Safa
 ui.innerHTML = `
 <div id="hud">
  <div id="harita-kutu"><canvas id="mini" width="256" height="256"></canvas><div id="sokak"></div></div>
- <div id="ust-sag"><button id="korna-hizli"><b>📯</b>KORNA</button><button id="siren"><b>♪</b>SİREN</button><button id="cakar"><b>✦</b>ÇAKAR</button><button id="telsiz"><b>📻</b>TELSİZ</button><button id="destek"><b>✚</b>DESTEK</button><button id="menu-ac"><b>☰</b>MENÜ</button></div>
+ <div id="ust-sag"><button id="korna-hizli"><b>📯</b>KORNA</button><button id="siren"><b>♪</b>SİREN</button><button id="cakar"><b>✦</b>ÇAKAR</button><button id="telsiz"><b>📻</b>TELSİZ</button><button id="destek"><b>✚</b>DESTEK</button><button id="kumanda-ac"><b>🎛</b>KUMANDA</button><button id="menu-ac"><b>☰</b>MENÜ</button></div>
  <div id="destek-liste" class="kart gizli"></div>
  <div id="destek-durum"></div>
- <div id="secenek" class="gizli"><button data-s="ihtar">Dur ihtarı</button><button data-s="konus">Konuş</button><button data-s="kimlik">Kimlik</button><button data-s="teslim">Teslim ol de</button></div>
+ <div id="islem" class="gizli"><h5></h5><div></div></div>
+ <div id="kumanda" class="kart gizli"><h4>Motosiklet kumandası</h4>
+  <label>Çakar</label><div data-k="cakar"><button data-v="-1">Kapalı</button><button data-v="0">Normal</button><button data-v="1">Hızlı</button><button data-v="2">Arka</button></div>
+  <label>Siren</label><div data-k="siren"><button data-v="">Kapalı</button><button data-v="wail">Wail</button><button data-v="yelp">Yelp</button><button data-v="hilo">İki ses</button></div>
+  <div data-k="diger"><button data-v="havali">Havalı korna</button><button data-v="anons">📢 Anons</button><button data-v="kapat">Kapat</button></div></div>
  <div id="yaya-dugme" class="gizli"><button id="kos">KOŞ</button><button id="zipla">ZIPLA</button></div>
  <button id="inbin" class="gizli"></button>
  <div id="gorev" class="gizli"></div>
@@ -81,7 +86,7 @@ dunya.akis(sim.motor.x, sim.motor.z, true);
 }
 
 // ---------------- durum ----------------
-type Mod = 'menu' | 'oyun' | 'durak' | 'harita' | 'sonuc';
+type Mod = 'menu' | 'oyun' | 'durak' | 'harita' | 'sonuc' | 'form';
 let donduruldu = false, mod: Mod = 'menu', vardiyaModu = false, vardiyaSonuc: any[] = [], sonGorev = 0, gpsHedef: Nokta | null = null, gps: Nokta[] | undefined, gpsT = 0, kaskKam = false;
 const giris = { gaz: 0, fren: 0, yon: 0, sert: false, kos: false, yakala: false, arka: false, ix: 0, iz: 0, kam: 0 };
 const tus = new Set<string>();
@@ -90,12 +95,17 @@ function girisSifirla() { tus.clear(); dokGaz = dokFren = dokYakala = dokKos = d
 
 // ---------------- telsiz ----------------
 sim.mesaj = (kim, metin) => {
+  const ekip = Object.values(EKIPLER).find((e) => e.ad === kim);
+  if (ekip) { polisler?.ekipKonus((e) => EKIPLER[e.tur].ad === kim); ses.konus(metin, 'polis'); }
+  else if (kim === 'Sürücü' || kim === 'Vatandaş' || kim === 'Şüpheli') ses.konus(metin, 'sivil');
+  else if (kim === 'Merkez') ses.konus(metin, 'merkez');
   const d = document.createElement('div'); d.innerHTML = `<b>📻 ${kim}:</b> ${metin}`;
   const a = $('altyazi'); a.appendChild(d); while (a.children.length > 2) a.firstChild!.remove();
   setTimeout(() => d.remove(), 3500 + metin.length * 45);
 };
 sim.ses = (n) => ses.cal(n);
 sim.sonucOlay = (s) => {
+  if ((s as any).asayis) { if (!s.basari) sim.mesaj('Sistem', 'Kaçan izini kaybettirdi.'); return; }
   if (s.basari) { kayit.rekor[s.id] = Math.max(kayit.rekor[s.id] || 0, s.puan.toplam); kayit.yakalama += s.id === 'ambulans' ? 0 : 1; }
   if (vardiyaModu) vardiyaSonuc.push(s);
   yaz(kayit); sonucEkrani(s);
@@ -137,9 +147,64 @@ bas($('kos'), () => (dokKos = true), () => (dokKos = false));
 $('zipla').addEventListener('pointerdown', (e) => { e.preventDefault(); ziplaIste = true; });
 $('inbin').addEventListener('pointerdown', (e) => { e.preventDefault(); inBinIste(); });
 function inBinIste() { if (sim.inisBaslat()) { if (!sim.yayaModu) yayaKam = sim.motor.a; yorunge = kamPitch = 0; girisSifirla(); } }
-function secenek(s: string) { if (s === 'ihtar') sim.ihtar(); else if (s === 'konus') sim.konus(); else if (s === 'kimlik') sim.kimlik(); else { sim.mesaj('Yunus 01', 'Teslim ol, zorluk çıkarma!'); sim.ihtar(); } }
-for (const b of $('secenek').querySelectorAll('button')) b.addEventListener('pointerdown', (e) => { e.preventDefault(); secenek(b.dataset.s!); });
-
+// ---------------- işlem paneli, ceza tutanağı, kumanda ----------------
+function islemYap(id: string) {
+  if (id === 'foto') return fotoCek();
+  if (id === 'ceza') return cezaFormu();
+  sim.asayis.yap(id);
+  hudT = 0;
+}
+$('islem').addEventListener('pointerdown', (e) => { const b = (e.target as HTMLElement).closest('button'); if (b) { e.preventDefault(); ses.ac(); islemYap(b.dataset.id!); } });
+let sonFoto = '';
+/** Durdurulan aracın fotoğrafı: araca çevrili ayrı bir kamerayla çekilir. */
+function fotoCek() {
+  const i = sim.asayis.islem; if (!i) return;
+  const a = i.arac, b = sim.yayaModu ? sim.yaya : sim.motor, yon = Math.atan2(b.x - a.x, b.z - a.z);
+  const k = new THREE.PerspectiveCamera(42, innerWidth / innerHeight, 0.2, 200);
+  const arka = a.a + Math.PI + 0.45, u = a.boy / 2 + 4.4;
+  k.position.set(a.x + Math.sin(arka) * u, 1.5, a.z + Math.cos(arka) * u); k.lookAt(a.x, 0.75, a.z);
+  if (!sim.yol.gorur(a.x, a.z, k.position.x, k.position.z)) { k.position.set(a.x + Math.sin(yon) * u, 1.6, a.z + Math.cos(yon) * u); k.lookAt(a.x, 0.75, a.z); }
+  cizer.render(sahne, k);
+  const kaynak = cizer.domElement, t = document.createElement('canvas'); t.width = 320; t.height = 200;
+  const c = t.getContext('2d')!, oran = Math.max(320 / kaynak.width, 200 / kaynak.height);
+  c.drawImage(kaynak, (320 - kaynak.width * oran) / 2, (200 - kaynak.height * oran) / 2, kaynak.width * oran, kaynak.height * oran);
+  c.fillStyle = '#000a'; c.fillRect(0, 178, 320, 22); c.fillStyle = '#fff'; c.font = '600 12px sans-serif';
+  c.fillText(`${i.plaka} · ${$('sokak').textContent} · ${new Date().toLocaleTimeString('tr-TR')}`, 8, 193);
+  sonFoto = t.toDataURL('image/jpeg', 0.82);
+  sim.asayis.fotografCek();
+  const f = document.createElement('img'); f.id = 'foto-onizleme'; f.src = sonFoto; ui.appendChild(f); setTimeout(() => f.remove(), 2600);
+}
+function cezaFormu() {
+  const i = sim.asayis.islem; if (!i) return;
+  const onceki = mod; mod = 'form'; girisSifirla();
+  $('katman').innerHTML = `<div class="ortu" id="ceza"><div class="ic"><h2>Ceza tutanağı</h2><p>${i.plaka} · ${i.belge ? i.surucu.ad : 'sürücü (belge alınmadı)'}<br><i>Gözlem: ${i.gozlem}</i></p>
+    ${i.foto && sonFoto ? `<img src="${sonFoto}" alt="araç fotoğrafı">` : '<p>⚠ Fotoğraf çekilmedi.</p>'}
+    ${Object.entries(IHLALLER).map(([id, x]) => `<label><span>${x.ad} · ${x.tutar.toLocaleString('tr-TR')} ₺</span><input type="checkbox" value="${id}"></label>`).join('')}
+    <button class="ana" id="kes">Tutanağı kes</button><button id="vazgec">Vazgeç</button></div></div>`;
+  const kapat = () => { $('katman').innerHTML = ''; mod = onceki; };
+  $('vazgec').onclick = kapat;
+  $('kes').onclick = () => {
+    const secili = [...document.querySelectorAll<HTMLInputElement>('#ceza input:checked')].map((x) => x.value as Ihlal);
+    if (!secili.length) return;
+    kapat(); const r = sim.asayis.cezaYaz(secili);
+    if (r) sim.mesaj('Sistem', `Tutanak: ${r.dogru} doğru, ${r.yanlis} dayanaksız, ${r.kacan} kaçan madde · puan ${r.puan >= 0 ? '+' : ''}${r.puan}`);
+  };
+}
+function kumandaCiz() {
+  const sec = (k: string, v: string) => { for (const b of $('kumanda').querySelectorAll<HTMLElement>(`[data-k="${k}"] button`)) b.classList.toggle('acik', b.dataset.v === v); };
+  sec('cakar', sim.cakar ? String(polisler.cakarModu) : '-1'); sec('siren', sim.siren ? ses.tip : '');
+}
+$('kumanda').addEventListener('pointerdown', (e) => {
+  const b = (e.target as HTMLElement).closest('button'); if (!b) return;
+  e.preventDefault(); ses.ac(); polisler.dugme = 1;
+  const k = b.parentElement!.dataset.k, v = b.dataset.v!;
+  if (k === 'cakar') { sim.cakar = v !== '-1'; if (sim.cakar) polisler.cakarModu = +v; else sim.siren = false; }
+  else if (k === 'siren') { if (v) { ses.tip = v as typeof ses.tip; sim.sirenAc(true); } else sim.sirenAc(false); }
+  else if (v === 'havali') { sim.korna(); ses.cal('havali'); }
+  else if (v === 'anons') { const s = sim.asayis.secenekler().liste; const x = s.find((o) => o.id === 'arac' || o.id === 'anons'); if (x) sim.asayis.yap(x.id); else { sim.ses('anons'); const m = 'Dikkat, polis! Sağa yanaşın.'; sim.mesaj('Yunus 01', m); ses.konus(m, 'polis'); sim.korna(); } }
+  else $('kumanda').classList.add('gizli');
+  kumandaCiz();
+});
 // ---------------- telsiz ve destek ----------------
 const sureTahmin = (m: string) => Math.min(6.5, 0.9 + m.length * 0.055);
 /** Telsizi çıkarır, konuşur, merkezin cevabını dinler, takar. Motor hızlıyken kask mikrofonu kullanılır. */
@@ -161,6 +226,11 @@ function destekMenusu(ac = $('destek-liste').classList.contains('gizli')) {
   ekle('Kapat', () => {});
 }
 sim.olay = (ne) => {
+  if (ne === 'kapi' || ne === 'kapiKapat' || ne === 'kelepce') { ses.cal(ne); if (ne === 'kelepce') polisler.surucu.jestYap('Handcuff'); return; }
+  if (ne === 'ara') return polisler.surucu.jestYap('Handcuff');
+  if (ne === 'foto') return polisler.surucu.jestYap('Photo');
+  if (ne === 'yaz') return polisler.surucu.jestYap('CollectInformation');
+  if (ne === 'dur') return polisler.surucu.jestYap('Halt');
   if (ne === 'inis') { setTimeout(() => ses.cal('sehpa'), 650); setTimeout(() => ses.cal('dur-motor'), 200); ses.cal('kumas'); }
   else if (ne === 'binis') { setTimeout(() => ses.cal('sehpa'), 1900); setTimeout(() => ses.cal('mars'), 2250); ses.cal('kumas'); }
   else if (ne === 'sendele' || ne === 'atla' || ne === 'in') ses.cal('kumas');
@@ -174,6 +244,7 @@ tik('siren', () => { sim.sirenAc(); polisler.dugme = 1; });
 tik('cakar', () => { sim.cakar = !sim.cakar; if (!sim.cakar) sim.siren = false; polisler.dugme = 1; });
 tik('telsiz', () => { const sk = $('sokak').textContent || 'ara sokak'; telsizleKonus(`Merkez, Yunus 01. ${sk} mevkiindeyim.`, 'Yunus 01, anlaşıldı. Devam edin.'); });
 tik('destek', () => destekMenusu());
+tik('kumanda-ac', () => { $('kumanda').classList.toggle('gizli'); kumandaCiz(); });
 $('menu-ac').addEventListener('click', () => duraklat());
 tik('korna-hizli', () => sim.korna());
 $('mini').addEventListener('click', () => tamHarita());
@@ -362,10 +433,9 @@ function gpsHesapla() {
 // ---------------- çizim eşlemesi ----------------
 const modeller = new Map<number, AracModel>();
 const yayaModel = new Map<number, Insan & { faz: number }>();
-const kacakModel = insan(6); sahne.add(kacakModel.kok);
 
 const ok = new THREE.Mesh(new THREE.ConeGeometry(0.35, 0.7, 4).rotateX(Math.PI), new THREE.MeshBasicMaterial({ color: 0xff2a3a, depthTest: false })); ok.renderOrder = 9; sahne.add(ok);
-let fazKacak = 0, adimNefes = 0;
+let adimNefes = 0;
 polisler.surucu.adimSesi = (g) => { const p = sim.yaya, q = sim.yol.enYakin(p.x, p.z); const parkta = (veri as any).parklar.some((k: any) => icinde(p.x, p.z, k.p)); ses.adim(parkta && (!q || q.d > q.e.gen / 2) ? 'cim' : q && q.d < q.e.gen / 2 ? 'asfalt' : 'beton', g); };
 function icinde(x: number, z: number, p: any) { const n = Array.isArray(p[0]) ? p : []; let ic = false; for (let i = 0, j = n.length - 1; i < n.length; j = i++) if ((n[i][1] > z) !== (n[j][1] > z) && x < (n[j][0] - n[i][0]) * (z - n[i][1]) / (n[j][1] - n[i][1]) + n[i][0]) ic = !ic; return ic; }
 
@@ -376,14 +446,14 @@ function esle(dt: number) {
     gorulen.add(a.id);
     const binicisiz = !!a.ozel.bos, anahtar = a.id;
     let md = modeller.get(anahtar);
-    if (!md) { md = destekAraci(a.tur, varlik, motorKopya) || aracModel(a.tur, a.renk, a.en, a.boy, a.ozel); sahne.add(md.kok); modeller.set(anahtar, md); }
+    if (!md) { md = a.tur === 'polis' || a.tur === 'trafik' ? polisler.aracOlustur(a.id) : destekAraci(a.tur, varlik, motorKopya) || aracModel(a.tur, a.renk, a.en, a.boy, a.ozel); sahne.add(md.kok); modeller.set(anahtar, md); }
     if (md.surucu) md.surucu.visible = !binicisiz; // bırakılan scooter sahipsiz görünür
     md.kok.visible = uzak(a.x, a.z, ben.x, ben.z) < 280;
     if (!md.kok.visible) continue;
     md.kok.position.set(a.x, 0, a.z); md.kok.rotation.y = a.a;
-    md.guncelle({ fren: a.fren, sinyal: a.sinyal, gece: dunya.geceMi, t: t + a.id });
+    md.guncelle({ fren: a.fren, sinyal: a.sinyal, gece: dunya.geceMi, t: t + a.id, v: a.v, cakar: !!a.ozel.acil || sim.destek.liste.some((e) => e.arac === a && e.durum !== 'ayriliyor') } as any);
   }
-  for (const [id, md] of modeller) if (!gorulen.has(id)) { sahne.remove(md.kok); modeller.delete(id); }
+  for (const [id, md] of modeller) if (!gorulen.has(id)) { sahne.remove(md.kok); modeller.delete(id); polisler.araclar.delete(id); }
 
   const yg = new Set<number>();
   for (const y of sim.yayalar.liste) {
@@ -413,17 +483,6 @@ function esle(dt: number) {
   ses.uzakSiren(mod === 'oyun' ? sm : 1e9, sy, t);
   if (sim.yayaModu && sim.yaya.guc < 0.45 && (adimNefes -= dt) <= 0) { adimNefes = 0.55 + sim.yaya.guc; ses.nefes(1 - sim.yaya.guc); }
   if (Math.random() < dt / 14 && mod === 'oyun') ses.cal('uzak-korna');
-  const k = sim.kacak;
-  kacakModel.kok.visible = !!k;
-  if (k) {
-    fazKacak += dt * Math.max(k.v, 0) * 3.2; kacakModel.kok.position.set(k.x, 0, k.z); kacakModel.kok.rotation.set(0, k.a, 0); kacakModel.yuru(fazKacak, k.v);
-    const [sag, sol] = [kacakModel.kol[1], kacakModel.kol[0]];
-    sag.rotation.z = sol.rotation.z = 0; kacakModel.bas.rotation.y = k.bak * 2.2;
-    if (k.durum === 'teslim') { sag.rotation.set(0, 0, -2.75 + Math.sin(t * 2) * 0.04); sol.rotation.set(0, 0, 2.75 - Math.sin(t * 2) * 0.04); }
-    else if (k.durum === 'konus') { sag.rotation.set(-0.7 - Math.sin(t * 4) * 0.3, 0, -0.2); sol.rotation.set(-0.3 - Math.sin(t * 3 + 1) * 0.2, 0, 0.15); }
-    else if (k.durum === 'sendele') { kacakModel.kok.rotation.x = 0.45 * Math.sin(Math.min(1, k.durumT / 0.95) * Math.PI); sol.rotation.set(-1.6, 0, 0.7); sag.rotation.set(-1.2, 0, -0.7); }
-    else if (k.durum === 'kac' && k.t > 20) kacakModel.kok.rotation.x = 0.28; // yorgun koşu
-  }
   // takip işareti: yalnız doğrulanmış ve görünen hedef
   const h = sim.kacak || gr?.hedef;
   ok.visible = !!(h && gr && gr.gorunur && (gr.dogrulandi || gr.durum === 'eskort'));
@@ -567,7 +626,13 @@ function hud(dt: number) {
   const binebilir = yaya && uzak(sim.yaya.x, sim.yaya.z, m.x, m.z) < 3, inebilir = !sim.yayaModu && !gc && Math.abs(m.v) < 0.5;
   $('inbin').classList.toggle('gizli', !(binebilir || inebilir));
   yaziKoy($('inbin'), binebilir ? 'Motora bin' : 'Motordan in');
-  $('secenek').classList.toggle('gizli', !!gc || !sim.yakinKisi());
+  const sec = sim.asayis.secenekler(), panel = $('islem');
+  panel.classList.toggle('gizli', !sec.liste.length);
+  yaziKoy(panel.firstElementChild as HTMLElement, sec.baslik);
+  yaziKoy(panel.lastElementChild as HTMLElement, sec.liste.map((o) => `<button data-id="${o.id}">${o.ad}</button>`).join(''));
+  panel.classList.toggle('cok', sec.liste.length > 4);
+  if (!$('kumanda').classList.contains('gizli')) { if (sim.yayaModu) $('kumanda').classList.add('gizli'); else kumandaCiz(); }
+  $('kumanda-ac').classList.toggle('gizli', sim.yayaModu);
   $('yaya-dugme').classList.toggle('gizli', !yaya);
   $('ust-sag').classList.toggle('yaya', sim.yayaModu);
   $('korna-hizli').classList.toggle('gizli', sim.yayaModu);

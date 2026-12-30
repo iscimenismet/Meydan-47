@@ -6,6 +6,7 @@ import { Trafik, type Arac } from './trafik.ts';
 import { Yayalar } from './yaya.ts';
 import { puanla } from './puan.ts';
 import { yeniYaya, yayaAdim, inisYani, yaklas, motorNokta, INIS_SURE, type YayaBen, type Gecis } from './hareket.ts';
+import { Asayis, type Sahis } from './asayis.ts';
 import { Destek } from './destek.ts';
 
 export function tohumlu(t: number) { let s = (t % 2147483646) + 1; return () => (s = (s * 16807) % 2147483647) / 2147483647; }
@@ -21,12 +22,12 @@ export interface Gorev {
 }
 export interface Kacak { x: number; z: number; a: number; v: number; e: number; yon: number; s: number; taraf: number; t: number; teslim: boolean;
   /** tepki: polisi fark edip bakar; kac: koşar; konus: durup konuşur; sendele; teslim: elleri havada */
-  durum: 'tepki' | 'kac' | 'konus' | 'sendele' | 'teslim'; kisilik: 'panik' | 'yorulan' | 'konuskan'; durumT: number; bak: number; konustu: number; kimlik: boolean; }
+  durum: 'tepki' | 'kac' | 'konus' | 'sendele' | 'teslim'; kisilik: 'panik' | 'yorulan' | 'konuskan'; durumT: number; bak: number; konustu: number; kimlik: boolean; sahis?: Sahis; }
 
 export class Benzetim {
   yol: Yol; trafik: Trafik; yayalar: Yayalar; rast: () => number;
   motor: Motor; yayaModu = false; yaya: YayaBen = yeniYaya(); kacak: Kacak | null = null;
-  gecis: Gecis | null = null; destek = new Destek(this);
+  gecis: Gecis | null = null; destek = new Destek(this); asayis = new Asayis(this);
   olay: (ne: string, ek?: any) => void = () => {};
   siren = false; cakar = false;
   gorev: Gorev | null = null; gorevler: any[];
@@ -166,7 +167,7 @@ export class Benzetim {
     this.gorev = null; this.cagriBekle = this.cagriAraligi; this.sira++;
     this.anons('Merkez', 'Anlaşıldı Yunus 01, çağrı başka ekibe aktarıldı.');
   }
-  iptal() { this.temizle(); this.destek.temizle(); this.gecis = null; this.gorev = null; this.cagriBekle = this.cagriAraligi; }
+  iptal() { this.temizle(); this.destek.temizle(); this.asayis.temizle(); this.gecis = null; this.gorev = null; this.cagriBekle = this.cagriAraligi; }
   temizle() {
     const g = this.gorev; if (!g) return;
     for (const a of [g.hedef, ...g.digerleri]) if (a) this.trafik.sil(a);
@@ -174,14 +175,17 @@ export class Benzetim {
   }
   bitir(basari: boolean, neden: string) {
     const g = this.gorev; if (!g) return;
+    const ases = !!(g.t as any).asayis, kc = this.kacak, hedefArac = g.hedef;
     const puan = puanla({ basari, yayaTemas: g.yayaTemas, aracTemas: g.aracTemas, duvarTemas: g.duvarTemas, kaldirim: g.kaldirim, yanlis: g.yanlis, sure: g.sure, par: g.t.par });
     const s = { id: g.t.id, ad: g.t.ad, basari, neden, puan, sure: g.sure, yol: g.yol, azami: g.azami, kayip: g.kayipSayi, temas: g.yayaTemas + g.aracTemas + g.duvarTemas, iz: g.iz, gozlem: g.gozlem };
     // araçlar sahnede kalır, trafiğe karışır ya da kenarda bekler
     for (const a of g.digerleri) { a.mod = 'normal'; a.ozel.hedef = false; }
-    if (g.hedef) { if (basari && g.t.tur !== 'eskort') { g.hedef.mod = 'bos'; this.birakilanlar.push({ a: g.hedef, t: 25 }); } else { g.hedef.mod = 'normal'; g.hedef.ozel.hedef = false; g.hedef.yanHedef = 0; g.hedef.rota = []; } }
-    this.kacak = null; this.gorev = null; this.cagriBekle = this.cagriAraligi; this.sira++;
+    if (g.hedef && ases && basari) { /* araç işlem için kenarda kalır */ } else if (g.hedef) { if (basari && g.t.tur !== 'eskort') { g.hedef.mod = 'bos'; this.birakilanlar.push({ a: g.hedef, t: 25 }); } else { g.hedef.mod = 'normal'; g.hedef.ozel.hedef = false; g.hedef.yanHedef = 0; g.hedef.rota = []; } }
+    this.kacak = null; this.gorev = null; this.cagriBekle = this.cagriAraligi; if (!ases) this.sira++;
+    if (basari && kc) this.asayis.sahisYakalandi(kc, neden.includes('yakala'));
+    else if (basari && ases && hedefArac) this.asayis.takipBitti(hedefArac);
     this.anons('Merkez', basari ? 'Eline sağlık Yunus 01. Devriyeye devam.' : neden);
-    this.sonucOlay(s);
+    this.sonucOlay({ ...s, asayis: ases });
   }
   birakilanlar: { a: Arac; t: number }[] = [];
 
@@ -367,6 +371,7 @@ export class Benzetim {
       if (b.t <= 0 && uzak(b.a.x, b.a.z, ben.x, ben.z) > 90) { tr.sil(b.a); this.birakilanlar.splice(i, 1); }
     }
     this.destek.adim(dt);
+    this.asayis.adim(dt);
     this.gorevAdim(dt, g, uzak(oncekiX, oncekiZ, m.x, m.z));
   }
 

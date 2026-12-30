@@ -3,7 +3,7 @@ export class Ses {
   c: AudioContext | null = null;
   duzey = { motor: 0.7, siren: 0.6, telsiz: 0.8, ortam: 0.5 };
   private k: Record<string, GainNode> = {};
-  private osc: OscillatorNode[] = []; private suz!: BiquadFilterNode; private mg!: GainNode; private rg!: GainNode; private rf!: BiquadFilterNode; private sg!: GainNode; private so!: OscillatorNode; private gurultu!: AudioBuffer; private kg!: GainNode;
+  private osc: OscillatorNode[] = []; private suz!: BiquadFilterNode; private mg!: GainNode; private rg!: GainNode; private rf!: BiquadFilterNode; private sg!: GainNode; private so!: OscillatorNode; private so2!: OscillatorNode; private gurultu!: AudioBuffer; private kg!: GainNode;
   ac() {
     if (this.c) { this.c.resume(); return; }
     try {
@@ -21,7 +21,10 @@ export class Ses {
       for (const [kat, ses] of [[1, 0.55], [1.5, 0.3], [0.5, 0.5]]) { const o = c.createOscillator(); o.setPeriodicWave(dalga); o.detune.value = kat * 7; const g = c.createGain(); g.gain.value = ses; o.connect(g).connect(bozucu); o.start(); this.osc.push(o); (o as any).kat = kat; }
       const dongu = (tip: BiquadFilterType, f: number, hedef: GainNode, g0: number) => { const s = c.createBufferSource(); s.buffer = this.gurultu; s.loop = true; const fl = c.createBiquadFilter(); fl.type = tip; fl.frequency.value = f; const g = c.createGain(); g.gain.value = g0; s.connect(fl).connect(g).connect(hedef); s.start(); return [g, fl] as const; };
       [this.rg, this.rf] = dongu('bandpass', 700, this.k.ortam, 0); [this.kg] = dongu('bandpass', 2300, this.k.motor, 0); dongu('lowpass', 260, this.k.ortam, 0.16); dongu('bandpass', 1500, this.k.ortam, 0.012);
-      this.so = c.createOscillator(); this.so.type = 'square'; const sf = c.createBiquadFilter(); sf.type = 'lowpass'; sf.frequency.value = 2200; this.sg = c.createGain(); this.sg.gain.value = 0; this.so.connect(sf).connect(this.sg).connect(this.k.siren); this.so.start();
+      // korna hoparlörü: kare + testere, orta frekans tınısı
+      this.so = c.createOscillator(); this.so.type = 'square'; this.so2 = c.createOscillator(); this.so2.type = 'sawtooth';
+      const sf = c.createBiquadFilter(); sf.type = 'peaking'; sf.frequency.value = 1500; sf.Q.value = 1.2; sf.gain.value = 9; const sl = c.createBiquadFilter(); sl.type = 'lowpass'; sl.frequency.value = 3200;
+      this.sg = c.createGain(); this.sg.gain.value = 0; this.so.connect(sf); this.so2.connect(sf); sf.connect(sl).connect(this.sg).connect(this.k.siren); this.so.start(); this.so2.start();
     } catch { this.c = null; }
   }
   ayar() { if (this.c) for (const [ad, g] of Object.entries(this.k)) g.gain.value = (this.duzey as any)[ad]; }
@@ -34,9 +37,18 @@ export class Ses {
     this.mg.gain.setTargetAtTime(calisiyor ? 0.085 + gaz * 0.09 + devir * 0.05 : 0, n, 0.05);
     this.kg.gain.setTargetAtTime(calisiyor ? kayma * 0.35 : 0, n, 0.04);
     this.rg.gain.setTargetAtTime(calisiyor ? Math.min(0.35, v * v / 3000) : 0, n, 0.2); this.rf.frequency.setTargetAtTime(500 + v * 35, n, 0.2);
-    this.sg.gain.setTargetAtTime(siren && calisiyor ? 0.09 : 0, n, 0.05);
-    const faz = (t % 1.3) / 1.3;
-    this.so.frequency.setTargetAtTime(620 + (faz < 0.5 ? faz * 2 : 2 - faz * 2) * 640, n, 0.02);
+    this.sg.gain.setTargetAtTime(siren && calisiyor ? 0.055 : 0, n, 0.05);
+    const sf = this.sirenHz(t);
+    this.so.frequency.setTargetAtTime(sf, n, 0.015); this.so2.frequency.setTargetAtTime(sf * 1.006, n, 0.015);
+  }
+  /** Siren tonu: wail (uzun inip çıkan), yelp (hızlı), hilo (iki sesli). */
+  tip: 'wail' | 'yelp' | 'hilo' = 'wail';
+  private sirenHz(t: number) {
+    if (this.tip === 'hilo') return (t % 1.1) < 0.55 ? 660 : 880;
+    const periyot = this.tip === 'yelp' ? 0.34 : 4.2, u = (t % periyot) / periyot;
+    // elektronik sirenin eğrisi: hızlı yükselir, ağır iner
+    const k = u < 0.42 ? Math.sin((u / 0.42) * Math.PI / 2) : Math.cos(((u - 0.42) / 0.58) * Math.PI / 2);
+    return 610 + k * 790;
   }
   private uz: { o: OscillatorNode; g: GainNode; p: StereoPannerNode } | null = null;
   /** Destek aracının sireni: uzaklığa ve yöne göre. */
@@ -46,7 +58,7 @@ export class Ses {
     if (!this.uz) { const o = c.createOscillator(), g = c.createGain(), p = c.createStereoPanner(), f = c.createBiquadFilter(); o.type = 'sawtooth'; f.type = 'lowpass'; f.frequency.value = 1400; g.gain.value = 0; o.connect(f).connect(g).connect(p).connect(this.k.siren); o.start(); this.uz = { o, g, p }; }
     this.uz.g.gain.setTargetAtTime(mesafe < 250 ? 0.11 / (1 + mesafe / 22) : 0, c.currentTime, 0.1);
     this.uz.p.pan.setTargetAtTime(Math.max(-1, Math.min(1, yan)), c.currentTime, 0.1);
-    this.uz.o.frequency.setTargetAtTime(700 + ((t * 2.4) % 1 < 0.5 ? 0 : 280), c.currentTime, 0.02);
+    const eski = this.tip; this.tip = 'wail'; this.uz.o.frequency.setTargetAtTime(this.sirenHz(t + 1.7), c.currentTime, 0.02); this.tip = eski;
   }
   /** Bot sesi: zemine göre tını. */
   adim(yuzey: 'asfalt' | 'beton' | 'cim', guc: number) {
@@ -90,6 +102,12 @@ export class Ses {
     else if (ne === 'dur-motor') { this.ton(75, 0.5, 0.2, 'motor', 0, 'sawtooth'); this.ton(48, 0.6, 0.2, 'motor', 0.2, 'sawtooth'); }
     else if (ne === 'kumas') this.patla(0.35, 2600, 0.07, 'ortam');
     else if (ne === 'uzak-korna') { this.ton(392, 0.35, 0.025, 'ortam', 0, 'sawtooth'); this.ton(494, 0.35, 0.02, 'ortam', 0, 'sawtooth'); }
+    else if (ne === 'havali') { for (const f of [311, 370]) { this.ton(f, 0.7, 0.16, 'siren', 0, 'sawtooth'); this.ton(f * 2.01, 0.7, 0.07, 'siren', 0, 'square'); } }
+    else if (ne === 'foto') { this.patla(0.05, 6000, 0.5, 'telsiz'); this.ton(3100, 0.03, 0.08, 'telsiz', 0.07); }
+    else if (ne === 'kapi') { this.ton(240, 0.05, 0.2, 'ortam', 0, 'square'); this.patla(0.09, 2200, 0.35, 'ortam'); }
+    else if (ne === 'kapiKapat') { this.ton(80, 0.16, 0.45, 'ortam'); this.patla(0.14, 900, 0.6, 'ortam'); }
+    else if (ne === 'kelepce') { for (let i = 0; i < 5; i++) this.ton(2400 + i * 90, 0.025, 0.09, 'ortam', i * 0.05, 'square'); }
+    else if (ne === 'uyari') { this.ton(990, 0.12, 0.2); this.ton(740, 0.18, 0.2, 'telsiz', 0.13); }
     else if (ne === 'anons') { this.ton(700, 0.15, 0.25, 'siren', 0, 'square'); this.ton(950, 0.25, 0.25, 'siren', 0.16, 'square'); }
   }
 }

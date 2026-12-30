@@ -137,6 +137,17 @@ export function aracModel(tur: string, renk: number, en: number, boy: number, oz
         }
       }
       kutu(p, 0, 0.45, L - 0.03, W - 0.14, 0.17, 0.12, 0x222428); kutu(p, 0, 0.45, -L + 0.03, W - 0.14, 0.17, 0.12, 0x222428);
+      if (det && tur !== 'otobus' && tur !== 'cekici') { // davlumbaz kemerleri, marşpiyel, kapı çizgileri, kulplar, ızgara, plaka
+        const arklar = [boy / 2 - 0.85, -boy / 2 + 0.95];
+        for (const x of [-W / 2 - 0.004, W / 2 + 0.004]) {
+          for (const z of arklar) p.push(boya(new THREE.TorusGeometry(0.4, 0.045, 5, 14, Math.PI).rotateY(Math.PI / 2).translate(x, 0.34, z), 0x17181b));
+          kutu(p, x, 0.43, 0, 0.03, 0.11, Math.max(0.6, boy - 2.6), 0x1b1d21);
+          for (const z of [L * 0.34, -L * 0.08, -L * 0.48]) kutu(p, x, 0.76, z, 0.008, 0.46, 0.014, 0x2a2c31);
+          for (const z of [L * 0.04, -L * 0.36]) kutu(p, x * 1.006, 0.86, z, 0.02, 0.035, 0.15, 0x1a1b1f);
+        }
+        for (let i = 0; i < 3; i++) kutu(p, 0, 0.56 + i * 0.045, L + 0.012, W * 0.4, 0.014, 0.02, 0xb9bec5);
+        for (const [z, yon] of [[L + 0.035, 1], [-L - 0.035, -1]]) { kutu(p, 0, 0.47, z, 0.5, 0.12, 0.012, 0xf2f2f2); kutu(p, -0.215 * yon, 0.47, z + 0.002 * yon, 0.07, 0.12, 0.012, 0x1646a8); for (let i = 0; i < 6; i++) kutu(p, (-0.12 + i * 0.06) * yon, 0.47, z + 0.008 * yon, 0.03, 0.06, 0.003, 0x151515); }
+      }
     }));
   }
   const y = iki ? 0.68 : 0.8, ax = iki ? 0.14 : en / 2 - 0.34, arka = iki ? -0.84 : -boy / 2 - 0.015, on = iki ? 0.62 : boy / 2 + 0.005;
@@ -215,7 +226,7 @@ export function insan(renk: number, polis = false): Insan {
 // ---- oyuncunun polis motosikleti (GLB) ----
 export interface PolisModel {
   kok: THREE.Group; egim: THREE.Group; gidonAci: number;
-  guncelle(d: { v: number; yatis: number; yunuslama: number; dire: number; fren: boolean; cakar: boolean; t: number; gece: boolean; parlaklik: number; dt: number; sehpa: number }): void;
+  guncelle(d: { v: number; yatis: number; yunuslama: number; dire: number; fren: boolean; cakar: boolean; mod?: number; t: number; gece: boolean; parlaklik: number; dt: number; sehpa: number }): void;
 }
 /** Ön camla gidonun olduğu üçgenleri ayrı bir gruba alır; gidon direksiyonla döner. */
 function gidonAyir(moto: THREE.Object3D, ust: THREE.Group) {
@@ -298,10 +309,13 @@ export function polisMotoru(gltf: THREE.Group): PolisModel {
       sehpa.rotation.set((1 - d.sehpa) * 1.45, 0, d.sehpa * 0.62);
       stop.material = d.fren ? STOP_A : STOP;
       far.visible = d.gece;
-      const f = Math.floor(d.t * 7) % 2;
-      if (d.cakar && f === 0) kirmizi.color.setRGB(6, 0.15, 0.2).multiplyScalar(d.parlaklik); else kirmizi.color.set(0x55080c);
-      if (d.cakar && f === 1) mavi.color.setRGB(0.15, 0.7, 6).multiplyScalar(d.parlaklik); else mavi.color.set(0x081455);
-      nokta.color.set(f ? 0x2040ff : 0xff1020); nokta.intensity = d.cakar ? (d.gece ? 30 : 12) * d.parlaklik : 0;
+      // mod 0: dönüşümlü, 1: çift vuruş (hızlı), 2: yalnız arka uyarı
+      const md = d.mod || 0, f = md === 1 ? Math.floor(d.t * 3.5) % 2 : Math.floor(d.t * 7) % 2, vur = md === 1 ? Math.floor(d.t * 18) % 2 === 0 : true;
+      const yan = (renk: number) => d.cakar && vur && f === renk;
+      if (yan(0)) kirmizi.color.setRGB(6, 0.15, 0.2).multiplyScalar(d.parlaklik); else kirmizi.color.set(0x55080c);
+      if (yan(1)) mavi.color.setRGB(0.15, 0.7, 6).multiplyScalar(d.parlaklik); else mavi.color.set(0x081455);
+      cakarlar[0].visible = cakarlar[1].visible = !(md === 2 && d.cakar);
+      nokta.color.set(f ? 0x2040ff : 0xff1020); nokta.intensity = d.cakar && vur ? (d.gece ? 30 : 12) * d.parlaklik : 0;
       huzme.intensity = d.gece ? 90 : 0;
     },
   };

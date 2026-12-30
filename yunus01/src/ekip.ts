@@ -10,18 +10,35 @@ import { uzak, aciFark, sinirla } from './yol.ts';
 import type { Benzetim } from './benzetim.ts';
 import type { Varlik } from './varlik.ts';
 import type { Ekip } from './destek.ts';
+import { otolu } from './destek.ts';
+import maviIskelet from '../data/iskelet-mavi.json';
+import { POLIS_BOSTA } from './anim/karakter.ts';
+import { uyarla } from './anim/uyarla.ts';
+import * as A from './anim/arac-poz.ts';
+import { tasi } from './anim/arac-poz.ts';
+import { ekipAraci, CakarIsigi, type EkipAraci } from './ekip-araci.ts';
+import type { Sahis } from './asayis.ts';
 
 const TANIM = iskelet.kemik as unknown as KemikTanimi[];
+const MAVI = maviIskelet.kemik as unknown as KemikTanimi[];
+const DIREKSIYON_DURAN = 1;
 
 export class Polisler {
   surucu: Karakter; yolcu: Karakter; t = 0;
   private ivme = 0; private onceV = 0; private titre = 0; private yerde = 0; private sehpa = 0; private onceA = 0; private donus = 0;
   private ekipler = new Map<number, { kisiler: (Karakter | Insan)[]; faz: number[] }>();
-  dugme = 0; surucuYaw = 0;
+  private siviller = new Map<number, Karakter>(); private kacan?: { sahis: Sahis | null; k: Karakter };
+  private koniler: THREE.InstancedMesh; private isik: CakarIsigi; private oncekiA = new Map<number, number>();
+  /** Trafikteki ekip otolarının modelleri (araç kimliğine göre). */
+  araclar = new Map<number, EkipAraci>();
+  dugme = 0; surucuYaw = 0; cakarModu = 0;
 
   constructor(private sim: Benzetim, private v: Varlik, private sahne: THREE.Scene, private motor: PolisModel) {
-    this.surucu = new Karakter(v.surucu, TANIM); this.yolcu = new Karakter(v.surucu, TANIM, false);
+    this.surucu = new Karakter(v.surucu, TANIM); this.yolcu = new Karakter(v.surucu, TANIM, { telsiz: false });
     sahne.add(this.surucu.kok, this.yolcu.kok);
+    const koni = new THREE.ConeGeometry(0.19, 0.62, 10).translate(0, 0.31, 0);
+    this.koniler = new THREE.InstancedMesh(koni, new THREE.MeshStandardMaterial({ color: 0xff5a14, emissive: 0x551600, roughness: 0.6 }), 24); this.koniler.frustumCulled = false; this.koniler.count = 0; this.koniler.castShadow = true; sahne.add(this.koniler);
+    this.isik = new CakarIsigi(sahne);
   }
   guncelle(dt: number, d: { fren: number; gaz: number; bakis: number; gizle: boolean; gece: boolean; parlaklik: number; bakHedef: [number, number] | null }) {
     const s = this.sim, m = s.motor, gc = s.gecis, A = 1;
@@ -38,7 +55,7 @@ export class Polisler {
     if (gc?.tur === 'bin') sehpa = 1 - P.yumusak((gc.t - 1.75) / 0.35);
     this.sehpa = sehpa;
     this.motor.kok.position.set(m.x, 0, m.z); this.motor.kok.rotation.y = m.a;
-    this.motor.guncelle({ v: m.v, yatis: m.yatis, yunuslama: m.yunuslama, dire: m.dire, fren: d.fren > 0, cakar: s.cakar, t: s.t, gece: d.gece, parlaklik: d.parlaklik, dt, sehpa: sehpa * A });
+    this.motor.guncelle({ v: m.v, yatis: m.yatis, yunuslama: m.yunuslama, dire: m.dire, fren: d.fren > 0, cakar: s.cakar, mod: this.cakarModu, t: s.t, gece: d.gece, parlaklik: d.parlaklik, dt, sehpa: sehpa * A });
     const lean = this.motor.egim.rotation.z;
     const surus = { v: m.v, ivme: this.ivme, dire: m.dire, fren: d.fren, gaz: d.gaz, t: s.t, yatis: m.yatis, yerde: this.yerde, bak: d.bakis, titre: this.titre, dugme: this.dugme };
     const b = this.surucu, y = this.yolcu;
@@ -82,6 +99,53 @@ export class Polisler {
     }
     b.kok.visible = y.kok.visible = !d.gizle;
     this.ekipCiz(dt, d);
+    this.sivilCiz(dt);
+    this.koniCiz();
+  }
+  /** Telsiz konuşması duyulunca o ekibin ilk ayaktaki polisi telsizini kullanır. */
+  ekipKonus(ad: (e: Ekip) => boolean) {
+    for (const e of this.sim.destek.liste) if (ad(e)) { const k = this.ekipler.get(e.id), i = e.kisiler.findIndex((p) => p.asama === 'ayakta'), c = k?.kisiler[i]; if (c instanceof Karakter) c.telsizKonus(2.6, 0); }
+  }
+  aracOlustur(id: number): EkipAraci { let a = this.araclar.get(id); if (!a) this.araclar.set(id, (a = ekipAraci(this.v.tourneo))); return a; }
+  private polisKarakteri() { return new Karakter(this.v.mavi, MAVI, { kemer: [-0.235, 1.0, 0.06], bosta: POLIS_BOSTA }); }
+  private sivilKarakteri(s: Sahis | null) {
+    return new Karakter(this.v.mavi, MAVI, { telsiz: false, bosta: [], sivil: s ?? { gomlek: 0xd9a520, pantolon: 0x2b3446, sac: 0x1c130c, ten: 0xc08a66 } });
+  }
+  private koniCiz() {
+    const a = this.sim.asayis, m = new THREE.Matrix4(); let n = 0;
+    const koy = (x: number, z: number) => { if (n < 24) this.koniler.setMatrixAt(n++, m.makeTranslation(x, 0, z)); };
+    for (const [x, z] of a.cevirme?.koniler ?? []) koy(x, z);
+    const bl = a.blok, e = bl && this.sim.destek.liste.find((e) => e.id === bl.ekip);
+    if (bl && e?.durum === 'olayda') for (let i = -2; i <= 2; i++) koy(bl.x + Math.cos(bl.a) * i * 1.3, bl.z - Math.sin(bl.a) * i * 1.3);
+    this.koniler.count = n; this.koniler.instanceMatrix.needsUpdate = true;
+  }
+  private sivilCiz(dt: number) {
+    const s = this.sim, b = s.yayaModu ? s.yaya : s.motor, kc = s.kacak, gorulen = new Set<number>();
+    // kaçan şahıs
+    if (kc) {
+      const sh = kc.sahis ?? null;
+      if (!this.kacan || this.kacan.sahis !== sh) { if (this.kacan) this.sahne.remove(this.kacan.k.kok); this.kacan = { sahis: sh, k: this.sivilKarakteri(sh) }; this.sahne.add(this.kacan.k.kok); }
+      const c = this.kacan.k; c.kok.visible = true; c.kok.position.set(kc.x, 0, kc.z); c.kok.rotation.y = kc.a;
+      c.bak(kc.bak ? 1.4 : 0, 0, dt);
+      c.hareket({ ...DURGUN, ileri: kc.v, sendele: kc.durum === 'sendele' ? Math.max(0.01, kc.durumT) : 0, kovalama: kc.v > 3.5, ust: kc.durum === 'teslim' ? 'HandsUp' : kc.durum === 'konus' ? 'Talk' : undefined }, dt);
+    } else if (this.kacan) this.kacan.k.kok.visible = false;
+    for (const p of s.asayis.sahislar) {
+      gorulen.add(p.id);
+      let c = this.siviller.get(p.id); if (!c) { c = this.sivilKarakteri(p); this.siviller.set(p.id, c); this.sahne.add(c.kok); }
+      c.kok.visible = uzak(p.x, p.z, b.x, b.z) < 90;
+      if (!c.kok.visible) continue;
+      const a = p.arac;
+      if ((p.durum === 'arabada' || p.durum === 'biniyor') && a) {
+        const e = s.destek.liste.find((e) => e.arac === a);
+        c.kok.position.set(a.x, 0, a.z); c.kok.rotation.y = a.a;
+        const t = p.durum === 'arabada' ? 0 : A.INME_SURE * (1 - Math.min(1, (e?.bindirT ?? 0) / 2.6));
+        c.poz(p.durum === 'arabada' ? A.yolcuKoltuk({ dire: 0, fren: 0, t: s.t, bak: 0, duran: 1 }, -A.KOLTUK.x, A.KOLTUK.arka, true) : tasi(A.inmeSag(t), 0, A.KOLTUK.arka - A.KOLTUK.on, 0), dt);
+        continue;
+      }
+      c.kok.position.set(p.x, 0, p.z); c.kok.rotation.y = p.a;
+      c.hareket({ ...DURGUN, ileri: p.v, ust: p.ust ?? (p.durum === 'duruyor' || p.durum === 'gidiyor' ? undefined : 'Cuffed') }, dt);
+    }
+    for (const [id, c] of this.siviller) if (!gorulen.has(id)) { this.sahne.remove(c.kok); this.siviller.delete(id); }
   }
   private sonYan: 1 | -1 = 1;
   private yaya(dt: number, hedef: [number, number] | null) {
@@ -97,29 +161,56 @@ export class Polisler {
 
   private ekipCiz(dt: number, d: { gece: boolean }) {
     const s = this.sim, gorulen = new Set<number>(), b = s.yayaModu ? s.yaya : s.motor;
+    let yakinCakar: { x: number; z: number; a: number } | null = null, yakin = 80;
     for (const e of s.destek.liste) {
       gorulen.add(e.id);
       let k = this.ekipler.get(e.id);
-      if (!k) {
-        k = { kisiler: [], faz: [] }; this.ekipler.set(e.id, k);
-      }
+      if (!k) { k = { kisiler: [], faz: [] }; this.ekipler.set(e.id, k); }
       while (k.kisiler.length < e.kisiler.length) {
         const i = k.kisiler.length;
         let c: Karakter | Insan;
-        if (e.tur === 'yunus') { c = new Karakter(this.v.surucu, TANIM, false); this.sahne.add(c.kok); }
-        else { c = insan(e.tur === 'ambulans' ? 2 : e.tur === 'cekici' ? 4 : 1 + i, e.tur === 'polis' || e.tur === 'trafik'); this.sahne.add(c.kok); }
-        k.kisiler.push(c); k.faz.push(i);
+        if (otolu(e.tur)) c = this.polisKarakteri();
+        else if (e.tur === 'yunus') c = new Karakter(this.v.surucu, TANIM, { telsiz: false });
+        else c = insan(e.tur === 'ambulans' ? 2 : 4);
+        this.sahne.add(c.kok); k.kisiler.push(c); k.faz.push(i);
       }
       while (k.kisiler.length > e.kisiler.length) this.sahne.remove(k.kisiler.pop()!.kok);
+      const a = e.arac, md = otolu(e.tur) ? this.aracOlustur(a.id) : undefined, cakar = e.durum !== 'ayriliyor';
+      const ud = uzak(a.x, a.z, b.x, b.z);
+      if (cakar && ud < yakin) { yakin = ud; yakinCakar = a; }
+      // direksiyon: aracın dönüş hızından
+      const onceki = this.oncekiA.get(a.id) ?? a.a, dire = sinirla(-aciFark(a.a, onceki) / Math.max(dt, 0.001) * 1.6, -1, 1); this.oncekiA.set(a.id, a.a);
+      const acik = { OnSol: 0, OnSag: 0, ArkaSol: 0, ArkaSag: 0 };
       for (const [i, p] of e.kisiler.entries()) {
         const c = k.kisiler[i];
-        c.kok.position.set(p.x, 0, p.z); c.kok.rotation.y = p.a;
-        c.kok.visible = uzak(p.x, p.z, b.x, b.z) < 110;
+        const icinde = p.asama !== 'ayakta';
+        const kapi = p.yan > 0 ? 'OnSol' : 'OnSag';
+        if (p.asama === 'iniyor' || p.asama === 'biniyor') acik[kapi] = Math.max(acik[kapi], A.kapiAcik(p.at));
+        md?.kemer(p.yan > 0 ? 0 : 1, !(p.asama === 'arabada' && e.durum === 'olayda' && p.at > -0.25) && (p.asama === 'arabada' || p.asama === 'bindi'));
+        if (icinde) c.kok.position.set(a.x, 0, a.z); else c.kok.position.set(p.x, 0, p.z);
+        c.kok.rotation.y = icinde ? a.a : p.a;
+        c.kok.scale.setScalar(icinde ? 1 : p.boy); // küçük boy farkı
+        c.kok.visible = uzak(c.kok.position.x, c.kok.position.z, b.x, b.z) < 110;
         if (!c.kok.visible) continue; // uzakta animasyon hesaplanmaz
-        if (c instanceof Karakter) c.hareket({ ...DURGUN, ileri: p.v }, dt);
-        else { k.faz[i] += dt * p.v * 3.6; c.yuru(k.faz[i], p.v); }
+        if (!(c instanceof Karakter)) { k.faz[i] += dt * p.v * 3.6; c.yuru(k.faz[i], p.v); continue; }
+        if (p.asama === 'arabada' || p.asama === 'bindi') {
+          const dur = { dire, fren: a.fren && a.v > 0.5 ? 1 : 0, t: s.t + i * 3, bak: 0, duran: a.v < 0.3 && e.durum !== 'yolda' ? DIREKSIYON_DURAN : 0 };
+          const u = (s.t * 0.13 + i * 0.47 + e.id) % 1; dur.bak = u < 0.14 ? Math.sin(u / 0.14 * Math.PI) * (i ? -0.8 : 0.75) : u > 0.6 && u < 0.72 && i ? Math.sin((u - 0.6) / 0.12 * Math.PI) * 0.9 : 0;
+          c.poz(i === 0 ? A.surucuKoltuk(dur) : A.yolcuKoltuk(dur, -A.KOLTUK.x, A.KOLTUK.on), dt);
+        } else if (p.asama === 'iniyor' || p.asama === 'biniyor') {
+          c.poz(p.yan > 0 ? A.inme(p.at) : A.inmeSag(p.at), dt);
+        } else if (e.tur === 'yunus' && e.durum === 'yolda') c.poz(P.surucuPozu(P.SURUS_SIFIR, 0), dt);
+        else c.hareket({ ...DURGUN, ileri: p.v, kovalama: p.v > 3.5, ust: p.ust }, dt);
+      }
+      // yan ve arka sürgülü kapı: gözaltındaki bindirilirken
+      if (e.bindirT) acik.ArkaSag = Math.min(1, e.bindirT / 0.6) * Math.min(1, (2.6 - e.bindirT) / 0.4);
+      if (md) {
+        for (const [ad, v] of Object.entries(acik)) md.kapi(ad as 'OnSol', Math.max(0, v));
+        md.kemer(3, s.asayis.sahislar.some((p) => p.durum === 'arabada' && p.arac === a));
+        md.kemer(2, false);
       }
     }
+    this.isik.guncelle(yakinCakar, s.t, d.gece);
     for (const [id, k] of this.ekipler) if (!gorulen.has(id)) { for (const c of k.kisiler) this.sahne.remove(c.kok); this.ekipler.delete(id); }
   }
 }
@@ -127,7 +218,7 @@ export class Polisler {
 /** Destek aracı modeli; Yunus ekibi motosikletle gelir (sürücülü). */
 export function destekAraci(e: Ekip['tur'] | string, v: Varlik, motorKopya: () => THREE.Group): AracModel | null {
   if (e !== 'yunus') return null;
-  const kok = motorKopya(), surucu = new Karakter(v.surucu, TANIM, false);
+  const kok = motorKopya(), surucu = new Karakter(v.surucu, TANIM, { telsiz: false });
   surucu.poz(P.surucuPozu(P.SURUS_SIFIR, 0), 1); kok.add(surucu.kok);
   const isik = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.08, 0.08), new THREE.MeshBasicMaterial({ color: 0x111111 })); isik.position.set(0, 1.08, -1); kok.add(isik);
   return { kok, surucu: surucu.kok, guncelle({ t }) { (isik.material as THREE.MeshBasicMaterial).color.setRGB((t * 6) % 1 < 0.5 ? 6 : 0.1, 0.1, (t * 6) % 1 < 0.5 ? 0.1 : 6); } };

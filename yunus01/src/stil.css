@@ -38,13 +38,20 @@ button.basili, button:active { background: var(--mavi); }
 #eylem i { display: block; height: 5px; background: #39d37a; width: 0; border-radius: 3px; }
 #inbin { z-index: 2; position: absolute; left: calc(22px + var(--sol)); bottom: calc(112px * var(--o) + var(--alt)); padding: 0 16px; pointer-events: auto; border-color: #fff; touch-action: none; }
 body.solak #inbin { left: auto; right: calc(22px + var(--sag)); }
-#secenek { position: absolute; right: calc(16px + var(--sag)); bottom: calc(216px * var(--o) + var(--alt)); display: flex; flex-direction: column; gap: 6px; } #secenek button { min-height: 40px; width: 130px; font-size: 12.5px; }
+#islem { position: absolute; right: calc(12px + var(--sag)); bottom: calc(216px * var(--o) + var(--alt)); width: 150px; z-index: 3; }
+#islem h5 { font-size: 11px; font-weight: 800; margin: 0 0 4px; text-align: center; background: var(--lac); border-radius: 8px; padding: 3px 6px; } #islem h5:empty { display: none; }
+#islem div { display: flex; flex-direction: column; gap: 5px; } #islem button { min-height: 38px; font-size: 12px; line-height: 1.15; }
+#islem.cok { width: 236px; } #islem.cok div { display: grid; grid-template-columns: 1fr 1fr; }
+#kumanda { position: absolute; left: 50%; top: calc(8px + var(--ust)); transform: translateX(-50%); width: min(400px, calc(100vw - 16px)); z-index: 4; background: var(--lac); border-radius: 14px; padding: 8px 10px; }
+#kumanda h4 { margin: 0 0 4px; font-size: 13px; text-align: center; } #kumanda label { font-size: 11px; font-weight: 700; } #kumanda div[data-k] { display: flex; gap: 5px; margin: 2px 0 6px; } #kumanda button { flex: 1; min-height: 40px; font-size: 12px; } #kumanda button.acik { background: #1c56d6; }
+#foto-onizleme { position: absolute; left: 50%; top: 22%; width: min(280px, 60vw); transform: translateX(-50%); border: 4px solid #fff; border-radius: 6px; z-index: 6; pointer-events: none; }
+#ceza img { width: 100%; border-radius: 8px; } #ceza label span { font-size: 13px; }
 #yaya-dugme { position: absolute; right: calc(12px + var(--sag)); bottom: calc(14px + var(--alt)); display: flex; gap: 12px; align-items: flex-end; } #yaya-dugme button { border-radius: 50%; width: calc(84px * var(--o)); height: calc(84px * var(--o)); touch-action: none; } #zipla { width: calc(70px * var(--o)) !important; height: calc(70px * var(--o)) !important; }
 #yaya-dugme ~ #eylem { bottom: calc(110px * var(--o) + var(--alt)); }
 #destek-liste { position: absolute; left: 50%; transform: translateX(-50%); top: calc(8px + var(--ust)); width: min(440px, calc(100vw - 16px)); max-height: calc(100% - 16px); overflow: auto; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; background: var(--lac); border-radius: 14px; padding: 8px; z-index: 4; touch-action: pan-y; } #destek-liste button { min-height: 44px; font-size: 13px; }
 #destek-durum { position: absolute; left: calc(8px + var(--sol)); top: calc(162px + var(--ust)); font-size: 11.5px; font-weight: 700; } #destek-durum div { background: rgba(12,90,52,.9); border-radius: 7px; padding: 2px 8px; margin-bottom: 3px; }
 #gosterge.yaya #vites, #gosterge.yaya b { display: none; } #gosterge.yaya { font-size: 0; min-width: 130px; } #gosterge.yaya small { font-size: 11px; }
-body.solak #secenek { right: auto; left: 16px; } body.solak #yaya-dugme { right: auto; left: 12px; }
+body.solak #islem { right: auto; left: 16px; } body.solak #yaya-dugme { right: auto; left: 12px; }
 body.solak #direksiyon { left: auto; right: var(--sag); } body.solak #kol { left: auto; right: calc(20px * var(--o)); } body.solak #ikili { left: auto; right: calc(16px + var(--sag)); }
 body.solak #pedal { right: auto; left: calc(12px + var(--sol)); flex-direction: row-reverse; } body.solak #eylem { right: auto; left: calc(16px + var(--sol)); }
 .ortu { position: absolute; inset: 0; background: rgba(7,12,32,.9); display: flex; flex-direction: column; align-items: center; overflow: auto; touch-action: pan-y; padding: calc(16px + var(--ust)) calc(16px + var(--sag)) calc(16px + var(--alt)) calc(16px + var(--sol)); z-index: 5; }
@@ -76,4 +83,4 @@ body.solak #pedal { right: auto; left: calc(12px + var(--sol)); flex-direction: 
   body.solak #gosterge { right: auto; left: 12px; }
   #gosterge.yaya { bottom: calc(122px * var(--o) + var(--alt)); }
 }
-@media (max-height: 420px) { #gorev { top: calc(66px + var(--ust)); } #ust-sag button { width: 52px; } #secenek { right: 222px; bottom: calc(14px + var(--alt)); } #gorev { font-size: 11px; } #menu h1 { font-size: 34px; } #menu button { min-height: 44px; } #mini { width: 104px; height: 104px; } }
+@media (max-height: 420px) { #gorev { top: calc(66px + var(--ust)); } #ust-sag button { width: 52px; } #islem, #islem.cok, body.solak #islem { left: calc(184px + var(--sol)); right: calc(190px + var(--sag)); bottom: calc(6px + var(--alt)); width: auto; } #islem div, #islem.cok div { display: flex; flex-direction: row; flex-wrap: wrap; justify-content: center; gap: 4px; } #islem button { min-height: 34px; flex: 0 1 auto; min-width: 88px; padding: 0 8px; font-size: 11px; } #islem h5 { display: table; margin: 0 auto 3px; } #islem:not(.gizli) ~ #gosterge.yaya { display: none; } #ust-sag button { font-size: 9px; } #gorev { font-size: 11px; } #menu h1 { font-size: 34px; } #menu button { min-height: 44px; } #mini { width: 104px; height: 104px; } }

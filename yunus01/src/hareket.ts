@@ -66,6 +66,16 @@ export function yayaAdim(y: YayaBen, g: YayaGirdi, dt: number, yol: Yol, kutular
   return olay;
 }
 
+/** NPC ve polisleri duvar ve araçların dışında tutar. */
+export function disariIt(yol: Yol, kutular: Kutu[], x: number, z: number, r = 0.32): [number, number] {
+  for (const s of yol.duvar.al(x, z)) {
+    const ex = s[2] - s[0], ez = s[3] - s[1], t = sinirla(((x - s[0]) * ex + (z - s[1]) * ez) / (ex * ex + ez * ez || 1), 0, 1);
+    const cx = x - s[0] - ex * t, cz = z - s[1] - ez * t, d = Math.hypot(cx, cz);
+    if (d < r && d > 1e-4) { x += cx / d * (r - d); z += cz / d * (r - d); }
+  }
+  for (const k of kutular) { const c = daireKutu(x, z, r, k); if (c) { x += c[0] * c[2]; z += c[1] * c[2]; } }
+  return [x, z];
+}
 /** İniş tarafında duvar ya da araç var mı; boş taraf yoksa null. */
 export function inisYani(m: Motor, yol: Yol, kutular: Kutu[]): 1 | -1 | null {
   for (const yan of [1, -1] as const) {

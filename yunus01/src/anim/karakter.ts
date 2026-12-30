@@ -6,7 +6,14 @@ import { Iskelet, type KemikTanimi, type Poz } from './iskelet.ts';
 import { YURUYUS, cevrimYolu, JESTLER, BOSTA, TELSIZ_KEMER } from './pozlar.ts';
 
 const ALT = /^(kalca|bacak|ayak)/;
-export interface Hareket { ileri: number; yanal: number; havada: boolean; sendele: number; frenT: number; yorgun: boolean; kovalama: boolean; donus: number; }
+export interface Hareket { ileri: number; yanal: number; havada: boolean; sendele: number; frenT: number; yorgun: boolean; kovalama: boolean; donus: number;
+  /** Üst bedende tutulan duruş (eller havada, kelepçeli, not yazma...). */
+  ust?: string; }
+export interface Secenek { telsiz?: boolean; kemer?: [number, number, number]; sivil?: { gomlek: number; pantolon: number; sac: number; ten: number }; bosta?: string[]; }
+/** Ekip polislerinin boştayken rastgele yaptıkları; sivillerde liste boştur. */
+export const POLIS_BOSTA = ['LookAround', 'CheckBelt', 'ShiftWeight', 'Shoulders', 'Watch', 'HandsBehind', 'HandsBelt', 'ArmsCross', 'Notes', 'Tablet', 'TelsizDinle'];
+const DONGU = ['Idle', 'Exhausted', 'RadioTalk', 'RadioListen', 'Talk', 'Notes', 'Tablet'];
+const UZUN = ['HandsBehind', 'HandsBelt', 'ArmsCross'];
 export const DURGUN: Hareket = { ileri: 0, yanal: 0, havada: false, sendele: 0, frenT: 0, yorgun: false, kovalama: false, donus: 0 };
 type Telsiz = { asama: 'cek' | 'konus' | 'dinle' | 'tak'; t: number; konus: number; dinle: number; cevapOl?: () => void; bitti?: () => void };
 
@@ -37,10 +44,23 @@ export class Karakter {
   private bakYaw = 0; private bakPitch = 0;
   telsiz = telsizYap(); tel: Telsiz | null = null; private elde = false;
   adimSesi: (kosu: number) => void = () => {};
+  private ustAd = ''; private ustT = 0; private bostaListe: string[]; private kemerYeri: [number, number, number];
 
-  constructor(gltf: { scene: THREE.Object3D; animations: THREE.AnimationClip[] }, tanim: KemikTanimi[], telsizli = true) {
+  constructor(gltf: { scene: THREE.Object3D; animations: THREE.AnimationClip[] }, tanim: KemikTanimi[], sec: Secenek = {}) {
+    const telsizli = sec.telsiz !== false;
+    this.bostaListe = sec.bosta || BOSTA; this.kemerYeri = sec.kemer || TELSIZ_KEMER;
     this.model = clone(gltf.scene);
-    this.model.traverse((o: any) => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; o.frustumCulled = false; o.material.envMapIntensity = 1.2; } });
+    const at: THREE.Object3D[] = [];
+    this.model.traverse((o: any) => {
+      if (!o.isMesh) return;
+      o.castShadow = o.receiveShadow = true; o.frustumCulled = false; o.material.envMapIntensity = 1.2;
+      const v = sec.sivil; if (!v) return;
+      const ad: string = o.material.name;
+      if (ad.startsWith('rozet:') || ad.startsWith('kemer:')) { at.push(o); return; }
+      const renk = ad === 'M244582' || ad === 'M193365' || ad === 'M172339' ? v.gomlek : ad === 'M181e2c' ? v.pantolon : ad === 'M241d20' ? v.sac : ad === 'Md89570' ? v.ten : undefined;
+      if (renk !== undefined) { o.material = o.material.clone(); o.material.color.set(renk); }
+    });
+    for (const o of at) o.removeFromParent();
     this.kok.add(this.ic); this.ic.add(this.model);
     this.is = new Iskelet(tanim);
     this.kemik = this.is.adlar.map((a) => this.model.getObjectByName(a)!);
@@ -64,7 +84,7 @@ export class Karakter {
       k.add(g); g.quaternion.copy(q); g.position.set(0.006, -0.012, 0.062);
     } else {
       const k = this.kemikNo('kalca'), b = this.is.bag[this.is.no.kalca];
-      k.add(g); g.position.set(TELSIZ_KEMER[0] - 0.005 - b.x, TELSIZ_KEMER[1] - 0.01 - b.y, 0.125 - b.z); g.rotation.set(0, -0.35, 0);
+      k.add(g); g.position.set(this.kemerYeri[0] - 0.005 - b.x, this.kemerYeri[1] - 0.01 - b.y, this.kemerYeri[2] + 0.055 - b.z); g.rotation.set(0, -0.35, 0);
     }
   }
   get telsizElde() { return this.elde; }
@@ -144,12 +164,14 @@ export class Karakter {
     if (hiz > 0.4 && !tek && !h.havada && Math.floor(once * 2) !== Math.floor(this.faz * 2)) this.adimSesi(Math.min(1, hiz / 5));
     // üst beden: telsiz > jest > boşta > hareket
     let ust: [string, number] | null = this.telsizAdim(dt);
+    if ((h.ust || '') !== this.ustAd) { this.ustAd = h.ust || ''; this.ustT = 0; }
+    if (!ust && h.ust && this.ust.has(h.ust)) { this.ustT += dt; this.jest = null; ust = [h.ust, this.ustT]; }
     const bosta = hiz < 0.15 && !h.havada && !this.tel;
-    if (!ust && this.jest) { const j = JESTLER[this.jest.ad], sure = this.jest.ad === 'ShiftWeight' ? 5.2 : this.jest.ad === 'TelsizDinle' ? 2.6 : j.sure; this.jest.t += dt; if (this.jest.t >= sure) this.jest = null; else ust = [this.jest.ad === 'TelsizDinle' ? 'RadioListen' : this.jest.ad, this.jest.t]; }
-    if (bosta && !this.jest && !h.yorgun) { if ((this.bostaT -= dt) <= 0) { this.bostaT = 5 + Math.random() * 6; const ad = BOSTA[Math.floor(Math.random() * BOSTA.length)]; if (ad !== 'TelsizDinle') this.jest = { ad, t: 0 }; } } else if (!bosta) { this.bostaT = 4; if (this.jest && hiz > 1.6) this.jest = null; }
+    if (!ust && this.jest) { const j = JESTLER[this.jest.ad], sure = this.jest.ad === 'ShiftWeight' ? 5.2 : this.jest.ad === 'TelsizDinle' ? 2.6 : UZUN.includes(this.jest.ad) ? 8 : j.sure; this.jest.t += dt; if (this.jest.t >= sure) this.jest = null; else ust = [this.jest.ad === 'TelsizDinle' ? 'RadioListen' : this.jest.ad, this.jest.t]; }
+    if (bosta && !this.jest && !h.yorgun && !h.ust && this.bostaListe.length) { if ((this.bostaT -= dt) <= 0) { this.bostaT = 4 + Math.random() * 7; const ad = this.bostaListe[Math.floor(Math.random() * this.bostaListe.length)]; if (ad !== 'TelsizDinle') this.jest = { ad, t: 0 }; } } else if (!bosta) { this.bostaT = 4; if (this.jest && hiz > 1.6) this.jest = null; }
     const beden = this.jest && bosta && this.jest.ad === 'ShiftWeight' ? 'ShiftWeight' : null;
     if (beden) { alt.clear(); alt.set(beden, 1); tek = [beden, this.jest!.t]; }
-    const sureli = (a: THREE.AnimationAction, ad: string, t: number) => { const s = a.getClip().duration; return ['Idle', 'Exhausted', 'RadioTalk', 'RadioListen'].includes(ad) ? t % s : Math.min(t, s - 0.001); };
+    const sureli = (a: THREE.AnimationAction, ad: string, t: number) => { const s = a.getClip().duration; return DONGU.includes(ad) ? t % s : Math.min(t, s - 0.001); };
     const uygula = (hedef: Map<string, number>, simdi: Map<string, number>, harita: Map<string, THREE.AnimationAction>, ozel: [string, number] | null) => {
       const k = Math.min(1, dt / 0.2); let top = 0;
       for (const ad of new Set([...hedef.keys(), ...simdi.keys()])) { const w = (simdi.get(ad) || 0) + ((hedef.get(ad) || 0) - (simdi.get(ad) || 0)) * k; if (w < 0.004 && !hedef.has(ad)) { simdi.delete(ad); harita.get(ad)!.setEffectiveWeight(0); } else { simdi.set(ad, w); top += w; } }

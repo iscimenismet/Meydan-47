@@ -47,7 +47,7 @@ for (const [t, ad] of [[0.6, '05-sehpa'], [1.3, '05-bacak'], [2.1, '05-inis']]) 
 const indi = await bekle(() => window.__oyun.sim.yayaModu && !window.__oyun.sim.gecis); await s.waitForTimeout(800); await kare('05-yaya'); await beklet();
 sonuc('5 sehpa açılıp motordan inildi', indi);
 // 6-8 telsiz, destek, geri takma
-await dokun('#destek'); await kare('06-destek-menu'); await s.getByRole('button', { name: 'Polis aracı çağır' }).tap();
+await dokun('#destek'); await kare('06-destek-menu'); await s.getByRole('button', { name: 'Ekip otosu çağır' }).tap();
 const eldeMi = await bekle(() => window.__oyun.polisler.surucu.telsizElde); await bekle(() => window.__oyun.polisler.surucu.tel?.asama === 'konus'); await s.waitForTimeout(400); await beklet(); await kare('07-telsiz');
 sonuc('6 telsiz kemerden alındı', eldeMi);
 const geldiCevap = await bekle(() => window.__oyun.sim.destek.liste.length > 0);
@@ -74,8 +74,10 @@ let vardi = false;
 for (let i = 0; i < 700 && !vardi; i++) { await beklet(); await s.waitForTimeout(400); vardi = await oyun(() => window.__oyun.sim.destek.liste.some((e) => e.durum === 'olayda')); }
 await s.waitForTimeout(1500);
 await oyun(() => { const { sim } = window.__oyun, p = sim.destek.liste[0]?.kisiler[0]; if (p) sim.yaya.a = Math.atan2(p.x - sim.yaya.x, p.z - sim.yaya.z); });
-await kare('11-destek');
-sonuc('11 destek geldi, personel indi', vardi);
+await kare('11a-kapi');
+const indiler = await bekle(() => window.__oyun.sim.destek.liste[0]?.kisiler.every((k) => k.asama === 'ayakta'));
+await s.waitForTimeout(700); await kare('11-destek');
+sonuc('11 destek geldi, iki polis kapıdan indi', vardi && indiler);
 // 12 etkileşimi tamamla
 const yanina = () => oyun(() => { const { sim } = window.__oyun, k = sim.kacak; if (k) { Object.assign(sim.yaya, { x: k.x - Math.sin(k.a) * 1.2, z: k.z - Math.cos(k.a) * 1.2, a: k.a, vx: 0, vz: 0 }); if (window.__iz) window.__iz.onceki = null; } });
 await yanina(); await oyun(() => { window.__tut = false; window.__oyun.sim.teslimOl(); }); await s.waitForTimeout(900); await kare('12-teslim');
@@ -85,6 +87,19 @@ await birak(); await s.waitForTimeout(500);
 const baslik = await s.locator('#katman h2').first().textContent().catch(() => '');
 sonuc('12 etkileşim tamamlandı', /tamamlandı/.test(baslik || ''), baslik);
 await s.getByText('Devriyeye dön').tap();
+// gözaltı: GBT ve ekip otosuna bindirme
+await oyun(() => { const { sim } = window.__oyun, k = sim.asayis.kisi; if (k) Object.assign(sim.yaya, { x: k.x - Math.sin(k.a) * 0 + 1.3, z: k.z + 1.3, vx: 0, vz: 0 }); window.__iz.onceki = null; });
+await s.waitForTimeout(900); await kare('12b-gozalti');
+sonuc('gözaltı paneli açık', await s.locator('#islem [data-id="bindir"]').isVisible());
+await dokun('#islem [data-id="gbt"]'); await s.waitForTimeout(600);
+await dokun('#islem [data-id="bindir"]');
+const bindirildi = await bekle(() => window.__oyun.sim.asayis.sahislar.some((k) => k.durum === 'biniyor' || k.durum === 'arabada'), undefined, 90000);
+await s.waitForTimeout(500); await kare('12c-bindirme');
+const icerde = await bekle(() => window.__oyun.sim.asayis.sahislar.some((k) => k.durum === 'arabada'));
+sonuc('gözaltındaki ekip otosuna bindirildi', bindirildi && icerde);
+const ayrildi = await bekle(() => window.__oyun.sim.destek.liste.every((e) => e.durum === 'ayriliyor'), undefined, 120000);
+await kare('12d-ayrilis');
+sonuc('polisler bindi, ekip otosu ayrıldı', ayrildi);
 // 13 motora yürü (sanal çubukla)
 await oyun(() => { const { sim } = window.__oyun, m = sim.motor; Object.assign(sim.yaya, { x: m.x + Math.cos(m.a) * 1.6 - Math.sin(m.a) * 1.8, z: m.z - Math.sin(m.a) * 1.6 - Math.cos(m.a) * 1.8, a: m.a, vx: 0, vz: 0 }); window.__iz.onceki = null; });
 await s.waitForTimeout(500);

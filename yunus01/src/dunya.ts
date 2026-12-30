@@ -286,6 +286,10 @@ export class Dunya {
     const m = new THREE.Mesh(k.geo(false), this.mz.duz); m.castShadow = true; this.sahne.add(m);
     this.lambaTopu = new THREE.InstancedMesh(new THREE.SphereGeometry(0.13, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffffff }), this.lambaYeri.length || 1);
     this.lambaTopu.frustumCulled = false; this.sahne.add(this.lambaTopu);
+    const sonuk = new THREE.InstancedMesh(new THREE.SphereGeometry(0.095, 10, 8), new THREE.MeshBasicMaterial({ color: 0xffffff }), this.lambaYeri.length * 3 || 1);
+    const sm = new THREE.Matrix4(), sc = new THREE.Color();
+    this.lambaPos?.forEach(([x, z], i) => [0x3a0a08, 0x3a2c05, 0x063316].forEach((renk, j) => { sonuk.setMatrixAt(i * 3 + j, sm.makeTranslation(x, 3.74 - (2 - j) * 0.24, z)); sonuk.setColorAt(i * 3 + j, sc.set(renk)); }));
+    sonuk.frustumCulled = false; this.sahne.add(sonuk);
   }
   lambaPos?: [number, number][];
   /** Oyuncunun çevresindeki bina parçalarını kurar, uzaktakileri boşaltır. */
@@ -313,7 +317,7 @@ export class Dunya {
     this.lambaYeri.forEach((l, i) => {
       const s = durum(l.d, l.aci), [x, z] = this.lambaPos![i];
       m.makeTranslation(x, 3.74 - s * 0.24, z); this.lambaTopu.setMatrixAt(i, m);
-      this.lambaTopu.setColorAt(i, c.set(s === 0 ? 0x22ff66 : s === 1 ? 0xffc400 : 0xff2a1a));
+      this.lambaTopu.setColorAt(i, c.set(s === 0 ? 0x22ff66 : s === 1 ? 0xffc400 : 0xff2a1a).multiplyScalar(this.geceMi ? 3 : 1.7));
     });
     this.lambaTopu.instanceMatrix.needsUpdate = true; if (this.lambaTopu.instanceColor) this.lambaTopu.instanceColor.needsUpdate = true;
   }
