@@ -60,7 +60,7 @@ func gurultu(ad: String, sn: float, tiz: float, ses := .3, gecikme := 0.0) -> vo
 	var t := Time.get_ticks_msec()
 	if t - _son_g.get(ad, -999) < 70: return
 	_son_g[ad] = t
-	var anahtar := "g_" + ad
+	var anahtar := "g_%s_%d_%d" % [ad, sn * 100, tiz * 100]      # aynı adın boğuk ve tiz hâlleri ayrı seslerdir
 	if not _bellek.has(anahtar):
 		var n := int(HZ * sn)
 		var d := PackedByteArray()

@@ -47,6 +47,9 @@ betik/ses.gd         sesler (koddan üretilir)
 KISAYOLLAR
 Boşluk anons · P durdur · Y araç yerleşimi · R döndür · 1-9 ekip seç · Esc menü · Tekerlek veya iki parmak yakınlaştırma
 
+SÜRÜM 5.40.1
+- Ses: patlama, silah, gaz ve su efektleri oyunda ilk çalan hâline kilitleniyordu; her biri artık kendi sesiyle çalar.
+
 SÜRÜM 5.40.0
 - VIP koruma pususu artık üç biçimde gelir (kurayla): yol kesme, yol kenarına döşenmiş bomba, keskin nişancı.
 - Bomba öndeki aracı vurur: "Dikkatli" seyirde çoğu zaman önceden fark edilir, "Açık" düzende yandaki araç etkilenmez.

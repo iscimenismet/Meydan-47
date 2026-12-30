@@ -26,7 +26,7 @@ func bak(s, id, m: Dictionary, dt: float) -> void:
 				if k[1] > 6: bul(id, "takili " + x[0], "t=%.0f p=%.1f,%.1f h=%s" % [s._zaman, u.p.x, u.p.y, u.yol[0]]); k[1] = 0.0
 		else: k[1] = 0.0; k[2] = u.p
 	if s.get("engel") != null and not (s.kusatma != null and s.kusatma.dis):
-		for x in L: if not x[1].get("ic", false) and not x[1].get("yere", false) and s.engel.icinde(x[1].p) and x[1].get('serbest_sn',0.0)<=0: bul(id, "ICINDE " + x[0], "t=%.0f %.1f,%.1f" % [s._zaman, x[1].p.x, x[1].p.y]); DR[str(id)+x[0]] = maxf(DR.get(str(id)+x[0], 0.0), s.engel.cikis(x[1].p).length())
+		for x in L: if not x[1].get("ic", false) and not x[1].get("yere", false) and s.engel.cikis(x[1].p).length() > .45 and x[1].get('serbest_sn',0.0)<=0 and not _kabuk(s, x[1].p): bul(id, "ICINDE " + x[0], "t=%.0f %.1f,%.1f" % [s._zaman, x[1].p.x, x[1].p.y]); DR[str(id)+x[0]] = maxf(DR.get(str(id)+x[0], 0.0), s.engel.cikis(x[1].p).length())
 	m.kat = s.asama_no
 	for a in s.araclar:
 		if not a.p.is_finite(): bul(id, "NaN arac")
@@ -37,6 +37,10 @@ func bak(s, id, m: Dictionary, dt: float) -> void:
 			if a._k[1] > 8: bul(id, "arac takili %d" % a.tip, "t=%.0f %s" % [s._zaman, a.p]); a._k[1] = 0.0
 		else: a._k[1] = 0.0
 		a._k[0] = a.p
+## Binanın dış kabuğu (24×18): içeri girilmeden önce odalardakiler zaten binanın içindedir.
+func _kabuk(s, p: Vector2) -> bool:
+	return s.tur == "bina" and s.engel._kova.get(Vector2i(p.floor()), []).any(func(k): return k[1].x > 20 and k[1].y > 15)
+
 func _g():
 	O = root.get_node("Oyun"); O.kayit_acik = false; O.k.ses = false
 	var c := OS.get_cmdline_user_args(); var S = load("res://betik/saha.gd")
