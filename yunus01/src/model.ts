@@ -116,6 +116,11 @@ export function aracModel(tur: string, renk: number, en: number, boy: number, oz
         if (tur === 'minibus') { for (let i = 0; i < 3; i++) kutu(p, 0, 1.72, L - 2.35 - i * 0.98, W + 0.014, 0.6, 0.86, CAM); kutu(p, 0, 1.2, -0.25, W + 0.02, 0.12, boy - 0.7, 0x2a62b8); kutu(p, 0, 1.08, -0.25, W + 0.02, 0.05, boy - 0.7, 0x2a62b8); }
         if (tur === 'ambulans') { kutu(p, 0, 1.22, -0.35, W + 0.02, 0.26, boy - 0.9, 0xd4232a); kutu(p, 0, 1.78, -0.9, W + 0.03, 0.56, 0.17, 0xd4232a); kutu(p, 0, 1.78, -0.9, W + 0.035, 0.17, 0.56, 0xd4232a); }
         kutu(p, 0, 0.75, -L - 0.005, W - 0.5, 0.05, 0.02, 0x0c0d0e);
+      } else if (tur === 'cekici') {
+        govde([[L - 2.1, 0.5], [L - 0.05, 0.5], [L, 1.2, L, 0.6], [L - 0.45, 1.55, L - 0.05, 1.45], [L - 0.9, 2.3], [L - 2.1, 2.34], [L - 2.1, 0.5]], W, renk, 0.12);
+        kutu(p, 0, 1.92, L - 0.62, W - 0.24, 0.7, 0.04, CAM, -0.55); profil(p, [[L - 1.0, 1.55], [L - 1.2, 2.16], [L - 1.9, 2.16], [L - 1.9, 1.55], [L - 1.0, 1.55]], W + 0.012, CAM, 0.04, 1);
+        kutu(p, 0, 0.82, -1.0, W, 0.16, L + 1.2, 0x2c2f35); for (const s of [-1, 1]) kutu(p, s * (W / 2 - 0.06), 1.0, -1.0, 0.1, 0.22, L + 1.2, renk);
+        kutu(p, 0, 1.5, -0.15, 0.2, 1.3, 0.2, renk, -0.3); kutu(p, 0, 2.0, -1.15, 0.16, 0.16, 2.0, renk, -0.18); kutu(p, 0, 1.3, -2.1, 0.04, 1.0, 0.04, 0x16181b);
       } else {
         const hb = ozel.plaka !== undefined || tur === 'taksi';
         govde([[-L, 0.42], [L - 0.08, 0.4], [L, 0.68, L + 0.02, 0.46], [L - 0.5, 0.86, L - 0.02, 0.84], [L * 0.36, 0.95], [-L * 0.62, 0.99], [-L, 0.82, -L - 0.02, 1.0], [-L, 0.42]], W, renk, 0.16);
@@ -126,6 +131,10 @@ export function aracModel(tur: string, renk: number, en: number, boy: number, oz
         for (const s of [-1, 1]) kutu(p, s * (W / 2 + 0.06), 1.02, L * 0.34, 0.12, 0.11, 0.2, renk);
         if (tur === 'taksi') { profil(p, [[-0.42, 1.47], [-0.15, 1.47], [-0.17, 1.65], [-0.4, 1.65], [-0.42, 1.47]], 0.6, 0xffe36a, 0.05, det); kutu(p, 0, 0.76, 0, W + 0.012, 0.09, boy * 0.66, 0x151515); }
         kutu(p, 0, 0.62, L - 0.02, W * 0.42, 0.16, 0.05, 0x0c0d0e);
+        if (tur === 'polis' || tur === 'trafik') { // beyaz kasa, mavi (trafik: turuncu) şerit
+          const c = tur === 'polis' ? 0x1646a8 : 0xe86a10;
+          kutu(p, 0, 0.72, -0.05, W + 0.014, 0.2, boy * 0.78, c); kutu(p, 0, 0.58, -0.05, W + 0.016, 0.05, boy * 0.78, 0xc81e28); kutu(p, 0, 1.5, -L * 0.14, 1.0, 0.06, 0.26, 0x22252b);
+        }
       }
       kutu(p, 0, 0.45, L - 0.03, W - 0.14, 0.17, 0.12, 0x222428); kutu(p, 0, 0.45, -L + 0.03, W - 0.14, 0.17, 0.12, 0x222428);
     }));
@@ -143,6 +152,12 @@ export function aracModel(tur: string, renk: number, en: number, boy: number, oz
     for (const [z, a] of [[arka - 0.03, Math.PI], [on + 0.03, 0]]) { const p = new THREE.Mesh(new THREE.PlaneGeometry(0.66, 0.15), pm); p.position.set(0, 0.56, z); p.rotation.y = a; kok.add(p); }
   }
   let cakar: THREE.Mesh[] = [];
+  if (tur === 'polis' || tur === 'trafik' || tur === 'cekici') {
+    const h = tur === 'cekici' ? 2.42 : 1.6, z = tur === 'cekici' ? boy / 2 - 1.5 : -boy * 0.07;
+    cakar = [lamba(new THREE.MeshBasicMaterial({ color: tur === 'cekici' ? new THREE.Color(4, 2, 0) : new THREE.Color(5, 0.2, 0.2) }), 0.28, h, z, 0.4, 0.11, 0.2), lamba(new THREE.MeshBasicMaterial({ color: tur === 'cekici' ? new THREE.Color(4, 2, 0) : new THREE.Color(0.2, 0.6, 5) }), -0.28, h, z, 0.4, 0.11, 0.2)];
+    kok.add(...cakar);
+    if (tur !== 'cekici') for (const [x, a] of [[en / 2 + 0.012, Math.PI / 2], [-en / 2 - 0.012, -Math.PI / 2]]) { const y = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 0.22), new THREE.MeshBasicMaterial({ map: yazi(tur === 'polis' ? 'POLİS' : 'TRAFİK', '#ffffff', tur === 'polis' ? '#1646a8' : '#e86a10', 256, 56, 46) })); y.position.set(x, 0.73, -0.2); y.rotation.y = a; kok.add(y); }
+  }
   if (tur === 'ambulans') { cakar = [lamba(new THREE.MeshBasicMaterial({ color: new THREE.Color(5, 0.2, 0.2) }), 0.45, 2.26, boy / 2 - 1.5, 0.45, 0.13, 0.22), lamba(new THREE.MeshBasicMaterial({ color: new THREE.Color(0.2, 0.6, 5) }), -0.45, 2.26, boy / 2 - 1.5, 0.45, 0.13, 0.22)]; kok.add(...cakar); }
   return {
     kok, surucu,
@@ -199,8 +214,28 @@ export function insan(renk: number, polis = false): Insan {
 
 // ---- oyuncunun polis motosikleti (GLB) ----
 export interface PolisModel {
-  kok: THREE.Group;
-  guncelle(d: { v: number; yatis: number; yunuslama: number; dire: number; fren: boolean; cakar: boolean; t: number; bakis: number; yayaModu: boolean; gece: boolean; parlaklik: number; dt: number; kask: boolean }): void;
+  kok: THREE.Group; egim: THREE.Group; gidonAci: number;
+  guncelle(d: { v: number; yatis: number; yunuslama: number; dire: number; fren: boolean; cakar: boolean; t: number; gece: boolean; parlaklik: number; dt: number; sehpa: number }): void;
+}
+/** Ön camla gidonun olduğu üçgenleri ayrı bir gruba alır; gidon direksiyonla döner. */
+function gidonAyir(moto: THREE.Object3D, ust: THREE.Group) {
+  const eksen = new THREE.Group(); eksen.position.set(0, 0, 0.5); ust.add(eksen);
+  const v = new THREE.Vector3(), meshler: THREE.Mesh[] = [];
+  moto.updateMatrixWorld(true); ust.updateMatrixWorld(true);
+  moto.traverse((o: any) => o.isMesh && meshler.push(o));
+  for (const m of meshler) {
+    const g = m.geometry.index ? m.geometry : m.geometry.clone(), p = g.getAttribute('position'), ix = g.index!;
+    const don = ust.matrixWorld.clone().invert().multiply(m.matrixWorld);
+    const gidonda = (i: number) => { v.fromBufferAttribute(p, i).applyMatrix4(don); return v.y > 1.06 && v.z > 0.25 && v.z < 0.62 && Math.abs(v.x) > 0.12; };
+    const on: number[] = [], kalan: number[] = [];
+    for (let i = 0; i < ix.count; i += 3) { const u = [ix.getX(i), ix.getX(i + 1), ix.getX(i + 2)]; (u.every(gidonda) ? on : kalan).push(...u); }
+    if (!on.length) continue;
+    const parcaG = new THREE.BufferGeometry(); for (const [ad, a] of Object.entries(g.attributes)) parcaG.setAttribute(ad, a as THREE.BufferAttribute); parcaG.setIndex(on);
+    g.setIndex(kalan); m.geometry = g;
+    const yeni = new THREE.Mesh(parcaG, m.material); yeni.castShadow = true;
+    don.decompose(yeni.position, yeni.quaternion, yeni.scale); yeni.position.z -= 0.5; eksen.add(yeni);
+  }
+  return eksen;
 }
 export function polisMotoru(gltf: THREE.Group): PolisModel {
   const kok = new THREE.Group(), egim = new THREE.Group(), govde = new THREE.Group();
@@ -216,7 +251,8 @@ export function polisMotoru(gltf: THREE.Group): PolisModel {
     m.envMapIntensity = 1.3;
   });
   const bul = (ad: string) => gltf.getObjectByName(ad)!;
-  const arkaT = bul('ArkaTeker'), onT = bul('OnTeker'), moto = bul('Motosiklet'), yunus = bul('Yunus');
+  const arkaT = bul('ArkaTeker'), onT = bul('OnTeker'), moto = bul('Motosiklet');
+  bul('Yunus').removeFromParent(); // sürücü artık ayrı, iskeletli karakter
   // tekerler: kendi merkezinde dönsün diye eksene oturtulur
   const eksen = (n: THREE.Object3D, ust: THREE.Object3D) => {
     const kutusu = new THREE.Box3().setFromObject(n), m = kutusu.getCenter(new THREE.Vector3());
@@ -228,15 +264,18 @@ export function polisMotoru(gltf: THREE.Group): PolisModel {
   };
   const arkaW = eksen(arkaT, model), onW = eksen(onT, model);
   egim.add(model); // tekerler süspansiyonla oynamasın diye gövde ayrı
-  const sarGovde = new THREE.Group(); sarGovde.rotation.y = -Math.PI / 2; sarGovde.add(moto, yunus); govde.add(sarGovde);
-  // arkadaki polis: aynı sürücü modeli, arka koltukta
-  const yolcu = yunus.clone(); const yolcuSap = new THREE.Group(); yolcuSap.add(yolcu); yolcuSap.position.set(-0.4, 0.075, 0); sarGovde.add(yolcuSap);
-
+  const sarGovde = new THREE.Group(); sarGovde.rotation.y = -Math.PI / 2; sarGovde.add(moto); govde.add(sarGovde);
+  const gidon = gidonAyir(moto, govde);
+  // yan sehpa (modelde yok): sol altta, açılıp kapanır
+  const sehpaMat = new THREE.MeshStandardMaterial({ color: 0x2a2d33, roughness: 0.4, metalness: 0.7 });
+  const sehpa = new THREE.Group(); sehpa.position.set(0.17, 0.33, -0.12);
+  const ayak = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.4, 8).translate(0, -0.2, 0), sehpaMat);
+  const taban = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.025, 0.08).translate(0.02, -0.4, 0), sehpaMat);
+  ayak.castShadow = true; sehpa.add(ayak, taban); govde.add(sehpa);
   const etiket = (metin: string, x: number, y: number, z: number, a: number, w: number, zemin: string | null, renk: string) => {
     const m = new THREE.Mesh(new THREE.PlaneGeometry(w, w * 0.28), new THREE.MeshBasicMaterial({ map: yazi(metin, renk, zemin, 256, 72, 60), transparent: !zemin }));
     m.position.set(x, y, z); m.rotation.y = a; govde.add(m); return m;
   };
-  const sirtYazi = etiket('POLİS', 0, 1.3, -0.82, Math.PI, 0.28, null, '#ffffff'); sirtYazi.rotation.order = 'YXZ'; sirtYazi.rotation.x = -0.2;
   etiket('POLİS', 0, 0.62, -1.1, Math.PI, 0.3, '#f2f4f8', '#0d2a7a');
   const cubuk = lamba(SIYAH, 0, 0.86, -1.0, 0.05, 0.34, 0.04); govde.add(cubuk);
   const kirmizi = isik(0x55080c), mavi = isik(0x081455);
@@ -247,15 +286,16 @@ export function polisMotoru(gltf: THREE.Group): PolisModel {
   const nokta = new THREE.PointLight(0xff0000, 0, 14, 1.6); nokta.position.set(0, 1.7, -0.6); kok.add(nokta);
   const huzme = new THREE.SpotLight(0xfff2d0, 0, 55, 0.5, 0.55, 1); huzme.position.set(0, 1.0, 1.0); huzme.target.position.set(0, 0, 13); kok.add(huzme, huzme.target);
   let tekerA = 0, tekerB = 0;
-  return {
-    kok,
+  const model_: PolisModel = {
+    kok, egim, gidonAci: 0,
     guncelle(d) {
-      egim.rotation.z = -d.yatis - (Math.abs(d.v) < 0.3 ? 0.085 : 0); // duruşta ayağa yaslanır
-      govde.rotation.x = d.yunuslama; govde.position.y = (Math.abs(d.v) > 0.3 ? Math.sin(d.t * 34) * 0.0025 : Math.sin(d.t * 52) * 0.0022) - Math.abs(d.yunuslama) * 0.12;
-      onW.sap.rotation.y = -d.dire * 0.14 / (1 + Math.abs(d.v) / 10);
+      // duruşta sola yaslanır; sehpadayken biraz daha
+      egim.rotation.z = -d.yatis - (Math.abs(d.v) < 0.3 ? 0.075 + d.sehpa * 0.06 : 0);
+      govde.rotation.x = d.yunuslama; govde.position.y = (Math.abs(d.v) > 0.3 ? Math.sin(d.t * 34) * 0.0025 : Math.sin(d.t * 52) * 0.0016) - Math.abs(d.yunuslama) * 0.12;
+      const donus = -d.dire * 0.3 / (1 + Math.abs(d.v) / 5);
+      model_.gidonAci = gidon.rotation.y = donus; onW.sap.rotation.y = donus * 0.8;
       tekerA += (d.v * d.dt) / arkaW.r; tekerB += (d.v * d.dt) / onW.r; arkaW.don.rotation.z = -tekerA; onW.don.rotation.z = -tekerB;
-      yunus.visible = !d.yayaModu && !d.kask; yolcuSap.visible = !d.yayaModu && !d.kask; sirtYazi.visible = yolcuSap.visible;
-      yolcuSap.rotation.y += (Math.max(-0.14, Math.min(0.14, d.bakis * 0.2)) - yolcuSap.rotation.y) * Math.min(1, d.dt * 4);
+      sehpa.rotation.set((1 - d.sehpa) * 1.45, 0, d.sehpa * 0.62);
       stop.material = d.fren ? STOP_A : STOP;
       far.visible = d.gece;
       const f = Math.floor(d.t * 7) % 2;
@@ -265,4 +305,5 @@ export function polisMotoru(gltf: THREE.Group): PolisModel {
       huzme.intensity = d.gece ? 90 : 0;
     },
   };
+  return model_;
 }

@@ -11,6 +11,10 @@ export const TURLER: Record<string, { en: number; boy: number; ivme: number; fre
   kurye: { en: 0.75, boy: 1.9, ivme: 3.4, fren: 5, hiz: 1.1, agirlik: 9 },
   scooter: { en: 0.75, boy: 1.8, ivme: 3.2, fren: 5, hiz: 1, agirlik: 8 },
   ambulans: { en: 2.1, boy: 5.6, ivme: 2.4, fren: 4.5, hiz: 1.15, agirlik: 0 },
+  polis: { en: 1.85, boy: 4.5, ivme: 3, fren: 4.8, hiz: 1.2, agirlik: 0 },
+  trafik: { en: 1.85, boy: 4.5, ivme: 3, fren: 4.8, hiz: 1.2, agirlik: 0 },
+  cekici: { en: 2.2, boy: 6, ivme: 1.8, fren: 3.8, hiz: 1, agirlik: 0 },
+  yunus: { en: 0.8, boy: 2.2, ivme: 4, fren: 6, hiz: 1.3, agirlik: 0 },
 };
 const SINIF_HIZ = [14.5, 13.5, 11.5, 10, 8, 5];
 const RENKLER = [0xd9d9dc, 0x2b2f36, 0x8a8f96, 0xb8312f, 0x2f5da8, 0xe8e6e0, 0x3d6b4f, 0x74736e];
@@ -282,7 +286,7 @@ export class Trafik {
     }
     // ışık ve kavşak sırası
     const ambArkada = this.siren && ambIleri > 0 && ambIleri < 45 && Math.cos(a.a - ambulans!.a) > 0.7 && uzak(a.x, a.z, ambulans!.x, ambulans!.z) < 45;
-    const amIsik = ambArkada || (amb && this.siren && uzak(o.x, o.z, a.x, a.z) < 60);
+    const amIsik = ambArkada || (amb && (a.ozel.acil || (this.siren && uzak(o.x, o.z, a.x, a.z) < 60)));
     let isikta = false;
     if (!kacan && !amIsik && par.hat && kavsagaKalan < 28 && kavsagaKalan > -1) {
       const d = par.son, dg = y.komsu[d].length;

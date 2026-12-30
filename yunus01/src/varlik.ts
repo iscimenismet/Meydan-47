@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { HDRLoader } from 'three/examples/jsm/loaders/HDRLoader.js';
 import motorGlb from '../varlik/yunus.glb?inline';
+import surucuGlb from '../varlik/YunusSurucu.glb?inline';
 import gokHdr from '../varlik/web/gok.hdr?inline';
 import asfaltR from '../varlik/web/asfalt_renk.jpg?inline';
 import asfaltN from '../varlik/web/asfalt_normal.jpg?inline';
@@ -25,13 +26,14 @@ async function doku(uri: string, renk: boolean) {
   return t;
 }
 export interface Varlik {
-  motor: THREE.Group; gok: THREE.DataTexture; gunesYonu: THREE.Vector3;
+  motor: THREE.Group; surucu: { scene: THREE.Group; animations: THREE.AnimationClip[] }; gok: THREE.DataTexture; gunesYonu: THREE.Vector3;
   d: Record<'asfalt' | 'kaldirim' | 'siva' | 'cim' | 'beton' | 'kiremit', { renk: THREE.Texture; normal: THREE.Texture }>;
 }
 export async function yukleVarlik(): Promise<Varlik> {
   const cift = async (r: string, n: string) => ({ renk: await doku(r, true), normal: await doku(n, false) });
   const [asfalt, kaldirim, siva, cim, beton, kiremit] = await Promise.all([cift(asfaltR, asfaltN), cift(kaldirimR, kaldirimN), cift(sivaR, sivaN), cift(cimR, cimN), cift(betonR, betonN), cift(kiremitR, kiremitN)]);
   const g = await new GLTFLoader().parseAsync(ham(motorGlb), '');
+  const surucu = await new GLTFLoader().parseAsync(ham(surucuGlb), '');
   const h = new HDRLoader().setDataType(THREE.FloatType).parse(ham(gokHdr)) as any;
   // güneşin yönü: en parlak piksel
   const v: Float32Array = h.data; let en = 0, ei = 0;
@@ -41,5 +43,5 @@ export async function yukleVarlik(): Promise<Varlik> {
   for (let i = 0; i < v.length; i++) if (v[i] > 6) v[i] = 6;
   const gok = new THREE.DataTexture(v, h.width, h.height, THREE.RGBAFormat, THREE.FloatType);
   gok.mapping = THREE.EquirectangularReflectionMapping; gok.colorSpace = THREE.LinearSRGBColorSpace; gok.magFilter = gok.minFilter = THREE.LinearFilter; gok.flipY = true; gok.needsUpdate = true;
-  return { motor: g.scene, gok, gunesYonu: new THREE.Vector3(Math.cos(aci) * Math.cos(yukseklik), Math.sin(yukseklik), Math.sin(aci) * Math.cos(yukseklik)), d: { asfalt, kaldirim, siva, cim, beton, kiremit } };
+  return { motor: g.scene, surucu, gok, gunesYonu: new THREE.Vector3(Math.cos(aci) * Math.cos(yukseklik), Math.sin(yukseklik), Math.sin(aci) * Math.cos(yukseklik)), d: { asfalt, kaldirim, siva, cim, beton, kiremit } };
 }

@@ -43,7 +43,7 @@ for (let i = 0; i < 200 && !(await s.evaluate(() => !!window.__oyun.sim.kacak));
 sonuc('şüpheli inip yaya kaçtı', await s.evaluate(() => !!window.__oyun.sim.kacak));
 await s.evaluate(() => (window.__oyun.sim.motor.v = 0));
 await s.waitForTimeout(500);
-await s.getByRole('button', { name: 'Motordan in' }).tap(); await s.waitForTimeout(800);
+await s.getByRole('button', { name: 'Motordan in' }).tap(); await bekle(() => window.__oyun.sim.yayaModu && !window.__oyun.sim.gecis);
 await s.screenshot({ path: `${SP}/yaya.png` });
 const yanina = () => s.evaluate(() => { const { sim } = window.__oyun, k = sim.kacak; if (k) Object.assign(sim.yaya, { x: k.x - Math.sin(k.a) * 1.2, z: k.z - Math.cos(k.a) * 1.2, a: k.a }); });
 await yanina(); await s.waitForTimeout(400);
@@ -58,7 +58,7 @@ await s.screenshot({ path: `${SP}/sonuc.png` });
 await s.getByText('Devriyeye dön').tap();
 await s.evaluate(() => { const { sim } = window.__oyun; Object.assign(sim.yaya, { x: sim.motor.x + 1, z: sim.motor.z }); });
 await s.waitForTimeout(600);
-await s.getByRole('button', { name: 'Motora bin' }).tap();
+await s.getByRole('button', { name: 'Motora bin' }).tap(); await bekle(() => !window.__oyun.sim.yayaModu && !window.__oyun.sim.gecis);
 sonuc('motora dönüp binme', await s.evaluate(() => !window.__oyun.sim.yayaModu));
 
 // gece görevi görüntüsü

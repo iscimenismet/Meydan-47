@@ -38,7 +38,25 @@ export class Ses {
     const faz = (t % 1.3) / 1.3;
     this.so.frequency.setTargetAtTime(620 + (faz < 0.5 ? faz * 2 : 2 - faz * 2) * 640, n, 0.02);
   }
-  sus() { this.c?.suspend(); }
+  private uz: { o: OscillatorNode; g: GainNode; p: StereoPannerNode } | null = null;
+  /** Destek aracının sireni: uzaklığa ve yöne göre. */
+  uzakSiren(mesafe: number, yan: number, t: number) {
+    if (!this.c) return;
+    const c = this.c;
+    if (!this.uz) { const o = c.createOscillator(), g = c.createGain(), p = c.createStereoPanner(), f = c.createBiquadFilter(); o.type = 'sawtooth'; f.type = 'lowpass'; f.frequency.value = 1400; g.gain.value = 0; o.connect(f).connect(g).connect(p).connect(this.k.siren); o.start(); this.uz = { o, g, p }; }
+    this.uz.g.gain.setTargetAtTime(mesafe < 250 ? 0.11 / (1 + mesafe / 22) : 0, c.currentTime, 0.1);
+    this.uz.p.pan.setTargetAtTime(Math.max(-1, Math.min(1, yan)), c.currentTime, 0.1);
+    this.uz.o.frequency.setTargetAtTime(700 + ((t * 2.4) % 1 < 0.5 ? 0 : 280), c.currentTime, 0.02);
+  }
+  /** Bot sesi: zemine göre tını. */
+  adim(yuzey: 'asfalt' | 'beton' | 'cim', guc: number) {
+    if (!this.c) return;
+    const f = yuzey === 'cim' ? 450 : yuzey === 'beton' ? 1700 : 950;
+    this.patla(yuzey === 'cim' ? 0.12 : 0.07, f, 0.16 + guc * 0.3, 'ortam');
+    if (guc > 0.55) { this.patla(0.09, 4200, 0.05 * guc, 'ortam'); this.ton(150 + Math.random() * 60, 0.04, 0.03, 'ortam'); } // teçhizat ve kumaş
+  }
+  nefes(guc: number) { if (this.c) { this.patla(0.42, 1300, 0.12 * guc, 'ortam'); } }
+  sus() { this.c?.suspend(); globalThis.speechSynthesis?.cancel(); }
   devam() { this.c?.resume(); }
   private ton(f: number, sure: number, g: number, kanal = 'telsiz', gecikme = 0, tip: OscillatorType = 'sine') {
     const c = this.c!, o = c.createOscillator(), k = c.createGain(), t = c.currentTime + gecikme;
@@ -50,6 +68,15 @@ export class Ses {
     s.buffer = this.gurultu; fl.type = 'lowpass'; fl.frequency.value = f; k.gain.setValueAtTime(g, c.currentTime); k.gain.exponentialRampToValueAtTime(0.001, c.currentTime + sure);
     s.connect(fl).connect(k).connect(this.k[kanal]); s.start(); s.stop(c.currentTime + sure);
   }
+  /** Türkçe seslendirme (tarayıcının kendi sesi; cihazda Türkçe ses yoksa susar). */
+  konus(metin: string, kim: 'polis' | 'merkez' | 'sivil') {
+    const ss = globalThis.speechSynthesis; if (!ss || !this.duzey.telsiz) return;
+    const ses = ss.getVoices().find((v) => v.lang.toLowerCase().startsWith('tr'));
+    if (ss.getVoices().length && !ses) return;
+    const u = new SpeechSynthesisUtterance(metin.replace(/[“”…]/g, '')); u.lang = 'tr-TR'; if (ses) u.voice = ses;
+    u.pitch = kim === 'merkez' ? 0.85 : kim === 'sivil' ? 1.2 : 1; u.rate = 1.08; u.volume = this.duzey.telsiz;
+    ss.cancel(); ss.speak(u);
+  }
   cal(ne: string) {
     if (!this.c) return;
     if (ne === 'telsiz') { this.patla(0.12, 3500, 0.25, 'telsiz'); this.ton(1250, 0.08, 0.14, 'telsiz', 0.05); this.ton(1650, 0.08, 0.12, 'telsiz', 0.14); }
@@ -57,6 +84,12 @@ export class Ses {
     else if (ne === 'carpma') this.patla(0.25, 700, 0.8, 'motor');
     else if (ne === 'kaza') { this.patla(0.7, 1400, 1, 'motor'); this.ton(90, 0.4, 0.5, 'motor'); }
     else if (ne === 'onay') { this.ton(880, 0.1, 0.2); this.ton(1320, 0.18, 0.2, 'telsiz', 0.1); }
+    else if (ne === 'sehpa') { this.ton(190, 0.09, 0.25, 'motor', 0, 'square'); this.patla(0.08, 3000, 0.3, 'motor'); }
+    else if (ne === 'vizor') { this.ton(2100, 0.03, 0.08, 'ortam'); this.ton(1500, 0.03, 0.07, 'ortam', 0.05); }
+    else if (ne === 'mars') { for (let i = 0; i < 7; i++) this.ton(70 + i * 7, 0.09, 0.2, 'motor', i * 0.08, 'sawtooth'); this.patla(0.5, 600, 0.5, 'motor'); }
+    else if (ne === 'dur-motor') { this.ton(75, 0.5, 0.2, 'motor', 0, 'sawtooth'); this.ton(48, 0.6, 0.2, 'motor', 0.2, 'sawtooth'); }
+    else if (ne === 'kumas') this.patla(0.35, 2600, 0.07, 'ortam');
+    else if (ne === 'uzak-korna') { this.ton(392, 0.35, 0.025, 'ortam', 0, 'sawtooth'); this.ton(494, 0.35, 0.02, 'ortam', 0, 'sawtooth'); }
     else if (ne === 'anons') { this.ton(700, 0.15, 0.25, 'siren', 0, 'square'); this.ton(950, 0.25, 0.25, 'siren', 0.16, 'square'); }
   }
 }

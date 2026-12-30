@@ -19,7 +19,7 @@ export function haritaTuvali(yol: Yol) {
   return { c, px, pz, dunya: (cx: number, cz: number): Nokta => [cx / OLCEK + x0 - pay, cz / OLCEK + z0 - pay], olcek: OLCEK };
 }
 export type HaritaTuvali = ReturnType<typeof haritaTuvali>;
-export interface Isaretler { ben: { x: number; z: number; a: number }; motor?: Nokta; hedef?: Nokta; cagri?: Nokta; bolge?: { x: number; z: number; r: number; aci: number }; rota?: Nokta[]; guzergah?: Nokta[]; iz?: Nokta[]; gozlem?: Nokta[][]; ambulans?: Nokta; }
+export interface Isaretler { ben: { x: number; z: number; a: number }; motor?: Nokta; hedef?: Nokta; cagri?: Nokta; bolge?: { x: number; z: number; r: number; aci: number }; rota?: Nokta[]; guzergah?: Nokta[]; iz?: Nokta[]; gozlem?: Nokta[][]; destek?: [number, number, string][]; ambulans?: Nokta; }
 
 export function isaretCiz(x: CanvasRenderingContext2D, h: HaritaTuvali, s: Isaretler, b: number) {
   const cizgi = (p: Nokta[], renk: string, w: number) => { x.strokeStyle = renk; x.lineWidth = w * b; x.beginPath(); p.forEach((q, i) => (i ? x.lineTo(h.px(q[0]), h.pz(q[1])) : x.moveTo(h.px(q[0]), h.pz(q[1])))); x.stroke(); };
@@ -37,6 +37,7 @@ export function isaretCiz(x: CanvasRenderingContext2D, h: HaritaTuvali, s: Isare
   if (s.hedef) nokta(s.hedef, '#e3232f', '◎');
   if (s.ambulans) nokta(s.ambulans, '#fff', '', 6), nokta(s.ambulans, '#e3232f', '+', 4);
   if (s.motor) nokta(s.motor, '#c21b24', 'M');
+  for (const d of s.destek || []) nokta([d[0], d[1]], '#19a35a', d[2], 8);
   x.save(); x.translate(h.px(s.ben.x), h.pz(s.ben.z)); x.rotate(Math.PI - s.ben.a);
   x.fillStyle = '#2f6bff'; x.strokeStyle = '#fff'; x.lineWidth = 2 * b; x.beginPath(); x.moveTo(0, -11 * b); x.lineTo(7 * b, 8 * b); x.lineTo(0, 4 * b); x.lineTo(-7 * b, 8 * b); x.closePath(); x.fill(); x.stroke(); x.restore();
 }

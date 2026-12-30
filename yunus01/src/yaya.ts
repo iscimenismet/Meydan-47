@@ -2,8 +2,10 @@
 import { Yol, uzak, sinirla } from './yol.ts';
 import type { Trafik } from './trafik.ts';
 
-export interface Yaya { id: number; x: number; z: number; a: number; v: number; e: number; yon: number; s: number; taraf: number; bekle: number; gecis: null | [number, number]; yolda: boolean; renk: number; kacis: number; }
+export interface Yaya { id: number; x: number; z: number; a: number; v: number; e: number; yon: number; s: number; taraf: number; bekle: number; gecis: null | [number, number]; yolda: boolean; renk: number; kacis: number; tepki?: string; tepkiT?: number; }
 
+/** Kişiye özel sabit zar: ortak rastgele diziyi bozmaz. */
+const zar = (id: number, n: number) => Math.abs(Math.sin(id * 12.9898 + n * 78.233) * 43758.5453) % 1;
 export class Yayalar {
   yol: Yol; liste: Yaya[] = []; sayac = 1; rast: () => number;
   constructor(yol: Yol, rast: () => number) { this.yol = yol; this.rast = rast; }
@@ -39,7 +41,15 @@ export class Yayalar {
         if (this.yol.gorur(y.x, y.z, nx, nz)) { y.x = nx; y.z = nz; }
         continue;
       }
-      if (y.bekle > 0) { y.bekle -= dt; continue; }
+      // siren duyunca herkes aynı tepkiyi aynı anda vermez
+      if (tr.siren && od < 32) {
+        if (y.tepkiT === undefined) { y.tepkiT = 0.3 + zar(y.id, 1) * 1.8; }
+        else if (y.tepkiT > 0 && (y.tepkiT -= dt) <= 0) {
+          const r = zar(y.id, 2); y.tepki = r < 0.35 ? 'bak' : r < 0.55 ? 'telefon' : r < 0.7 ? 'cekil' : 'aldirma';
+          if (y.tepki === 'cekil') y.kacis = 0.35; else if (y.tepki !== 'aldirma' && !y.gecis) { y.bekle = 3 + zar(y.id, 3) * 3; y.a = Math.atan2(o.x - y.x, o.z - y.z); }
+        }
+      } else if (od > 45) { y.tepkiT = undefined; y.tepki = undefined; }
+      if (y.bekle > 0) { y.bekle -= dt; if (y.bekle <= 0 && y.tepki !== 'cekil') y.tepki = undefined; continue; }
       const [hx, hz] = y.gecis || this.nokta(y.e, y.s, y.taraf);
       const d = uzak(y.x, y.z, hx, hz);
       if (y.gecis || d > 0.3) {

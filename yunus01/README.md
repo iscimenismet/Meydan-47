@@ -11,6 +11,8 @@ npm run dev       # yerelde başlat (aynı ağdaki telefondan da açılır)
 npm test          # mantık ve görev testleri (Node 22+)
 npm run build     # dist/ ve tek dosyalık dist/yunus01.html
 npm run e2e       # tarayıcıda dokunarak oynar (Playwright + Chromium gerekir; önce build)
+node tests/senaryo.mjs                             # motordan in, telsiz, destek, takip, bin: 15 adım (önce build)
+node tests/yakin.mjs                               # karakter, telsiz ve destek araçlarının yakın planları
 node --experimental-strip-types tests/surucu.mjs   # gerçek sürüş fiziğiyle takip botu
 node tests/uzun.mjs                                # uzun dolaşım, bellek/GPU nesnesi
 ```
@@ -43,8 +45,12 @@ three (MIT), vite (MIT), typescript (Apache-2.0), gltf-transform (MIT, yalnız m
 
 ## Grafik varlıkları
 
-- **Motosiklet ve sürücü:** proje sahibinin verdiği `Yunus.glb`. `tools/model.mjs` konileri atar, üçgeni azaltır (101 bin),
-  `varlik/yunus.glb` üretir. Modelin kullanım hakkı proje sahibindedir; yayımlamadan önce kaynağının lisansı doğrulanmalı.
+- **Motosiklet:** proje sahibinin verdiği `Yunus.glb`. `tools/model.mjs` konileri atar, üçgeni azaltır (101 bin),
+  `varlik/yunus.glb` üretir. İçindeki eski sürücü çalışırken sahneden çıkarılır.
+- **Karakter:** proje sahibinin verdiği `YunusSurucu.usdz`. İskeletli model ve 40 animasyon `varlik/YunusSurucu.glb`
+  içindedir (31 kemik, 41 bin üçgen). Yeniden üretme (kaynak `varlik/surucu-kaynak.usdz`, git'e girmez; `pip install usd-core`):
+  `python3 -I tools/rig.py varlik/surucu-kaynak.usdz /tmp/rig.json && node --experimental-strip-types tools/rig.mjs /tmp/rig.json`
+- İki modelin de kullanım hakkı proje sahibindedir; yayımlamadan önce kaynaklarının lisansı doğrulanmalı.
 - **Dokular ve gökyüzü:** Poly Haven, CC0. `python3 tools/dokular.py` indirip küçültür (`varlik/web/`).
 - Araçlar, insanlar, binalar, ağaçlar ve sesler koddan üretilir.
 
@@ -53,14 +59,27 @@ three (MIT), vite (MIT), typescript (Apache-2.0), gltf-transform (MIT, yalnız m
 Fizik tabanlı malzemeler, HDR gökyüzünden ortam ışığı, güneş gölgesi, parlama, hız bulanıklığı, ACES ton eşleme.
 Kalite “Düşük”te son işlem ve gölge kapanır. Kare hızı uzun süre düşük kalırsa kalite kendiliğinden iner.
 
+## Kontroller
+
+Dokunmatik: sol altta sanal çubuk, sağda pedallar (yayayken KOŞ ve ZIPLA), üstte korna, siren, çakar, telsiz, destek,
+menü. “Motordan in / Motora bin” ve şüpheliye yaklaşınca çıkan seçenekler duruma göre görünür.
+Klavye: WASD, Shift koşma, Boşluk atlama/sert fren, F in-bin, E etkileşim, T telsiz, B destek, V kamera, H korna,
+G siren, L çakar, Q dur ihtarı, C arkaya bak, M harita.
+
+## Karakter ve animasyon
+
+`src/anim/`: iskelet ve iki kemikli IK (`iskelet.ts`), pozlar ve adım döngüleri (`pozlar.ts`), klip pişirme (`klip.ts`),
+oyun içi karıştırıcı (`karakter.ts`). Adım fazı alınan yola bağlıdır. Animasyonlar koddan üretilir, hareket yakalama değildir.
+
 ## Bilinen eksikler
 
-- Gerçek telefonda performans ölçülmedi.
-- Normal trafik şerit değiştirmez; otoparktan çıkış, yolcu biniş-iniş animasyonu yok.
-- Fotogerçekçi değildir: insanlar ve trafik araçları basit modellerdir.
-- Ön çatal modelde ayrı parça olmadığı için dönmez; sürücünün kolları gidonu takip etmez.
-- Refüj fiziksel engel değil.
-- Şüphelinin "saklanıp trafiğe karışma" davranışı yok; yaya kaçışı yalnız üçüncü görevde.
-- Telsiz seslendirmesi yok (ton + altyazı). “Sağa yanaşın” korna ve yazıdır; yol açtıran sirendir.
-- Hata ayıklama görünümü çarpışma sınırlarını ve görüş ışınlarını çizmez.
-- Ambulans sıkışırsa bir süre sonra öndeki aracın yanından sıyrılır (fizik dışı).
+- Gerçek telefonda performans ve dokunma hissi ölçülmedi. JS belleği bilgisayar ölçümünde ~1 GB'a çıkabiliyor.
+- Merdiven ve tırmanma yok (haritada merdiven yok). Yayalar kaldırım yüksekliğine adım atmaz.
+- Ayaklar zemin eğimine uyum sağlamaz (zemin düz).
+- Parmaklar tek tek değil, el olarak kapanır/açılır; kumaş simülasyonu yok.
+- Şüpheli, siviller ve ambulans/trafik personeli basit modellerdir; iskeletli karakter yalnız Yunus polislerinde.
+- Türkçe seslendirme cihazın kendi sesidir (yoksa yalnız altyazı); ortam konuşması kaydı yok.
+- Motosikletli NPC'ler, bisikletliler, park yerinden çıkan araç ve açılan araç kapısı yok.
+- Normal trafik şerit değiştirmez. Fotogerçekçi değildir. Refüj fiziksel engel değil.
+- Ön çatal modelde ayrı parça olmadığı için dönmez (gidon ve eller döner).
+- Destek aracı 200 sn içinde ulaşamazsa talep iptal edilir.

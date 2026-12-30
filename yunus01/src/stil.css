@@ -13,6 +13,7 @@ button.basili, button:active { background: var(--mavi); }
 #ust-sag { position: absolute; right: calc(8px + var(--sag)); top: calc(8px + var(--ust)); display: flex; gap: 8px; }
 #ust-sag button { width: 56px; height: 52px; font-size: 11px; line-height: 1.1; }
 #ust-sag button b { display: block; font-size: 18px; }
+#ust-sag { flex-wrap: wrap; justify-content: flex-end; }
 #siren.acik { background: var(--kirmizi); border-color: #fff; } #cakar.acik { background: var(--mavi); border-color: #fff; }
 #gorev { position: absolute; right: calc(8px + var(--sag)); top: calc(68px + var(--ust)); width: 214px; background: var(--lac); border-radius: 12px; padding: 8px 10px; font-size: 12px; line-height: 1.35; }
 #gorev h4 { font-size: 13px; } #gorev .cubuk { height: 9px; background: #333c60; border-radius: 5px; overflow: hidden; margin: 5px 0 2px; } #gorev .cubuk i { display: block; height: 100%; background: #39d37a; }
@@ -35,6 +36,15 @@ button.basili, button:active { background: var(--mavi); }
 #gaz.basili { background: #2fd06c; } #fren.basili { background: #ff4b4b; }
 #eylem { position: absolute; right: calc(16px + var(--sag)); bottom: calc(150px * var(--o) + var(--alt)); width: calc(190px * var(--o)); min-height: 58px; font-size: 16px; background: var(--mavi); border-color: #fff; touch-action: none; }
 #eylem i { display: block; height: 5px; background: #39d37a; width: 0; border-radius: 3px; }
+#inbin { z-index: 2; position: absolute; left: calc(22px + var(--sol)); bottom: calc(112px * var(--o) + var(--alt)); padding: 0 16px; pointer-events: auto; border-color: #fff; touch-action: none; }
+body.solak #inbin { left: auto; right: calc(22px + var(--sag)); }
+#secenek { position: absolute; right: calc(16px + var(--sag)); bottom: calc(216px * var(--o) + var(--alt)); display: flex; flex-direction: column; gap: 6px; } #secenek button { min-height: 40px; width: 130px; font-size: 12.5px; }
+#yaya-dugme { position: absolute; right: calc(12px + var(--sag)); bottom: calc(14px + var(--alt)); display: flex; gap: 12px; align-items: flex-end; } #yaya-dugme button { border-radius: 50%; width: calc(84px * var(--o)); height: calc(84px * var(--o)); touch-action: none; } #zipla { width: calc(70px * var(--o)) !important; height: calc(70px * var(--o)) !important; }
+#yaya-dugme ~ #eylem { bottom: calc(110px * var(--o) + var(--alt)); }
+#destek-liste { position: absolute; left: 50%; transform: translateX(-50%); top: calc(8px + var(--ust)); width: min(440px, calc(100vw - 16px)); max-height: calc(100% - 16px); overflow: auto; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; background: var(--lac); border-radius: 14px; padding: 8px; z-index: 4; touch-action: pan-y; } #destek-liste button { min-height: 44px; font-size: 13px; }
+#destek-durum { position: absolute; left: calc(8px + var(--sol)); top: calc(162px + var(--ust)); font-size: 11.5px; font-weight: 700; } #destek-durum div { background: rgba(12,90,52,.9); border-radius: 7px; padding: 2px 8px; margin-bottom: 3px; }
+#gosterge.yaya #vites, #gosterge.yaya b { display: none; } #gosterge.yaya { font-size: 0; min-width: 130px; } #gosterge.yaya small { font-size: 11px; }
+body.solak #secenek { right: auto; left: 16px; } body.solak #yaya-dugme { right: auto; left: 12px; }
 body.solak #direksiyon { left: auto; right: var(--sag); } body.solak #kol { left: auto; right: calc(20px * var(--o)); } body.solak #ikili { left: auto; right: calc(16px + var(--sag)); }
 body.solak #pedal { right: auto; left: calc(12px + var(--sol)); flex-direction: row-reverse; } body.solak #eylem { right: auto; left: calc(16px + var(--sol)); }
 .ortu { position: absolute; inset: 0; background: rgba(7,12,32,.9); display: flex; flex-direction: column; align-items: center; overflow: auto; touch-action: pan-y; padding: calc(16px + var(--ust)) calc(16px + var(--sag)) calc(16px + var(--alt)) calc(16px + var(--sol)); z-index: 5; }
@@ -55,11 +65,15 @@ body.solak #pedal { right: auto; left: calc(12px + var(--sol)); flex-direction: 
   #mini { width: 100px; height: 100px; } #sokak { max-width: 120px; }
   #altyazi { width: calc(100vw - 20px); top: calc(170px + var(--ust)); }
   #cagri { top: calc(232px + var(--ust)); }
-  #gorev { width: 178px; }
+  #gorev { width: 178px; top: calc(126px + var(--ust)); }
+  #ust-sag { width: 200px; }
+  #destek-durum { top: calc(146px + var(--ust)); }
   #gosterge { left: auto; right: calc(12px + var(--sag)); transform: none; bottom: calc(232px * var(--o) + var(--alt)); }
   #gaz { width: calc(82px * var(--o)); height: calc(112px * var(--o)); } #fren { width: calc(72px * var(--o)); height: calc(84px * var(--o)); }
   #direksiyon { width: 46vw; height: 34vh; }
   #eylem { bottom: calc(140px * var(--o) + var(--alt)); width: calc(160px * var(--o)); }
+  #inbin { bottom: calc(150px * var(--o) + var(--alt)); }
   body.solak #gosterge { right: auto; left: 12px; }
+  #gosterge.yaya { bottom: calc(122px * var(--o) + var(--alt)); }
 }
-@media (max-height: 420px) { #gorev { font-size: 11px; } #menu h1 { font-size: 34px; } #menu button { min-height: 44px; } #mini { width: 104px; height: 104px; } }
+@media (max-height: 420px) { #gorev { top: calc(66px + var(--ust)); } #ust-sag button { width: 52px; } #secenek { right: 222px; bottom: calc(14px + var(--alt)); } #gorev { font-size: 11px; } #menu h1 { font-size: 34px; } #menu button { min-height: 44px; } #mini { width: 104px; height: 104px; } }
