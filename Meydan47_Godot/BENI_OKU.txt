@@ -47,6 +47,15 @@ betik/ses.gd         sesler (koddan üretilir)
 KISAYOLLAR
 Boşluk anons · P durdur · Y araç yerleşimi · R döndür · 1-9 ekip seç · Esc menü · Tekerlek veya iki parmak yakınlaştırma
 
+SÜRÜM 5.34.0
+- Dağ operasyonu: tim artık tek parça. Tim seçmek yok: yere dokun, hepsi oraya gider; düşmana dokun, ateş ona toplanır.
+  "Kampa ilerle"ye bir kez basmak yeter, tim hedef hedef kendi yürür.
+- Bir helikopter havada kalır ve komut beklemeden ateş eder; Helikopter düğmesi 12 saniye yoğun ateş açtırır.
+- Mağaraların içine girilir (tavanı kesit görünür), içerideki silahlı temizlenir.
+- Komandolar helikopterden atlayarak iner.
+- Yangın uçağı artık uzaktan gelip uzakta kaybolur, yamaca girmez, soldan sağa geçer; su efekti hafifledi.
+  Küçük uçak kendiliğinden büyüğün yanına eklenmez; hangi uçağın geleceği düğmede yazar.
+
 SÜRÜM 5.33.0
 - Yeni görev: "Dağ operasyonu: Kartalkaya kampı". İki askeri helikopter 12 komandoyu (üç tim) indirir,
   tim vadiden 380 m yürür, kamptaki silahlıları etkisiz bırakır, iki mağarayı arar, helikopterle tahliye olur.

@@ -15,7 +15,8 @@ const MENZIL := 10.5                # hortumun ulaştığı uzaklık
 const TOP_MENZIL := 19.0            # araç üstü su topu
 const KOVA := 6.0                   # helikopter kovasının ıslattığı yarıçap
 const HAT := Vector2(36, 10)        # uçağın su şeridi
-const UCAK_HIZ := 26.0
+const UCAK_HIZ := 26.0                 # atış geçişindeki hız
+const UCAK_UZAK := 330.0               # bu kadar uzakta belirir ve kaybolur: ekranın çok dışında
 const UCAK_BEKLE := 34.0
 const KARISIM_SN := 110.0             # uçağın geciktirici karışımı bu kadar süre alevi tutar
 const KARISIM := Color(.84, .2, .16)  # gerçek geciktirici gibi kırmızı: nereye atıldığı havadan görünür
@@ -1518,15 +1519,19 @@ func _heli_yolla(a: Dictionary, p: Vector2) -> void:
 
 func ucak_at(p: Vector2) -> void:
 	var l := ucaklar().filter(func(a): return a.get("hal", "") == "hazir")
+	l.sort_custom(func(a, b): return a.tip < b.tip)      # ikisi de hazırsa önce büyüğü
 	if l.is_empty(): return s.soyle("Uçak karışım alıyor, %d saniye." % maxi(1, bekleme(ucaklar())))
 	# Şerit alevin cephesi boyunca uzanır: rüzgâra dik.
 	var d := ruzgar.orthogonal() if orman else Vector2.RIGHT
 	if d.x < 0: d = -d
+	# Geçiş ekranda soldan sağa okunsun: kameranın üstüne doğru ya da ondan uzağa uçmaz.
+	d = Vector2(maxf(d.x, .2), clampf(d.y, -.35, .35)).normalized()
 	hat = {"c": p, "d": d}
 	l[0].hal = "ucus"
-	l[0].u = -140.0
-	l[0].p = p - d * 140.0
-	l[0].yuk = ucak_irtifa(p, d)
+	l[0].u = -UCAK_UZAK
+	l[0].p = p - d * UCAK_UZAK
+	l[0].taban = ucak_irtifa(p, d)
+	l[0].yuk = maxf(l[0].taban, yer_y(l[0].p) + 9.0)
 	if l[0].has("g"):
 		l[0].g.son = l[0].p
 		l[0].g.yon = s._yone(d)
@@ -1565,8 +1570,11 @@ func _ucak_adim(a: Dictionary, dt: float) -> void:
 				a.indi = true
 		"ucus":
 			var once: float = a.u
-			a.u += UCAK_HIZ * dt
+			# Uzakta hızlı gelir, atışa yaklaşırken ağırlaşır: bekleme uzamaz, geçiş seçilir.
+			a.u += UCAK_HIZ * lerpf(1.0, 2.6, smoothstep(90.0, 200.0, absf(a.u))) * dt
 			a.p = hat.c + hat.d * a.u
+			# Yol üstünde yamaç varsa yumuşakça yükselir, içine girmez.
+			a.yuk = move_toward(a.yuk, maxf(a.taban, yer_y(a.p + hat.d * 25.0) + 9.0), 22.0 * dt)
 			a.g.yon = s._yone(hat.d)
 			if once < 14 and a.u >= 14:      # su yere indiğinde söndürür
 				var n := karisim_at(_serit)
@@ -1577,7 +1585,7 @@ func _ucak_adim(a: Dictionary, dt: float) -> void:
 						s._vur(x[0], x[1], 999)
 				s.soyle("Tonlarca karışım ekibin üstüne düştü! Atıştan önce ekibi çek." if not vur.is_empty() else "Uçak karışımı bıraktı, %d alev söndü. Kırmızı şeridi alev geçemez." % n if n > 0 else "Kırmızı şerit hazır: alev burayı bir süre geçemez.", 4)
 				Ses.gurultu("su", 1.4, .4, .6)
-			if a.u > 140:
+			if a.u > UCAK_UZAK:
 				a.hal = "dol"
 				a.bek = UCAK_BEKLE if a.tip == UCAK else KUCUK_UCAK_BEKLE
 				hat = null
@@ -1963,9 +1971,13 @@ func dugmeler(mod: String, mod_ac: Callable) -> Array:
 		if b < 0:
 			if buyuk and Oyun.bos(x[3]) > 0: l.append([x[1], x[0], func():
 				s.destek_cagir(x[3])
-				Ses.siren(), "", 2, "Merkezden iste"])
+				Ses.siren(), "", 2, ("Küçük · iste" if x[3] == 47 else "Büyük · iste") if x[0] == "ucak" else "Merkezden iste"])
 			continue
-		l.append([x[1], x[0], mod_ac.bind(x[0]), "yesil" if mod == x[0] else "gri" if b > 0 and x[0] != "heli" else "turuncu", 1, "Yere dokun" if mod == x[0] else ("Devral" if heli_oto() else "%d sn" % b) if b > 0 and x[0] == "heli" else "%d sn" % b if b > 0 else "Su dolu" if x[0] == "heli" else "Karışım dolu"])
+		var ad := ""      # hangi uçağın geleceği düğmede yazar
+		if x[0] == "ucak":
+			var hazir_ := ucaklar().filter(func(a): return a.get("hal", "") == "hazir")
+			ad = "Büyük" if (hazir_ if not hazir_.is_empty() else ucaklar()).any(func(a): return a.tip == UCAK) else "Küçük"
+		l.append([x[1], x[0], mod_ac.bind(x[0]), "yesil" if mod == x[0] else "gri" if b > 0 and x[0] != "heli" else "turuncu", 1, "Yere dokun" if mod == x[0] else ("Devral" if heli_oto() else "%d sn" % b) if b > 0 and x[0] == "heli" else "%d sn" % b if b > 0 else "Su dolu" if x[0] == "heli" else "%s · dolu" % ad])
 	var p := pompalar()
 	if not p.is_empty() and not Oyun.hile("gaz"):
 		var dol := p.filter(func(a): return a.has("dol"))
@@ -2128,15 +2140,15 @@ func _perde(a: Dictionary, dt: float) -> void:
 	var yan := d.orthogonal()
 	var ust: float = a.yuk - .2
 	var dusus: float = maxf(1.0, (ust - yer_y(a.p)) / 11.0)      # yüksekten atışta su daha hızlı iner
-	for i in ef.adet(700, dt):
+	for i in ef.adet(380, dt):
 		var q: Vector2 = a.p + yan * randf_range(-1.2, 1.2) - d * (1.0 + randf() * UCAK_HIZ * dt)
 		ef.at("su", Vector3(q.x, ust, q.y), ef.v3(d * randf_range(5, 13) + yan * randf_range(-2.4, 2.4), randf_range(-11, -4) * dusus), randf_range(.8, 1.2), .6, randf_range(1.3, 2.4), Color(.82, .2, .17, .9), 3, -8, .3, .2, .12)
 	# Aşağı doğru kabaran, ardında asılı kalan perde
-	for i in ef.adet(330, dt):
+	for i in ef.adet(170, dt):
 		var q: Vector2 = a.p + yan * randf_range(-1.6, 1.6) - d * (1.5 + randf() * UCAK_HIZ * dt)
 		var in_ := randf()
 		ef.at("kopuk", Vector3(q.x, ust - randf() * 1.5, q.y), ef.v3(d * randf_range(2, 11) + yan * randf_range(-3.0, 3.0), (-3.0 - in_ * 11.0) * dusus), randf_range(1.5, 2.5), .9, 2.6 + in_ * 3.4, Color(.9, randf_range(.3, .42), .3, randf_range(.26, .46)), 0, -1.6, 1.0, .5)
-	for i in ef.adet(120, dt):
+	for i in ef.adet(70, dt):
 		var y := Vector2.from_angle(randf() * TAU)
 		var q: Vector2 = a.p - d * randf_range(0, 5) + yan * randf_range(-4, 4)
 		ef.at("kopuk", _v(q, .5), ef.v3(d * randf_range(2, 6) + y * 2.5, randf_range(.5, 2.6)), randf_range(1.6, 2.4), 1.0, randf_range(2.8, 4.6), Color(.88, .42, .36, .3), 0, -.3, 1.3, .8, 0, .9)

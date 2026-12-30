@@ -270,7 +270,7 @@ func _draw() -> void:
 	if saha.ambulans != null: etiket(nok(saha.ambulans.p, 3.4), "112", Color("b11a34"), 14)
 	for x in saha.ekipler:
 		var u = saha.saglam(x)
-		if u.is_empty(): continue
+		if u.is_empty() or saha.konvoy is Dag: continue      # dağda tim tek parça: tek etiket Dag çizer
 		var p := nok(u[0].p, 3.0)
 		for q in ekip_yer: if q[0].grow(2).has_point(p): p.y -= 24
 		for q in nokta_yer: if q[0].grow_individual(20, 13, 20, 13).has_point(p): p.y = q[0].position.y - 15      # bölge adını örtmez

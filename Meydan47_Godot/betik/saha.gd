@@ -4117,7 +4117,7 @@ func _ciz() -> void:
 				continue
 			if e.tip != "k9" and not u.hareket and not u.yere and u.salla <= 0 and u.at > 2 and _durgun(u, u.p, say): continue
 			if not u.has("fark"): u.fark = [Uniforma.fark(e.no * 131 + u.no * 17 + 5)]
-			_kukla(_birim_mm(e.tip), _sirala(say, e.tip) if _gorunur(u.p) else -1, u, u.p, u.yon, 0, _ekip_eylem(e, u), u.fark, u.get("egik", 0.0))
+			_kukla(_birim_mm(e.tip), _sirala(say, e.tip) if _gorunur(u.p) else -1, u, u.p, u.yon, u.get("atla", 0.0), _ekip_eylem(e, u), u.fark, u.get("egik", 0.0))
 			if e.tip == "k9" and not u.yere and k < 12:
 				var yn: float = u._v.yon
 				var c: Vector2 = u.p + Vector2(cos(yn), -sin(yn)) * .8 - Vector2(sin(yn), cos(yn)) * .5
@@ -4307,7 +4307,7 @@ func _arac_ciz(a: Dictionary, dt: float) -> void:
 func _motor_sesi(a: Dictionary) -> void:
 	if a.tip == 30: return
 	if not a.tip in Yangin.UCAKLAR: return Ses.motor("heli", .3 if a.yol.is_empty() and a.get("hal", "") != "dok" else .6)
-	if a.get("hal", "") == "ucus": Ses.motor("ucak", clampf(1.0 - absf(a.u) / 165.0, .12, 1.0) * .85)
+	if a.get("hal", "") == "ucus": Ses.motor("ucak", clampf(1.0 - absf(a.u) / 300.0, .05, 1.0) * .85)
 	elif a.get("hal", "") == "gel" and a.bek < 5: Ses.motor("ucak", .04 + (5.0 - a.bek) * .025)
 
 ## TOMA ve itfaiye su topu hedefe döner, namlu hizalanınca su çıkar. Merdiven yangında kalkar.

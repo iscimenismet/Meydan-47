@@ -625,6 +625,7 @@ func filo_kur(r: Dictionary, hepsi := false) -> Array:
 		if sec.is_empty(): return []
 	for a in q.fleet + tercih + veri.sira:
 		if a in YANGIN_HAVA and q.kind != "fire": continue
+		if a == 47 and 43 in sec: continue      # büyük uçak gidiyorsa küçüğü kendiliğinden eklenmez
 		if a in ASKERI_HAVA and not q.has("harekat") or q.has("dag") and a != 14: continue
 		while not yeterli(r, sec) and sec.size() < 9 and kalan[a] > 0 and veri.guc[a] > 0:
 			kalan[a] -= 1

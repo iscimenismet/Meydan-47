@@ -341,26 +341,38 @@ func _tasev(p: Vector2, w: float, l: float, tur: String) -> void:
 		_engel(p + q[0], 0.0, q[1], yk)
 
 ## Kaya yığını içinde karanlık ağız, ahşap destek, içeride sandıklar.
+## Mağaranın tavanı kesittir: ağız ve duvarlar durur, içerisi yukarıdan görünür ve tim içine girer.
 func _magara(kayalar: Array, p: Vector2) -> void:
-	for i in 26:
-		var a := PI * i / 25.0
-		var q := p + Vector2(cos(a) * _r(3.6, 4.6), -sin(a) * _r(1.0, 4.0) - 1.0)
-		var o := _r(1.3, 2.6)
-		kayalar.append(Transform3D(Basis(Vector3.UP, _r(0, TAU)).scaled(Vector3(o, o * _r(1.0, 1.7), o)), _v(q, -.3)))
-	for i in 7:
-		var o := _r(1.8, 2.8)
-		kayalar.append(Transform3D(Basis(Vector3.UP, _r(0, TAU)).scaled(Vector3(o, o, o)), _v(p + Vector2(-4.5 + i * 1.5, -3.2), 2.9 + _r(0, .7))))
+	# Yan ve arka duvarlar: üst üste iki sıra kaya.
+	var iz: Array = []
+	for i in 9:
+		for sx in [-1.0, 1.0]: iz.append(p + Vector2(sx * _r(4.8, 5.4), .6 - i * 1.15))
+	for i in 11: iz.append(p + Vector2(-5.0 + i, _r(-10.0, -9.4)))
+	for q in iz:
+		var o := _r(1.1, 1.6)
+		kayalar.append(Transform3D(Basis(Vector3.UP, _r(0, TAU)).scaled(Vector3(o, o * _r(1.1, 1.7), o)), _v(q, -.3)))
+		var o2 := o * _r(.6, .8)
+		kayalar.append(Transform3D(Basis(Vector3.UP, _r(0, TAU)).scaled(Vector3(o2, o2, o2)), _v(q, o * 1.25)))
 	var b := Modeller.Kurucu.new()
-	b.kutu(0, 0, -2.3, 4.2, 3.0, .2, Color("0c0906"))
-	b.kutu(0, .01, -.9, 4.0, .02, 2.8, Color("2a2118"))
-	for sx in [-1.85, 1.85]: Esya.sil(b, Vector3(sx, 0, .2), Vector3(sx, 2.7, .2), .15, .13, Color("5a3e22"), 6)
-	b.kutu(0, 2.65, .2, 4.3, .24, .28, Color("5a3e22"))
+	b.kutu(0, .02, -4.4, 9.0, .03, 10.0, Color("241c14"))
+	for sx in [-2.6, 2.6]: Esya.sil(b, Vector3(sx, 0, .6), Vector3(sx, 2.9, .6), .17, .14, Color("5a3e22"), 6)
+	b.kutu(0, 2.85, .6, 5.8, .26, .3, Color("5a3e22"))
+	# Arka duvar boyunca depo, yerde yataklar, ortada masa ve fener.
+	for i in 4: b.kutu(-3.2 + i * .85, 0, -8.1, .75, .55, .6, Color("5d6238"), 1.0, _r(-.15, .15))
+	for i in 2: b.kutu(-2.9 + i * .9, .55, -8.1, .7, .45, .55, Color("4c5230"), 1.0, _r(-.15, .15))
 	for i in 3:
-		b.kutu(-1.1 + i * .2, i * .42, -1.6, 1.0, .42, .6, Color("5d6238"), 1.0, _r(-.1, .1))
-		b.kutu(1.2, 0, -1.5 + i * .5, .42, .5, .42, Color("4c5230"))
-	b.kutu(.3, .9, -1.9, .18, .24, .18, Color("ffcf6a"))
+		b.kutu(3.4, .04, -2.6 - i * 2.1, 1.0, .16, 1.8, Color("6b5b3e"))
+		b.kutu(3.4, .2, -3.3 - i * 2.1, .7, .14, .35, Color("8d8266"))
+	b.kutu(-3.3, .75, -4.0, 1.1, .08, 1.7, Color("6a4a2a"))
+	for x in [-3.75, -2.85]: for z in [-4.75, -3.25]: b.kutu(x, 0, z, .09, .75, .09, Color("4a3318"))
+	b.kutu(-3.3, .84, -3.7, .55, .02, .7, Color("d9d0b4"))
+	b.kutu(-3.3, .84, -4.4, .4, .28, .25, Color("39402c"))
+	b.kutu(2.2, .1, -8.3, .22, .34, .22, Color("ffcf6a"))
+	for i in 3: Esya.sil(b, Vector3(1.0 + i * .3, 0, -8.6), Vector3(1.05 + i * .3, 1.35, -8.9), .04, .03, Color("1c1e18"), 5)
 	_koy(b, p, 0.0)
-	for sx in [-3.4, 3.4]: _engel(p + Vector2(sx, -.8), 0.0, Vector2(1.2, 1.8), 3.0)
+	for sx in [-5.0, 5.0]: _engel(p + Vector2(sx, -4.4), 0.0, Vector2(.8, 5.2), 3.0)
+	_engel(p + Vector2(0, -9.8), 0.0, Vector2(5.6, .7), 3.0)
+	for sx in [-4.0, 4.0]: _engel(p + Vector2(sx, .6), 0.0, Vector2(1.4, .6), 3.0)
 
 func _pikap(p: Vector2, aci: float) -> void:
 	var b := Modeller.Kurucu.new()

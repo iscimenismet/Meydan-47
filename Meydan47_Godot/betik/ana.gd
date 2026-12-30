@@ -2676,6 +2676,7 @@ func _process(dt: float) -> void:
 			if saha.konvoy is Dag: geri_ *= clampf((uzaklik - 9.0) / 35.0, 0.0, 1.0)      # yakın bakışta dokunulan yer ortada kalır
 			var h := Vector3(hedef.x, saha.yer_y(hedef), hedef.y) + Vector3(0, 0, geri_).rotated(Vector3.UP, kam_aci)
 			kam.near = clampf(uzaklik * .12, .5, 8.0)
+			kam.far = 420.0 if saha.yangin == null else 900.0      # uzaktan gelen uçak kesilmez
 			Isik.golge(saha.gunes, uzaklik)
 			saha.cakar_isigi(hedef)
 			kam.look_at_from_position(h + Vector3(0, .8, .6).rotated(Vector3.UP, kam_aci) * uzaklik, h)
