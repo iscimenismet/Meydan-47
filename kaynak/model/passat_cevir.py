@@ -87,7 +87,8 @@ def ekle(ad, t, renk, uv=(0, 0), uv2=(0, 0)):
             q["v"].append(tri[i].round(4).tolist()); q["n"].append(nn[i].round(3).tolist())
             q["c"].append(renk); q["uv"].append(list(uv)); q["uv2"].append(list(uv2))
 
-# Marka amblemi alınmaz: ön ve arkadaki yuvarlak işaretin yerine kurgusal baklava konur. [y, z, yarıçap]
+# Marka amblemi alınmaz: ön ve arkadaki yuvarlak işaretin yerine düz bir krom çıta konur
+# (baklava biçimi gerçek bir markanın logosuna benziyordu). [y, z, yarıçap]
 AMBLEM = [(.69, 2.47, .1), (.84, -2.43, .08)]
 
 def ambleksiz(v):
@@ -100,9 +101,9 @@ def ambleksiz(v):
 
 def baklava(y, z, r):
     s = np.sign(z)
-    p = [np.array([0, y + r, z]), np.array([r, y, z]), np.array([0, y - r, z]), np.array([-r, y, z])]
+    p = [np.array([x * r * 1.5, y + h * r * .2, z]) for x, h in ((-1, 1), (1, 1), (1, -1), (-1, -1))]
     c = np.array([0, y, z + s * .002])
-    ic = [c + (q - c) * .55 for q in p]
+    ic = [c + (q - c) * .3 for q in p]
     t = []
     for i in range(4):
         a, b, cc, d = p[i], p[(i + 1) % 4], ic[(i + 1) % 4], ic[i]

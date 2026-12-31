@@ -2,7 +2,7 @@
   python3 yeni_cevir.py /tam/yol/yeni.json
   cd ../../Meydan47_Godot && godot --headless -s ../kaynak/model/askeri_paketle.gd -- /tam/yol/yeni.json
 Gerekenler: numpy, fast_simplification. Modellerde burun +X; oyunda -Z.
-Marka amblemleri alınmaz: yıldız ve jant göbeği yerine kurgusal baklava işareti konur; marka, kurum yazıları ve
+Marka amblemleri alınmaz: yıldız ve jant göbeği yerine düz bir krom çıta konur; marka, kurum yazıları ve
 tescil harfleri depo kopyasında da yoktur (yazıları oyun kendisi koyar). Depo amblemi çeviride ayıklanır."""
 import json, os, sys
 import numpy as np
@@ -22,12 +22,12 @@ def amblem_parcasi(model, dugum, mat, lo, hi, n):
     return dugum.startswith("Wheel") and n == 36                  # jant göbeğindeki üç kollu yıldız
 
 def baklava(y, x, yy, z, r, eksen):
-    """Kurgusal işaret: içi boş baklava. eksen 0: x'e bakar, 2: z'ye bakar."""
+    """Kurgusal işaret: düz çıta. eksen 0: x'e bakar, 2: z'ye bakar."""
     u = np.array([0, 0, 1.0]) if eksen == 0 else np.array([1.0, 0, 0])
     v = np.array([0, 1.0, 0])
     m = np.array([x, yy, z])
-    dis = [m + v * r, m + u * r, m - v * r, m - u * r]
-    ic = [m + (p - m) * .55 for p in dis]
+    dis = [m + u * x * r * 1.5 + v * h * r * .2 for x, h in ((-1, 1), (1, 1), (1, -1), (-1, -1))]
+    ic = [m + (p - m) * .3 for p in dis]
     t = []
     for i in range(4):
         a, b, c, d = dis[i], dis[(i + 1) % 4], ic[(i + 1) % 4], ic[i]
