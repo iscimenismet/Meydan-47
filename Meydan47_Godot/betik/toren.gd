@@ -137,6 +137,8 @@ static func _oy(ag: Mesh, x0: float, r: Rect2) -> ArrayMesh:
 		var nr: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
 		var renk: PackedColorArray = a[Mesh.ARRAY_COLOR]
 		var uv: PackedVector2Array = a[Mesh.ARRAY_TEX_UV]
+		# Tekerlek verisi (dönme merkezi) UV2'dedir; kaybolursa teker tavana fırlar.
+		var uv2 = a[Mesh.ARRAY_TEX_UV2]
 		var idx: PackedInt32Array = a[Mesh.ARRAY_INDEX]
 		var st := SurfaceTool.new()
 		st.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -145,7 +147,7 @@ static func _oy(ag: Mesh, x0: float, r: Rect2) -> ArrayMesh:
 			var ilgili := false
 			for j in 3:
 				var i := idx[t + j]
-				uc.append([v[i], nr[i], renk[i], uv[i]])
+				uc.append([v[i], nr[i], renk[i], uv[i], uv2[i] if uv2 != null else Vector2.ZERO])
 				if v[i].x > x0: ilgili = true
 			var parcalar := [uc]
 			if ilgili:
@@ -158,6 +160,7 @@ static func _oy(ag: Mesh, x0: float, r: Rect2) -> ArrayMesh:
 						st.set_normal(x[1])
 						st.set_color(x[2])
 						st.set_uv(x[3])
+						st.set_uv2(x[4])
 						st.add_vertex(x[0])
 		st.index()
 		st.commit(o)
@@ -175,7 +178,7 @@ static func _kirp(p: Array, eksen: int, sinir: float, ustu: bool) -> Array:
 		if da >= 0.0: o.append(a)
 		if (da >= 0.0) != (db >= 0.0):
 			var t := da / (da - db)
-			o.append([a[0].lerp(b[0], t), a[1].lerp(b[1], t).normalized(), a[2].lerp(b[2], t), a[3].lerp(b[3], t)])
+			o.append([a[0].lerp(b[0], t), a[1].lerp(b[1], t).normalized(), a[2].lerp(b[2], t), a[3].lerp(b[3], t), a[4].lerp(b[4], t)])
 	return o
 
 ## Arka kabin: taban, tavan, karşı kapı, arka koltuk, ön koltuğun sırtı ve tavan lambası.
