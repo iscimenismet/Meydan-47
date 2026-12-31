@@ -258,6 +258,16 @@ func konus(kim: String, metin: String, ses := 1.0) -> float:
 		_replik.volume_db = linear_to_db(ses)
 		_replik.play()
 	return w.get_length()
+## Helikopter kabini konuşması (ses/kabin).
+func kabin(ad: String) -> void:
+	if not Oyun.k.ses or DisplayServer.get_name() == "headless": return
+	if _replik == null:
+		_replik = AudioStreamPlayer.new()
+		add_child(_replik)
+	_replik.stream = _yukle("kabin/" + ad)
+	_replik.volume_db = 0.0
+	_replik.play()
+
 func sus() -> void:
 	_kuyruk.clear()
 	if _telsizci != null: _telsizci.stop()

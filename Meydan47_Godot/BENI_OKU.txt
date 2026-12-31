@@ -1,3 +1,10 @@
+SÜRÜM 5.54.0 — Kartalkaya helikopter indirmesine ara sahne
+- Helikopter iniş alanına yaklaşınca 36 saniyelik sahne açılır (ayarlarda sinema açıksa), "Geç" ile atlanır.
+- Vadide alçalış, kabin içi (altı komando, kabin ses paketi, dudak ve mimik), tim liderinin işareti,
+  ekipman kontrolü, toz ve ot, sürgülü kapı, sırayla atlayış, bot yakın planı, oyun kamerasına yükseliş.
+- Geçilse de bitse de tim aynı yerlerde hazır olur.
+- Yeni: betik/dag_sinema.gd, betik/komando_rig.gd, betik/kabin_soz.gd, ses/kabin/, ../kaynak/ses/kabin.py
+
 SÜRÜM 5.53.1
 - Konvoy sinematiği: viraj dönülünce uyarılar adamlar uzaktayken söyleniyor ve araç yavaşlayarak duruyor. Yolu kesen
   araçlar 14 m ileri alındı; araç önlerine dayanmıyor.

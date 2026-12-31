@@ -7,6 +7,7 @@ extends Harekat
 
 const HELI := 14
 const HELI_EN_COK := 3
+const FILM_MESAFE := 52.0            # iniş alanına bu kadar kala ara sahne başlar
 const INIS := [Vector2(-15, DagHarita.LZ_Z), Vector2(15, DagHarita.LZ_Z), Vector2(0, DagHarita.LZ_Z - 5)]
 const ALMA_YER := [Vector2(-9, -112), Vector2(9, -112), Vector2(0, -92)]
 const CAGRI_SN := 20.0              # çağrılan helikopterin havada kaldığı süre
@@ -130,6 +131,9 @@ func _ucus(h: Dictionary, dt: float) -> void:
 	match h.hal:
 		"gel":
 			a.yuk = move_toward(a.yuk, 9.0, 1.6 * dt)
+			if film_iste and h.sira == 0 and a.p.distance_to(h.hedef) < FILM_MESAFE:
+				film_iste = false
+				film_bekle = true      # arayüz ara sahneyi açar (DagSinema)
 			if _git(a, h.hedef, 17.0, dt) < .5: _hal(h, "in")
 		"in":
 			a.yuk = move_toward(a.yuk, 0.0, 2.6 * dt)
@@ -203,11 +207,44 @@ func _indir_biri(h: Dictionary) -> void:
 	var yan_: float = 1.0 if h.sira == 1 else -1.0
 	var kapi: Vector2 = h.a.p + Vector2(yan_ * 1.8, .4)
 	var u := {"atla": 1.1, "p": kapi, "yol": [], "can": 100.0, "yere": false, "yon": 0.0, "hareket": false, "koru": 0.0, "salla": 0.0, "bek": 0.0, "no": e.u.size(), "gorev": null, "tutsak": null, "is_": "", "mud": 0.0, "hed": null, "hk": null, "hd": 99.0, "alev": null, "at": 9.0, "atis": ""}
-	var toplan := Vector2([-7.0, 0.0, 7.0][t % 3], DagHarita.LZ_Z - 14.0 + (t / 3) * 5.0)
 	tim.kaydet(u, h.sira * 6 + no)
-	u.inis_yol = [kapi + Vector2(yan_ * 3.0, 0), toplan + Vector2((e.u.size() % 2) * 1.2 - .6, (e.u.size() / 2) * 1.3)]
+	u.inis_yol = [kapi + Vector2(yan_ * 3.0, 0), toplanma(t, e.u.size())]
 	e.u.append(u)
 	if h.indirilen == 1: Ses.telsiz()
+
+## t. timin idx. komandosunun inişten sonra duracağı yer.
+func toplanma(t: int, idx: int) -> Vector2:
+	return Vector2([-7.0, 0.0, 7.0][t % 3], DagHarita.LZ_Z - 14.0 + (t / 3) * 5.0) + Vector2((idx % 2) * 1.2 - .6, (idx / 2) * 1.3)
+
+## Ara sahne bitti ya da geçildi: bütün komandolar yerlerinde, helikopterler boş kalkar.
+func film_bitti() -> void:
+	film_iste = false
+	film_bekle = false
+	for h in heliler:
+		var a: Dictionary = h.a
+		a.p = h.hedef
+		a.hp = a.p
+		a.onc = a.p
+		a.yuk = 0.0
+		a.ha = 0.0
+		while h.indirilen < 6: _indir_biri(h)
+		_hal(h, "kalk")
+	for e in s.ekipler:
+		for u in e.u:
+			if not u.has("inis_yol"): continue
+			u.p = u.inis_yol[-1]
+			u.yol = []
+			u.yon = 0.0
+			u.erase("inis_yol")
+			u.erase("atla")
+	kamera_atla = true
+	tim._indi = true      # iniş gösterildi (ya da geçildi): oyunun kısa iniş planı bir daha oynamaz
+	_indi()
+
+func _indi() -> void:
+	evre = "pusu"
+	s.baslat()
+	s.soyle("Tim indi. Kamp 380 metre kuzeyde: Kampa ilerle’ye bas, tim kendi yürür. Yere dokunursan oraya gider.", 7)
 
 ## Komandolar indi mi?
 func indi_mi() -> bool: return heliler.all(func(h): return h.indirilen >= 6)
@@ -244,10 +281,7 @@ func adim(dt: float) -> void:
 		for p in duman: s.efekt.at("duman", p, Vector3(randf_range(-.1, .4), randf_range(.8, 1.3), randf_range(-.2, .2)), randf_range(2.5, 4.0), .3, 2.0, Color(.3, .28, .27, .34), 0, .02, .3, .2)
 	tim.adim(self, dt)
 	if evre == "yol":
-		if indi_mi():
-			evre = "pusu"
-			s.baslat()
-			s.soyle("Tim indi. Kamp 380 metre kuzeyde: Kampa ilerle’ye bas, tim kendi yürür. Yere dokunursan oraya gider.", 7)
+		if indi_mi(): _indi()
 		return
 	if not _eb.is_empty(): _eb_adim(dt)
 	var dostlar := korumalar()

@@ -1525,11 +1525,21 @@ func _sinema_ac(r) -> void:
 	sinema.bitti.connect(_sinema_kapat)
 	sinema.kur(saha, kam, dikey, gordu, _pay(), telefon)
 
+## Ara sahne oyuna dönerken kameranın varacağı yer: saha kamerasıyla aynı hesap.
+func _sinema_bakisi(c: Vector2) -> Array:
+	var u := 36.0 if dikey else 26.0
+	var geri: float = (4 if dikey else (5 if telefon else 2)) * clampf((u - 9.0) / 35.0, 0.0, 1.0)
+	var h := Vector3(c.x, saha.yer_y(c), c.y) + Vector3(0, 0, geri).rotated(Vector3.UP, kam_aci)
+	return [h + Vector3(0, .8, .6).rotated(Vector3.UP, kam_aci) * u, h]
+
 ## Konvoy pusuya yaklaşınca araç içi sinematik; bitince pusu başlar.
 func _pusu_filmi() -> void:
 	arka.visible = false
 	ust.visible = false
-	sinema = KonvoySinema.new()
+	if saha.konvoy is Dag:
+		sinema = DagSinema.new()
+		sinema.bakis_al = _sinema_bakisi
+	else: sinema = KonvoySinema.new()
 	add_child(sinema)
 	sinema.bitti.connect(_sinema_kapat)
 	sinema.kur(saha, kam, dikey, false, _pay(), telefon)
@@ -1548,7 +1558,7 @@ func _sinema_kapat() -> void:
 	if saha != null and ekran == "saha": _saha_hazir()
 
 func _saha_hazir() -> void:
-	if saha.konvoy != null and saha.konvoy.uzun and saha.konvoy.evre == "yol": saha.konvoy.film_iste = Oyun.k.sinema == 1
+	if saha.konvoy != null and (saha.konvoy.uzun or saha.konvoy is Dag and not saha.konvoy is Karayel) and saha.konvoy.evre == "yol": saha.konvoy.film_iste = Oyun.k.sinema == 1
 	# İlk vardiyada oyuncu önce oyunu tanır; sonrasında menüden kapatılabilir.
 	if GorevPlani.buyuk(saha) and Oyun.k.get("plan", true) and Oyun.k.vardiya != 1 and not saha.has_meta("planlandi"):
 		saha.set_meta("planlandi", true)
