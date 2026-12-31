@@ -154,8 +154,13 @@ func _planla(kisa: bool) -> void:
 	if not kisa:
 		if s.kusatma != null:
 			# Dışarıdan: önce cephe boyunca, sonra arka çıkışın üstünden.
-			planlar[0] = {"sn": 3.4, "k0": Vector3(16, 13, 34) * u, "k1": Vector3(7, 7, 24) * u, "b0": Vector3(0, 4, -4), "b1": Vector3(0, 4, -4), "fov": 44.0}
-			planlar.append({"sn": 3.0, "k0": Vector3(-26, 11, -31) * u, "k1": Vector3(-14, 9, -33) * u, "b0": Vector3(0, 2, -11), "b1": Vector3(0, 2, -11), "fov": 42.0})
+			if dikey:
+				# Dikey ekranda geri gitmek kamerayı komşu çatıların arkasına sokar: yakında ve yüksekte kalıp açı genişletilir.
+				planlar[0] = {"sn": 3.4, "k0": Vector3(8, 17, 27), "k1": Vector3(3, 11, 23), "b0": Vector3(0, 4, -3), "b1": Vector3(0, 4, -3), "fov": 62.0}
+				planlar.append({"sn": 3.0, "k0": Vector3(2, 21, -41), "k1": Vector3(-1, 17, -37), "b0": Vector3(0, 3, -12), "b1": Vector3(0, 3, -12), "fov": 56.0})
+			else:
+				planlar[0] = {"sn": 3.4, "k0": Vector3(16, 13, 34), "k1": Vector3(7, 7, 24), "b0": Vector3(0, 4, -4), "b1": Vector3(0, 4, -4), "fov": 44.0}
+				planlar.append({"sn": 3.0, "k0": Vector3(-26, 11, -31), "k1": Vector3(-14, 9, -33), "b0": Vector3(0, 2, -11), "b1": Vector3(0, 2, -11), "fov": 42.0})
 		elif s.savunma != null:
 			# Önce binanın önü, sonra sokağın başında toplanan kalabalık.
 			var sk: Dictionary = Savunma.SOKAK[s.savunma.o.dalga[0].yol[0]]

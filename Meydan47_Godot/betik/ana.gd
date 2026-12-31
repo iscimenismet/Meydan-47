@@ -3255,6 +3255,7 @@ func _dokun(p: Vector2) -> void:
 			for o in saha.secililer(): saha.bolgeye(o, kn)
 			return Ses.tik()
 		if saha.grup != "":
+			if saha.yangin != null: for o in saha.grup_ekip(): o.elle = true
 			saha.grup_yuru(y)
 			return Ses.tik()
 		var e = saha.secili_ekip()

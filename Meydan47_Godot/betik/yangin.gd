@@ -297,6 +297,7 @@ func nisan_al(a: Dictionary, p: Vector2, nok: Callable) -> bool:
 			en = d
 			c = x
 	if c == null: return false
+	emirli = true
 	a.nisan = c
 	s.soyle("Merdiven o aleve çevrildi.")
 	return true
@@ -374,6 +375,8 @@ func _arac_patla(a: Dictionary) -> void:
 	Ses.hata()
 
 var el_sn := 0.0                    # kalan el ile kullanım süresi
+# Oyuncu ilk yangın emrini verene dek helikopter ve merdivenli kendi başına su sıkmaz: emirsiz yangın kazanılmaz.
+var emirli := false
 func heli_oto() -> bool: return Oyun.k.get("heli_oto", true)
 
 ## Hazır helikopter emir beklemeden kendi gider: önce yanan araç, sonra evlere yakın küme, en son kor.
@@ -382,7 +385,7 @@ func _heli_oto_adim(a: Dictionary) -> void:
 		var p: Vector2 = a.sira_hed
 		a.erase("sira_hed")
 		return _heli_yolla(a, p)
-	if not heli_oto() or el_sn > 0 or s.asama == "son": return
+	if not emirli or not heli_oto() or el_sn > 0 or s.asama == "son": return
 	var hed = _heli_hedefi()
 	if hed == null: return
 	_heli_yolla(a, hed)
@@ -1152,6 +1155,7 @@ var _oto_sondur := 0.0
 func _itfaiye_araci() -> int: return s.araclar.filter(func(a): return a.tip in ITFAIYE_YOL).size()
 
 func itfaiye_cagir() -> void:
+	emirli = true
 	if _itfaiye_araci() >= 2: return s.soyle("İki itfaiye aracı zaten sahada.")
 	for t in ITFAIYE_YOL:
 		if Oyun.bos(t) > 0 or s.satir.get("serbest", false) and s.satir.birim.count(t) < 2:
@@ -1398,7 +1402,7 @@ func _pompa_adim(a: Dictionary, dt: float, kat: float) -> void:
 	# Merdivenlinin sepetinde kendi operatörü vardır: emir beklemez.
 	if a.tip != 1 and a.tip != MERDIVENLI and not (orman and a.get("elle", false) and a.p.y < 0) and not s.ekipler.any(func(e): return e.tip == "fire" and is_same(e.kaynak, a) and _is(e).is != ""): return
 	if a.tip == MERDIVENLI:
-		if a.has("kur"): return      # merdiven kurtarmadayken su sıkmaz
+		if a.has("kur") or not emirli: return      # merdiven kurtarmadayken ya da emirsizken su sıkmaz
 		return _merdiven_sik(a, dt, kat)
 	var c = _yakin(a.p, TOP_MENZIL)
 	if c == null or not _harca(a, dt * .9): return
@@ -1483,6 +1487,7 @@ func bekleme(l: Array) -> int:
 ## Oyuncunun emri: boştaki helikopter hemen gider, kendi kendine yola çıkmış olan yön değiştirir,
 ## su alan ise kovası dolunca oraya gider.
 func heli_at(p: Vector2) -> void:
+	emirli = true
 	el_sn = EL_SN
 	var l := heliler().filter(func(a): return a.get("hal", "") == "hazir" or a.get("hal", "") == "git" and a.get("oto", false))
 	l.sort_custom(func(a, b): return int(a.hal == "git") * 1000 + a.p.distance_to(p) < int(b.hal == "git") * 1000 + b.p.distance_to(p))
@@ -1520,6 +1525,7 @@ func _heli_yolla(a: Dictionary, p: Vector2) -> void:
 func ucak_at(p: Vector2) -> void:
 	var l := ucaklar().filter(func(a): return a.get("hal", "") == "hazir")
 	l.sort_custom(func(a, b): return a.tip < b.tip)      # ikisi de hazırsa önce büyüğü
+	emirli = true
 	if l.is_empty(): return s.soyle("Uçak karışım alıyor, %d saniye." % maxi(1, bekleme(ucaklar())))
 	# Şerit alevin cephesi boyunca uzanır: rüzgâra dik.
 	var d := ruzgar.orthogonal() if orman else Vector2.RIGHT
@@ -1689,6 +1695,9 @@ func _ekip_adim(e: Dictionary, dt: float, kat: float) -> void:
 					w.dene = 0
 					if c.yer.distance_to(e.p) > _menzil(c): _yanas(e, c.yer)
 			if w.is != "": hed = w.h
+	# Emir almayan ekip su sıkmaz: görevi olan ya da oyuncunun elle yürüttüğü ekip çalışır.
+	if w.is == "" and not e.get("elle", false): return
+	emirli = true
 	# Alevin önünde duran, yoluna devam edebilmek için onu söndürür.
 	for u in g:
 		var on = u.get("tutuk")
@@ -1724,6 +1733,7 @@ func _ekipler(yangin := true) -> Array:
 	return l.filter(func(e): return (e.tip == "fire") == yangin and not e.tip in ["medic", "eod"] and not s.saglam(e).is_empty())
 
 func _ver(e: Dictionary, is_: String, x: Dictionary) -> void:
+	emirli = true
 	var w := _is(e)
 	w.is = is_
 	w.h = x
@@ -1763,6 +1773,7 @@ func kurtar(kim = null) -> void:
 	var l := kisiler() if kim == null else [kim]
 	l = l.filter(func(k): return not k.has("merdiven"))
 	if l.is_empty(): return
+	emirli = true
 	l.sort_custom(func(a, b): return a.nefes < b.nefes)
 	# Merdivenli araç varsa en acil penceredekini o alır, ekipler kalanlara gider.
 	for k in l.duplicate():
@@ -1927,6 +1938,7 @@ func _bitti() -> void:
 	if _ocak_kalan > 0:
 		_ocak = minf(_ocak, _sn + 4)
 		return
+	if not emirli: return _kaybet("Alev yakacağını yakıp söndü: ekiplere hiç emir verilmedi.")
 	for x in s.herkes(): x[0].alev = null
 	for k in s.isaretler:
 		if k.has("insan") and not k.tamam:
@@ -2038,6 +2050,7 @@ func adim_yazisi() -> Array:
 	if not zirvede().is_empty():
 		if not heli_oto() and bekleme(heliler()) == 0: return ["Zirvede yangın var: yalnız hava aracı yetişir. Helikopter’e bas, zirveye dokun.", "heli"]
 		if bekleme(ucaklar()) == 0: return ["Zirvede yangın var. Uçak’la karışım bırak.", "ucak"]
+	if not emirli: return ["Önce emir ver: aleve dokun ya da Söndür’e bas. Helikopter ve merdivenli ondan sonra kendi de çalışır." if not hava_gorevi else "Helikopter’e bas, aleve dokun. İlk emirden sonra helikopter kendi de gider.", "heli" if hava_gorevi else "su"]
 	var k := kisiler()
 	if not k.is_empty() and not s.ekipler.any(func(e): return e.has("yg") and e.yg.is == "kurtar"):
 		if orman and not tahliye_bekliyor: return ["Tahliye’ye bas, polis ya da jandarma evleri boşaltsın.", "kurtar"]
