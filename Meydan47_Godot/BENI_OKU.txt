@@ -1,5 +1,14 @@
 MEYDAN 47 · GODOT 4.7.2 PROJESİ
 
+SÜRÜM 5.48.0
+- Brifing ve plan artık yalnız büyük olaylarda: büyük çaplı görevler, rehine, bina savunması,
+  konvoy, miting, harekât, dağ operasyonu ve operasyonlar. Sıradan kavga, küçük yangın (araba,
+  dükkân), küçük kaza ve arama doğrudan sahada başlar.
+- Brifingde ve plan sonunda ekip ne yapılacağını adım adım söylüyor.
+- Rehine görevlerine kendi olayları: fenalaşan rehine, tuzaklı kapı.
+- Orman yangınında "içeride gaz tüpü" denmiyor; kıvılcım sıçraması eklendi.
+- İki araç arasında sıkışıp yerinde kalan görevliler daha çabuk kurtuluyor.
+
 SÜRÜM 5.47.1
 - Ekran döndürülünce ya da şehre gidip dönülünce brifing ve plan kaybolmuyor, kaldığı yerden sürer.
 - Araç yerleştirme açıkken brifingle üst üste binmiyor; plan bitince açılıyor.

@@ -1485,7 +1485,7 @@ func _sinema_kapat() -> void:
 
 func _saha_hazir() -> void:
 	# İlk vardiyada oyuncu önce oyunu tanır; sonrasında menüden kapatılabilir.
-	if Oyun.k.get("plan", true) and Oyun.k.vardiya != 1 and not saha.has_meta("planlandi"):
+	if GorevPlani.buyuk(saha) and Oyun.k.get("plan", true) and Oyun.k.vardiya != 1 and not saha.has_meta("planlandi"):
 		saha.set_meta("planlandi", true)
 		saha.tehdit = Tehdit.new(saha, GorevPlani.tur(saha))
 		# Aynı olay yeniden deneniyorsa brifing bir daha izletilmez; plan yine yapılır.
@@ -1503,7 +1503,7 @@ func _plan_penceresi(i: int, cevap: String) -> void:
 	var d := []
 	var once := "" if cevap == "" else "[i]“%s”[/i]\n\n" % cevap
 	if i >= l.size():
-		return pencere("Plan hazır", once + "[b]%s:[/b] “Emrinizdeyiz şefim.”\n\n[color=#ffd257]%s[/color]" % [l[-1].kim, ", ".join(saha.plan.get("ozet", []))], [["Operasyonu başlat", kapat_pencere, "ana"]])
+		return pencere("Plan hazır", once + "[b]%s:[/b] “Emrinizdeyiz şefim. Yapacaklarımız:”\n\n%s\n\n[color=#ffd257]%s[/color]" % [l[-1].kim, GorevPlani.liste(saha), ", ".join(saha.plan.get("ozet", []))], [["Operasyonu başlat", kapat_pencere, "ana"]])
 	for x in l[i].secenek:
 		d.append([x[0], func():
 			if x[1] == "nisanci":
@@ -2956,7 +2956,7 @@ func _gizlilik() -> void:
 		_gizlilik(), ""], ["Kapat", kapat_pencere, "ana"]])
 
 func _menu() -> void:
-	pencere("Meydan 47", "", [["Nasıl oynanır?", _yardim, ""], ["Gizlilik", _gizlilik, ""], ["Görev planı · " + ("Açık" if Oyun.k.get("plan", true) else "Kapalı"), func():
+	pencere("Meydan 47", "", [["Nasıl oynanır?", _yardim, ""], ["Gizlilik", _gizlilik, ""], ["Büyük olay planı · " + ("Açık" if Oyun.k.get("plan", true) else "Kapalı"), func():
 		Oyun.k.plan = not Oyun.k.get("plan", true)
 		Oyun.kaydet()
 		_menu(), ""], ["Zorluk · " + Oyun.veri.zorluk[Oyun.k.zorluk][0], func():

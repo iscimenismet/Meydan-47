@@ -3,7 +3,44 @@ extends RefCounted
 ## Olaydan önce ekiple yapılan konuşma ve harita üzerinde anlatım. Her adımda bir görevli konuşur,
 ## oyuncu bir yol seçer. Seçimler saha.plan'a yazılır; tedbir ve istihbarat Tehdit sınıfındadır.
 
-## Görevin plan türü; her görevde plan yapılır.
+## Brifing ve plan yalnız büyük olayda yapılır: büyük çaplı görevler, rehine, bina savunması,
+## konvoy ve operasyonlar. Sıradan kavga, küçük yangın, kaza ve arama doğrudan sahada başlar.
+static func buyuk(s) -> bool:
+	if s.op >= 0 or s.konvoy != null: return true
+	var q: Dictionary = s.q
+	if rehineli(q) or q.has("savun"): return true
+	# "major" sayılan küçük toplumsal olaylar (devriye, yağma) büyük değildir.
+	return q.get("major", false) and not (q.kind == "fight" and q.count < 60)
+
+static func rehineli(q: Dictionary) -> bool: return q.has("dagilim")
+
+## Ekibin görevden önce söylediği yol haritası; adımlar sahadaki düğmelerle aynı adı kullanır.
+static func yapilacaklar(s) -> Array:
+	var q: Dictionary = s.q
+	if s.op >= 0: return ["Ekipleri mavi çizginin önüne yerleştireceğiz.", "Dalgaları durdururken gelen ihbarlara ekip yollayacağız.", "Barikat hakkını zor dalgaya saklayacağız."]
+	if s.konvoy is Dag: return ["Helikopterle inip vadinin iki yanından sızacağız.", "Kampa girerken Sis at ve El bombası kullanacağız.", "Kamp temizlenince Tahliye ile döneceğiz."]
+	if s.konvoy is Harekat: return ["Zırhlının arkasından sıçramalı ilerleyeceğiz.", "Siperden ateş edip mevzileri el bombasıyla susturacağız.", "Sıkışırsak Helikopter ya da Takviye tim isteyeceğiz."]
+	if s.konvoy is Miting: return ["Kalkanı konuşmacının önünde hazır tutacağız.", "Nişancı çatıları izleyecek.", "Şüpheliyi ateş açmadan Yakala ile alacağız."]
+	if s.konvoy != null: return ["Konvoy düzeninde ilerleyip yamaçları gözleyeceğiz.", "Pusuda Sis at, sonra öndeki tehdidi temizleyeceğiz.", "Yolu aç ile çıkacağız; artçı geride koruyacak."]
+	if rehineli(q): return ["Çıkışları tutacağız, kimse kaçamayacak.", "Sessiz, Çağrılı ya da Flaşlı girişi sen seçeceksin.", "Rehineli odaya flaşla girip rehineyi koruyacağız.", "Rehineleri ve yaralıları dışarı çıkaracağız."]
+	if q.has("savun"): return ["Hattı kur ile sokak ağızlarını tutacağız.", "Barikatları yerleştirip Hazırım diyeceğiz.", "TOMA ile dalgayı kıracak, Anons ile gerginliği indireceğiz.", "Kapı zayıflarsa yedek ekip kaydıracağız."]
+	match tur(s):
+		"bina": return ["Binayı dört yandan saracağız.", "Katları sırayla, oda oda temizleyeceğiz.", "Yaralı olursa ambulans isteyeceğiz."]
+		"yangin":
+			if q.get("fabrika", false): return ["Önce mahsur kalanları kurtaracağız.", "Tankları Soğut ile patlamadan koruyacağız.", "Sonra alevi Söndür; su bitince Su iste."]
+			return ["Önce yoldaki evleri Tahliye edeceğiz.", "Uçak ve helikopter rüzgârın önünü kesecek.", "İtfaiye yoldan girip Söndür; su bitince Su iste."]
+		"toplum": return ["Ekipler kalabalığı iki yandan tutacak.", "Önce Anons ve Sakinleştir.", "Dağılmazsa Müdahale; elebaşlarına Gözaltı."]
+		"silahli": return ["Araçla git ile bölgelere siperden yaklaşacağız.", "Önce Teslim çağrısı, direnirse Silahla gir.", "Bölgeleri tek tek temizleyeceğiz."]
+	if s.tarama != null: return ["Ekipleri noktalara sırayla yollayacağız.", "Helikopter yalnız yolladığın yeri tarayacak.", "Bulunana ambulans yetiştireceğiz."]
+	return ["Ambulansı hemen çağıracağız.", "Sıkışanları itfaiye çıkaracak.", "Yolu güvene alıp trafiği açacağız."]
+
+static func liste(s) -> String:
+	var l := yapilacaklar(s)
+	var t := ""
+	for i in l.size(): t += ("\n" if i else "") + "%d. %s" % [i + 1, l[i]]
+	return t
+
+## Görevin plan türü.
 static func tur(s) -> String:
 	if s.op >= 0 or s.konvoy != null: return "operasyon"
 	match s.tur:
@@ -130,6 +167,11 @@ static func duraklar(s) -> Array:
 		var m := Vector2.ZERO
 		for a in arac: m += a.p
 		l.append({"p": m / arac.size(), "uzak": .8, "ad": "Araçlarımız", "soz": "Ekipler ve araçlar buradan çıkacak."})
+	if not l.is_empty():
+		var y: Dictionary = l[0].duplicate()
+		y.ad = "Ne yapacağız"
+		y.soz = liste(s)
+		l.append(y)
 	if s.tehdit != null and not l.is_empty():
 		var x: Dictionary = l[0].duplicate()
 		x.ad = "İstihbarat"

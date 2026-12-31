@@ -1183,7 +1183,7 @@ func _arac_disi(k: Dictionary, dt: float) -> void:
 		elif yanda and hv * v < 0: k.p -= g[1] * dt * 3.6
 		elif not yanda and hu * u < 0: k.p += g[2] * dt * 3.6 * (1.0 if hv >= 0 else -1.0)
 	if girdi and gider: k.sik = k.get("sik", 0.0) + dt
-	elif not girdi: k.sik = maxf(0, k.get("sik", 0.0) - dt) if k.get("sik", 0.0) <= 12 else 0.0
+	elif not girdi: k.sik = maxf(0, k.get("sik", 0.0) - dt * .25) if k.get("sik", 0.0) <= 12 else 0.0
 
 
 # --- Araç ve ekip ------------------------------------------------------------

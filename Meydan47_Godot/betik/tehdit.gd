@@ -8,6 +8,9 @@ const SURE := 9.0          # karar süresi (oyun değil, gerçek saniye)
 ## bilgi: istihbarat cümlesi, tedbir: düğme, ad: olayın başlığı, tuttu: tedbir işe yarayınca, patladi: yaramayınca,
 ## zarar: yarala | guven | gergin | yay | sure
 const TABLO := {
+	"fenalasma": {"bilgi": "Rehinelerden biri kalp hastası olabilir", "tedbir": "Doktorlu tim · rehineye anında bakar", "ad": "REHİNE FENALAŞTI!", "tuttu": "Doktor içeri alındı, rehine nefes alıyor.", "patladi": "Rehinelerden biri yere yığıldı!", "zarar": "guven"},
+	"tuzak": {"bilgi": "Kapılardan biri tuzaklanmış olabilir", "tedbir": "Bomba uzmanı · kapıları önceden yoklar", "ad": "TUZAKLI KAPI!", "tuttu": "Uzman teli kesti, tim içeri yürüdü.", "patladi": "Kapıda düzenek patladı!", "zarar": "yarala"},
+	"sicrama": {"bilgi": "Kıvılcımlar ateş hattının gerisine sıçrayabilir", "tedbir": "Artçı gözetleme · sıçrayan odağı büyümeden bastırır", "ad": "KIVILCIM SIÇRADI!", "tuttu": "Artçı ekip yeni odağı büyümeden söndürdü.", "patladi": "Hattın gerisinde yeni bir odak parladı!", "zarar": "yay"},
 	"pusu": {"bilgi": "Yakında pusuya yatmış biri olabilir", "tedbir": "Gözcü timi · pusuyu önceden görür", "ad": "PUSU!", "tuttu": "Gözcü gördü: pusucu ateş edemeden yakalandı.", "patladi": "Yandan ateş açıldı, tim açıkta!", "zarar": "yarala"},
 	"yarali": {"bilgi": "Yaralı ya da hasta bir sivil olabilir", "tedbir": "Sağlık timi · yaralıya anında yetişir", "ad": "YARALI SİVİL!", "tuttu": "Sağlıkçılar saniyeler içinde yetişti. Hayatta.", "patladi": "Bir sivil yerde, yardım edecek kimse yok!", "zarar": "guven"},
 	"kacak": {"bilgi": "Biri arka yoldan kaçmayı deneyebilir", "tedbir": "Kaçış yolu timi · yolu önceden tutar", "ad": "ŞÜPHELİ KAÇIYOR!", "tuttu": "Arka yol tutulmuştu: kaçan kucağımıza geldi.", "patladi": "Şüpheli arka yoldan sıyrılıyor!", "zarar": "sure"},
@@ -20,6 +23,8 @@ const TABLO := {
 }
 const HAVUZ := {"bina": ["pusu", "yarali", "kacak"], "silahli": ["pusu", "yarali", "kacak"], "operasyon": ["pusu", "ikinci", "yarali"],
 	"toplum": ["provokator", "tas", "yarali"], "yangin": ["ruzgar", "tup", "yarali"], "diger": ["yarali", "yol", "ikinci"],
+	"orman": ["ruzgar", "sicrama"],
+	"rehine": ["fenalasma", "tuzak", "kacak"],
 	"arama": ["yarali", "yol"]}      # aramada ekipler araçtadır: yalnız süre ve güven götürür
 
 var s                       # Saha
@@ -34,7 +39,8 @@ var _no := 0
 
 func _init(saha, tur: String) -> void:
 	s = saha
-	var l: Array = HAVUZ["arama" if s.tarama != null else tur].duplicate()
+	var orman: bool = s.q.get("orman", false)
+	var l: Array = HAVUZ["orman" if orman else "rehine" if GorevPlani.rehineli(s.q) else "arama" if s.tarama != null else tur].duplicate()
 	l.shuffle()
 	olasi = l.slice(0, 2)
 	gercek = olasi[0] if randf() < .65 else olasi[1]
