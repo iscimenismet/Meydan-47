@@ -1,0 +1,126 @@
+class_name Tehdit
+extends RefCounted
+## Brifingdeki istihbarat: iki olasılık söylenir, oyuncu yalnız birine tedbir alır, görev sırasında
+## biri gerçekten olur. Tedbir doğruysa prim gelir; yanlışsa oyuncu saniyeler içinde karar verir.
+
+const SURE := 9.0          # karar süresi (oyun değil, gerçek saniye)
+
+## bilgi: istihbarat cümlesi, tedbir: düğme, ad: olayın başlığı, tuttu: tedbir işe yarayınca, patladi: yaramayınca,
+## zarar: yarala | guven | gergin | yay | sure
+const TABLO := {
+	"pusu": {"bilgi": "Yakında pusuya yatmış biri olabilir", "tedbir": "Gözcü timi · pusuyu önceden görür", "ad": "PUSU!", "tuttu": "Gözcü gördü: pusucu ateş edemeden yakalandı.", "patladi": "Yandan ateş açıldı, tim açıkta!", "zarar": "yarala"},
+	"yarali": {"bilgi": "Yaralı ya da hasta bir sivil olabilir", "tedbir": "Sağlık timi · yaralıya anında yetişir", "ad": "YARALI SİVİL!", "tuttu": "Sağlıkçılar saniyeler içinde yetişti. Hayatta.", "patladi": "Bir sivil yerde, yardım edecek kimse yok!", "zarar": "guven"},
+	"kacak": {"bilgi": "Biri arka yoldan kaçmayı deneyebilir", "tedbir": "Kaçış yolu timi · yolu önceden tutar", "ad": "ŞÜPHELİ KAÇIYOR!", "tuttu": "Arka yol tutulmuştu: kaçan kucağımıza geldi.", "patladi": "Şüpheli arka yoldan sıyrılıyor!", "zarar": "sure"},
+	"provokator": {"bilgi": "Kalabalığa kışkırtıcı karışmış olabilir", "tedbir": "Sivil ekip · kışkırtanı sessizce alır", "ad": "KIŞKIRTMA!", "tuttu": "Sivil ekip kışkırtanı kimse anlamadan aldı.", "patladi": "Biri kalabalığı ateşliyor!", "zarar": "gergin"},
+	"tas": {"bilgi": "Taş ve şişe hazırlığı görülmüş", "tedbir": "Kalkan timi · yağmuru karşılar", "ad": "TAŞ YAĞMURU!", "tuttu": "Kalkanlar kapandı, tek çizik yok.", "patladi": "Taşlar yağıyor, ekip korumasız!", "zarar": "yarala"},
+	"ruzgar": {"bilgi": "Meteoroloji rüzgârın dönebileceğini söylüyor", "tedbir": "Rüzgâr gözcüsü · dönmeden haber verir", "ad": "RÜZGÂR DÖNDÜ!", "tuttu": "Gözcü önceden bağırdı: hortumlar yeni cepheye döndü.", "patladi": "Alev bir anda yön değiştirdi!", "zarar": "yay"},
+	"tup": {"bilgi": "İçeride gaz tüpü depolanmış olabilir", "tedbir": "Soğutma timi · tüpleri sulu tutar", "ad": "TÜP PATLADI!", "tuttu": "Tüpler soğuktu: patlama olmadı.", "patladi": "Patlama! Parçalar ekibin üstüne geliyor!", "zarar": "yarala"},
+	"yol": {"bilgi": "Meraklı kalabalık yolu kapatabilir", "tedbir": "Trafik timi · yolu açık tutar", "ad": "YOL KAPANDI!", "tuttu": "Trafik timi şeridi açık tuttu: gecikme yok.", "patladi": "Kalabalık ve araçlar yolu kapattı!", "zarar": "sure"},
+	"ikinci": {"bilgi": "Gözden kaçan ikinci bir tehlike olabilir", "tedbir": "Arama timi · çevreyi önceden tarar", "ad": "İKİNCİ TEHLİKE!", "tuttu": "Tarama timi bulmuştu: çevrildi, etkisiz.", "patladi": "Hiç beklenmeyen bir noktada patlama!", "zarar": "yarala"},
+}
+const HAVUZ := {"bina": ["pusu", "yarali", "kacak"], "silahli": ["pusu", "yarali", "kacak"], "operasyon": ["pusu", "ikinci", "yarali"],
+	"toplum": ["provokator", "tas", "yarali"], "yangin": ["ruzgar", "tup", "yarali"], "diger": ["yarali", "yol", "ikinci"],
+	"arama": ["yarali", "yol"]}      # aramada ekipler araçtadır: yalnız süre ve güven götürür
+
+var s                       # Saha
+var olasi: Array            # brifingde söylenen iki olasılık; ilki daha güçlü
+var gercek: String
+var tedbir := ""
+var an := 0.0               # görev saatinde olacağı an
+var oldu := false
+var acik = null             # ekrandaki olay: {ad, soz, iyi, sn, sec, no}
+var sonuc := ""             # sonuç penceresindeki tek satır
+var _no := 0
+
+func _init(saha, tur: String) -> void:
+	s = saha
+	var l: Array = HAVUZ["arama" if s.tarama != null else tur].duplicate()
+	l.shuffle()
+	olasi = l.slice(0, 2)
+	gercek = olasi[0] if randf() < .65 else olasi[1]
+	an = s.saat + randf_range(6.0, 13.0)
+
+func adim(_dt: float) -> void:
+	if oldu or s.asama != "sahada" or s.saat < an or _ekip().is_empty() and s.tarama == null: return
+	oldu = true
+	var t: Dictionary = TABLO[gercek]
+	var p := _yer()
+	if tedbir == gercek:
+		var prim: int = 60 + 30 * Oyun.rutbe()
+		Oyun.kazan(prim, 10, 1.5)
+		if gercek == "pusu": s._ates(p + Vector2(0, 12), p, false)
+		sonuc = "Plan tuttu: %s +%s" % [t.tuttu, Oyun.lira(prim)]
+		_goster({"ad": "PLAN TUTTU", "soz": "%s  +%s" % [t.tuttu, Oyun.lira(prim)], "iyi": true, "sn": 3.5, "sec": [], "p": p})
+		Ses.zafer()
+	else:
+		sonuc = "%s Buna tedbir alınmamıştı." % t.patladi
+		_goster({"ad": t.ad, "soz": t.patladi + " Emriniz?", "iyi": false, "sn": SURE, "sec": ["Toparlan · 25 sn kaybet", "Üstüne git · riskli"], "p": p})
+		Ses.siren()
+
+## Gerçek zamanla işler: süre dolarsa ekip hazırlıksız yakalanır.
+func say(dt: float) -> void:
+	if acik == null: return
+	acik.sn -= dt
+	if acik.sn > 0: return
+	if acik.iyi: acik = null
+	else: sec(-1)
+
+func sec(i: int) -> void:
+	if acik == null or acik.iyi: return
+	var p: Vector2 = acik.p
+	acik = null
+	if i == 0:
+		s.saat += 25.0
+		s.soyle("Toparlandık. Zaman kaybettik ama herkes ayakta.", 4)
+	elif i == 1 and randf() < .45:
+		s.soyle("Riske girdik ve tuttu. Kimse zarar görmedi.", 4)
+	else: _zarar(TABLO[gercek].zarar, p, 1 if i == 1 else 2)
+
+func _zarar(tur: String, p: Vector2, n: int) -> void:
+	if tur == "gergin" and s.gerginlik < 0: tur = "yarala"
+	if tur == "yay" and s.yangin == null: tur = "yarala"
+	match tur:
+		"yarala":
+			var l := _ekip()
+			l.shuffle()
+			# Tim bütünüyle düşmez: olay görevi tek başına bitirmez.
+			for x in l.slice(0, clampi(l.size() - 3, 0, n)):
+				if s.konvoy != null: s.konvoy._koruma_vur(x[0], 200.0)
+				else: s._vur(x[0], x[1], 200.0)
+			s._patla(p)
+			s.soyle("Yaralımız var!", 4)
+		"guven":
+			Oyun.kazan(0, 0, -3.0 * n)
+			s.soyle("Sivil geç müdahale yüzünden ağırlaştı. Güven düştü.", 4)
+		"gergin":
+			s.gerginlik = minf(95, s.gerginlik + 15.0 * n)
+			s.soyle("Kalabalık gerildi!", 4)
+		"yay":
+			var l: Array = s.yangin.yanan()
+			for c in l: c.guc = minf(1.0, c.guc + .15 * n)
+			s.yangin.ruzgar = s.yangin.ruzgar.rotated(PI * .5)
+			s._patla(p)
+			s.soyle("Alev büyüdü, yön değiştirdi!", 4)
+		"sure":
+			s.saat += 20.0 * n
+			s.soyle("Değerli zaman kaybettik.", 4)
+
+func _goster(x: Dictionary) -> void:
+	_no += 1
+	x.no = _no
+	acik = x
+	s.seslen(x.p, x.ad, 3.0, Color("1f7a3d") if x.iyi else Color("a3231b"))
+
+## [görevli, ekip] çiftleri: ayakta olanlar.
+func _ekip() -> Array:
+	var l := []
+	for e in s.ekipler:
+		for u in e.u:
+			if not u.yere and u.tutsak == null: l.append([u, e])
+	return l
+
+func _yer() -> Vector2:
+	# Kamera boş zemine değil bir görevliye bakar.
+	var l := _ekip()
+	if not l.is_empty(): return l[l.size() / 2][0].p
+	return s.araclar[0].p if not s.araclar.is_empty() else Vector2.ZERO

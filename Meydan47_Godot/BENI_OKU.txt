@@ -1,5 +1,18 @@
 MEYDAN 47 · GODOT 4.7.2 PROJESİ
 
+SÜRÜM 5.46.0
+- Plan baştan tasarlandı ve her görevde çalışır. Önce sinematik brifing: kamera sahayı dolaşır,
+  sözler telsizden akar (atlanabilir).
+- İstihbarat iki olasılık söyler, yalnız birine tim ayrılır. Görev sırasında biri gerçekten olur
+  (pusu, yaralı sivil, kaçan şüpheli, kışkırtma, taş yağmuru, rüzgâr dönmesi, tüp patlaması,
+  yol kapanması, ikinci tehlike). Tedbir doğruysa "PLAN TUTTU" ve prim; yanlışsa 9 saniyede
+  karar: toparlan (25 sn kaybet) ya da üstüne git (riskli). "Plansız gir" diyene de olay gelir.
+- İlk vardiyada ve menüden plan kapalıyken brifing ve olay yoktur.
+- "Son planı uygula" kaldırıldı: tedbir her görevde yeniden seçilir.
+- Araçların içinden insan geçmesi düzeltildi (hareketli ve yoldaki araçlar, bina görevleri,
+  gözaltı bindirme). Uzun süre sıkışan yürüyen biri nadiren yine geçebilir.
+- Yeni dosya: betik/tehdit.gd
+
 SÜRÜM 5.45.0
 - Görev planı artık bina baskınının yanında yangın, toplumsal olay (kavga, sokak, savunma,
   koruma) ve silahlı olaylarda da açılır. Her seçimin sahada karşılığı var. İlk vardiyada

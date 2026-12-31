@@ -64,7 +64,7 @@ static func _ara(s) -> void:
 static func _konvoy(s) -> void:
 	var k = s.konvoy
 	if k.evre == "pusu":
-		if k.on_temiz(): return k.yolu_ac()
+		if not k is Harekat and k.on_temiz(): return k.yolu_ac()
 		var l: Array = k.onde()
 		if not l.is_empty(): k.odak = l[0]
 		k.destek()

@@ -1485,9 +1485,10 @@ func _sinema_kapat() -> void:
 
 func _saha_hazir() -> void:
 	# İlk vardiyada oyuncu önce oyunu tanır; sonrasında menüden kapatılabilir.
-	if GorevPlani.tur(saha) != "" and Oyun.k.get("plan", true) and Oyun.k.vardiya != 1 and not saha.has_meta("planlandi"):
+	if Oyun.k.get("plan", true) and Oyun.k.vardiya != 1 and not saha.has_meta("planlandi"):
 		saha.set_meta("planlandi", true)
-		_plan_penceresi(0, "")
+		saha.tehdit = Tehdit.new(saha, GorevPlani.tur(saha))
+		_brifing(func(_x): _plan_penceresi(0, ""))
 	if Oyun.k.yerlesim == 1 and saha.tur != "bina" and saha.sokak == null and saha.araclar.any(func(a): return not a.hava): _yerlesim_ac(true)
 
 ## Görev planı: ekiple adım adım konuşulur, zaman bu sırada durur.
@@ -1497,12 +1498,7 @@ func _plan_penceresi(i: int, cevap: String) -> void:
 	var d := []
 	var once := "" if cevap == "" else "[i]“%s”[/i]\n\n" % cevap
 	if i >= l.size():
-		# Tamamlanan plan hatırlanır: aynı tür olayda tek dokunuşla yinelenir.
-		var sp: Dictionary = Oyun.k.get("son_plan", {})
-		sp[GorevPlani.tur(saha)] = saha.plan.get("secim", []).duplicate(true)
-		Oyun.k.son_plan = sp
-		Oyun.kaydet()
-		return pencere("Plan hazır", once + "[b]%s:[/b] “Emrinizdeyiz şefim.”" % l[0].kim, [["Başla", kapat_pencere, "ana"]])
+		return pencere("Plan hazır", once + "[b]%s:[/b] “Emrinizdeyiz şefim.”\n\n[color=#ffd257]%s[/color]" % [l[-1].kim, ", ".join(saha.plan.get("ozet", []))], [["Operasyonu başlat", kapat_pencere, "ana"]])
 	for x in l[i].secenek:
 		d.append([x[0], func():
 			if x[1] == "nisanci":
@@ -1520,25 +1516,92 @@ func _plan_penceresi(i: int, cevap: String) -> void:
 				return
 			GorevPlani.uygula(saha, x[1])
 			_plan_penceresi(i + 1, x[2]), ""])
-	var tur_ := GorevPlani.tur(saha)
-	var eski: Array = Oyun.k.get("son_plan", {}).get(tur_, [])
-	if i == 0 and eski.size() == l.size(): d.push_front(["Son planı uygula", func():
-		for y in eski: GorevPlani.uygula(saha, y[0], mini(int(y[1]), saha.noktalar.size() - 1))
-		_plan_penceresi(l.size(), ""), "ana"])
-	if i == 0: d.append(["Haritada anlat", func(): _anlat_ac(GorevPlani.duraklar(saha), func(_x): _plan_penceresi(0, "")), "yesil"])
+	if i == 0: d.append(["Brifingi tekrar izle", func(): _brifing(func(_x): _plan_penceresi(0, "")), "yesil"])
 	d.append(["Plansız gir", kapat_pencere, ""])
 	pencere("%s · %d / %d" % [GorevPlani.baslik(saha), i + 1, l.size()], once + "[b]%s:[/b] “%s”" % [l[i].kim, l[i].soz], d)
+
+## Görev ortasındaki olay: kamera oraya atlar, zaman ağırlaşır; tedbir yoksa oyuncu karar verir.
+var _olay: Control
+var _olay_no := 0
+var _olay_geri := {}
+func _olay_sil() -> void:
+	if is_instance_valid(_olay):
+		_olay.get_parent().remove_child(_olay)
+		_olay.queue_free()
+	_olay = null
+	if not _olay_geri.is_empty():
+		hedef = _olay_geri.hedef
+		uzaklik = _olay_geri.uzaklik
+		izle = _olay_geri.izle
+		_olay_geri = {}
+
+func _olay_yenile() -> void:
+	var t: Tehdit = saha.tehdit if saha != null else null
+	if t == null or t.acik == null or saha.asama == "son":
+		if _olay != null: _olay_sil()
+		return
+	if t.acik.no == _olay_no and is_instance_valid(_olay):
+		if not t.acik.iyi:
+			var c: ProgressBar = _olay.get_meta("cubuk")
+			c.value = t.acik.sn / Tehdit.SURE
+		return
+	_olay_sil()
+	_olay_no = t.acik.no
+	_olay_geri = {"hedef": hedef, "uzaklik": uzaklik, "izle": izle}
+	izle = false
+	hedef = t.acik.p + Vector2(0, 2)
+	uzaklik = minf(uzaklik, 30.0 if dikey else 24.0)
+	var renk := Color("4cd07d") if t.acik.iyi else Color("ff5a4e")
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 6)
+	var bas := A.baslik(t.acik.ad, 30, renk)
+	bas.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(bas)
+	v.add_child(A.etiket(t.acik.soz, 16, Color.WHITE, true))
+	var p := PanelContainer.new()
+	if not t.acik.iyi:
+		var c := ProgressBar.new()
+		c.show_percentage = false
+		c.max_value = 1.0
+		c.value = 1.0
+		c.custom_minimum_size.y = 8
+		v.add_child(c)
+		p.set_meta("cubuk", c)
+		for i in t.acik.sec.size():
+			var b := A.dugme(t.acik.sec[i], func(): t.sec(i), "ana" if i == 0 else "")
+			b.custom_minimum_size.y = 46
+			v.add_child(b)
+	var st := A.kutu(Color(.04, .08, .16, .95), 14, renk, 12)
+	st.set_border_width_all(3)
+	p.add_theme_stylebox_override("panel", st)
+	p.add_child(v)
+	arka.add_child(p)
+	_olay = p
+	var yerles := func():
+		if not is_instance_valid(p): return
+		var w := minf(440, arka.size.x - 24)
+		p.size = Vector2(w, p.get_combined_minimum_size().y)
+		p.position = Vector2((arka.size.x - w) * .5, arka.size.y - p.size.y - (170 if t.acik == null or t.acik.iyi else 12))
+	p.minimum_size_changed.connect(yerles)
+	yerles.call_deferred()
+	p.modulate.a = 0.0
+	p.create_tween().tween_property(p, "modulate:a", 1.0, .2)
 
 ## Harita üzerinde anlatım: kamera duraktan durağa gider, alttaki kutuda komutan anlatır.
 ## sec boş değilse her durakta o düğme çıkar (nişancı odası seçimi).
 var _anlat: Control
 var _anlat_geri := {}
 var _anlat_don: Callable
-func _anlat_ac(duraklar: Array, bitince: Callable, sec := "") -> void:
+## Olaydan önce kamera sahayı dolaşır, ekip telsizden anlatır.
+func _brifing(bitince: Callable) -> void:
+	Ses.telsiz()
+	_anlat_ac(GorevPlani.duraklar(saha), bitince, "", true)
+
+func _anlat_ac(duraklar: Array, bitince: Callable, sec := "", kendi := false) -> void:
 	kapat_pencere()
 	if duraklar.is_empty(): return bitince.call({})
 	_anlat_geri = {"hedef": hedef, "uzaklik": uzaklik, "izle": izle}
-	_anlat_goster(duraklar, 0, bitince, sec)
+	_anlat_goster(duraklar, 0, bitince, sec, kendi)
 
 func _anlat_kapat() -> void:
 	if is_instance_valid(_anlat):
@@ -1547,7 +1610,8 @@ func _anlat_kapat() -> void:
 	_anlat = null
 	if ust != null: ust.isaret = null
 
-func _anlat_goster(duraklar: Array, i: int, bitince: Callable, sec: String) -> void:
+## kendi: sinematik brifing; sözler telsizden yazılır gibi akar ve durak kendiliğinden geçer.
+func _anlat_goster(duraklar: Array, i: int, bitince: Callable, sec: String, kendi := false) -> void:
 	_anlat_kapat()
 	if saha == null: return
 	var x: Dictionary = duraklar[i]
@@ -1568,18 +1632,41 @@ func _anlat_goster(duraklar: Array, i: int, bitince: Callable, sec: String) -> v
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 6)
 	v.add_child(A.etiket("%s · %d / %d" % [String(x.ad).replace("i", "İ").to_upper(), i + 1, duraklar.size()], 14, Color("ffd257")))
-	v.add_child(A.etiket(x.soz, 17, Color.WHITE, true))
+	var soz := A.etiket(x.soz, 17, Color.WHITE, true)
+	v.add_child(soz)
 	v.add_child(Kroki.new(saha, x))
 	if sec != "": v.add_child(A.dugme(sec, func(): bitir.call(x), "yesil"))
 	var sira := HBoxContainer.new()
 	sira.add_theme_constant_override("separation", 6)
-	var geri := A.dugme("Önceki", func(): _anlat_goster(duraklar, posmod(i - 1, duraklar.size()), bitince, sec))
-	var ileri := A.dugme("Sonraki", func(): _anlat_goster(duraklar, posmod(i + 1, duraklar.size()), bitince, sec))
-	var don := A.dugme("Plana dön" if sec == "" else "Vazgeç", func(): bitir.call({}))
-	for b in [geri, ileri, don]:
+	var ileri_git := func():
+		if kendi and i == duraklar.size() - 1: bitir.call({})
+		else: _anlat_goster(duraklar, posmod(i + 1, duraklar.size()), bitince, sec, kendi)
+	var dugmeler := [A.dugme("Sonraki", ileri_git), A.dugme("Brifingi atla", func(): bitir.call({}))] if kendi else [
+		A.dugme("Önceki", func(): _anlat_goster(duraklar, posmod(i - 1, duraklar.size()), bitince, sec)),
+		A.dugme("Sonraki", ileri_git), A.dugme("Vazgeç", func(): bitir.call({}))]
+	for b in dugmeler:
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.custom_minimum_size.y = 46
 		sira.add_child(b)
+	if kendi:
+		soz.visible_ratio = 0.0
+		var sure: float = x.soz.length() * .025
+		soz.create_tween().tween_property(soz, "visible_ratio", 1.0, sure)
+		var saat_ := Timer.new()
+		saat_.one_shot = true
+		saat_.wait_time = sure + 2.4
+		saat_.autostart = true
+		saat_.timeout.connect(ileri_git)
+		kok.add_child(saat_)
+		# Sinema kuşakları: alt kuşağın üstüne konuşma kutusu biner.
+		for alt in [false, true]:
+			var bant := ColorRect.new()
+			bant.color = Color(0, 0, 0, .88)
+			bant.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			bant.set_anchors_preset(Control.PRESET_BOTTOM_WIDE if alt else Control.PRESET_TOP_WIDE)
+			if alt: bant.offset_top = -46
+			else: bant.offset_bottom = 46
+			kok.add_child(bant)
 	v.add_child(sira)
 	var p := PanelContainer.new()
 	var st := A.kutu(Color(.04, .1, .19, .96), 14, Color("ffd257"), 12)
@@ -1618,6 +1705,7 @@ func _saha_kapat() -> void:
 	if saha == null: return
 	_kapi_paneli_sil()
 	_anlat_kapat()
+	_olay_sil()
 	if is_instance_valid(_karar_kutu): _karar_kutu.queue_free()
 	if is_instance_valid(_ders_kutu): _ders_kutu.queue_free()
 	if not _son.is_empty():
@@ -2751,6 +2839,7 @@ func _saha_sonu(s: Dictionary) -> void:
 	if g.guven < 0 and r.yontem in ["baton", "plastic", "gas"]: t += "\nZor kullanmak güveni düşürdü. Sakinleştir artırır."
 	t += "\n[color=#ffd257]%s · %d deneyim · Güven %s[/color]" % [Oyun.lira(g.para), g.xp, Oyun.isaret(g.guven)]
 	if saha.plan.has("ozet"): t += "\n[color=#8fd0ff]Plan:[/color] " + ", ".join(saha.plan.ozet)
+	if saha.tehdit != null and saha.tehdit.sonuc != "": t += "\n[color=#ffd257]%s[/color]" % saha.tehdit.sonuc
 	t += _siradaki_hedef()
 	Ses.zafer()
 	var metin := "Meydan 47 · %s %s · %d sn" % [saha.q.name, "★".repeat(s.stars) + "☆".repeat(maxi(0, 3 - s.stars)), s.sure]
@@ -3097,14 +3186,16 @@ func _process(dt: float) -> void:
 		"saha":
 			if saha == null: return
 			if not acik and not durdu and not yerlesim:
-				saha.ilerlet(dt * hiz * (.15 if saha.kapi != null and saha.kapi.acik != null else .25 if saha.karar != null and saha.karar.acik != null else 1.0))
+				saha.ilerlet(dt * hiz * (.3 if saha.tehdit != null and saha.tehdit.acik != null else .15 if saha.kapi != null and saha.kapi.acik != null else .25 if saha.karar != null and saha.karar.acik != null else 1.0))
 				if saha.kapi != null: saha.kapi.say(dt)
 				if saha.karar != null: saha.karar.say(dt)
+				if saha.tehdit != null: saha.tehdit.say(dt)
 				if saha.op < 0: Oyun.vardiya_adimi(dt * hiz * .25, false)
 			if saha == null: return
 			saha.ciz()
 			_kapi_paneli_yenile()
 			_karar_paneli_yenile()
+			_olay_yenile()
 			_ders_yenile()
 			if saha.kusatma != null and _dis_evre != saha.kusatma.dis:
 				_dis_evre = saha.kusatma.dis

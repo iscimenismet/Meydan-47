@@ -600,7 +600,7 @@ func _dusman_vur(d: Dictionary, g: float) -> void:
 	if odak == d: odak = null
 
 func _koruma_vur(u: Dictionary, g: float) -> void:
-	u.can -= g
+	u.can -= g * s.plan.get("hasar", 1.0)
 	if u.can > 0: return
 	u.can = 0.0
 	u.yere = true

@@ -109,6 +109,7 @@ var _oneri: Array = []
 var sokak: Sokak = null      # sokak açma görevinin kuralları
 var savunma: Savunma = null  # bina savunmasının haritası ve kuralları
 var flas_hak := 0           # bina girişinde kullanılabilecek flaş bombası
+var tehdit: Tehdit          # brifing istihbaratı ve görev ortasındaki olay
 var plan := {}              # olaydan önce ekiple yapılan plan (GorevPlani)
 var baskin: Baskin = null
 var joh = null              # Joh: rehine kurtarma taktikleri
@@ -2490,6 +2491,7 @@ func _adim_a(dt: float) -> void:
 	for a in araclar.duplicate(): _arac_adimi(a, dt)
 	if taktik != null: taktik.adim(dt)
 	if karar != null: karar.adim(dt)
+	if tehdit != null: tehdit.adim(dt)
 	if plan.get("nis_acik", false) and asama == "sahada" and saat > 6.0: _nisanci_vur(kisiler.filter(func(a): return a.silah and a.can > 0 and a.git == 0 and not a.has("lider")))
 	if konvoy != null: konvoy.adim(dt)
 	_govde_kur()
