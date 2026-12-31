@@ -133,26 +133,76 @@ func _amir(sv: int) -> Dictionary: return {"sv": sv, "xp": 0.0, "yorgun": 0.0, "
 
 func bos_vardiya() -> Dictionary: return {"no": 0, "acik": false, "satir": [], "gorev": [], "log": {}}
 
+## Kayıt önce geçici dosyaya yazılır, sonra asıl dosyanın yerine geçer; bir önceki sağlam kayıt yedekte kalır.
 func kaydet() -> void:
 	if not kayit_acik: return
-	var f := FileAccess.open(_kayit, FileAccess.WRITE)
-	if f: f.store_var({"k": k, "v": v})
+	var f := FileAccess.open(_kayit + ".tmp", FileAccess.WRITE)
+	if f == null: return
+	f.store_var({"k": k, "v": v})
+	var tamam := f.get_error() == OK
+	f.close()
+	if not tamam: return
+	if FileAccess.file_exists(_kayit): DirAccess.copy_absolute(_kayit, _kayit + ".bak")
+	DirAccess.rename_absolute(_kayit + ".tmp", _kayit)
+
+func _oku(yol: String):
+	if not FileAccess.file_exists(yol): return null
+	var f := FileAccess.open(yol, FileAccess.READ)
+	if f == null or f.get_length() < 8: return null
+	var d = f.get_var()
+	return d if _gecerli(d) else null
+
+## Bozuk ya da yabancı veri kariyerin üstüne yazılmaz: türler ve sınırlar denetlenir.
+func _gecerli(d) -> bool:
+	if not (d is Dictionary and d.get("k") is Dictionary and d.k.get("s") == 1): return false
+	var filo = d.k.get("filo")
+	if not (filo is Array and filo.size() >= 25 and filo.size() <= veri.garaj.size() and filo.all(func(x): return x is int or x is float)): return false
+	var ornek := yeni_kariyer()
+	for a in ornek:
+		if not d.k.has(a): continue
+		var t := typeof(ornek[a])
+		var u := typeof(d.k[a])
+		if t != u and not (t in [TYPE_INT, TYPE_FLOAT] and u in [TYPE_INT, TYPE_FLOAT]): return false
+	for q in d.k.get("kadro", {}).values():
+		if not (q is Dictionary and q.has("sv") and q.has("yorgun") and q.has("yarali")): return false
+	if not d.has("v"): return true
+	var w = d.v
+	if not (w is Dictionary and w.get("satir") is Array and w.get("gorev") is Array and w.get("log") is Dictionary): return false
+	for r in w.satir:
+		if not (r is Dictionary and r.get("id") is int and r.id >= 0 and r.id < veri.ihbar.size() and r.get("birim") is Array and r.get("kapali") is int): return false
+		if not (r.birim + r.get("odunc", [])).all(func(x): return x is int and x >= 0 and x < veri.garaj.size()): return false
+	return true
+
+func _al(d: Dictionary) -> void:
+	_filo_tamamla(d.k)
+	k = yeni_kariyer()
+	k.merge(d.k, true)
+	v = bos_vardiya()
+	if d.has("v"): v.merge(d.v, true)
+	if not HAREKAT_ACIK: v.satir = v.satir.filter(func(r): return not veri.ihbar[r.id].has("harekat"))
+	for i in v.satir.size():
+		var r: Dictionary = yeni_satir(v.satir[i].id)
+		r.merge(v.satir[i], true)
+		r.birim = r.birim.map(func(a): return EMEKLI.get(a, a))
+		v.satir[i] = r
+
+var yedekten := false          # açılışta asıl kayıt okunamadıysa
 
 func _yukle() -> void:
-	if not kayit_acik or not FileAccess.file_exists(_kayit): return
-	var f := FileAccess.open(_kayit, FileAccess.READ)
-	if f == null: return
-	var d = f.get_var()
-	if d is Dictionary and d.has("k") and d.k.get("s") == 1:
-		_filo_tamamla(d.k)
-		k.merge(d.k, true)
-		# Eski sürüm takılınca ayarı kalıcı olarak "Hızlı"ya indiriyordu; bir kez geri alınır.
-		if not d.k.has("kal_yeni"): k.kalite = maxi(k.kalite, 1)
-		k.kal_yeni = 1
-		v = d.v
-		if not HAREKAT_ACIK: v.satir = v.get("satir", []).filter(func(r): return not veri.ihbar[r.id].has("harekat"))
-		for r in v.get("satir", []): r.birim = r.birim.map(func(a): return EMEKLI.get(a, a))
-		if acik: _hepsini_ac(k)
+	if not kayit_acik: return
+	var d = _oku(_kayit)
+	if d == null:
+		if FileAccess.file_exists(_kayit):      # bozuk dosya saklanır, yedeğin üstüne kopyalanmaz
+			DirAccess.rename_absolute(_kayit, _kayit + ".bozuk")
+			yedekten = true
+		d = _oku(_kayit + ".bak")
+		if d == null: return
+	# Eski sürüm takılınca ayarı kalıcı olarak "Hızlı"ya indiriyordu; bir kez geri alınır.
+	var eski: bool = not d.k.has("kal_yeni")
+	_al(d)
+	if eski: k.kalite = maxi(k.kalite, 1)
+	k.kal_yeni = 1
+	if acik: _hepsini_ac(k)
 
 ## Eski kayıtlarda bulunmayan araç türlerini başlangıç sayısıyla ekler.
 func _filo_tamamla(e: Dictionary) -> void:
@@ -166,17 +216,35 @@ func _filo_tamamla(e: Dictionary) -> void:
 			if e.filo[i] > 0: e.para = e.get("para", 0) + e.filo[i] * veri.garaj[i][1]
 			e.filo[i] = 0
 
-func kayit_kodu() -> String: return Marshalls.variant_to_base64({"k": k})
+## Kod kariyeri ve açık vardiyayı birlikte taşır. Sahada yönetilen olay masadan sürer.
+func kayit_kodu() -> String: return Marshalls.variant_to_base64({"k": k, "v": v})
 
 func kod_yukle(kod: String) -> bool:
-	if kod.length() < 40: return false
-	var d = Marshalls.base64_to_variant(kod.strip_edges())
-	if not (d is Dictionary and d.has("k") and d.k is Dictionary and d.k.get("s") == 1 and d.k.get("filo") is Array and d.k.filo.size() >= 25 and d.k.filo.size() <= veri.garaj.size()): return false
-	_filo_tamamla(d.k)
-	d.k.kalite = k.kalite
-	k = yeni_kariyer()
-	k.merge(d.k, true)
-	v = bos_vardiya()
+	kod = kod.strip_edges()
+	if kod.length() < 40 or kod.length() % 4 != 0: return false
+	var d = Marshalls.base64_to_variant(kod)
+	if not _gecerli(d): return false
+	# Yüklemeden önceki durum saklanır: yanlış kod yapıştırılırsa geri dönülebilir.
+	if kayit_acik:
+		var f := FileAccess.open(_kayit + ".onceki", FileAccess.WRITE)
+		if f: f.store_var({"k": k, "v": v})
+	var kalite: int = k.kalite
+	saha_ihbari = null
+	_al(d)
+	k.kalite = kalite
+	if acik: _hepsini_ac(k)
+	kaydet()
+	cuzdan_degisti.emit()
+	return true
+
+func onceki_var() -> bool: return FileAccess.file_exists(_kayit + ".onceki")
+
+## Son kod yüklemesini geri alır.
+func oncekine_don() -> bool:
+	var d = _oku(_kayit + ".onceki")
+	if d == null: return false
+	saha_ihbari = null
+	_al(d)
 	kaydet()
 	cuzdan_degisti.emit()
 	return true
@@ -232,7 +300,9 @@ func kazan(para: float = 0, xp: float = 0, guven: float = 0) -> Dictionary:
 	# Güven yükseldikçe kazanmak zorlaşır, kaybetmek kolay kalır.
 	if guven > 0: guven *= (1.0 + etki("halkla")) * clampf(1.25 - k.guven / 100.0, .2, 1.0)
 	else: guven *= 1.0 - .1 * sv("halkla")
+	var kasa_once: int = k.para
 	k.para = maxi(0, roundi(k.para + para))
+	var gercek: int = k.para - kasa_once      # ceza kasadakinden büyükse yalnız olan alınır
 	k.xp = maxi(0, roundi(k.xp + xp))
 	k.guven = clampf(snappedf(k.guven + guven, .1), 0, 100)
 	if acik:
@@ -240,13 +310,15 @@ func kazan(para: float = 0, xp: float = 0, guven: float = 0) -> Dictionary:
 		k.guven = maxf(k.guven, 25.0)
 	if v.acik:
 		v.log.para += roundi(para)
+		v.log.gelir = v.log.get("gelir", 0) + maxi(0, gercek)
+		v.log.gider = v.log.get("gider", 0) + maxi(0, -gercek)
 		v.log.xp += roundi(xp)
 	if rutbe() > once:
 		k.terfi = rutbe()
 		olay("rank", {"rank": rutbe()})
 	kaydet()
 	cuzdan_degisti.emit()
-	return {"para": roundi(para), "xp": roundi(xp), "guven": snappedf(guven, .1)}
+	return {"para": roundi(para), "gercek": gercek, "xp": roundi(xp), "guven": snappedf(guven, .1)}
 
 func arac_al(i: int) -> bool:
 	var p := arac_fiyati(i)
@@ -561,6 +633,18 @@ func yeterli(r: Dictionary, ek: Array = []) -> bool:
 	if q.kind == "search" and r.buyudu == 0 and b.any(func(a): return a in HAVA): return true
 	return guc(b) >= ihtiyac(r)
 
+## Filo göreve yetmiyorsa nedeni; yetiyorsa boş.
+func eksik(r: Dictionary, f: Array) -> String:
+	var q := ihbar(r)
+	var b: Array = r.birim + f
+	if b.is_empty(): return "Hiç araç seçilmedi."
+	if q.has("dag"): return "" if 14 in b else "Askeri helikopter gerekir."
+	if q.get("hava", false): return "" if b.any(func(x): return x in YANGIN_HAVA) else "Yangın helikopteri ya da uçağı gerekir."
+	if GEREK.has(q.kind) and not b.any(func(a): return a in GEREK[q.kind]):
+		return {"armed": "PÖH, JÖH ya da zırhlı araç gerekir.", "fire": "İtfaiye aracı gerekir.", "bomb": "Bomba imha aracı gerekir."}[q.kind]
+	if not yeterli(r, f): return "Ekip gücü yetmiyor: %d / %d." % [guc(b), ihtiyac(r)]
+	return ""
+
 func itfaiye_sayisi() -> int:
 	var n := 0
 	for a in ITFAIYE: n += k.filo[a]
@@ -714,7 +798,7 @@ func vardiya_baslat() -> void:
 		idler = idler.filter(func(i): return not buyuk(veri.ihbar[i])) + idler.filter(func(i): return buyuk(veri.ihbar[i]))
 	var zor: float = pay_zor() * maxf(.68, 1.0 - n * .012)
 	v = {"no": n, "acik": true, "satir": [], "gorev": [], "karar": 0 if ilk else (2 if ru > 2 else 1), "karar_sure": randf_range(32, 56),
-		"log": {"para": 0, "xp": 0, "gaz": 0, "silah": 0, "olu": 0, "yarali": 0, "guven0": k.guven}}
+		"log": {"bas": k.para, "gelir": 0, "gider": 0, "ceza": 0, "ceza_odenen": 0, "para": 0, "xp": 0, "gaz": 0, "silah": 0, "olu": 0, "yarali": 0, "guven0": k.guven}}
 	var an := 0.0
 	# Açık sürümde VIP koruma her vardiyanın ilk ihbarıdır: aramadan denenebilsin.
 	if acik:
@@ -747,6 +831,7 @@ func vardiya_baslat() -> void:
 	haber.emit("%d. vardiya başladı. %d ihbar bekleniyor." % [n, idler.size()])
 
 func ekip_gonder(r: Dictionary, birim: Array, amir := -1) -> void:
+	if r.kapali != 0: return
 	var ilk: bool = r.birim.is_empty()
 	r.birim = r.birim + birim
 	r.dur = 0.0
@@ -754,13 +839,13 @@ func ekip_gonder(r: Dictionary, birim: Array, amir := -1) -> void:
 		r.gecen = 0.0
 		r.amir = amir if amir >= 0 and amir_hazir(amir) else en_iyi_amir(r)
 		if r.amir >= 0: k.kadro[r.amir].yorgun = minf(100, k.kadro[r.amir].yorgun + 22)
-		olay("send", {"waited": r.bekle_top - r.bekle})
+		olay("send", {"waited": r.get("beklenen", 0.0)})
 	kaydet()
 	Ses.siren()
 
 func destek_al(r: Dictionary, amir := -1) -> bool:
 	var p := destek_fiyati(r)
-	if k.para < p: return false
+	if k.para < p or r.kapali != 0 or not r.odunc.is_empty(): return false      # art arda basış ikinci kez ödetmez
 	kazan(-p)
 	r.odunc = ihbar(r).fleet.duplicate()
 	ekip_gonder(r, r.odunc, amir)
@@ -821,8 +906,13 @@ func kapat(r: Dictionary, s: Dictionary) -> Dictionary:
 		xp *= 1.15
 	para *= 1.0 + s.get("kapi_pay", 0.0)
 	if ok: para += s.get("itfaiye_ek", 0)
-	para -= r.ceza
 	var g := kazan(para, xp, guven * m.get("trust", 1.0))
+	if r.ceza > 0:      # ceza ödenekten ayrı kesilir; rapor yazılanı ve tahsil edileni ayrı gösterir
+		var c := kazan(-r.ceza)
+		if v.acik:
+			v.log.ceza = v.log.get("ceza", 0) + r.ceza
+			v.log.ceza_odenen = v.log.get("ceza_odenen", 0) - c.gercek
+		g.para += c.para
 	v.log.gaz += s.get("gas", 1 if not yerel and r.yontem == "gas" else 0)
 	v.log.silah += s.get("guns", 1 if not yerel and r.yontem == "gun" and q.kind == "fight" else 0)
 	v.log.olu += s.get("dead", 0)
@@ -957,6 +1047,7 @@ func vardiya_adimi(dt: float, masada: bool) -> void:
 		if r.birim.is_empty():
 			if not masada and r.bekle > 25 and r.bekle - dt <= 25: haber.emit("%s bekliyor · Şehir’e bas, ekip gönder." % ihbar(r).name)
 			r.bekle -= dt
+			r.beklenen = r.get("beklenen", 0.0) + dt      # süre bonusundan bağımsız, gerçek bekleme
 			if sv("kriz") > 1 and r.bekle < r.bekle_top * .35 and kod_no(ihbar(r)) < 2:
 				var f := filo_kur(r)
 				if not f.is_empty():
@@ -998,10 +1089,14 @@ func karar_uygula(secenek: Array) -> String:
 	kazan(e.get("money", 0), e.get("xp", 0), e.get("trust", 0))
 	if e.has("rest"):
 		for q in k.kadro.values(): q.yorgun = maxf(0, q.yorgun - e.rest)
+	var fark: float = e.get("wait", 0) - e.get("delay", 0)
 	for r in v.satir:
-		if r.kapali == 0 and r.birim.is_empty():
-			r.bekle = maxf(12, r.bekle + e.get("wait", 0) - e.get("delay", 0))
-			if e.has("road") and r.kosul == 2: r.kosul = 0
+		if r.kapali != 0 or not r.birim.is_empty(): continue
+		if e.has("road") and r.kosul == 2: r.kosul = 0
+		# Süre etkisi yalnız süre kararlarında ve yalnız gelmiş ihbarlarda işler.
+		if fark == 0 or r.gelis > 0: continue
+		r.bekle = maxf(minf(r.bekle, 12.0), r.bekle + fark)
+		r.bekle_top = maxf(r.bekle_top, r.bekle)      # zaman göstergesi taşmaz
 	return son
 
 func karar_ozeti(e: Dictionary) -> String:
@@ -1035,12 +1130,20 @@ func vardiya_kapat() -> void:
 	var odul := gorev_odulu()
 	var harf := "A" if oran == 1.0 and fark >= 0 else ("B" if oran >= .8 else ("C" if oran >= .6 else "D"))
 	var prim := roundi(taban * .6) if harf == "A" else 0
-	var olaylar: int = L.para
-	kazan(taban + prim + biten * odul[0] - maas - bk, 15 + rutbe() * 5 * oran + biten * odul[1])
+	var once: int = k.para
+	var gelir: int = L.get("gelir", maxi(0, L.para))
+	var gider: int = L.get("gider", maxi(0, -L.para))
+	var ceza_odenen: int = L.get("ceza_odenen", 0)
+	var bas: int = L.get("bas", once - gelir + gider)
+	# Önce gelir, sonra gider: kasa yetmezse ne kadarının ödendiği belli olur.
+	var a := kazan(taban + prim + biten * odul[0], 15 + rutbe() * 5 * oran + biten * odul[1])
+	var b := kazan(-(maas + bk))
 	v.acik = false
 	kaydet()
 	vardiya_bitti.emit({"no": v.no, "harf": harf, "cozulen": cozulen, "toplam": n, "kacan": kacan, "basarisiz": n - cozulen - kacan,
-		"olaylar": olaylar, "taban": taban, "prim": prim, "gorev": v.gorev, "gorev_para": odul[0], "maas": maas, "bakim": bk, "g0": L.guven0, "g1": k.guven})
+		"olaylar": gelir, "harcama": gider - ceza_odenen, "ceza": L.get("ceza", 0), "ceza_odenen": ceza_odenen, "alim": once - (bas + gelir - gider),
+		"odenen": -b.gercek, "diger": k.para - (once + a.gercek + b.gercek), "bas": bas, "son": k.para,
+		"taban": taban, "prim": prim, "gorev": v.gorev, "gorev_para": odul[0], "maas": maas, "bakim": bk, "g0": L.guven0, "g1": k.guven})
 
 ## Rehine kurtarma seferi: görevler sırayla açılır, vardiya dışında oynanır.
 func joh_sirasi() -> Array: return range(veri.ihbar.size()).filter(func(i): return veri.ihbar[i].has("dagilim"))

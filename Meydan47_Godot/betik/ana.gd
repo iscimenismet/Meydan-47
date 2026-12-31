@@ -886,15 +886,41 @@ func _serbest_plan(i: int) -> void:
 	var sinir := func(a): return maxi(Oyun.kapasite(a), q.fleet.count(a) if a in Oyun.ITFAIYE else 0)
 	if q.has("dag"): sinir = func(a): return clampi(Oyun.kapasite(a), 2, Dag.HELI_EN_COK) if a == 14 else 0      # kampa yalnız askeri helikopter gider
 	for a in q.fleet: plan[a] = mini(sinir.call(a), plan.get(a, 0) + 1)
-	pencere(q.name, q.get("brief", "") + _merdiven_ipucu(q, plan.keys()) + (DAG_IPUCU if q.has("dag") else ""), [["Başlat", func():
+	var liste := func() -> Array:
 		var f := []
 		for a in plan: for j in plan[a]: f.append(a)
+		return f
+	var durum := A.etiket("", 15, A.TURKUAZ, true)
+	var basla: Array = [null]
+	var yaz := func():
+		var f: Array = liste.call()
+		var e := Oyun.eksik(Oyun.yeni_satir(i), f)
+		durum.text = "Filo hazır." if e == "" else ("Uyarı: " + e if not f.is_empty() else e)
+		durum.add_theme_color_override("font_color", A.TURKUAZ if e == "" else Color("ffd257"))
+		if basla[0] != null: basla[0].disabled = f.is_empty()
+	var kutu := VBoxContainer.new()
+	var secici: Array = [null]
+	var kur := func():
+		if secici[0] != null: secici[0].queue_free()
+		secici[0] = _filo_secici(plan, sinir, yaz, q.get("hava", false), q.has("harekat"), q.fleet)
+		kutu.add_child(secici[0])
+		kutu.move_child(secici[0], 0)
+	kur.call()
+	kutu.add_child(durum)
+	kutu.add_child(A.dugme("Uygun filoyu otomatik kur", func():
+		plan.clear()
+		for a in q.fleet: plan[a] = mini(sinir.call(a), plan.get(a, 0) + 1)
+		kur.call()
+		yaz.call()))
+	pencere(q.name, q.get("brief", "") + _merdiven_ipucu(q, plan.keys()) + (DAG_IPUCU if q.has("dag") else ""), [["Başlat", func():
+		var f: Array = liste.call()
 		if f.is_empty(): return
 		var r := Oyun.yeni_satir(i)
 		r.birim = f
 		r.serbest = true
 		if q.kind == "fight": r.yontem = "calm" if not q.has("savun") else "baton"
-		_saha_ac(r), "ana"], ["Vazgeç", kapat_pencere, ""]], _filo_secici(plan, sinir, Callable(), q.get("hava", false), q.has("harekat")))
+		_saha_ac(r), "ana", func(b): basla[0] = b], ["Vazgeç", kapat_pencere, ""]], kutu)
+	yaz.call()
 
 func _serbest_sonu(s: Dictionary, r: Dictionary) -> void:
 	var ev := func():
@@ -983,7 +1009,7 @@ func _op_plan(i: int) -> void:
 		Oyun.odunc = []
 		kapat_pencere(), ""]], kutu)
 
-func _filo_secici(plan: Dictionary, sinir: Callable, degisti := Callable(), yalniz_hava := false, harekat := false) -> Control:
+func _filo_secici(plan: Dictionary, sinir: Callable, degisti := Callable(), yalniz_hava := false, harekat := false, uygun: Array = []) -> Control:
 	var s := ScrollContainer.new()
 	s.custom_minimum_size.y = 250.0 if dikey else clampf(size.y - 400, 150, 250)
 	s.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -1003,7 +1029,7 @@ func _filo_secici(plan: Dictionary, sinir: Callable, degisti := Callable(), yaln
 			Ses.tik()
 			if degisti.is_valid(): degisti.call()
 		yaz.call()
-		var ad := A.kutudaki([A.baslik(Oyun.veri.arac[a], 17), A.etiket(Oyun.veri.rol[a], 11, A.SOLUK)])
+		var ad := A.kutudaki([A.baslik(("✓ " if a in uygun else "") + Oyun.veri.arac[a], 17, A.TURKUAZ if a in uygun else Color.WHITE), A.etiket(Oyun.veri.rol[a], 11, A.SOLUK)])
 		ad.add_theme_constant_override("separation", -2)
 		for x in ad.get_children(): x.clip_text = true
 		var p := PanelContainer.new()
@@ -1229,6 +1255,8 @@ func _sevk_penceresi(r: Dictionary, amir: int) -> void:
 	var plan := {}
 	for a in Oyun.filo_kur(r): plan[a] = plan.get(a, 0) + 1
 	var l := A.baslik("", 17, A.TURKUAZ)
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	var dugmeler := []
 	var liste := func() -> Array:
 		var f := []
 		for a in plan: for j in plan[a]: f.append(a)
@@ -1238,20 +1266,23 @@ func _sevk_penceresi(r: Dictionary, amir: int) -> void:
 		if Oyun.ihbar(r).has("dag"):
 			l.text = "En az bir helikopter seç." if f.is_empty() else "%d helikopter · %d komando" % [f.size(), f.size() * 6]
 			return
-		l.text = "Araç eklemek için + düğmesine dokun." if f.is_empty() else ("%d araç · %s" % [f.size(), "Sevke hazır" if Oyun.yeterli(r, f) else "Takviye gerekebilir"])
-	yaz.call()
+		var e := Oyun.eksik(r, f)
+		l.text = "Araç eklemek için + düğmesine dokun." if f.is_empty() else ("%d araç · %s" % [f.size(), "Sevke hazır · ✓ önerilenler" if e == "" else "Uyarı: " + e])
+		for b in dugmeler: if is_instance_valid(b): b.disabled = f.is_empty()
+	var al := func(b): dugmeler.append(b)
 	var d := [["Gönder", func():
 		var f: Array = liste.call()
 		if f.is_empty(): return
 		Oyun.ekip_gonder(r, f, amir)
-		kapat_pencere(), "ana"], ["Geri", func(): _ihbar_penceresi(r), ""]]
+		kapat_pencere(), "ana", al], ["Geri", func(): _ihbar_penceresi(r), ""]]
 	# Dağ operasyonunda helikopter sayısı seçilir, ardından doğrudan sahaya gidilir.
 	if Oyun.ihbar(r).has("dag") and not Oyun.gitti(r): d.push_front(["Ben de gideceğim", func():
 		var f: Array = liste.call()
 		if f.is_empty(): return
 		Oyun.ekip_gonder(r, f, amir)
-		_saha_ac(r), "yesil"])
-	pencere(Oyun.ihbar(r).name + " · Sevk", DAG_IPUCU.strip_edges() if Oyun.ihbar(r).has("dag") else "", d, A.kutudaki([_filo_secici(plan, func(a): return Oyun.bos(a) if not Oyun.ihbar(r).has("dag") else mini(Oyun.bos(a), Dag.HELI_EN_COK) if a == 14 else 0, yaz, Oyun.ihbar(r).get("hava", false), Oyun.ihbar(r).has("harekat")), l]))
+		_saha_ac(r), "yesil", al])
+	pencere(Oyun.ihbar(r).name + " · Sevk", DAG_IPUCU.strip_edges() if Oyun.ihbar(r).has("dag") else "", d, A.kutudaki([_filo_secici(plan, func(a): return Oyun.bos(a) if not Oyun.ihbar(r).has("dag") else mini(Oyun.bos(a), Dag.HELI_EN_COK) if a == 14 else 0, yaz, Oyun.ihbar(r).get("hava", false), Oyun.ihbar(r).has("harekat"), Oyun.ihbar(r).fleet), l]))
+	yaz.call()
 
 func _emir_penceresi(r: Dictionary) -> void:
 	var q := Oyun.ihbar(r)
@@ -2556,11 +2587,24 @@ func _rapor(r: Dictionary) -> void:
 	v.add_child(A.satir("Çözülen olay", "%d / %d" % [r.cozulen, r.toplam]))
 	if r.kacan: v.add_child(A.satir("Yanıtsız kalan", str(r.kacan), A.KIRMIZI))
 	if r.basarisiz: v.add_child(A.satir("Başarısız", str(r.basarisiz), A.KIRMIZI))
-	v.add_child(A.satir("Olay ödenekleri", Oyun.lira(r.olaylar)))
-	v.add_child(A.satir("Vardiya ödeneği", Oyun.lira(r.taban)))
-	if r.prim: v.add_child(A.satir("Kusursuz vardiya", Oyun.lira(r.prim)))
+	var para := func(ad: String, n: int, renk := Color.WHITE): v.add_child(A.satir(ad, Oyun.lira(n), A.SOLUK, renk))
+	if not Oyun.acik: para.call("Vardiya başı kasa", r.bas)
+	v.add_child(A.baslik("Gelir", 16, A.TURKUAZ))
+	para.call("Olay ödenekleri", r.olaylar)
+	para.call("Vardiya ödeneği", r.taban)
+	if r.prim: para.call("Kusursuz vardiya", r.prim)
 	for m in r.gorev: v.add_child(A.satir(Oyun.gorev(m.id).t, Oyun.lira(r.gorev_para) if m.tamam else "—", A.TURKUAZ if m.tamam else Color("8fabc4"), Color.WHITE if m.tamam else Color("8fabc4")))
-	v.add_child(A.satir("Maaşlar ve filo bakımı", Oyun.lira(-r.maas - r.bakim)))
+	if r.diger: para.call("Madalya ve terfi", r.diger)
+	v.add_child(A.baslik("Gider", 16, A.KIRMIZI))
+	if r.harcama: para.call("Destek ve karar harcamaları", -r.harcama)
+	if r.alim: para.call("Araç ve geliştirme alım satımı", r.alim)
+	if r.ceza:
+		para.call("Kesilen ceza", -r.ceza_odenen, A.KIRMIZI)
+		if r.ceza_odenen < r.ceza: v.add_child(A.etiket("Yazılan ceza %s; kasada olmayan kısmı alınmadı." % Oyun.lira(r.ceza), 13, A.SOLUK, true))
+	para.call("Maaşlar", -r.maas)
+	para.call("Filo bakımı", -r.bakim)
+	if r.odenen < r.maas + r.bakim and not Oyun.acik: v.add_child(A.etiket("Kasa yetmedi, %s ödenebildi." % Oyun.lira(r.odenen), 13, A.SOLUK, true))
+	if not Oyun.acik: para.call("Vardiya sonu kasa", r.son, A.ALTIN)
 	v.add_child(A.satir("Halk güveni", "%d → %d" % [roundi(r.g0), roundi(r.g1)], A.TURKUAZ if r.g1 >= r.g0 else A.KIRMIZI))
 	pencere("%d. vardiya raporu  ·  %s" % [r.no, r.harf], "", [["Karakola dön", func():
 		Oyun.k.rehber = 9
@@ -2638,11 +2682,20 @@ func _kayit_penceresi() -> void:
 	t.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY
 	t.text = Oyun.kayit_kodu()
 	var l := A.etiket("", 14, Color("ffd9d3"), true)
-	pencere("Kaydı taşı", "Kodu kopyala, başka cihazda aynı kutuya yapıştır.", [["Kopyala", func(): DisplayServer.clipboard_set(t.text), "ana"], ["Bu kodu yükle", func():
+	var sonra := func():
+		_saha_kapat()
+		_karakol_kur()
+		sekme = "nobet"
+		goster("karakol")
+	var d := [["Kopyala", func(): DisplayServer.clipboard_set(t.text), "ana"], ["Bu kodu yükle", func():
 		if Oyun.kod_yukle(t.text):
-			_karakol_kur()
-			goster("karakol")
-		else: l.text = "Kod okunamadı. Tamamını yapıştırdığından emin ol.", ""], ["Geri", _menu, ""]], A.kutudaki([t, l]))
+			sonra.call()
+			kapat_pencere()
+		else: l.text = "Kod okunamadı, kaydın değişmedi. Tamamını yapıştırdığından emin ol.", ""]]
+	if Oyun.onceki_var(): d.append(["Yüklemeden öncekine dön", func():
+		if Oyun.oncekine_don(): sonra.call(), ""])
+	d.append(["Geri", _menu, ""])
+	pencere("Kaydı taşı", "Kod kariyeri ve açık vardiyayı taşır. O an sahada yönettiğin olay aktarılmaz, karşı cihazda masadan devam eder. Kodu kopyala, öbür cihazda bu kutuya yapıştır.", d, A.kutudaki([t, l]))
 
 func pencere_acik() -> bool: return pencere_kat.get_child_count() > 0
 
@@ -2692,6 +2745,7 @@ func pencere(ad: String, metin: String, dugmeler: Array, ek: Control = null) -> 
 			d[1].call()
 			if once != null and is_instance_valid(once) and once.get_parent() == pencere_kat and not d[0] in ["Bu kodu yükle", "Kopyala", "Gönder", "Sevk et ve git"] and not d[0].begins_with("İl merkezinden"): kapat_pencere(), d[2])
 		x.custom_minimum_size.y = 46
+		if d.size() > 3: d[3].call(x)
 		# Yalnız vazgeçme düğmeleri Esc ile çalışır; karar isteyen pencereler kapanmaz.
 		if d[0] in ["Kapat", "Vazgeç", "Geri", "Sonra", "Devam et", "Anladım"]: _esc = x.pressed.emit
 		x.size_flags_horizontal = Control.SIZE_EXPAND_FILL
