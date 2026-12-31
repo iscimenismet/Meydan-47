@@ -530,7 +530,7 @@ func _araclar() -> void:
 			m.set_shader_parameter("egim", egim)
 			m.set_shader_parameter("zaman", t)
 		for c in a.cakar: c[0].emission_energy_multiplier = .08 + 7.0 * cakar(a.faz + c[2], c[1])
-		for l in a.arka: l[0].light_energy = 2.3 * cakar(a.faz + l[2], l[1])
+		for l in a.arka: l[0].light_energy = .35 + 2.4 * yumusak(a.faz + l[2], l[1])
 
 ## Gölgelendiricideki CAKAR ile aynı desen.
 func cakar(faz: float, sol: bool) -> float:
@@ -539,6 +539,16 @@ func cakar(faz: float, sol: bool) -> float:
 	if fposmod(floor(z * .55), 3.0) > 1.5: return 1.0 if fposmod(z * 3.1 + (.5 if sol else 0.0), 1.0) < .28 else 0.0
 	if (f < .5) != sol: return 0.0
 	return 1.0 if fposmod(fposmod(f * 2.0, 1.0) * 3.0, 1.0) < .45 else 0.0
+
+## Çevreye düşen ışık LED gibi aç-kapa yapmaz: aynı desenin yumuşatılmışı (göz yormasın).
+func yumusak(faz: float, sol: bool) -> float:
+	var asil := t
+	var top_ := 0.0
+	for q in 11:
+		t = asil + (q - 5) * .028
+		top_ += cakar(faz, sol)
+	t = asil
+	return top_ / 11.0
 
 # ---------------------------------------------------------------- kamera
 func bak(p: Vector3, h: Vector3, fov: float, odak := 0.0, bulanik := 0.0) -> void:
@@ -680,11 +690,11 @@ func kare(an: float) -> void:
 	for i in 2:
 		oncul[i].position = Vector3(cx(z0) + (-1.2 if i == 0 else 3.6), 1.6, z0 + 9.0 + 6.0 * clampf(1.0 - t / 2.0, 0.0, 1.0))
 		var g := smoothstep(.1, .6, t) * (1.0 - smoothstep(1.9, 2.6, t))
-		oncul[i].light_energy = 5.0 * cakar(.2, i == 0) * g
+		oncul[i].light_energy = (.3 + 3.2 * yumusak(.2, i == 0)) * g
 		for q in 3:
 			var x: Array = yansima[i][q]
 			x[0].visible = g > 0.0
-			x[1].set_shader_parameter("guc", (.12 + 2.2 * cakar(.2 + q * .11, i == 0)) * g)
+			x[1].set_shader_parameter("guc", (.1 + 1.1 * yumusak(.2 + q * .11, i == 0)) * g)
 	for l in lambalar: l[1].visible = absf(l[0] - kam.global_position.z) < 190.0
 	_ortu_ciz()
 
