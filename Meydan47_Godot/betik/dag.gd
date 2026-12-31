@@ -1043,7 +1043,11 @@ func ipucu() -> Array:
 	return ["Düşmana dokun: ateş ona toplanır. Yere dokun: tim oraya gider.", ""]
 
 func odak_noktasi() -> Vector2:
-	if evre == "yol": return Vector2(0, DagHarita.LZ_Z - 6.0)
+	if evre == "yol":
+		# İniş sırasında kamera helikopterlerle gelir; boş araziye bakmaz.
+		# Öndeki helikopter izlenir; yüksekte uçarken bakış noktası kamera açısı kadar kuzeye alınır.
+		var a: Dictionary = heliler[0].a
+		return a.p + Vector2(0, -a.yuk * .75 - 4.0)
 	if tahliye: return DagHarita.ALMA + Vector2(0, -2)
 	var c := _cephe() if temas else _merkez()
 	return c + Vector2(0, -5 if temas else -3)
@@ -1094,6 +1098,7 @@ func ciz_ust(u) -> void:
 	var tim := korumalar()
 	if not tahliye:
 		# Komandoların ayağı altında küçük halka: arazide kaybolmazlar; iki kol iki renk.
+		for x in tim: u._halka(x.p, .9, Color(.04, .06, .08, .8), .2)      # koyu kontur açık zeminde ayırır
 		for x in tim: u._halka(x.p, .75, Color(1.0, .8, .25, .85) if x.get("kol", 0) > 0 else Color(.3, .95, 1.0, .85), .11)
 		var g := _gruplar()
 		for i in g.size():

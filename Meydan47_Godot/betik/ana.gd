@@ -1361,7 +1361,7 @@ func _saha_ac(r, op := -1, filo := []) -> void:
 	uzaklik = (58.0 if dikey else 40.0) if saha.sokak != null else (96.0 if dikey else 66.0) if saha.savunma != null else 62.0 if saha.tur == "op" else ((84.0 if dikey else 54.0) if saha.tur == "guard" else (50.0 if dikey else 44.0))
 	if saha.konvoy != null:
 		hedef = saha.konvoy.odak_noktasi()
-		uzaklik = (72.0 if saha.konvoy is Miting else 64.0 if saha.konvoy is Dag else 82.0) if dikey else 44.0 if saha.konvoy is Dag else 52.0
+		uzaklik = (72.0 if saha.konvoy is Miting else 40.0 if saha.konvoy is Dag else 82.0) if dikey else 30.0 if saha.konvoy is Dag else 52.0
 		if saha.konvoy.uzun: uzaklik = 58.0 if dikey else 40.0      # yolda yakın bakış; pusuda açılır
 	# Birden çok bölgeli görevde kamera en kalabalık bölgeyle açılır, ötekiler kenarda okla görünür.
 	if saha.tur in ["fight", "op"] and saha.sokak == null and saha.savunma == null and saha.noktalar.size() > 1:
@@ -2490,6 +2490,7 @@ func _ipucu() -> String:
 		"search": return "Kayıp yalnız yakından fark edilir. Arama kurtarma ve köpek daha uzaktan bulur. İz bulunursa alan daralır."
 		"fire": return "Aleve dokun, ekip oraya gitsin." + ("" if s.yangin.orman else " Polis çevreyi tutarsa yangın yavaş yayılır.")
 		"armed": return s.silahli_ipucu()
+		"konvoy" when s.konvoy is Dag: return "Kampa ilerle’ye bas, tim kendi yürür. Düşmana dokunursan ateş ona toplanır, yere dokunursan tim oraya gider."
 		"konvoy": return "Time dokun, sonra yere: siperin arkasına ya da yandan sarmaya yolla. Sarılan düşmanın siperi korumaz. Düşmana dokunursan ateş ona toplanır. Hat temizlenince İlerle, sonra biçimini seç: zırhlı arkasında, kanatlardan ya da sıçramalı." if s.konvoy is Harekat else "Saldırgana dokun, ateş ona toplansın. Ön temizlenince Yolu aç."
 		"guard": return "Riski düşürmek için noktalara ekip ve bariyer dağıt. Kapıdaki ekip arama yapar." if s.hazirlik > 0 else "Noktaları tut. Kavga çıkarsa en yakın ekibi gönder."
 		"bomb": return "Uzman çalışırken diğer ekipler pakete 6 metreden fazla yaklaşmasın."
@@ -2872,7 +2873,7 @@ func _process(dt: float) -> void:
 				saha.konvoy.kamera_atla = false
 				izle = true
 				hedef = saha.konvoy.odak_noktasi()
-				uzaklik = 50.0 if dikey else 32.0
+				uzaklik = 36.0 if dikey else 26.0      # komandolar zeminde seçilecek yakınlık
 			# Dağ operasyonunun kısa sahneleri: kamera alçalıp yaklaşır, bitince oyuncunun bakışına döner.
 			var sahne_: Dictionary = saha.konvoy.tim.kamera() if saha.konvoy is Dag else {}
 			if saha.konvoy != null and izle and sahne_.is_empty(): hedef = hedef.lerp(saha.konvoy.odak_noktasi(), minf(1, dt * 2.0))
