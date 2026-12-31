@@ -1,19 +1,19 @@
-# Meydan 47 · 5.43.2 düzeltme promptu
+# Meydan 47 · 5.43.3 düzeltme promptu
 
-Aşağıdaki metni olduğu gibi Claude Code'a ver. Önce 5.43.2 kaynağının depoda ya da oturumda olduğundan emin ol.
+Aşağıdaki metni olduğu gibi Claude Code'a ver. Önce 5.43.3 kaynağının depoda ya da oturumda olduğundan emin ol.
 
 ---
 
-Meydan 47 (Godot 4.7.2, GDScript, gl_compatibility) oyununun 5.43.2 sürümünde çalışıyorsun. Kod, yorum, commit mesajı ve oyun metni Türkçe. Aşağıdaki işleri sırayla yap. Her aşamanın sonunda test et, sonucu rakamla bildir, bir sonraki aşamaya geçmeden dur. Yeni görev, araç ya da olay türü EKLEME.
+Meydan 47 (Godot 4.7.2, GDScript, gl_compatibility) oyununun 5.43.3 sürümünde çalışıyorsun. Kod, yorum, commit mesajı ve oyun metni Türkçe. Aşağıdaki işleri sırayla yap. Her aşamanın sonunda test et, sonucu rakamla bildir, bir sonraki aşamaya geçmeden dur. Yeni görev, araç ya da olay türü EKLEME.
 
 ## Aşama 0 · Depo ve test
-- Depo 5.6.0'da kalmış. 5.43.2 kaynağını depoya al. CLAUDE.md'yi güncelle (model/ klasörü artık var, yeni betikler var).
+- Depo 5.6.0'da kalmış. 5.43.3 kaynağını depoya al. CLAUDE.md'yi güncelle (model/ klasörü artık var, yeni betikler var).
 - test/denet.gd yalnız anons, ambulans ve başlat yapıyor. Arama, savunma, konvoy, miting, dağ ve operasyon görevlerini gerçekten oynayan bot adımları ekle. Her görev türünde hem kazanılan hem kaybedilen bir koşu olsun. Süre sınırını 900 sn yap (104 numaralı görev 600 sn'ye sığmıyor).
 - test/yangin.gd:46 çöküyor: `best` null kalıyor (93 numaralı görev, "iyi" yöntemi). Düzelt.
-- web_iphone/ paketinin hangi sürümü sunduğunu kontrol et, 5.43.2'den yeni paket üret.
+- web_iphone/ paketinin hangi sürümü sunduğunu kontrol et, 5.43.3 paketi yayınlanmış durumda; depodaki sayfayı da eşitle.
 
 ## Aşama 1 · Hatalar
-1. Yangın 91 hiç emir verilmeden 3/3 tohumda kazanılıyor, 92 1/3 kazanılıyor. Tasarım kuralı: emirsiz yangın kazanılmaz. Nedenini bul ve düzelt. 90, 93, 96, 97'yi de "hic" ve "iyi" ile 10'ar tekrar ölç.
+1. Yangın 91 hiç emir verilmeden 10/10 tohumda kazanılıyor; 92 ve 49 5/10, 97 1/10. Tasarım kuralı: emirsiz yangın kazanılmaz. Nedenini bul ve düzelt. 49, 90-93, 96, 97'yi de "hic" ve "iyi" ile 10'ar tekrar ölç.
 2. Otel kuşatması (15) açılış sineması dikey ekranda (390x844) ilk saniyelerde komşu çatıların arkasından çekiyor; ekranın yarısı boş duvar. Kamera yolunu dikey ekrana göre ayarla. 16 ve 78-84'ü de kontrol et.
 3. Dağ operasyonu (104): normal yakınlıkta komandolar zeminde kayboluyor, yalnız mavi halkalar görünüyor. Açılışta helikopterler de kadrajda değil, ekran boş arazi. Varsayılan kamerayı yaklaştır, askerleri zeminden ayıran kontur ya da ton ver.
 4. Arama görevlerinde (2) "İz?" ve "1 kişi · sağlık" etiketleri üst üste biniyor. Etiketleri ayır.
@@ -27,10 +27,13 @@ Meydan 47 (Godot 4.7.2, GDScript, gl_compatibility) oyununun 5.43.2 sürümünde
 - Test botunda koruma (58-64), bomba (65-67), kaza görevleri neredeyse girdi olmadan kazanılıyor. Her olay türüne en az iki anlamlı, zamanlı oyuncu kararı koy; karar verilmezse yıldız düşsün.
 - Dikey ekranda üst satır yazıları ("Ek: ...") çok küçük; savunma görevinde düğmeler araçların üstünü kapatıyor. İyileştir.
 
+- Deneme için yayınlanan sayfa "WebAcik" (her şey açık, para sınırsız). Oyuncu testi için normal "Web" ön ayarıyla ayrı bir bağlantı üret; ilerleme duygusu açık sürümde ölçülemez.
+
 ## Aşama 3 · Ölçüm ve gelir
 - Anonim olay kaydı: oturum süresi, ilk görev tamamlama, hangi görevde bırakıldığı, 1. ve 7. gün geri dönüş. Gizlilik metni ekle.
 - Gelir: ödüllü reklam (vardiya sonu kazancı ikiye katla) ve tek seferlik "tam sürüm" satın alımı (reklamsız + operasyonlar). Parayla güç satma. Eklenti seçmeden önce Godot 4.7 uyumluluğunu doğrula.
 - İngilizce dil desteği: metinleri koddan ayır, tr/en.
+- Web indirmesi yaklaşık 18 MB (motor 10 MB, paket 7 MB). Paketteki büyük dosyaları bul, küçült.
 - Performans: görev 0'da 536 çizim çağrısı ve 837 bin üçgen var. Orta seviye Android telefonda ve iPhone Safari'de gerçek FPS ölç; 30'un altındaysa birleştirme/LOD ile 250 çağrının altına indir.
 
 ## Her aşamada
