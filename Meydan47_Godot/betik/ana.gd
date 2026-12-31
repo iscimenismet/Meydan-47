@@ -3006,7 +3006,8 @@ func _process(dt: float) -> void:
 					hedef = _sinir_hedef(hedef + it * dt * uzaklik * .45)
 					_tut.hp += it * dt * uzaklik * .45
 			kam.h_offset = 0
-			kam.v_offset = 0
+			# Savunmada alttaki düğme sıraları park eden araçların üstüne gelmesin: görüntü biraz yukarı alınır.
+			kam.v_offset = -7.0 if saha.savunma != null and dikey else 0.0
 			var geri_: float = 4 if dikey else (5 if telefon else 2)
 			if saha.konvoy is Dag: geri_ *= clampf((uzaklik - 9.0) / 35.0, 0.0, 1.0)      # yakın bakışta dokunulan yer ortada kalır
 			var h := Vector3(hedef.x, saha.yer_y(hedef), hedef.y) + Vector3(0, 0, geri_).rotated(Vector3.UP, kam_aci)
