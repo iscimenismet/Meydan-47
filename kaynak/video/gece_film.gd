@@ -5,4 +5,6 @@ extends SceneTree
 #     --audio-driver Dummy --fixed-fps 60 --resolution 1080x1920 -s ../kaynak/video/gece_film.gd -- <klasor> [bas son | an,an,...]
 func _initialize(): _g.call_deferred()
 func _g():
-	root.add_child(load(ProjectSettings.globalize_path("res://").path_join("../kaynak/video/gece_sahne.gd")).new())
+	var arg := OS.get_cmdline_user_args()
+	var ad := "binis_sahne.gd" if arg.size() > 1 and arg[1] == "binis" else "gece_sahne.gd"
+	root.add_child(load(ProjectSettings.globalize_path("res://").path_join("../kaynak/video/" + ad)).new())
