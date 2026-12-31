@@ -619,6 +619,13 @@ func _arac_kur(k: Array) -> Dictionary:
 		sm_.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 		sm_.albedo_color = Color(.75, .82, .95, .16)
 		sm_.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+		var yuvarlak := GradientTexture2D.new()      # kare değil, yumuşak damla
+		yuvarlak.fill = GradientTexture2D.FILL_RADIAL
+		yuvarlak.fill_from = Vector2(.5, .5)
+		yuvarlak.fill_to = Vector2(.5, 0.0)
+		yuvarlak.gradient = Gradient.new()
+		yuvarlak.gradient.colors = PackedColorArray([Color.WHITE, Color(1, 1, 1, 0)])
+		sm_.albedo_texture = yuvarlak
 		q.material = sm_
 		p.mesh = q
 		p.scale_amount_min = .5
