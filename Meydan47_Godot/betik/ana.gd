@@ -1502,7 +1502,7 @@ func _saha_ekrani() -> void:
 		if dikey:
 			l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			l.add_theme_constant_override("line_spacing", -3)
-			l.add_theme_font_size_override("font_size", 20 if l == _u.ad else 15)
+			l.add_theme_font_size_override("font_size", 22 if l == _u.ad else 18)
 		sol.add_child(l)
 	sol.add_theme_constant_override("separation", -2)
 	ustu.add_child(A.esnek(sol))
