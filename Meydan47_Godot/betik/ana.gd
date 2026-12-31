@@ -102,6 +102,28 @@ func _ready() -> void:
 	_kalite()
 	goster("karakol")
 	_resimleri_cek()
+	_gunluk()
+
+## Yeni oyuncu ilk vardiyasını bitirmeden ödül penceresiyle karşılanmaz; botlarda (kayıt kapalı) çıkmaz.
+func _gunluk() -> void:
+	if not Oyun.kayit_acik or Oyun.k.vardiya < 1 or pencere_acik(): return
+	var yerel: float = Time.get_unix_time_from_system() + Time.get_time_zone_from_system().bias * 60
+	var o := Oyun.gunluk_odul(int(yerel / 86400.0))
+	if o.is_empty(): return
+	var t := "[color=#ffd257]+%s ödenek[/color]\n\n%d. gün art arda geldin." % [Oyun.lira(o.para), o.seri]
+	t += " Yarın gelirsen +%s." % Oyun.lira(50 + 30 * mini(o.seri, 6)) if o.seri < 7 else " En yüksek günlük ödüldesin."
+	pencere("Günlük ödenek", t, [["Al", func(): pass, "ana"]])
+	goster(ekran)
+
+## Sonuç tek satırlık metne çevrilir: telefonda paylaşım penceresi, yoksa pano.
+func _paylas(metin: String) -> void:
+	if OS.has_feature("web"):
+		var m := JSON.stringify(metin)
+		JavaScriptBridge.eval("navigator.share ? navigator.share({text: %s}).catch(function(){}) : navigator.clipboard.writeText(%s)" % [m, m])
+	else:
+		DisplayServer.clipboard_set(metin)
+	_not = "Sonuç hazır: istediğin yere yapıştır."
+	_not_sn = 4.0
 
 func _tam() -> Control:
 	var c := Control.new()
@@ -1490,6 +1512,9 @@ func _plan_penceresi(i: int, cevap: String) -> void:
 					var n: Dictionary = saha.noktalar[k]
 					odalar.append({"p": n.p, "uzak": 1.0, "kroki": true, "ad": n.ad, "oda": k, "soz": "%s: %s. Nişancı burayı izlesin mi?" % [n.ad, "%d silahlı" % n.n if n.bilinen else "içi görünmüyor"]})
 				_anlat_ac(odalar, func(durak):
+					if durak.is_empty():
+						_plan_penceresi(i, cevap)
+						return
 					GorevPlani.uygula(saha, "nisanci", durak.get("oda", -1))
 					_plan_penceresi(i + 1, x[2]), "Nişancı burayı izlesin")
 				return
@@ -1508,6 +1533,7 @@ func _plan_penceresi(i: int, cevap: String) -> void:
 ## sec boş değilse her durakta o düğme çıkar (nişancı odası seçimi).
 var _anlat: Control
 var _anlat_geri := {}
+var _anlat_don: Callable
 func _anlat_ac(duraklar: Array, bitince: Callable, sec := "") -> void:
 	kapat_pencere()
 	if duraklar.is_empty(): return bitince.call({})
@@ -1535,6 +1561,7 @@ func _anlat_goster(duraklar: Array, i: int, bitince: Callable, sec: String) -> v
 		uzaklik = _anlat_geri.uzaklik
 		izle = _anlat_geri.izle
 		bitince.call(durak)
+	_anlat_don = bitir.bind({})
 	# Arkadaki düğmeler anlatım sürerken basılmasın diye bütün ekran tutulur.
 	var kok := Control.new()
 	kok.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -2726,7 +2753,9 @@ func _saha_sonu(s: Dictionary) -> void:
 	if saha.plan.has("ozet"): t += "\n[color=#8fd0ff]Plan:[/color] " + ", ".join(saha.plan.ozet)
 	t += _siradaki_hedef()
 	Ses.zafer()
-	pencere("Olay çözüldü", t, [["Şehir haritası", geri, "ana"]])
+	var metin := "Meydan 47 · %s %s · %d sn" % [saha.q.name, "★".repeat(s.stars) + "☆".repeat(maxi(0, 3 - s.stars)), s.sure]
+	if saha.plan.has("ozet"): metin += " · Plan: " + ", ".join(saha.plan.ozet)
+	pencere("Olay çözüldü", t, [["Şehir haritası", geri, "ana"], ["Sonucu paylaş", func(): _paylas(metin), ""]])
 
 func _bir_daha(s: Dictionary) -> String: return "\n\n[color=#ffd257]Bir dahaki sefere:[/color] " + s.ipucu if s.get("ipucu", "") != "" else ""
 
@@ -2925,7 +2954,7 @@ func pencere(ad: String, metin: String, dugmeler: Array, ek: Control = null) -> 
 		var x := A.dugme(d[0], func():
 			var once := pencere_kat.get_child(0) if pencere_acik() else null
 			d[1].call()
-			if once != null and is_instance_valid(once) and once.get_parent() == pencere_kat and not d[0] in ["Bu kodu yükle", "Kopyala", "Gönder", "Sevk et ve git"] and not d[0].begins_with("İl merkezinden"): kapat_pencere(), d[2])
+			if once != null and is_instance_valid(once) and once.get_parent() == pencere_kat and not d[0] in ["Bu kodu yükle", "Kopyala", "Sonucu paylaş", "Gönder", "Sevk et ve git"] and not d[0].begins_with("İl merkezinden"): kapat_pencere(), d[2])
 		x.custom_minimum_size.y = 46
 		if d.size() > 3: d[3].call(x)
 		# Yalnız vazgeçme düğmeleri Esc ile çalışır; karar isteyen pencereler kapanmaz.
@@ -3499,7 +3528,7 @@ func _geri() -> void:
 	elif sinema != null: sinema.bitir()
 	elif pencere_acik():
 		if _esc.is_valid(): _esc.call()
-	elif is_instance_valid(_anlat): return
+	elif is_instance_valid(_anlat): _anlat_don.call()
 	elif yerlesim: _yerlesim_ac(false)
 	elif ekran == "saha": _saha_menu()
 	elif ekran == "sehir":

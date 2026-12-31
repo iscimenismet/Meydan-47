@@ -1,5 +1,18 @@
 MEYDAN 47 · GODOT 4.7.2 PROJESİ
 
+SÜRÜM 5.45.0
+- Görev planı artık bina baskınının yanında yangın, toplumsal olay (kavga, sokak, savunma,
+  koruma) ve silahlı olaylarda da açılır. Her seçimin sahada karşılığı var. İlk vardiyada
+  çıkmaz; menüden kapatılabilir.
+- Baskında dron yerine nişancı: oda haritadan seçilir, o odaya girilirken bir silahlıyı
+  indirir (katta bir). Açık alandaki silahlı olayda bir silahlıyı kendisi seçer.
+- "Haritada anlat": komutan durak durak anlatır; altta kuşbakışı kroki (odalar, araçlar,
+  alevler, rüzgâr).
+- "Son planı uygula": aynı türde önceki plan tek dokunuşla.
+- Sonuç ekranında plan özeti ve "Sonucu paylaş" düğmesi.
+- Günlük ödenek: art arda gelinen her gün ödül büyür (50 - 230).
+- Yeni dosya: betik/kroki.gd
+
 SÜRÜM 5.44.1
 - Baskın planı: "fazla flaş" seçimi hemen işlenir, flaşı olmayan görevde de Flaşla gir düğmesi çıkar.
 - Baskın planı penceresi yatay ekrana sığar; seçeneklerin etkisi düğmenin üstünde yazar.

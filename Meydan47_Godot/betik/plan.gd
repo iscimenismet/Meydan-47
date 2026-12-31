@@ -49,7 +49,7 @@ static func adimlar(s) -> Array:
 					["Yüksek basınç · su etkisi +%25, tüketim +%30", "basinc", "Basıncı açıyoruz."],
 					["Tanker hazır beklesin · su %30 daha yavaş biter", "tanker", "Tankeri çağırdım."]]},
 				{"kim": "Kesme ekibi amiri", "soz": "Geride ne yapalım?", "secenek": [
-					["Yangın şeridi aç · alev %15 yavaş yayılır, giriş yok", "serit", "Testereler çalışıyor."],
+					["Yangın şeridi aç · alev %15 yavaş yayılır", "serit", "Testereler çalışıyor."],
 					["Ambulans · kapıda hazır beklesin", "ambulans", "Ambulansı şimdiden çağırıyorum."]]}]
 		"silahli":
 			return [

@@ -59,6 +59,18 @@ func yeni_sezon() -> void:
 
 func hile(ad: String) -> bool: return acik and k.get("hile", {}).get(ad, false)
 func seri_payi() -> float: return .05 * clampi(k.get("temiz_seri", 0) - 1, 0, 5)
+## Günün ilk açılışındaki ödül. Art arda günler ödülü büyütür (en çok yedi gün), ara verilirse başa döner.
+## Saat geri alınırsa ödül verilmez. Boş sözlük: bugün verecek bir şey yok.
+func gunluk_odul(gun: int) -> Dictionary:
+	var g: Dictionary = k.get("gunluk", {"gun": 0, "seri": 0})
+	if gun <= int(g.gun): return {}
+	var seri := int(g.seri) + 1 if gun == int(g.gun) + 1 else 1
+	k.gunluk = {"gun": gun, "seri": seri}
+	var para := 50 + 30 * (mini(seri, 7) - 1)
+	kazan(para)
+	kaydet()
+	return {"para": para, "seri": seri}
+
 func kasa() -> String: return "₺ Sınırsız" if acik else lira(k.para)
 
 
