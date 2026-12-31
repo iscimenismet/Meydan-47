@@ -1488,8 +1488,13 @@ func _saha_hazir() -> void:
 	if Oyun.k.get("plan", true) and Oyun.k.vardiya != 1 and not saha.has_meta("planlandi"):
 		saha.set_meta("planlandi", true)
 		saha.tehdit = Tehdit.new(saha, GorevPlani.tur(saha))
-		_brifing(func(_x): _plan_penceresi(0, ""))
-	if Oyun.k.yerlesim == 1 and saha.tur != "bina" and saha.sokak == null and saha.araclar.any(func(a): return not a.hava): _yerlesim_ac(true)
+		# Aynı olay yeniden deneniyorsa brifing bir daha izletilmez; plan yine yapılır.
+		var row = Oyun.saha_ihbari if saha.op < 0 else null
+		if row != null and row.has("brif"): _plan_penceresi(0, "")
+		else:
+			if row != null: row.brif = 1
+			_brifing(func(_x): _plan_penceresi(0, ""))
+	if Oyun.k.yerlesim == 1 and saha.tur != "bina" and saha.sokak == null and saha.araclar.any(func(a): return not a.hava): _yerlesim_sira = true
 
 ## Görev planı: ekiple adım adım konuşulur, zaman bu sırada durur.
 func _plan_penceresi(i: int, cevap: String) -> void:
@@ -1526,7 +1531,7 @@ var _olay_no := 0
 var _olay_geri := {}
 func _olay_sil() -> void:
 	if is_instance_valid(_olay):
-		_olay.get_parent().remove_child(_olay)
+		if _olay.get_parent() != null: _olay.get_parent().remove_child(_olay)
 		_olay.queue_free()
 	_olay = null
 	if not _olay_geri.is_empty():
@@ -1592,6 +1597,8 @@ func _olay_yenile() -> void:
 var _anlat: Control
 var _anlat_geri := {}
 var _anlat_don: Callable
+var _anlat_son := []       # süren anlatımın durağı; ekran yeniden kurulursa oradan sürer
+var _yerlesim_sira := false      # plan bitince açılacak araç yerleşimi
 ## Olaydan önce kamera sahayı dolaşır, ekip telsizden anlatır.
 func _brifing(bitince: Callable) -> void:
 	Ses.telsiz()
@@ -1605,7 +1612,7 @@ func _anlat_ac(duraklar: Array, bitince: Callable, sec := "", kendi := false) ->
 
 func _anlat_kapat() -> void:
 	if is_instance_valid(_anlat):
-		_anlat.get_parent().remove_child(_anlat)
+		if _anlat.get_parent() != null: _anlat.get_parent().remove_child(_anlat)
 		_anlat.queue_free()
 	_anlat = null
 	if ust != null: ust.isaret = null
@@ -1624,6 +1631,7 @@ func _anlat_goster(duraklar: Array, i: int, bitince: Callable, sec: String, kend
 		hedef = _anlat_geri.hedef
 		uzaklik = _anlat_geri.uzaklik
 		izle = _anlat_geri.izle
+		_anlat_son = []
 		bitince.call(durak)
 	_anlat_don = bitir.bind({})
 	# Arkadaki düğmeler anlatım sürerken basılmasın diye bütün ekran tutulur.
@@ -1678,6 +1686,7 @@ func _anlat_goster(duraklar: Array, i: int, bitince: Callable, sec: String, kend
 	kok.add_child(p)
 	arka.add_child(kok)
 	_anlat = kok
+	_anlat_son = [duraklar, i, bitince, sec, kendi]
 	var yerles := func():
 		if not is_instance_valid(p): return
 		var w := minf(520 if dikey else 660, arka.size.x - 20)      # yatayda harita geniş olsun
@@ -1707,6 +1716,8 @@ func _saha_kapat() -> void:
 	if saha == null: return
 	_kapi_paneli_sil()
 	_anlat_kapat()
+	_anlat_son = []
+	_yerlesim_sira = false
 	_olay_sil()
 	if is_instance_valid(_karar_kutu): _karar_kutu.queue_free()
 	if is_instance_valid(_ders_kutu): _ders_kutu.queue_free()
@@ -3159,7 +3170,7 @@ func _process(dt: float) -> void:
 		_son[0] -= dt
 		if _son[0] <= 0: _son_bitir()
 	if not _kuyruk.is_empty() and not pencere_acik(): _kuyruk.pop_front().call()
-	var acik := pencere_acik() or is_instance_valid(_anlat)      # harita anlatımında zaman durur
+	var acik := pencere_acik() or not _anlat_son.is_empty()      # harita anlatımında zaman durur
 	match ekran:
 		"karakol":
 			var t := Time.get_ticks_msec() / 1000.0
@@ -3198,6 +3209,12 @@ func _process(dt: float) -> void:
 			_kapi_paneli_yenile()
 			_karar_paneli_yenile()
 			_olay_yenile()
+			# Ekran döndü ya da şehre gidilip dönüldü: brifing kaldığı duraktan sürer.
+			if not _anlat_son.is_empty() and not (is_instance_valid(_anlat) and _anlat.is_inside_tree()) and not pencere_acik():
+				_anlat_goster.callv(_anlat_son)
+			if _yerlesim_sira and _anlat_son.is_empty() and not pencere_acik():
+				_yerlesim_sira = false
+				_yerlesim_ac(true)
 			_ders_yenile()
 			if saha.kusatma != null and _dis_evre != saha.kusatma.dis:
 				_dis_evre = saha.kusatma.dis

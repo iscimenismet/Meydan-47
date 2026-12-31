@@ -1581,7 +1581,7 @@ func _ucak_adim(a: Dictionary, dt: float) -> void:
 			a.p = hat.c + hat.d * a.u
 			# Yol üstünde yamaç varsa yumuşakça yükselir, içine girmez.
 			a.yuk = move_toward(a.yuk, maxf(a.taban, yer_y(a.p + hat.d * 25.0) + 9.0), 22.0 * dt)
-			a.g.yon = s._yone(hat.d)
+			if a.has("g"): a.g.yon = s._yone(hat.d)      # görüntü henüz kurulmamış olabilir
 			if once < 14 and a.u >= 14:      # su yere indiğinde söndürür
 				var n := karisim_at(_serit)
 				var vur := {}

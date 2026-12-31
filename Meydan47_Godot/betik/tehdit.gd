@@ -41,7 +41,18 @@ func _init(saha, tur: String) -> void:
 	an = s.saat + randf_range(6.0, 13.0)
 
 func adim(_dt: float) -> void:
-	if oldu or s.asama != "sahada" or s.saat < an or _ekip().is_empty() and s.tarama == null: return
+	if oldu or s.asama != "sahada": return
+	# Savunmada olay kalabalık gelmeden yaşanmaz: hazırlık bitince sayılır.
+	if s.savunma != null and s.savunma.hazirlik > 0:
+		an = s.saat + s.savunma.hazirlik + 8.0
+		return
+	# Konvoy ve harekâtta olay temas başlamadan (yolda, inişte, sızmada) yaşanmaz.
+	if s.konvoy != null and not s.konvoy is Miting and s.konvoy.evre in ["yol", "sizma"]:
+		an = s.saat + 3.0
+		return
+	# Kazanılmış görevin kapanışında ve başka bir süreli karar ekrandayken beklenir.
+	if s.saat < an or s._bit > 0 or s.karar != null and s.karar.acik != null or s.kapi != null and s.kapi.acik != null: return
+	if _ekip().is_empty() and s.araclar.is_empty(): return
 	oldu = true
 	var t: Dictionary = TABLO[gercek]
 	var p := _yer()
@@ -78,17 +89,19 @@ func sec(i: int) -> void:
 
 func _zarar(tur: String, p: Vector2, n: int) -> void:
 	if tur == "gergin" and s.gerginlik < 0: tur = "yarala"
-	if tur == "yay" and s.yangin == null: tur = "yarala"
+	if tur == "yay" and (s.yangin == null or s.yangin.yanan().is_empty()): tur = "yarala"
+	# Tim bütünüyle düşmez. Vurulacak kimse yoksa bedel zaman olur.
+	if tur == "yarala" and _ekip().size() <= 3: tur = "sure"
 	match tur:
 		"yarala":
 			var l := _ekip()
 			l.shuffle()
-			# Tim bütünüyle düşmez: olay görevi tek başına bitirmez.
-			for x in l.slice(0, clampi(l.size() - 3, 0, n)):
+			var once: int = s.yarali
+			for x in l.slice(0, mini(l.size() - 3, n)):
 				if s.konvoy != null: s.konvoy._koruma_vur(x[0], 200.0)
 				else: s._vur(x[0], x[1], 200.0)
 			s._patla(p)
-			s.soyle("Yaralımız var!", 4)
+			s.soyle("Yaralımız var!" if s.yarali > once else "Kıl payı: kimse vurulmadı.", 4)
 		"guven":
 			Oyun.kazan(0, 0, -3.0 * n)
 			s.soyle("Sivil geç müdahale yüzünden ağırlaştı. Güven düştü.", 4)

@@ -56,7 +56,7 @@ func adim(dt: float) -> void:
 	if acik != null:
 		if not sayan_arayuz: say(dt)
 		return
-	if s.asama != "sahada" or sira >= 2 or s.saat < ANLAR[s.tur][sira]: return
+	if s.asama != "sahada" or sira >= 2 or s.saat < ANLAR[s.tur][sira] or s.tehdit != null and s.tehdit.acik != null: return
 	var g: Dictionary = SORULAR[s.tur][sira]
 	var d: Array = g.durum.pick_random()
 	acik = {"ad": g.ad, "ipucu": d[0], "secim": g.secim, "dogru": d[1], "sure": SURE}

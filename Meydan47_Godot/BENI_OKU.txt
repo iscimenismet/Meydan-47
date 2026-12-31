@@ -1,5 +1,14 @@
 MEYDAN 47 · GODOT 4.7.2 PROJESİ
 
+SÜRÜM 5.47.1
+- Ekran döndürülünce ya da şehre gidip dönülünce brifing ve plan kaybolmuyor, kaldığı yerden sürer.
+- Araç yerleştirme açıkken brifingle üst üste binmiyor; plan bitince açılıyor.
+- Aynı olay yeniden denenince brifing tekrar izletilmiyor.
+- Olaylar savunmada hazırlık bitmeden, konvoy ve harekâtta temas başlamadan gelmiyor; başka bir
+  süreli karar ekrandayken beklenir.
+- Yalnız hava aracıyla oynanan yangında olay artık geliyor.
+- Küçük timde kimse vurulmadan "yaralımız var" denmiyor; bedel süre olarak kesiliyor.
+
 SÜRÜM 5.47.0
 - Brifing haritası telefondaki harita uygulamaları gibi: açık zemin, caddeler, binalar, nehir,
   orman yolları, dağ arazisi, kırmızı işaret iğnesi, mavi rota ve konum noktaları, ölçek, pusula.
