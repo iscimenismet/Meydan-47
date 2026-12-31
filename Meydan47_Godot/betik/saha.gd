@@ -465,6 +465,7 @@ func _sahneler(dt: float) -> void:
 			var ark: Vector2 = t.p + Vector2(sin(t.yon), cos(t.yon)) * (1.05 if u.is_ == "sedye" else .7)
 			var uz: float = u.p.distance_to(ark)
 			u.p = u.p.move_toward(ark, (t.hiz + 1.4 + maxf(0, uz - 1.6) * 2.0) * dt)
+			if _govde_alan.has_point(u.p): _arac_disi(u, dt)      # gözaltını araca bindiren kapıda kalır
 			u.yon = t.yon if uz < .9 else lerp_angle(u.yon, _yone(t.p - u.p), minf(1, dt * 8))
 			u.hareket = not t.yol.is_empty()
 			if t.yol.is_empty() and (not t.has("arac") or gozalti.bin(t, dt)): t.sn = 0.0
@@ -1137,12 +1138,15 @@ var _govde_alan := Rect2()
 func _govde_kur() -> void:
 	_govde.clear()
 	_govde_alan = Rect2()
-	if tur == "bina": return
+	# Yoldaki ve hareket eden araç da katıdır; bina görevinde dışarıdakiler de.
 	for a in araclar:
-		if a.hava or a.tip == 7 or not a.indi: continue
+		if a.hava or a.tip == 7: continue
 		var o := _olcu(a.tip)
-		_govde.append([a.p, Vector2(-sin(a.ha), -cos(a.ha)), Vector2(cos(a.ha), -sin(a.ha)), o.y * .5 + .3, o.x * .5 + .3, Vector2(o.x * .5 + .3, o.y * .5 + .3).length_squared()])
-		var yr: float = o.y * .5 + 1.5
+		# Model, park hesabındaki ölçüden biraz büyüktür: gövde ona göre alınır.
+		var yb := o.y * .5 + .3 + (.25 if a.tip != 40 else 0.0)
+		var ye := o.x * .5 + .3 + (.12 if a.tip != 40 else 0.0)
+		_govde.append([a.p, Vector2(-sin(a.ha), -cos(a.ha)), Vector2(cos(a.ha), -sin(a.ha)), yb, ye, Vector2(ye, yb).length_squared()])
+		var yr: float = yb + 1.5
 		var kt := Rect2(a.p - Vector2(yr, yr), Vector2(yr, yr) * 2)
 		_govde_alan = kt if _govde.size() == 1 else _govde_alan.merge(kt)
 
@@ -1161,7 +1165,8 @@ func _arac_disi(k: Dictionary, dt: float) -> void:
 		var pv: float = g[4] - absf(v)
 		if pu <= 0 or pv <= 0: continue
 		girdi = true
-		if k.get("sik", 0.0) > 4: continue
+		# Sıkışan yalnız yürürken geçer; duran kişi aracın içinde bırakılmaz.
+		if gider and k.get("sik", 0.0) > 12: continue
 		var yanda := pv <= pu
 		var enc := 6.0 * dt        # derine giren kişi fırlatılmaz, yürür gibi çıkar
 		k.p += g[2] * minf(pv, enc) * (1.0 if v >= 0 else -1.0) if yanda else g[1] * minf(pu, enc) * (1.0 if u >= 0 else -1.0)
@@ -1177,7 +1182,7 @@ func _arac_disi(k: Dictionary, dt: float) -> void:
 		elif yanda and hv * v < 0: k.p -= g[1] * dt * 3.6
 		elif not yanda and hu * u < 0: k.p += g[2] * dt * 3.6 * (1.0 if hv >= 0 else -1.0)
 	if girdi and gider: k.sik = k.get("sik", 0.0) + dt
-	elif not girdi: k.sik = maxf(0, k.get("sik", 0.0) - dt) if k.get("sik", 0.0) <= 4 else 0.0
+	elif not girdi: k.sik = maxf(0, k.get("sik", 0.0) - dt) if k.get("sik", 0.0) <= 12 else 0.0
 
 
 # --- Araç ve ekip ------------------------------------------------------------
@@ -2499,7 +2504,9 @@ func _adim_a(dt: float) -> void:
 				u.salla = maxf(0, u.salla - dt)
 			if u.yere: continue
 			u.at += dt
-			if u.tutsak != null and u.mud <= 0: continue
+			if u.tutsak != null and u.mud <= 0:
+				if _govde_alan.has_point(u.p): _arac_disi(u, dt)      # kelepçe takarken de aracın içinde durmaz
+				continue
 			if u.get("gec", 0.0) > 0:
 				u.gec -= dt
 				if u.gec <= 0: u.ic = false
