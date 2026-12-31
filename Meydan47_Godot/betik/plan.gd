@@ -9,17 +9,17 @@ static func adimlar(s) -> Array:
 	var kesif: bool = q.has("dagilim")      # odaların içi bilinmeyen görevler
 	var sureli: bool = q.has("alarm")
 	var ilk := []
-	if kesif: ilk.append(["Dron uçur: Bütün odalar görülür, ama gürültüden şaşırtma yarıya iner", "dron", "Dron havada. Sesi duyacaklar, hazır olun."])
-	ilk.append(["Sessiz yaklaş: İlk anda daha uzun şaşırırlar, flaş 2 azalır", "sessiz", "Parmak ucunda gireceğiz. Flaşı az alıyoruz."])
-	ilk.append(["Hızlı ve kalabalık: Flaş 3 artar, şaşırtma kısalır", "hizli", "Flaşları yüklenin, gürültüyü umursamıyoruz."])
+	if kesif: ilk.append(["Dron uçur · odalar görülür, şaşırtma yarı", "dron", "Dron havada. Sesi duyacaklar, hazır olun."])
+	ilk.append(["Sessiz yaklaş · uzun şaşkınlık, flaş −2", "sessiz", "Parmak ucunda gireceğiz. Flaşı az alıyoruz."])
+	ilk.append(["Kalabalık gir · flaş +3, kısa şaşkınlık", "hizli", "Flaşları yüklenin, gürültüyü umursamıyoruz."])
 	return [
 		{"kim": "Tim komutanı", "soz": "Şefim, içeride %d silahlı olduğu söyleniyor, %d kat. %s Nasıl yaklaşalım?" % [q.count, q.floors.size(), "Hangi odada kim var, bilmiyoruz." if kesif else "Kat planı elimizde."], "secenek": ilk},
 		{"kim": "Teçhizat sorumlusu", "soz": "Ne kuşanalım?", "secenek": [
-			["Ağır yelek ve kalkan: Görevliler %25 az hasar alır, flaş 2 azalır", "yelek", "Ağır yelekleri giyiyoruz."],
-			["Fazladan flaş: Flaş 4 artar, koruma aynı kalır", "flas", "Flaş çantaları hazır."]]},
+			["Ağır yelek · hasar −%25, flaş −2", "yelek", "Ağır yelekleri giyiyoruz."],
+			["Fazla flaş · flaş +4", "flas", "Flaş çantaları hazır."]]},
 		{"kim": "Müzakereci" if sureli else "Sağlık amiri", "soz": "Dışarıda neyi hazır tutayım?", "secenek": [
-			["Müzakereci oyalasın: Teslim olan artar%s" % (", rehine süresi 10 sn uzar" if sureli else ""), "muzakere", "Telefonla meşgul edeceğim."],
-			["Ambulans kapıda beklesin: Yaralıya hemen bakılır", "ambulans", "Ambulansı şimdiden çağırıyorum."]]}]
+			["Müzakereci · teslim artar" + (", süre +10 sn" if sureli else ""), "muzakere", "Telefonla meşgul edeceğim."],
+			["Ambulans · kapıda hazır beklesin", "ambulans", "Ambulansı şimdiden çağırıyorum."]]}]
 
 static func uygula(s, kod: String) -> void:
 	match kod:
@@ -30,14 +30,15 @@ static func uygula(s, kod: String) -> void:
 				if n.has("bilinen"): n.bilinen = true
 		"sessiz":
 			s.plan.saskin = 1.6
-			s.plan.flas = s.plan.get("flas", 0) - 2
+			s.flas_hak -= 2
 		"hizli":
 			s.plan.saskin = .6
-			s.plan.flas = s.plan.get("flas", 0) + 3
+			s.flas_hak += 3
 		"yelek":
 			s.plan.hasar = .75
-			s.plan.flas = s.plan.get("flas", 0) - 2
-		"flas": s.plan.flas = s.plan.get("flas", 0) + 4
+			s.flas_hak -= 2
+		# Ceza, henüz gelmemiş timlerin flaşından da düşülebilsin diye sayı eksiye inebilir.
+		"flas": s.flas_hak += 4
 		"muzakere":
 			s.plan.teslim = 1.6
 			s.plan.sure = 10.0

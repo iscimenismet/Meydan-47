@@ -1476,12 +1476,11 @@ func _plan_penceresi(i: int, cevap: String) -> void:
 	if i >= l.size():
 		return pencere("Plan hazır", once + "[b]Tim komutanı:[/b] “Emrinizdeyiz şefim.”", [["Başla", kapat_pencere, "ana"]])
 	for x in l[i].secenek:
-		d.append([x[0].get_slice(":", 0), func():
+		d.append([x[0], func():
 			BaskinPlani.uygula(saha, x[1])
 			_plan_penceresi(i + 1, x[2]), ""])
 	d.append(["Plansız gir", kapat_pencere, ""])
 	var metin: String = once + "[b]%s:[/b] “%s”" % [l[i].kim, l[i].soz]
-	for x in l[i].secenek: metin += "\n\n[b]%s.[/b] %s." % [x[0].get_slice(":", 0), x[0].get_slice(": ", 1)]
 	pencere("Baskın planı · %d / %d" % [i + 1, l.size()], metin, d)
 
 ## Sonuç penceresinden önce üç saniyelik olay sonrası: düğmeler gizlenir, kamera timin üstüne iner.
@@ -2064,7 +2063,7 @@ func _emirleri_topla() -> void:
 	elif s.tur == "bina" and s.baskin.oto: ek.call(s.baskin.yazi(), "geri", s.baskin.bas, "", 0)
 	if s.tur == "bina":
 		if s.baskin.oto:
-			for x in Baskin.GIRIS: if x[0] == s.baskin.giris: ek.call({"teslim": "Çağrılı giriş", "flas": "Flaşlı · %d" % s.flas_hak, "sessiz": "Sessiz giriş"}[x[0]], x[2], _giris_penceresi, "", 1)
+			for x in Baskin.GIRIS: if x[0] == s.baskin.giris: ek.call({"teslim": "Çağrılı giriş", "flas": "Flaşlı · %d" % maxi(0, s.flas_hak), "sessiz": "Sessiz giriş"}[x[0]], x[2], _giris_penceresi, "", 1)
 		else:
 			# Nasıl girileceği burada seçilir; seçince baskın başlar.
 			for x in Baskin.GIRIS: if x[0] != "flas" or s.flas_hak > 0: ek.call(x[1], x[2], s.baskin.sec_giris.bind(x[0]), "yesil" if x[0] == "flas" else "", 0)
@@ -2279,7 +2278,7 @@ func _kapi_paneli_yenile() -> void:
 	sira.add_theme_constant_override("separation", 6)
 	for x in KapiKarari.SECIM:
 		var kod: String = x[0]
-		var b := A.dugme(x[1] + (" · %d" % saha.flas_hak if kod == "flas" else ""), func(): saha.kapi.sec(kod), "yesil")
+		var b := A.dugme(x[1] + (" · %d" % maxi(0, saha.flas_hak) if kod == "flas" else ""), func(): saha.kapi.sec(kod), "yesil")
 		b.disabled = kod == "flas" and saha.flas_hak <= 0
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.custom_minimum_size.y = 58 if size.y > size.x else 46
@@ -2370,7 +2369,7 @@ func _giris_penceresi() -> void:
 	var g := VBoxContainer.new()
 	for x in Baskin.GIRIS:
 		if x[0] == "flas" and saha.flas_hak <= 0: continue
-		g.add_child(A.ikili(x[1] + (" · %d" % saha.flas_hak if x[0] == "flas" else ""), x[3], func():
+		g.add_child(A.ikili(x[1] + (" · %d" % maxi(0, saha.flas_hak) if x[0] == "flas" else ""), x[3], func():
 			saha.baskin.sec_giris(x[0])
 			kapat_pencere(), "secili" if saha.baskin.giris == x[0] else ""))
 	pencere("Odalara nasıl girilsin?", "", [["Kapat", kapat_pencere, "ana"]], g)

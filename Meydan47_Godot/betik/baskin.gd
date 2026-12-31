@@ -60,10 +60,6 @@ func bas() -> void:
 		return s.kusatma.gir()
 	oto = not oto
 	if not oto: return cekil()
-	# Plandaki flaş farkı timler geldikten sonra, giriş anında işlenir.
-	if s.plan.get("flas", 0) != 0:
-		s.flas_hak = maxi(0, s.flas_hak + s.plan.flas)
-		s.plan.flas = 0
 	s.baslat()
 	_gec = 0.0
 	Ses.telsiz()

@@ -1,5 +1,9 @@
 MEYDAN 47 · GODOT 4.7.2 PROJESİ
 
+SÜRÜM 5.44.1
+- Baskın planı: "fazla flaş" seçimi hemen işlenir, flaşı olmayan görevde de Flaşla gir düğmesi çıkar.
+- Baskın planı penceresi yatay ekrana sığar; seçeneklerin etkisi düğmenin üstünde yazar.
+
 SÜRÜM 5.44.0
 - Bina baskınından önce timle plan: komutan, teçhizat sorumlusu ve müzakereci konuşur; yaklaşma, teçhizat ve dış destek seçilir.
 - Yangın: hiç emir verilmeden yangın kazanılmaz. Helikopter ve merdivenli ilk emirden sonra kendiliğinden çalışır.
