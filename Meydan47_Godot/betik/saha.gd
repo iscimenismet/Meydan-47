@@ -2823,7 +2823,7 @@ func _kisi_adim(a: Dictionary, dt: float) -> void:
 		if a.gecikme > 0:
 			a.gecikme -= dt
 			return
-		if dovus.yerde(a): return
+		if dovus.yerde(a) or a.git > 0: return      # etkisiz kalan olduğu yerde kaybolur, yürüyüp duvara girmez
 		var h: float = a.h * (-2.0 if a.it > 0 else (0.0 if a.blok > 0 else 1.0))
 		a.blok = maxf(0, a.blok - dt)
 		if a.yol.is_empty(): return

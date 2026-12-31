@@ -21,14 +21,14 @@ func bak(s, id, m: Dictionary, dt: float) -> void:
 		if d > 1.2 and s.asama_no == m.get("kat", 0) and not u.get("ic", false) and not k.size() > 3: bul(id, "isinlanma " + x[0], "t=%.0f %.1f,%.1f>%.1f,%.1f" % [s._zaman, k[0].x, k[0].y, u.p.x, u.p.y])
 		k[0] = u.p
 		# yolu var ama 6 sn yer değiştirmiyor
-		if not u.yol.is_empty() and not u.get("yere", false) and u.get("gec", 0.0) <= 0 and u.get("tutsak") == null and u.get("git", 0.0) <= 0 and u.get("blok", 0.0) <= 0 and not s.dovus.yerde(u):
+		if not u.yol.is_empty() and not u.get("yere", false) and u.get("gec", 0.0) <= 0 and u.get("tutsak") == null and u.get("git", 0.0) <= 0 and u.get("blok", 0.0) <= 0 and not s.dovus.yerde(u) and not u.has("bekle") and u.get("tutuk") == null:
 			if u.p.distance_to(k[2]) > .5: k[2] = u.p; k[1] = 0.0
 			else:
 				k[1] += dt
 				if k[1] > 6: bul(id, "takili " + x[0], "t=%.0f p=%.1f,%.1f h=%s" % [s._zaman, u.p.x, u.p.y, u.yol[0]]); k[1] = 0.0
 		else: k[1] = 0.0; k[2] = u.p
 	if s.get("engel") != null and not (s.kusatma != null and s.kusatma.dis):
-		for x in L: if not x[1].get("ic", false) and not x[1].get("yere", false) and s.engel.cikis(x[1].p).length() > .45 and x[1].get('serbest_sn',0.0)<=0 and not _kabuk(s, x[1].p): bul(id, "ICINDE " + x[0], "t=%.0f %.1f,%.1f" % [s._zaman, x[1].p.x, x[1].p.y]); DR[str(id)+x[0]] = maxf(DR.get(str(id)+x[0], 0.0), s.engel.cikis(x[1].p).length())
+		for x in L: if not x[1].get("ic", false) and not x[1].get("yere", false) and x[1].get("git", 0.0) == 0.0 and s.engel.cikis(x[1].p).length() > .45 and x[1].get('serbest_sn',0.0)<=0 and not _kabuk(s, x[1].p): bul(id, "ICINDE " + x[0], "t=%.0f %.1f,%.1f" % [s._zaman, x[1].p.x, x[1].p.y]); DR[str(id)+x[0]] = maxf(DR.get(str(id)+x[0], 0.0), s.engel.cikis(x[1].p).length())
 	m.kat = s.asama_no
 	for a in s.araclar:
 		if not a.p.is_finite(): bul(id, "NaN arac")
