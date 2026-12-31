@@ -1634,7 +1634,8 @@ func _anlat_goster(duraklar: Array, i: int, bitince: Callable, sec: String, kend
 	v.add_child(A.etiket("%s · %d / %d" % [String(x.ad).replace("i", "İ").to_upper(), i + 1, duraklar.size()], 14, Color("ffd257")))
 	var soz := A.etiket(x.soz, 17, Color.WHITE, true)
 	v.add_child(soz)
-	v.add_child(Kroki.new(saha, x))
+	var harita_ := Kroki.new(saha, x)
+	v.add_child(harita_)
 	if sec != "": v.add_child(A.dugme(sec, func(): bitir.call(x), "yesil"))
 	var sira := HBoxContainer.new()
 	sira.add_theme_constant_override("separation", 6)
@@ -1658,6 +1659,7 @@ func _anlat_goster(duraklar: Array, i: int, bitince: Callable, sec: String, kend
 		saat_.autostart = true
 		saat_.timeout.connect(ileri_git)
 		kok.add_child(saat_)
+		harita_.dokunuldu.connect(saat_.stop)      # haritaya bakan oyuncunun önünden sayfa kaçmasın
 		# Sinema kuşakları: alt kuşağın üstüne konuşma kutusu biner.
 		for alt in [false, true]:
 			var bant := ColorRect.new()
@@ -1678,7 +1680,7 @@ func _anlat_goster(duraklar: Array, i: int, bitince: Callable, sec: String, kend
 	_anlat = kok
 	var yerles := func():
 		if not is_instance_valid(p): return
-		var w := minf(520, arka.size.x - 20)
+		var w := minf(520 if dikey else 660, arka.size.x - 20)      # yatayda harita geniş olsun
 		p.size = Vector2(w, p.get_combined_minimum_size().y)
 		p.position = Vector2((arka.size.x - w) * .5, arka.size.y - p.size.y - 8)
 	p.minimum_size_changed.connect(yerles)

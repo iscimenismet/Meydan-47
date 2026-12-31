@@ -1,5 +1,11 @@
 MEYDAN 47 · GODOT 4.7.2 PROJESİ
 
+SÜRÜM 5.47.0
+- Brifing haritası telefondaki harita uygulamaları gibi: açık zemin, caddeler, binalar, nehir,
+  orman yolları, dağ arazisi, kırmızı işaret iğnesi, mavi rota ve konum noktaları, ölçek, pusula.
+  Sahadaki gerçek geometriden çizilir. Sürüklenir; iki parmakla ya da +/- ile yakınlaşır.
+  Haritaya dokununca brifing kendiliğinden ilerlemez.
+
 SÜRÜM 5.46.0
 - Plan baştan tasarlandı ve her görevde çalışır. Önce sinematik brifing: kamera sahayı dolaşır,
   sözler telsizden akar (atlanabilir).
