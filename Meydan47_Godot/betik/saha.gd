@@ -95,6 +95,7 @@ var _gece := false
 var _son_ciz := 0.0
 var _cdt := 0.0             # son çizimden bu yana geçen saha süresi
 var kapi: KapiKarari         # bina baskınında kapıdaki süreli karar
+var karar: SahaKarari        # koruma, bomba ve kazada süreli karar
 var tahliye: Tahliye         # bina baskını ve silahlı olayda yaralı taşıma
 var sars := 0.0             # patlamada kameranın kısa sarsıntısı (ana.gd söndürür)
 var _tuten: Array = []      # kazalı araçlardan çıkan buhar noktaları
@@ -162,6 +163,7 @@ func kur_ihbar(r: Dictionary) -> void:
 	_alp = q.district == 2 and tur in ["search", "crash", "fire"] or mekan == "yayla" or orman
 	if q.get("building", false): tur = "bina"
 	_yardimcilar()
+	if SahaKarari.gerekli(tur): karar = SahaKarari.new(self)
 	_dunya(q.district, q.get("night", false))
 	limit = q.get("hazirlik", 45) + 150.0 if tur == "guard" else 220.0 if tur == "search" else (130.0 if tur == "armed" else (120.0 if tur in ["fight", "fire"] else 100.0))
 	if Oyun.buyuk(q) or q.has("dagilim"): limit = q.seconds * 2.0
@@ -2466,6 +2468,7 @@ func _adim_a(dt: float) -> void:
 	anons = maxf(0, anons - dt)
 	for a in araclar.duplicate(): _arac_adimi(a, dt)
 	if taktik != null: taktik.adim(dt)
+	if karar != null: karar.adim(dt)
 	if konvoy != null: konvoy.adim(dt)
 	_govde_kur()
 	for e in ekipler:
@@ -3400,7 +3403,7 @@ func _sonuc(ok: bool) -> void:
 	guven += gelisme.guven + bicak.guven + havaya.guven
 	# Konvoyda geride bırakılan ekip sağ kurtulmazsa bir yıldız kırılır.
 	var artci_kayip: bool = konvoy != null and ok and not konvoy.artci_saglam()
-	bitti.emit({"ok": ok, "local": true, "artci_kayip": artci_kayip, "stars": maxi(1, 1 + int(temiz) + int(hizli) - int(artci_kayip)), "temiz": temiz, "hizli": hizli, "trust": guven, "dead": olu, "injuries": yarali, "neden": neden, "ipucu": "" if ok else kayip_ipucu(), "hava": havaya.sayi, "gas": gaz_say, "guns": 1 if olu else 0, "sivil": sivil_yarali, "rehine": rehine_yarali, "itfaiye_ek": kurtarma.odenek() if kurtarma != null else 0, "esgudum": joh.esgudum if joh != null else 0, "fark": joh != null and joh.alarmda, "kavga": kavga_say, "sure": ceili(saat), "ek": ok and gelisme.sonuc(), "kapi_dogru": kapi.dogru if kapi != null else 0, "kapi_toplam": kapi.toplam if kapi != null else 0, "kapi_pay": kapi.pay() if kapi != null else 0.0, "ek_yazi": gelisme.ek_yazi(), "gozalti": gozalti.alinan, "serbest": serbest, "kacan": kacan, "olay": gelisme.biten.map(func(b): return [Gelisme.LISTE[b[0]][0], b[1], Gelisme.LISTE[b[0]][9 if b[1] else 10]]) + bicak.sonuc.map(func(b): return ["Bıçak", b[1], b[0]])})
+	bitti.emit({"ok": ok, "local": true, "artci_kayip": artci_kayip, "stars": maxi(1, 1 + int(temiz) + int(hizli) - int(artci_kayip) - (karar.kacan if karar != null else 0)), "temiz": temiz, "hizli": hizli, "trust": guven, "dead": olu, "injuries": yarali, "neden": neden, "ipucu": "" if ok else kayip_ipucu(), "hava": havaya.sayi, "gas": gaz_say, "guns": 1 if olu else 0, "sivil": sivil_yarali, "rehine": rehine_yarali, "itfaiye_ek": kurtarma.odenek() if kurtarma != null else 0, "esgudum": joh.esgudum if joh != null else 0, "fark": joh != null and joh.alarmda, "kavga": kavga_say, "sure": ceili(saat), "ek": ok and gelisme.sonuc(), "karar_dogru": karar.dogru if karar != null else 0, "karar_toplam": karar.dogru + karar.kacan if karar != null else 0, "kapi_dogru": kapi.dogru if kapi != null else 0, "kapi_toplam": kapi.toplam if kapi != null else 0, "kapi_pay": kapi.pay() if kapi != null else karar.pay() if karar != null else 0.0, "ek_yazi": gelisme.ek_yazi(), "gozalti": gozalti.alinan, "serbest": serbest, "kacan": kacan, "olay": gelisme.biten.map(func(b): return [Gelisme.LISTE[b[0]][0], b[1], Gelisme.LISTE[b[0]][9 if b[1] else 10]]) + bicak.sonuc.map(func(b): return ["Bıçak", b[1], b[0]])})
 
 ## Uzaktan ekrana dönerken ilerlemeyi satıra yazar.
 func birak() -> void:

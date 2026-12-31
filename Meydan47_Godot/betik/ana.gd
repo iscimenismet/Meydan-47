@@ -953,6 +953,7 @@ func _ek_satirlar(s: Dictionary) -> String:
 	var t := ""
 	if s.get("artci_kayip", false): t += _madde(false, "Artçı ekip kurtarılamadı: bir yıldız kırıldı")
 	if s.get("ek_yazi", "") != "": t += _madde(s.ek, "Ek hedef: %s%s" % [s.ek_yazi, " · %15 fazla ödenek" if s.ek else ""])
+	if s.get("karar_toplam", 0) > 0: t += _madde(s.karar_dogru == s.karar_toplam, "Saha kararları %d/%d doğru%s" % [s.karar_dogru, s.karar_toplam, " · %%%d fazla ödenek" % roundi(s.kapi_pay * 100) if s.karar_dogru > 0 else ""])
 	if s.get("kapi_toplam", 0) > 0: t += _madde(s.kapi_dogru * 2 >= s.kapi_toplam, "Kapı kararları %d/%d doğru · %%%d fazla ödenek" % [s.kapi_dogru, s.kapi_toplam, roundi(s.kapi_pay * 100)])
 	for o in s.get("olay", []): if o[0] != "İkinci yer": t += _madde(o[1], o[2] if o.size() > 2 and o[2] != "" else o[0])
 	if s.get("kacan", 0) > 0: t += _madde(false, "%d şüpheli kaçtı" % s.kacan)
@@ -1349,6 +1350,7 @@ func _saha_ac(r, op := -1, filo := []) -> void:
 		_son_op = op
 	ust.saha = saha
 	if saha.kapi != null: saha.kapi.sorulsun = true
+	if saha.karar != null: saha.karar.sayan_arayuz = true
 	saha.secimsiz = true
 	saha.secili = -1
 	ust.sag = 74 + _pay().z
@@ -1472,6 +1474,7 @@ func _son_bitir() -> void:
 func _saha_kapat() -> void:
 	if saha == null: return
 	_kapi_paneli_sil()
+	if is_instance_valid(_karar_kutu): _karar_kutu.queue_free()
 	if not _son.is_empty():
 		_son = []
 		arka.visible = true
@@ -2231,7 +2234,7 @@ func _kapi_paneli_yenile() -> void:
 	_kapi_no = q
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 6)
-	v.add_child(A.etiket("KAPI · " + String(q.ad).to_upper(), 14, Color("ffd257")))
+	v.add_child(A.etiket("KAPI · " + String(q.ad).replace("i", "İ").to_upper(), 14, Color("ffd257")))
 	v.add_child(A.etiket(q.ipucu, 17, Color.WHITE, true))
 	var c := ProgressBar.new()
 	c.max_value = KapiKarari.SURE
@@ -2274,6 +2277,48 @@ func _kapi_paneli_yenile() -> void:
 	arka.add_child(p)
 	_kapi_kutu = p
 	_kapi_yerles()
+
+## Koruma, bomba ve kazadaki süreli karar: durum, geri sayım ve üç seçenek.
+var _karar_kutu: Control
+var _karar_no: Dictionary = {}
+func _karar_paneli_yenile() -> void:
+	var q = saha.karar.acik if saha != null and saha.karar != null and saha.asama != "son" else null
+	if q == null or pencere_acik():
+		if is_instance_valid(_karar_kutu): _karar_kutu.queue_free()
+		_karar_kutu = null
+		return
+	if _karar_kutu == null or not is_same(_karar_no, q):
+		if is_instance_valid(_karar_kutu): _karar_kutu.queue_free()
+		_karar_no = q
+		var v := VBoxContainer.new()
+		v.add_theme_constant_override("separation", 6)
+		v.add_child(A.etiket("KARAR · " + String(q.ad).replace("i", "İ").to_upper(), 14, Color("ffd257")))
+		v.add_child(A.etiket(q.ipucu, 17, Color.WHITE, true))
+		var c := ProgressBar.new()
+		c.max_value = SahaKarari.SURE
+		c.show_percentage = false
+		c.custom_minimum_size.y = 8
+		v.add_child(c)
+		var sira: BoxContainer = VBoxContainer.new() if size.y > size.x else HBoxContainer.new()
+		sira.add_theme_constant_override("separation", 6)
+		for i in q.secim.size():
+			var b := A.dugme(q.secim[i], func(): saha.karar.sec(i), "yesil")
+			b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			b.custom_minimum_size.y = 46
+			sira.add_child(b)
+		v.add_child(sira)
+		var p := PanelContainer.new()
+		var st := A.kutu(Color(.04, .1, .19, .96), 14, Color("ffd257"), 12)
+		st.set_border_width_all(2)
+		p.add_theme_stylebox_override("panel", st)
+		p.add_child(v)
+		p.set_meta("cubuk", c)
+		arka.add_child(p)
+		_karar_kutu = p
+	(_karar_kutu.get_meta("cubuk") as ProgressBar).value = q.sure
+	var w := minf(520, arka.size.x - 20)
+	_karar_kutu.size = Vector2(w, _karar_kutu.get_combined_minimum_size().y)
+	_karar_kutu.position = Vector2((arka.size.x - w) * .5, arka.size.y - _karar_kutu.size.y - 8)
 
 ## Satırlara bölünen yazının boyu ancak genişlik verildikten sonra belli olur: her karede yeniden oturtulur.
 func _kapi_yerles() -> void:
@@ -2857,12 +2902,14 @@ func _process(dt: float) -> void:
 		"saha":
 			if saha == null: return
 			if not acik and not durdu and not yerlesim:
-				saha.ilerlet(dt * hiz * (.15 if saha.kapi != null and saha.kapi.acik != null else 1.0))
+				saha.ilerlet(dt * hiz * (.15 if saha.kapi != null and saha.kapi.acik != null else .25 if saha.karar != null and saha.karar.acik != null else 1.0))
 				if saha.kapi != null: saha.kapi.say(dt)
+				if saha.karar != null: saha.karar.say(dt)
 				if saha.op < 0: Oyun.vardiya_adimi(dt * hiz * .25, false)
 			if saha == null: return
 			saha.ciz()
 			_kapi_paneli_yenile()
+			_karar_paneli_yenile()
 			if saha.kusatma != null and _dis_evre != saha.kusatma.dis:
 				_dis_evre = saha.kusatma.dis
 				izle = true

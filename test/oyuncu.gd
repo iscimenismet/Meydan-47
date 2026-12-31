@@ -4,6 +4,7 @@ extends RefCounted
 
 static func oyna(s, n: int) -> void:
 	if s.asama == "son": return
+	if s.karar != null and s.karar.acik != null: s.karar.sec(s.karar.acik.dogru)
 	# Arama ve konvoy sahneye girer girmez emir ister; ötekiler ekip varınca.
 	if s.tarama != null:
 		if n % 45 == 0 and (not s.ekipler.is_empty() or not s.tarama.havadakiler().is_empty()): _ara(s)
