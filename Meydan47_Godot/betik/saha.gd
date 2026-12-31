@@ -158,7 +158,9 @@ func kur_ihbar(r: Dictionary) -> void:
 		tur = "konvoy"
 		konvoy = Karayel.new(self) if q.has("karayel") else Dag.new(self) if q.has("dag") else Miting.new(self) if q.has("miting") else Harekat.new(self, q.harekat) if q.has("harekat") else Konvoy.new(self, q.konvoy)
 	mekan = "" if konvoy != null and not konvoy is Miting else Mekan.sec(self)
-	if tur == "fire": yangin = Yangin.new(self)
+	if tur == "fire":
+		yangin = Yangin.new(self)
+		tahliye = Tahliye.new(self)      # yaralı itfaiyeciyi arkadaşları ambulansa taşır
 	var orman: bool = yangin != null and yangin.orman
 	if orman: mekan = "orman"
 	_alp = q.district == 2 and tur in ["search", "crash", "fire"] or mekan == "yayla" or orman
@@ -2050,7 +2052,24 @@ func _amb_yolu(p: Vector2, a = null) -> Array:
 			if puan < .1: return en
 	return en
 
+## Yangında ambulansın bekleyeceği yer: ormanda yol kenarı, şehirde alevin güneyi.
+func amb_duragi(p: Vector2) -> Vector2:
+	if yangin != null and yangin.orman: return yangin.yol_duragi(p)
+	var alev: Array = yangin.yanan() if yangin != null else []
+	var q := p + Vector2(2.0, 3.0)
+	for i in 14:
+		if alev.all(func(c): return c.yer.distance_to(q) > 12.0): break
+		q.y += 2.0
+	return yola_cek(q)
+
 func _amb_git(p: Vector2) -> void:
+	if tur == "fire":      # ambulans alevin ve ağaçların içine girmez; yaralı ona taşınır
+		var d := amb_duragi(p)
+		ambulans.bekyer = d
+		if ambulans.p.distance_to(d) < 3.0: ambulans.yol = []
+		elif yangin.orman: ambulans.yol = yangin.yoldan(ambulans.p, d)
+		else: ambulans.yol = _amb_yolu(d)
+		return
 	if taktik != null:      # ambulans ateş hattına girmez, timin arkasında bekler
 		p = Vector2(clampf(p.x * .6, -14, 14), _merkez.y + 26)
 		ambulans.yol = [] if ambulans.p.distance_to(p) < 1 else _amb_yolu(p)
@@ -2824,7 +2843,9 @@ func _saglik(dt: float) -> void:
 		for u in e.u:
 			if u.can >= 100: continue
 			if u.yere and tahliye != null and not tahliye.tedaviye_hazir(u): continue      # önce geriye taşınır
-			if tur == "bina" or u.p.distance_to(ambulans.p) < ((26.0 if u.yere else 13.0) if sokak != null else 19.0 if taktik != null else 8.2):
+			if tur == "fire" and u.yere and tahliye.tasiniyor(u): continue      # ambulans yerinde bekler
+			# Yangında taşıyacak kimse kalmadıysa sağlıkçı yaralıya yürür (BEKLEME sonrası).
+			if tur == "bina" or tur == "fire" and u.yere and not u.get("disarda", false) and u.p.distance_to(ambulans.p) < 40.0 or u.p.distance_to(ambulans.p) < ((26.0 if u.yere else 13.0) if sokak != null else 19.0 if taktik != null else 8.2):
 				u.can = minf(100, u.can + dt * ((7.5 if tur in ["bina", "armed"] else 20.0) if u.yere else (4.0 if tur in ["bina", "armed"] else 11.0)) * (1 + Oyun.etki("revir") + (.3 if Oyun.yapildi("hastane") else 0.0)))
 				if u.yere and u.can >= 98: _kalk(u, e)
 				elif u.yere: mesgul = true

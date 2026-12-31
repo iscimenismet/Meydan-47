@@ -191,7 +191,7 @@ func adim(dt: float) -> void:
 		_birak_yuruyus()
 		_dizilis = true
 		if not otomatik: _dagil(savasan())
-		s.soyle("Temas var! Araçlar durdu: öndeki manga siper alıp ateş ediyor, arkadakiler bekliyor.", 5)
+		s.soyle("Temas var! Araçlar durdu: öndeki manga çatışıyor, ötekiler kanatlardan destek ateşine geçiyor.", 5)
 		Ses.telsiz_soz("r_komutan_07")
 		for i in 8:
 			var q: Vector2 = zirhlar[0].p + Vector2(randf_range(-25, 25), randf_range(-30, -8))
@@ -262,11 +262,13 @@ func _arac_silahi(dt: float) -> void:
 	if randf() < .55: _dusman_vur(en, 17.0)
 
 # --- Mangalar -----------------------------------------------------------------
-## Her zırhlının dört kişisi bir mangadır. Yalnız öndeki manga ilerler ve ateş eder; ötekiler arkasında
-## sırayla bekler, öne yığılmaz. Taş evde silahlı varsa öndeki manga evi sarar, biri kapıdan girer.
+## Her zırhlının dört kişisi bir mangadır. Yalnız öndeki manga ilerler ve binaya girer. Temasta ötekiler
+## öne yığılmadan iki kanattan ve ikinci hattan siper alıp destek ateşi verir; temas yokken sırayla yürür.
+## Taş evde silahlı varsa öndeki manga evi sarar, biri kapıdan girer.
 
 const EVLER := [Vector2(-11, -4), Vector2(-36, -207), Vector2(36, -209), Vector2(1, -211)]
 const MANGA_ARA := 8.0               # mangalar arası boşluk
+const DESTEK_MENZIL := 34.0          # bu kadar yakında silahlı varsa arkadakiler destek mevzisine geçer
 
 var sira := [0, 1, 2, 3]             # önden arkaya manga numaraları
 var _dizilis := false                # arkadaki mangalar sıra düzeninde mi (araç yanında yürürken değil)
@@ -283,8 +285,7 @@ func savasan() -> Array:
 		sira.append(sira.pop_front())
 	return manga(sira[0])
 
-func ates_edebilir(u: Dictionary, d: Dictionary) -> bool:
-	return tahliye or u.arac_no == sira[0] or u.p.distance_to(d.p) < 10.0      # arkadaki yalnız dibine geleni vurur
+func ates_edebilir(_u: Dictionary, _d: Dictionary) -> bool: return true      # görebilen herkes ateş eder
 
 func _gruplar() -> Array:
 	_ayrildi = true      # dağ operasyonundaki iki kol burada yok
@@ -307,7 +308,7 @@ func oncu_degis() -> void:
 	Ses.telsiz()
 
 func _manga_adim(dt: float) -> void:
-	if tahliye or not _dizilis or ilerliyor or temiz(): return
+	if tahliye or not (_dizilis or temas) or ilerliyor or temiz(): return
 	var on := savasan()
 	if on.is_empty(): return
 	_sarma_adim(on, dt)
@@ -315,11 +316,24 @@ func _manga_adim(dt: float) -> void:
 	if _dizi_bek > 0: return
 	_dizi_bek = .8
 	var geri: float = on[0].p.y
-	for u in on: geri = maxf(geri, u.p.y)
+	var orta_ := Vector2.ZERO
+	for u in on:
+		geri = maxf(geri, u.p.y)
+		orta_ += u.p / on.size()
+	# Önde silahlı varsa arkadakiler bekleyip bakmaz: görebildikleri bir mevziye geçip ateş eder.
+	var hedef = null
+	for d in canli():
+		if d.has("magara"): continue
+		if hedef == null or orta_.distance_to(d.p) < orta_.distance_to(hedef.p): hedef = d
+	if hedef != null and orta_.distance_to(hedef.p) > DESTEK_MENZIL: hedef = null
+	var dolu: Array = korumalar().map(func(o): return o.yol[-1] if not o.yol.is_empty() else o.p)
 	for k in range(1, arac_sayi):
 		var l := manga(sira[k])
 		for j in l.size():
 			var u: Dictionary = l[j]
+			# 1. manga sola, 2. sağa; 3. manga ikişer ikişer iki yana.
+			var yan_: float = -1.0 if k == 1 else 1.0 if k == 2 else (-1.0 if j < 2 else 1.0)
+			if hedef != null and _destek(u, yan_, orta_, hedef, dolu): continue
 			var z: float = geri + MANGA_ARA * k + (j / 2) * 1.8
 			var q: Vector2 = DagHarita.kisit(Vector2(DagHarita.orta(z) + (-1.8 if j % 2 == 0 else 1.8), z))
 			u.erase("sira_yol")
@@ -329,6 +343,51 @@ func _manga_adim(dt: float) -> void:
 			if u.p.distance_to(q) > 3.0:
 				if u.yol.is_empty() or u.yol[-1].distance_to(q) > 3.0: u.yol = _rota(u.p, q)
 			else: u.yol = []
+
+## Destek mevzisi öndeki manganın bir yanındadır (yan_). Siper yoksa açıkta, görüşü olan bir yere çöker.
+## Silahlıyı zaten görüyorsa yerinden oynamaz. Mevzi bulunamazsa false (sırada yürür).
+func _destek(u: Dictionary, yan_: float, orta_: Vector2, d: Dictionary, dolu: Array) -> bool:
+	u.erase("sira_yol")
+	u.erase("izle")
+	u.emir_an = s._zaman + 1.5
+	if not u.yol.is_empty(): return true
+	if _gorulen(u.p, MENZIL) != null: return true
+	var en = null
+	var puan := 1e9
+	var siperde := false
+	for e in engeller:
+		if e[3] >= 1.75 or e[0].distance_to(d.p) > MENZIL or e[0].distance_to(u.p) > 32.0: continue
+		var q: Vector2 = e[0] + (e[0] - d.p).normalized() * (minf(e[2].x, e[2].y) + .55)
+		var p_ := _mevzi_puani(u, q, yan_, orta_, d, dolu)
+		if p_ < puan:
+			puan = p_
+			en = q
+			siperde = true
+	if en == null:
+		var geri_yon: Vector2 = (orta_ - d.p).normalized()
+		for r in [19.0, 24.0, 15.0]:
+			for a in [.55, .9, .3, 0.0]:
+				# aday açının iki yönü de denenir: mangaya kendi kanadı seçtirilir
+				for yon_ in [yan_, -yan_]:
+					var q: Vector2 = DagHarita.kisit(d.p + geri_yon.rotated(a * yon_) * r)
+					var p_ := _mevzi_puani(u, q, yan_, orta_, d, dolu)
+					if p_ < puan:
+						puan = p_
+						en = q
+	if en == null: return false
+	dolu.append(en)
+	u.siper = siperde
+	if u.p.distance_to(en) > 1.0: u.yol = _rota(u.p, en)
+	return true
+
+func _mevzi_puani(u: Dictionary, q: Vector2, yan_: float, orta_: Vector2, d: Dictionary, dolu: Array) -> float:
+	var uz := q.distance_to(d.p)
+	# Silahlının dibine girilmez, dolu yere gidilmez. Kanattaki biraz ileri çıkabilir, ortadaki öndekini geçmez.
+	var yanlik: float = (q.x - orta_.x) * yan_
+	if uz < 12.0 or uz > MENZIL - 2.0 or q.y < orta_.y - (10.0 if absf(q.x - orta_.x) >= 6.0 else 3.0): return 1e9
+	if q.distance_to(DagHarita.kisit(q)) > .5 or dolu.any(func(y): return y.distance_to(q) < 1.8): return 1e9
+	if not _hat(q, d.p).acik: return 1e9
+	return u.p.distance_to(q) + maxf(0.0, 6.0 - yanlik) * 2.5
 
 func _sarma_adim(on: Array, dt: float) -> void:
 	var orta_ := Vector2.ZERO
@@ -515,6 +574,7 @@ func durus() -> void:
 func dokun(p: Vector2, nok: Callable) -> bool:
 	var oldu: bool = super(p, nok)
 	if oldu and odak == null:
+		_dizilis = true      # dokunulan yere öndeki manga gider; ötekiler yine arkasını kollar
 		ilerliyor = false
 		_birak_yuruyus()
 	return oldu

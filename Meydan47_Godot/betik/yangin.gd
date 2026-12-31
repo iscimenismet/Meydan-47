@@ -215,6 +215,25 @@ func _kenar(a: Dictionary, id: int, hed: Vector2):
 		if _durak_bos(a, p): return p
 	return null
 
+## p'ye en yakın, alevden uzak yol kenarı: ambulans burada bekler.
+func yol_duragi(p: Vector2) -> Vector2:
+	if yol_agi == null: _yol_agi_kur()
+	var l := Array(yol_agi.get_point_ids()).map(func(i): return yol_agi.get_point_position(i))
+	l.sort_custom(func(x, z): return x.distance_squared_to(p) < z.distance_squared_to(p))
+	var alev := yanan()
+	for q in l:
+		if alev.all(func(c): return c.yer.distance_to(q) > 8.0): return q
+	return l[0]
+
+## Yol ağından 'bas'tan 'son'a giden güzergâh.
+func yoldan(bas: Vector2, son: Vector2) -> Array:
+	if yol_agi == null: _yol_agi_kur()
+	var yol := Array(yol_agi.get_point_path(yol_agi.get_closest_point(bas), yol_agi.get_closest_point(son)))
+	# Geride kalan ilk noktaya dönüp gelmez.
+	if yol.size() > 1 and bas.distance_to(yol[1]) < yol[0].distance_to(yol[1]): yol.remove_at(0)
+	if yol.is_empty() or yol[-1].distance_to(son) > .1: yol.append(son)
+	return yol
+
 ## Aracı yoldan p'ye en yakın boş yol kenarına yollar.
 func yola_sur(a: Dictionary, p: Vector2) -> void:
 	var l := Array(yol_agi.get_point_ids())
@@ -1615,7 +1634,7 @@ func _alev_onu(p: Vector2, menzil: float):
 ## Kurtarmaya giden ekip bunun dışındadır, yoksa mahsur kalana ulaşamaz.
 func tut(u: Dictionary, e: Dictionary) -> bool:
 	u.tutuk = null
-	if e.tip != "fire" or _is(e).is == "kurtar": return false
+	if e.tip != "fire" or _is(e).is == "kurtar" or u.has("tasir"): return false
 	if u.yol.is_empty():
 		# Dibinde alev parlayan bekleyen görevli geri çekilir.
 		var y = _alev_onu(u.p, KACIN - 1.4)
@@ -1670,7 +1689,7 @@ func _yanas(e: Dictionary, p: Vector2, r := 7.0) -> void:
 	s._diz(e, y)
 
 func _ekip_adim(e: Dictionary, dt: float, kat: float) -> void:
-	var g := s.saglam(e)
+	var g := s.saglam(e).filter(func(u): return not u.has("tasir"))      # yaralı taşıyan hortum tutmaz
 	for u in e.u: u.alev = null
 	if g.is_empty(): return
 	var w := _is(e)
