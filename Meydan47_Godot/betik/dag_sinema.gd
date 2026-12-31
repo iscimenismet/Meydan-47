@@ -43,7 +43,6 @@ func _planla(_kisa: bool) -> void:
 	for h in _d.heliler: _yer.append(h.hedef)
 	_kabin_kur()
 	_inenler_kur()
-	_kapi_kur()
 	_ot_kur()
 
 func _basla_plan() -> void:
@@ -155,20 +154,14 @@ func _inenler_kur() -> void:
 			var son: Vector2 = _d.toplanma(g / 4, g % 4)
 			var bas: Vector2 = h.hedef
 			_inenler.append({"r": r, "h": h.sira, "k": k, "yan": yan, "son": son, "t0": ATLA_AN + k * ARA + h.sira * .17,
-				"ic": bas + Vector2(yan * .55, .65), "kenar": bas + Vector2(yan * 1.5, .65), "yer": bas + Vector2(yan * 2.7, .65 + (k % 3 - 1) * .45), "ses": 0})
+				"ic": bas + Vector2(yan * .55, -.65), "kenar": bas + Vector2(yan * 1.5, -.65), "yer": bas + Vector2(yan * 2.7, -.65 + (k % 3 - 1) * .45), "ses": 0})
 
-## Modelin kapısı açılmaz: kayınca arkasında karanlık açıklık kalan bir sürgülü kapı gövdenin yanına eklenir.
+## Gövdenin yanı kesilip sürgülü kapı ve kabin kurulur (AracIci): kapı kayınca içeridekiler görünür.
+## Helikopter konduktan sonra çağrılır: kapının yerel yanı gövdenin o anki yönünden hesaplanır.
 func _kapi_kur() -> void:
 	for h in _d.heliler:
-		var yan := _yan(h.sira)
-		var ac := _ag([KomandoRig.kutu(Vector3(.05, 1.5, 2.1), Vector3.ZERO, Color("07080a"))], h.a.dugum)
-		ac.position = Vector3(yan * 1.33, 1.82, .67)
-		ac.visible = false
-		var p := _ag([KomandoRig.kutu(Vector3(.05, 1.52, 2.14), Vector3.ZERO, Color("343a26")), KomandoRig.kutu(Vector3(.056, .62, .72), Vector3(0, .34, -.5), Color("101a24")),
-			KomandoRig.kutu(Vector3(.056, .62, .72), Vector3(0, .34, .5), Color("101a24")), KomandoRig.kutu(Vector3(.07, .05, .22), Vector3(0, -.2, -.85), Color("9a9c92"))], h.a.dugum)
-		p.position = Vector3(yan * 1.37, 1.82, .67)
-		p.visible = false
-		_kapilar.append([p, ac, yan])
+		var yx: float = _yan(h.sira) * signf(h.a.dugum.global_transform.basis.x.x)
+		_kapilar.append(AracIci.helikopter(h.a.dugum, yx))
 
 ## İniş yerlerindeki otlar: pervane rüzgârında dışa yatıp titrer.
 func _ot_kur() -> void:
@@ -355,9 +348,22 @@ func _yer3(p: Vector2, y := 0.0) -> Vector3: return Vector3(p.x, s.yer_y(p) + y,
 func _inen(x: Dictionary, an: float) -> void:
 	var r: KomandoRig = x.r
 	var t0: float = x.t0
-	r.visible = an > maxf(KAPI + .35, t0 - .45)
+	r.visible = an > KAPI - .1
 	if not r.visible: return
 	var zemin: float = s.yer_y(x.kenar)
+	# Sırası gelene dek kabinde oturur: karşı sıraya dört, arkaya iki kişi.
+	var k_: int = x.k
+	var bas_yer: Vector2 = x.kenar - Vector2(x.yan * 1.5, -.65)      # gövdenin ortası; başı güneye dönükken kapı kuzeyinde kalır
+	var sira_ := Vector3(bas_yer.x - x.yan * .72, zemin + 1.05, bas_yer.y + .05 - k_ * .45) if k_ < 4 else Vector3(bas_yer.x - x.yan * .25 + (k_ - 4) * x.yan * .5, zemin + 1.05, bas_yer.y - 1.45)
+	if an < t0 - .45:
+		r.position = sira_
+		r.rotation.y = atan2(-x.yan, 0.0) if k_ < 4 else PI
+		r.scale = Vector3.ONE * .9
+		r.otur(0.0, 0.0, 0.0, k_ * 1.7)
+		r.bas_yaw = sin(an * 1.9 + k_ * 2.1) * .35
+		r.uygula()
+		return
+	r.scale = Vector3.ONE
 	var ic := Vector3(x.ic.x, zemin + 1.05, x.ic.y)
 	var kenar := Vector3(x.kenar.x, zemin + 1.05, x.kenar.y)
 	var konma := _yer3(x.yer)
@@ -367,7 +373,7 @@ func _inen(x: Dictionary, an: float) -> void:
 	var an2 := an1 + .32     # toparlanıp koşuya geçer
 	if an < an0:
 		var k := clampf((an - t0 + .45) / .9, 0.0, 1.0)
-		r.position = ic.lerp(kenar, smoothstep(0.0, 1.0, k))
+		r.position = sira_.lerp(ic, smoothstep(0.0, .5, k)) if k < .5 else ic.lerp(kenar, smoothstep(.5, 1.0, k))
 		r.rotation.y = yana
 		r.durus(k * 1.0, .5 * sin(k * PI), 0.0)
 		r.kalca.y = .66
@@ -450,17 +456,10 @@ func ilerle(dt: float) -> void:
 		Ses.kabin(x.ad)
 		_soz += 1
 	if icerde: _kabin_adim(t, dt)
-	if t >= DIS - .2:
-		for i in _kapilar.size():
-			var k: Array = _kapilar[i]
-			var ac := smoothstep(KAPI + i * .1, KAPI + .7 + i * .1, t)
-			k[0].visible = true
-			k[1].visible = ac > .02
-			k[0].position.z = .67 + ac * 2.1
-			# Gövde uçuş yönüne döner: kapının yerel yanı dünya yönünden hesaplanır.
-			var yx: float = k[2] * signf(k[0].get_parent().global_transform.basis.x.x)
-			k[0].position.x = yx * (1.37 + .09 * minf(1.0, ac * 5.0))
-			k[1].position.x = yx * 1.33
+	if t >= KAPI - .4:
+		if _kapilar.is_empty():
+			_kapi_kur()
+		for i in _kapilar.size(): AracIci.surgu(_kapilar[i], smoothstep(KAPI + i * .1, KAPI + .7 + i * .1, t))
 		for x in _inenler: _inen(x, t)
 		if t > KAPI - 2.0:
 			for h in _d.heliler:
@@ -543,7 +542,11 @@ func _kamera(dt: float) -> void:
 		# Botların yere teması.
 		var x: Dictionary = _inenler[3]
 		var p := _yer3(x.yer)
-		_bak_(_yer3(x.yer + Vector2(_yan(0) * 2.3, 1.7), .34), p + Vector3(0, .34, 0), 44.0 if dik else 34.0)
+		# Kamera koşu yolunun yanında, uzakta durur: koşanlar merceğin içinden geçmesin.
+		var yol: Vector2 = (x.son - x.yer).normalized()
+		var yana := yol.orthogonal()
+		if yana.x * _yan(0) < 0: yana = -yana
+		_bak_(_yer3(x.yer + yana * 4.4 - yol * .6, .55), p + Vector3(0, .5, 0), 36.0 if dik else 28.0)
 	elif t < 31.3:
 		_bak_(_yer3(y0 + Vector2(_yan(0) * 9.5, -9.0), 1.9) + tit * .5, _yer3(y0 + Vector2(_yan(0) * 3.6, -.8), 1.0), 50.0 if dik else 40.0)
 	else:
@@ -578,8 +581,7 @@ func bitir() -> void:
 	_kabin.queue_free()
 	_ot.queue_free()
 	for k in _kapilar:
-		k[0].queue_free()
-		k[1].queue_free()
+		AracIci.surgu(k, 0.0)
 	_d.heliler[0].a.dugum.visible = true
 	_d.film_bitti()
 	s.konvoy_tasi()

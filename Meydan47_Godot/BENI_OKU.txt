@@ -1,3 +1,9 @@
+SÜRÜM 5.57.0
+- Zırhlının arka kapısı ve askeri helikopterin sürgülü kapısı açılınca içi görünüyor: döşeme, sıralar, lambalar, sırasını bekleyen komandolar.
+- İniş sinematiğinde komandolar artık kameranın içinden geçmiyor.
+- Araç amblemindeki baklava işareti (gerçek bir markaya benziyordu) düz krom çıtayla değiştirildi.
+- Yeni dosya: betik/arac_ici.gd
+
 SÜRÜM 5.56.1
 - Büyük toplumsal olaylarda meydanın uzak uçlarına giden ekipler artık cadde ağından yürür; engele takılma azaldı (tamamen bitmedi).
 

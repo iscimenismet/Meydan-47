@@ -20,6 +20,7 @@ const YUVA := [Vector2(-2.9, .6), Vector2(2.9, .6), Vector2(-2.1, 4.8), Vector2(
 var zirhlar: Array = []              # konvoy sırasıyla
 var arac_sayi := ARAC_EN_COK          # oyuncunun seçtiği zırhlı sayısı
 var kapilar: Array = []              # her aracın arka rampası
+var icler: Array = []                # her aracın iç mekânı ve içinde oturanlar (AracIci)
 var ilerliyor := false               # tim araçlarla birlikte ilerliyor
 var arac_ates := true
 var mermi := MERMI
@@ -73,21 +74,15 @@ func kur() -> void:
 	for p in DagHarita.MAGARA: magaralar.append({"p": p + Vector2(0, 1.5), "bakildi": false, "cikti": false})
 	s.toplam = dusman.size() + DagHarita.MAGARA.size()
 
-## Arka rampa: menteşe alttadır, kapı açılınca yere doğru iner.
+## Arka rampa ve arkasındaki iç mekân (AracIci): menteşe alttadır, kapı açılınca yere doğru iner.
 func _kapi_ekle(a: Dictionary) -> Node3D:
-	var mentese := Node3D.new()
-	mentese.position = Vector3(0, .8, Modeller.ARAC[ARAC][0] * .5 - .22)
-	var b := Modeller.Kurucu.new()
-	b.kutu(0, 0, .04, 1.5, 1.3, .08, Color("5d5a3c"))
-	b.kutu(0, .55, .09, .5, .09, .05, Color("1c1f16"))
-	var m := MeshInstance3D.new()
-	m.mesh = b.bitir()
-	mentese.add_child(m)
-	a.dugum.add_child(mentese)
-	return mentese
+	var q := AracIci.zirhli(a.dugum, KOLTUK)
+	icler.append(q)
+	return q.kapi
 
 func _kapi(i: int, acik: bool, dt: float) -> void:
-	kapilar[i].rotation.x = move_toward(kapilar[i].rotation.x, 2.2 if acik else 0.0, dt * 2.6)
+	kapilar[i].rotation.x = move_toward(kapilar[i].rotation.x, 2.3 if acik else 0.0, dt * 2.6)
+	icler[i].ic.visible = kapilar[i].rotation.x > .02
 
 func komando_sayisi() -> int: return arac_sayi * KOLTUK
 func indi_mi() -> bool: return _inen >= komando_sayisi()
@@ -126,6 +121,8 @@ func _inis_adim(dt: float) -> void:
 	_inis_bek = INIS_ARA / arac_sayi
 	var no := _inen
 	_inen += 1
+	var oturan: Array = icler[no % arac_sayi].tim
+	if no / arac_sayi < oturan.size(): oturan[no / arac_sayi].visible = false
 	var i := no % arac_sayi
 	var sira := no / arac_sayi
 	var a: Dictionary = zirhlar[i]
