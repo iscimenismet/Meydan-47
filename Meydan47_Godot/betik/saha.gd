@@ -773,13 +773,15 @@ func _serp(liste: Dictionary) -> void:
 	var kovalar := {}
 	for m: Mesh in liste:
 		var bol := {}
+		var birlesir: bool = m is ArrayMesh
+		if birlesir: for y in m.get_surface_count(): birlesir = birlesir and m.surface_get_material(y) in dunya
+		# Az sayıdaki birleşmeyen parçayı (park eden araçlar) karelere bölmek yalnız çizim çağrısını artırır.
+		var tek: bool = not birlesir and liste[m].size() < 12
 		for t in liste[m]:
-			var h := Vector2i(clampi(roundi(t.origin.x / 72.0), -1, 1), roundi((t.origin.z + 3.0) / 66.0))
+			var h := Vector2i.ZERO if tek else Vector2i(clampi(roundi(t.origin.x / 72.0), -1, 1), roundi((t.origin.z + 3.0) / 66.0))
 			if not bol.has(h): bol[h] = []
 			bol[h].append(t if m != Sehir.lamba_havuzu() else t.translated(Vector3(0, .12, 0)))
 		var alcak: bool = m.get_aabb().size.y < .75
-		var birlesir: bool = m is ArrayMesh
-		if birlesir: for y in m.get_surface_count(): birlesir = birlesir and m.surface_get_material(y) in dunya
 		for h in bol:
 			var l: Array = bol[h]
 			if birlesir and l.size() < TEKRAR:
