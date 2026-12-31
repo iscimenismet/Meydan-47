@@ -51,6 +51,19 @@ var aralik_no := 0
 var duzen_iste := false            # arayüz konvoy düzeni penceresini açsın
 var kamera_iste := false           # pusu patladı: kamera geniş açıya geçsin
 var toren: Toren = null
+var yol_sozleri := false           # kısa açılıştan sonra araç içi konuşmaların kalanı yolda duyulur
+var _soz_no := 0
+var _soz_sn := 0.0
+var _sivil: Array = []             # karşı şeritte akan trafik (yalnız otoban)
+# [konvoy başı bu z'ye gelince, konuşan, söz]; sesleri ses/konusma içindedir
+const YOL_SOZLERI := [[285.0, "koruma", "Evet, ben de fark ettim. Biraz garip."],
+	[255.0, "telsiz", "Merkezden tüm birimlere, konvoy hareket halinde. Herhangi bir olumsuzluk var mı?"],
+	[206.0, "koruma", "Şu an için herhangi bir olumsuzluk görünmüyor, devam ediyoruz."],
+	[173.0, "arka", "Başkanımız araçta, her şey yolunda."],
+	[146.0, "surucu", "Şu virajı geçtik mi yol biraz daha açılıyor."],
+	[66.0, "koruma", "Bir dakika… Yavaşla."],
+	[48.0, "surucu", "Ne oldu?"],
+	[37.0, "koruma", "İleride bir şey var. Dur, dur!"]]
 # Pusudan önceki araç içi sinematik yalnız arayüzde istenir (botlarda yoktur).
 const FILM_AN := 6.0              # yola çıktıktan bu kadar sonra araç içine geçilir
 var yol_sn := 0.0
@@ -118,6 +131,7 @@ func kur() -> void:
 	makam = _arac(MAKAM, Vector2(0, 0), 0.0)
 	makam.makam = true
 	makam.dugum.mesh = Modeller.arac(97)      # uzun, siyah, krom ve forslu
+	makam.lamba = 97                          # parıltı ve çevre ışığı sivil aracın tepe lambasından gelmesin
 	sira.insert(mini(1, sira.size()), makam)
 	_konvoy = sira
 	for i in sira.size():
@@ -163,6 +177,34 @@ func kur() -> void:
 	kesen.dugum.visible = false
 	toren = Toren.new(self)
 	toren.kur()
+	if uzun and harita == "otoban": _trafik_kur()
+
+## Karşı yönde farklı hızlarda giden sivil araçlar; konvoyun şeridi boş kalır.
+func _trafik_kur() -> void:
+	for i in 9:
+		var serit := -14.0 if i % 2 else -20.5
+		var z := lerpf(-200.0, oncu_z + 60.0, (i + randf() * .6) / 9.0)
+		var d: MeshInstance3D = s._dekor(Doga.trafikte(i * 7 + 2), Vector2(serit + Yol.kay(self, z), z), PI)
+		_sivil.append([d, serit, z, (13.0 if i % 2 else 17.0) + randf_range(-1.5, 1.5)])
+
+func trafik(dt: float) -> void:
+	for x in _sivil:
+		x[2] += x[3] * dt
+		if x[2] > yol_sonu - 10.0: x[2] -= yol_sonu + 220.0
+		x[0].position = Vector3(x[1] + Yol.kay(self, x[2]), 0, x[2])
+		x[0].rotation.y = PI + Yol.yonu(self, x[2])
+
+## Kısa açılışta söylenmeyen replikler, konvoy ilgili yere gerçekten yaklaşınca sırayla duyulur.
+func _yol_sozu(dt: float) -> void:
+	_soz_sn -= dt
+	if _soz_no >= YOL_SOZLERI.size() or oncu_z > YOL_SOZLERI[_soz_no][0] or _soz_sn > 0.0: return
+	var x: Array = YOL_SOZLERI[_soz_no]
+	_soz_no += 1
+	# Hızlı gidişte geride kalan söz atlanır.
+	if _soz_no < YOL_SOZLERI.size() and oncu_z <= YOL_SOZLERI[_soz_no][0]: return
+	if x[1] in ["telsiz", "arka"]: Ses.telsiz()
+	_soz_sn = maxf(1.4, Ses.konus(x[1], x[2]) + .2)
+	s.soyle("%s: %s" % [KonvoySinema.AD[x[1]], x[2]], _soz_sn + .6)
 
 ## Konvoyda bir aracı öne (-1) ya da arkaya (+1) alır. Yoldaysa araçlar yan şeritten geçerek yer değiştirir.
 func tasi(i: int, yon_: int) -> void:
@@ -230,6 +272,7 @@ func arac_adimi(a: Dictionary, dt: float) -> void:
 
 func adim(dt: float) -> void:
 	if s.asama == "son": return
+	trafik(dt)
 	if evre != "yol" and not _saldiran.is_empty(): _surup_gel(dt)
 	match evre:
 		"yol":
@@ -239,6 +282,7 @@ func adim(dt: float) -> void:
 				film_bekle = true
 				return
 			oncu_z -= SURUS[surus_no][1] * dt
+			if yol_sozleri: _yol_sozu(dt)
 			_haber_sn -= dt
 			if _haber_sn <= 0 and oncu_z > 60.0:
 				_haber_sn = 11.0
@@ -292,6 +336,7 @@ func _pusu() -> void:
 	evre = "pusu"
 	if uzun: _kapilari_ac()
 	s.baslat()
+	if yol_sozleri: Ses.konus("koruma", "Pusu! Pusu var!")
 	for a in _konvoy:
 		a.yol = []
 		a.hz = 0.0

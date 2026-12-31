@@ -597,6 +597,17 @@ func _dunya(bolge: int, gece: bool) -> void:
 		h[4] = 1.1
 		h[8] = .85
 		h[9] = 1.2
+	# VIP otoban yolculuğu her seferinde aynı ışıkta: gün batımına yakın, uzun gölgeli, uzakta hafif pus.
+	var aksam: bool = _yolda() and konvoy.uzun and konvoy.harita == "otoban" and not gece and not kar
+	if aksam:
+		h = ["d6b9a6", "7f8cc4", "d6ae96", "7c655a", .76, -19, 56, "ffb676", 1.75, 1.04]
+		e.fog_enabled = true
+		e.fog_mode = Environment.FOG_MODE_DEPTH
+		e.fog_depth_begin = 60.0
+		e.fog_depth_end = 420.0
+		e.fog_light_color = Color("cdb3a6")
+		e.fog_density = .5
+		e.fog_sky_affect = 0.0
 	e.background_color = Color(h[0])
 	Isik.ortam(e, Color(h[1]), Color(h[2]), Color(h[3]), h[4], gece)
 	Isik.ton(e, gece, Oyun.kal(), h[9])
@@ -4318,14 +4329,14 @@ func _arac_ciz(a: Dictionary, dt: float) -> void:
 			Modeller.deger(h, "tepe", 1.0)
 			Modeller.deger(h, "far", .34 if _gece else 0.0)
 			var fz := fposmod(a.p.x * .37 + a.p.y * .61 + a.tip * .23, 9.0)
-			var lr := Modeller.lamba_rengi(a.tip)
+			var lr := Modeller.lamba_rengi(a.get("lamba", a.tip))
 			if lr.is_empty(): Modeller.deger(h, "tepe", 0.0)
 			else:
 				Modeller.deger(h, "guc", .85 if _gece else .3)
 				Modeller.deger(h, "islak", 1.3 if _gece and not kar_ else 0.0)
 				Modeller.deger(h, "yuk", lr[2])
 				for x in 2: Modeller.deger(h, "r%d" % (x + 1), Vector3(pow(lr[x].r, 1.7), pow(lr[x].g, 1.7), pow(lr[x].b, 1.7)))
-				var pr := Modeller.parilti(a.tip)
+				var pr := Modeller.parilti(a.get("lamba", a.tip))
 				Modeller.deger(pr, "boy", 3.4 if _gece else 1.7)
 				Modeller.deger(pr, "faz", fz)
 				pr.position = -ic_.position

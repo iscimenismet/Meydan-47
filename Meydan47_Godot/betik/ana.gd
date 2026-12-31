@@ -1535,6 +1535,19 @@ func _sinema_ac(r) -> void:
 	if r != null: r.sinema = 1
 	arka.visible = false
 	ust.visible = false
+	# Otoban VIP görevi: varsayılan kısa sinematik giriş; "tam hikâye" eski uzun sahneleri oynatır.
+	if saha.konvoy != null and saha.konvoy.uzun and saha.konvoy.harita == "otoban" and not Oyun.k.get("sinema_tam", false):
+		sinema = KonvoyGiris.new()
+		sinema.bakis_al = _komuta_bakisi
+		add_child(sinema)
+		sinema.bitti.connect(_sinema_kapat)
+		saha.set_meta("kisa_giris", true)
+		kam_aci = 0.0
+		hedef = saha.konvoy.odak_noktasi()
+		uzaklik = 62.0 if dikey else 44.0
+		izle = true
+		sinema.kur(saha, kam, dikey, false, _pay(), telefon)
+		return
 	sinema = KarayelSinema.new() if saha.konvoy is Karayel else Sinema.new()
 	add_child(sinema)
 	sinema.bitti.connect(_sinema_kapat)
@@ -1546,6 +1559,13 @@ func _sinema_bakisi(c: Vector2) -> Array:
 	var geri: float = (4 if dikey else (5 if telefon else 2)) * clampf((u - 9.0) / 35.0, 0.0, 1.0)
 	var h := Vector3(c.x, saha.yer_y(c), c.y) + Vector3(0, 0, geri).rotated(Vector3.UP, kam_aci)
 	return [h + Vector3(0, .8, .6).rotated(Vector3.UP, kam_aci) * u, h]
+
+## Kısa açılışın bittiği yer: komuta kamerasının o anki duruşu. Sıçrama olmasın diye hedef de buraya alınır.
+func _komuta_bakisi() -> Array:
+	hedef = saha.konvoy.odak_noktasi()
+	var geri := 4.0 if dikey else (5.0 if telefon else 2.0)
+	var h := Vector3(hedef.x, saha.yer_y(hedef), hedef.y) + Vector3(0, 0, geri)
+	return [h + Vector3(0, .8, .6) * uzaklik, h]
 
 ## Konvoy pusuya yaklaşınca araç içi sinematik; bitince pusu başlar.
 func _pusu_filmi() -> void:
@@ -1573,7 +1593,7 @@ func _sinema_kapat() -> void:
 	if saha != null and ekran == "saha": _saha_hazir()
 
 func _saha_hazir() -> void:
-	if saha.konvoy != null and (saha.konvoy.uzun or saha.konvoy is Dag and not saha.konvoy is Karayel) and saha.konvoy.evre == "yol": saha.konvoy.film_iste = Oyun.k.sinema == 1
+	if saha.konvoy != null and (saha.konvoy.uzun or saha.konvoy is Dag and not saha.konvoy is Karayel) and saha.konvoy.evre == "yol": saha.konvoy.film_iste = Oyun.k.sinema == 1 and not saha.has_meta("kisa_giris")
 	# İlk vardiyada oyuncu önce oyunu tanır; sonrasında menüden kapatılabilir.
 	if GorevPlani.buyuk(saha) and Oyun.k.get("plan", true) and Oyun.k.vardiya != 1 and not saha.has_meta("planlandi"):
 		saha.set_meta("planlandi", true)
@@ -2992,8 +3012,13 @@ func _menu() -> void:
 		_menu(), ""], ["Araç yerleşimi · " + ["Otomatik", "Ben seçerim"][Oyun.k.yerlesim], func():
 		Oyun.k.yerlesim = 1 - Oyun.k.yerlesim
 		Oyun.kaydet()
-		_menu(), ""], ["İhbar sinematiği · " + ("Açık" if Oyun.k.sinema == 1 else "Kapalı"), func():
-		Oyun.k.sinema = 1 - Oyun.k.sinema
+		_menu(), ""], ["İhbar sinematiği · " + ("Kapalı" if Oyun.k.sinema != 1 else "Tam hikâye" if Oyun.k.get("sinema_tam", false) else "Sinematik giriş"), func():
+		# Sinematik giriş → tam hikâye → kapalı
+		if Oyun.k.sinema != 1:
+			Oyun.k.sinema = 1
+			Oyun.k.sinema_tam = false
+		elif not Oyun.k.get("sinema_tam", false): Oyun.k.sinema_tam = true
+		else: Oyun.k.sinema = 0
 		Oyun.kaydet()
 		_menu(), ""], ["Görüntü · " + ["Hızlı", "Dengeli", "Yüksek"][Oyun.k.kalite], func():
 		Oyun.k.kalite = (Oyun.k.kalite + 1) % 3

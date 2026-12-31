@@ -255,7 +255,8 @@ static func manzara(ekle_: Callable, rs: RandomNumberGenerator, h: String, gece:
 				if i % 11 == 0: ekle.call(Sehir.koyevi(i, gece), p, rs.randf() * TAU, Vector3.ONE)
 				else: ekle.call(Doga.agac(i, absf(p.x) > 34), p, rs.randf() * TAU, Vector3.ONE * rs.randf_range(.9, 1.5))
 			for z in range(-220, int(son), 22): ekle.call(Sehir.lamba(gece), Vector2(-9.7, z), PI, Vector3.ONE)
-			for i in 8: ekle.call(Doga.trafikte(i * 7 + 2), Vector2(-14.0 if i % 2 else -20.5, -84 + i * 19), PI, Vector3.ONE)
+			if not konvoy.uzun:       # uzun yolculukta karşı şerit akar (konvoy.trafik)
+				for i in 8: ekle.call(Doga.trafikte(i * 7 + 2), Vector2(-14.0 if i % 2 else -20.5, -84 + i * 19), PI, Vector3.ONE)
 		"dag":
 			for i in int(200 * kat):
 				var yan := -1.0 if i % 2 else 1.0
