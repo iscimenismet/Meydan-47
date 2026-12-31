@@ -6,7 +6,7 @@ extends RefCounted
 
 const KESEN_HA := -2.45           # yolu enine kesen kamyonun açısı
 const PUSU_Z := 0.0               # makam aracı buraya varınca pusu patlar
-const KESEN_Z := -32.0            # yolu kesen kamyonun durduğu yer
+const KESEN_Z := -46.0            # yolu kesen kamyonun durduğu yer
 const HIZ := 8.0
 const BINEK := [0, 8, 9, 18, 22, 32, 36]      # kapısı yana açılan araçlar; motosiklet ve zırhlıya kapı takılmaz
 # Yoldaki sürüş: ad, hız, pusu patladığında öndeki aracın yeri (dikkatli giden geride durur).
@@ -136,16 +136,16 @@ func kur() -> void:
 	# Saldırgan araçlarının duracağı yerler. [araç yeri, açısı, görünüm, adamlar, yolu kesiyor, uzak]
 	var diz: Array = []
 	if yan != 0:
-		diz = [[Vector2(yan * 4.4, -24), PI / 2, 9, [Vector2(yan * 1.7, -24.9), Vector2(yan * 7.2, -24.9)], true, false],
-			[Vector2(-yan * 4.4, -25), PI / 2, 23, [Vector2(-yan * 1.7, -25.9), Vector2(-yan * 7.2, -25.9)], true, true],
+		diz = [[Vector2(yan * 4.4, -38), PI / 2, 9, [Vector2(yan * 1.7, -38.9), Vector2(yan * 7.2, -38.9)], true, false],
+			[Vector2(-yan * 4.4, -39), PI / 2, 23, [Vector2(-yan * 1.7, -39.9), Vector2(-yan * 7.2, -39.9)], true, true],
 			[Vector2(yan * 8.8, -13), 0.0, 16, [Vector2(yan * 9.3, -16.0), Vector2(yan * 9.3, -10.0)], false, false],
 			[Vector2(yan * 9.2, -3), .15, 2, [Vector2(yan * 9.7, -6.0), Vector2(yan * 9.7, .0)], false, false],
 			[Vector2(yan * 8.8, 8), -.1, 30, [Vector2(yan * 9.3, 5.0), Vector2(yan * 9.3, 11.0)], false, false]]
 	else:
-		diz = [[Vector2(-4.8, -16), PI / 2, 9, [Vector2(-7.7, -16.9), Vector2(-4.8, -17.8), Vector2(-1.9, -16.9)], true, false],
-			[Vector2(4.8, -16), PI / 2, 23, [Vector2(7.7, -16.9), Vector2(4.8, -17.8), Vector2(1.9, -16.9)], true, false],
-			[Vector2(-6.0, -22), PI / 2, 16, [Vector2(-8.9, -22.9), Vector2(-3.1, -22.9)], true, true],
-			[Vector2(6.0, -22), PI / 2, 2, [Vector2(8.9, -22.9), Vector2(3.1, -22.9)], true, true]]
+		diz = [[Vector2(-4.8, -30), PI / 2, 9, [Vector2(-7.7, -30.9), Vector2(-4.8, -31.8), Vector2(-1.9, -30.9)], true, false],
+			[Vector2(4.8, -30), PI / 2, 23, [Vector2(7.7, -30.9), Vector2(4.8, -31.8), Vector2(1.9, -30.9)], true, false],
+			[Vector2(-6.0, -36), PI / 2, 16, [Vector2(-8.9, -36.9), Vector2(-3.1, -36.9)], true, true],
+			[Vector2(6.0, -36), PI / 2, 2, [Vector2(8.9, -36.9), Vector2(3.1, -36.9)], true, true]]
 	for x in diz:
 		# Yanda duracaklar düz gelir; yolu kapatacaklar sonradan gelip son metrelerde enine kayar.
 		var yol_: float = (75.0 if absf(x[0].x) < 5.0 else 95.0) if x[4] else 70.0
@@ -281,12 +281,12 @@ func _kapilari_ac() -> void:
 		if not a.tip in BINEK: continue
 		var en: float = s._olcu(a.tip).x * .5
 		for yon_ in [-1.0, 1.0]:
-			for z in [-.7, .5]:      # ön ve arka kapılar: her biri bir siper
-				var n := Toren.kapi_kur(1.0)
-				n.position = Vector3(yon_ * (en - .04), 0, z)
-				n.visible = false
-				a.dugum.add_child(n)
-				_kapilar.append([n, yon_])
+			# Yalnız ön kapılar açılır: iki kapı açılınca siperdeki görevli arada sıkışıp kalmış görünüyordu.
+			var n := Toren.kapi_kur(1.0)
+			n.position = Vector3(yon_ * (en - .04), 0, -.7)
+			n.visible = false
+			a.dugum.add_child(n)
+			_kapilar.append([n, yon_])
 
 func _pusu() -> void:
 	evre = "pusu"
@@ -326,7 +326,7 @@ func _eyp() -> void:
 
 ## Uzaktaki keskin nişancı makamı döver: işaretlenmeden zor vurulur, sis görüşünü keser.
 func _nisanci_kur() -> void:
-	var d := _dusman(Vector2(-10.6 if yan >= 0 else 10.6, -29.0))
+	var d := _dusman(Vector2(-10.6 if yan >= 0 else 10.6, -43.0))
 	d.nisanci = true
 	d.uzak = true
 	d.bek = 6.0
@@ -390,7 +390,7 @@ func _yerler(a: Dictionary, p: Vector2) -> Array:
 	var l: Array = []
 	if a.tip in BINEK and not is_same(a, makam):
 		for x in [k, -k]:
-			for z in [-.08, 1.12]: l.append([p + Vector2(x * (en + .46), z), true])
+			l.append([p + Vector2(x * (en + .5), .3), true])      # açık ön kapının gerisi
 	for x in [k * .55, -k * .55]: l.append([p + Vector2(x, arkasi), false])
 	if not a.tip in BINEK or is_same(a, makam):
 		for z in [-.9, .9]: l.append([p + Vector2(k * (en + .55), z), false])

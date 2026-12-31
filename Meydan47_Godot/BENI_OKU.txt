@@ -1,3 +1,8 @@
+SÜRÜM 5.53.1
+- Konvoy sinematiği: viraj dönülünce uyarılar adamlar uzaktayken söyleniyor ve araç yavaşlayarak duruyor. Yolu kesen
+  araçlar 14 m ileri alındı; araç önlerine dayanmıyor.
+- Siperde yalnız ön kapılar açılıyor: görevliler iki kapının arasında sıkışıp kalmıyor.
+
 SÜRÜM 5.53.0
 - VIP konvoyu: pusudan önce yol viraj yapıyor. Saldırganlar ancak viraj dönülünce görünüyor; "sorun yok" konuşması onları görmeden bitiyor.
 - Sinematik bitince saldırganlar ve araçları filmde görüldükleri yerde kalıyor, yeniden sürüp gelmiyor.

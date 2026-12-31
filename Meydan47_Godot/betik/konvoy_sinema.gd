@@ -7,11 +7,14 @@ extends Sinema
 const ICERI := 4.0
 const YUZ := 29.6            # yakın plan: yüz ve öne eğilme
 const ILERI := 31.0          # baktığı yer
-const FREN := 34.0
-const FREN_SN := 2.6
+const YAVAS := 27.5          # viraj dönüldü, adamlar uzakta: ayak gazdan çekilir
+const FREN := 34.0           # sert fren
+const FREN_SN := 3.5
 const GENIS := 38.6          # konvoyun tamamı
 const SON := 44.8
-const YOL := 430.0           # film boyunca gidilen yol
+const HIZ := 12.5
+const HIZ_YAVAS := 5.0       # sert frenden önceki hız
+const YOL := HIZ * YAVAS + (HIZ + HIZ_YAVAS) * .5 * (FREN - YAVAS) + HIZ_YAVAS * FREN_SN * .5      # film boyunca gidilen yol
 const GOZ := Vector3(.42, 1.93, .12)
 
 # [an, konuşan, söz]. Satırlar kaynak/ses/v3.py'de de durur: ses dosyasının adı sözden türer.
@@ -437,12 +440,17 @@ func _pusuyu_goster() -> void:
 
 # --- Oynatma ------------------------------------------------------------------
 
-## Öncü aracın gideceği kalan yol: sabit hız, sonda yumuşak fren.
+## Öncü aracın gideceği kalan yol: sabit hız, uzaktan yavaşlama, sonda fren. Uyarılar adamlar
+## daha uzaktayken söylenir; araç önlerine gelip dayanmaz.
 func _kalan(an: float) -> float:
-	var v := YOL / (FREN + FREN_SN * .5)
-	if an < FREN: return YOL - v * an
-	var u := minf(an - FREN, FREN_SN)
-	return v * FREN_SN * .5 - (v * u - v * u * u / (2.0 * FREN_SN))
+	var fren_yolu := HIZ_YAVAS * FREN_SN * .5
+	var yavas_yolu := (HIZ + HIZ_YAVAS) * .5 * (FREN - YAVAS)
+	if an < YAVAS: return fren_yolu + yavas_yolu + HIZ * (YAVAS - an)
+	if an < FREN:
+		var u := an - YAVAS
+		return fren_yolu + yavas_yolu - (HIZ * u - (HIZ - HIZ_YAVAS) * u * u / (2.0 * (FREN - YAVAS)))
+	var f := minf(an - FREN, FREN_SN)
+	return fren_yolu - (HIZ_YAVAS * f - HIZ_YAVAS * f * f / (2.0 * FREN_SN))
 
 func _araclar(an: float, dt: float) -> void:
 	for i in _k._konvoy.size():
@@ -489,7 +497,7 @@ func ilerle(dt: float) -> void:
 	_kabin.position = u
 	var d_ := Basis(Vector3.UP, on.ha)      # virajda kabin ve bakış araçla döner
 	_kabin.rotation.y = on.ha
-	if not _goruldu and on.p.y < Yol.VIRAJ_BAS + 8.0: _pusuyu_goster()
+	if not _goruldu and on.p.y < Yol.VIRAJ_BAS + 30.0: _pusuyu_goster()
 	_kabin.rotation.x = on.dugum.rotation.x * .5
 	var sars := sin(t * 23.0) * .008 + sin(t * 37.0) * .005 if t < FREN else 0.0
 	var fren := sin(clampf((t - FREN) / 1.4, 0.0, 1.0) * PI)
