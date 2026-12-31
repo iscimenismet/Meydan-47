@@ -267,3 +267,73 @@ func uygula() -> void:
 	agz.scale = Vector3(1.0 + agiz_en * .18, .1 + agiz * 2.3, 1.0)
 	_p.alt.position = Vector3(0, .067 - agiz * .027, -.1005)
 	_p.alt.scale = Vector3(1.0 + agiz_en * .16 + gulus * .12, 1, 1)
+
+# --- Ortak hareketler (sinematikler) -----------------------------------------
+
+## Kayıtlı repliğin ağız hareketi: [açıklık 0..1, genişlik -1..1]. ta: repliğin başından geçen süre.
+static func soz(ad: String) -> Dictionary:
+	for x in KabinSoz.SOZ:
+		if x.ad == ad: return x
+	return {}
+
+static func ses_agzi(ad: String, ta: float) -> Array:
+	var x := soz(ad)
+	if x.is_empty() or ta < 0.0 or ta > x.sn: return [0.0, 0.0]
+	var z: String = x.zarf
+	var i := ta * 30.0
+	var a := int(i)
+	var v := 0.0
+	if a < z.length(): v = lerpf(float(z.unicode_at(a) - 48), float(z.unicode_at(mini(a + 1, z.length() - 1)) - 48), i - a) / 9.0
+	var en := 0.0
+	var m := .2
+	for u in x.unlu:
+		if absf(u[0] - ta) < m:
+			m = absf(u[0] - ta)
+			en = 1.0 if u[1] == "e" else -1.0 if u[1] == "o" else 0.0
+	return [v, en]
+
+## Rig'in kök uzayında verilen noktaya baş dönüşü: [yatay, dikey].
+func bas_acisi(hedef: Vector3) -> Array:
+	var f: Vector3 = hedef - (kalca + Vector3(0, .66, 0))
+	return [clampf(angle_difference(donus, atan2(-f.x, -f.z)), -1.15, 1.15), clampf(atan2(f.y, Vector2(f.x, f.z).length()), -.6, .4)]
+
+## Sırada oturur (kalk 0) ya da ayağa doğrulur (kalk 1). sars: aracın sarsıntısı, sal: yanal salınım.
+func otur(kalk: float, sars: float, sal: float, faz: float) -> void:
+	kalca = Vector3(sal * (1.0 - kalk), lerpf(.56, .86, kalk) + sars, lerpf(.04, -.06, kalk))
+	egim = lerpf(.08 + sin(faz * 3.0) * .03, .34, kalk) + sars * 2.0
+	donus = sal * .7 * (1.0 - kalk)
+	for a in 2:
+		var sx := -1.0 if a == 0 else 1.0
+		ayak[a] = Vector3(sx * .15, .09, lerpf(-.46, -.04 + sx * .1, kalk))
+		ayak_pit[a] = 0.0
+	var g := govde_yeri()
+	var dizde := Transform3D(Basis.from_euler(Vector3(-1.46, 0, sin(faz) * .06)), Vector3(.015, .8 + sars, -.3))
+	tufek = dizde.interpolate_with(g * Transform3D(Basis.from_euler(Vector3(-.55, .72, 0)), Vector3(.06, .2, -.24)), kalk)
+	el[1] = tufek * Vector3(.035, -.03, .05)
+	el[0] = tufek * Vector3(-.045, .0, -.26)
+
+## Koşan ya da duran komandonun duruşu. yol: gidilen mesafe (adımın fazı). coku: tek diz üstüne.
+func durus(yol: float, kosu: float, coku: float) -> void:
+	const ADIM := .8
+	var faz := yol / ADIM * .5
+	for a in 2:
+		var sx := -1.0 if a == 0 else 1.0
+		var u := fposmod(faz + a * .5, 1.0)
+		var z := lerpf(-ADIM * .5, ADIM * .5, u * 2.0) if u < .5 else lerpf(ADIM * .5, -ADIM * .5, (u - .5) * 2.0)
+		var y := .09 + (sin((u - .5) * TAU) * .2 if u >= .5 else 0.0)
+		ayak[a] = Vector3(sx * .13, .09, sx * .06).lerp(Vector3(sx * .11, y, z), kosu)
+		ayak_pit[a] = -.5 * sin((u - .5) * TAU) * kosu if u >= .5 else 0.0
+	kalca = Vector3(0, .9 - .05 * kosu + absf(sin(faz * TAU)) * .045 * kosu, .02)
+	egim = .06 + .26 * kosu
+	donus = sin(faz * TAU) * .09 * kosu
+	# Varınca tek dizinin üstüne çöker.
+	if coku > 0:
+		ayak[0] = ayak[0].lerp(Vector3(-.15, .09, -.3), coku)
+		ayak[1] = ayak[1].lerp(Vector3(.17, .08, .42), coku)
+		ayak_pit[1] = -1.2 * coku
+		kalca = kalca.lerp(Vector3(0, .52, .06), coku)
+		egim = lerpf(egim, .14, coku)
+	var g := govde_yeri()
+	tufek = g * Transform3D(Basis.from_euler(Vector3(-.5 + .35 * coku, .7 - .55 * coku, 0)), Vector3(.07, .2 + .06 * coku, -.25 - .03 * coku))
+	el[1] = tufek * Vector3(.035, -.03, .05)
+	el[0] = tufek * Vector3(-.045, .0, -.27)

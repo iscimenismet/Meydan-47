@@ -1,3 +1,9 @@
+SÜRÜM 5.55.0 — Karayel: araç sayısı ve zırhlı içi
+- Karayel artık seçilen sayıda zırhlıyla (1–4) girer; önceden hep 4 gidiyordu. Kampanyada ve vardiyada sorulur.
+- Zırhlı içindeki komandolar ayrıntılı modelle: dudak senkronu, mimik, bakış, kalkıp rampadan iniş.
+- Yoldaki sohbet için altı replik hazır; ses dosyaları gelince oynar (../kaynak/ses/KABIN_ZIRHLI_LISTE.md).
+- Zırhlının açık görünen tavanı kapatıldı; görev başlığı kabin sahnesinde gizlenir.
+
 SÜRÜM 5.54.0 — Kartalkaya helikopter indirmesine ara sahne
 - Helikopter iniş alanına yaklaşınca 36 saniyelik sahne açılır (ayarlarda sinema açıksa), "Geç" ile atlanır.
 - Vadide alçalış, kabin içi (altı komando, kabin ses paketi, dudak ve mimik), tim liderinin işareti,

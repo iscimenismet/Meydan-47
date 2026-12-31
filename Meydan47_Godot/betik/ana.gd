@@ -527,13 +527,20 @@ func _s_kampanya() -> void:
 
 func _kampanya_plan(n: int) -> void:
 	var q: Dictionary = Oyun.veri.ihbar[Oyun.KAMPANYA[n]]
-	pencere("%d/%d · %s" % [n + 1, Oyun.KAMPANYA.size(), q.name], q.get("brief", ""), [["Başlat", func(): _kampanya_basla(n), "ana"], ["Vazgeç", kapat_pencere, ""]])
+	var baslik := "%d/%d · %s" % [n + 1, Oyun.KAMPANYA.size(), q.name]
+	if q.has("karayel"):
+		var d := []
+		for adet in [4, 3, 2, 1]: d.append(["%d zırhlı · %d komando" % [adet, adet * Karayel.KOLTUK], func(): _kampanya_basla(n, adet), "ana" if adet == 4 else ""])
+		d.append(["Vazgeç", kapat_pencere, ""])
+		pencere(baslik, q.get("brief", "") + KARAYEL_IPUCU, d)
+		return
+	pencere(baslik, q.get("brief", ""), [["Başlat", func(): _kampanya_basla(n), "ana"], ["Vazgeç", kapat_pencere, ""]])
 
-func _kampanya_basla(n: int) -> void:
+func _kampanya_basla(n: int, zirh := 0) -> void:
 	var i: int = Oyun.KAMPANYA[n]
 	var q: Dictionary = Oyun.veri.ihbar[i]
 	var r := Oyun.yeni_satir(i)
-	r.birim = q.fleet.duplicate()
+	r.birim = q.fleet.duplicate() if zirh == 0 else range(zirh).map(func(_i): return Karayel.ARAC)
 	r.serbest = true
 	r.kampanya = n
 	if q.kind == "fight": r.yontem = "calm" if not q.has("savun") else "baton"
@@ -943,6 +950,7 @@ func _merdiven_ipucu(q: Dictionary, filo: Array) -> String:
 		t += " Filonda yok: %s%s." % [Oyun.lira(Oyun.arac_fiyati(M)), "" if Oyun.rutbe() >= Oyun.veri.garaj[M][0] else ", daha yüksek rütbe ister"]
 	return "\n[color=#ffd257]%s[/color]" % t
 
+const KARAYEL_IPUCU := "\n[color=#ffd257]Kaç zırhlı gideceğini sen seç: her biri 4 komando taşır. Az araçla iş zorlaşır.[/color]"
 const DAG_IPUCU := "\n[color=#ffd257]Kaç helikopter gideceğini sen seç: her biri 6 komando taşır.[/color]"
 
 func _serbest_plan(i: int) -> void:
@@ -951,6 +959,7 @@ func _serbest_plan(i: int) -> void:
 	# Serbest oyunda itfaiye aracın olmasa da yangın oynanır.
 	var sinir := func(a): return maxi(Oyun.kapasite(a), q.fleet.count(a) if a in Oyun.ITFAIYE else 0)
 	if q.has("dag"): sinir = func(a): return clampi(Oyun.kapasite(a), 2, Dag.HELI_EN_COK) if a == 14 else 0      # kampa yalnız askeri helikopter gider
+	if q.has("karayel"): sinir = func(a): return Karayel.ARAC_EN_COK if a == Karayel.ARAC else 0
 	for a in q.fleet: plan[a] = mini(sinir.call(a), plan.get(a, 0) + 1)
 	var liste := func() -> Array:
 		var f := []
@@ -986,7 +995,7 @@ func _serbest_plan(i: int) -> void:
 	alt.add_child(durum)
 	alt.add_child(oto)
 	kutu.add_child(alt)
-	pencere(q.name, q.get("brief", "") + _merdiven_ipucu(q, plan.keys()) + (DAG_IPUCU if q.has("dag") else ""), [["Başlat", func():
+	pencere(q.name, q.get("brief", "") + _merdiven_ipucu(q, plan.keys()) + (DAG_IPUCU if q.has("dag") else KARAYEL_IPUCU if q.has("karayel") else ""), [["Başlat", func():
 		var f: Array = liste.call()
 		if f.is_empty(): return
 		var r := Oyun.yeni_satir(i)
@@ -1316,7 +1325,7 @@ func _ihbar_penceresi(r: Dictionary) -> void:
 				if not Oyun.gitti(r): Oyun.ekip_gonder(r, filo, sec[0])
 				kapat_pencere(), "ana"])
 			d.append(["Ben de gideceğim", func():
-				if q.has("dag") and not Oyun.gitti(r):      # kaç helikopter gideceğini oyuncu seçer
+				if (q.has("dag") or q.has("karayel")) and not Oyun.gitti(r):      # kaç araç gideceğini oyuncu seçer
 					_sevk_penceresi(r, sec[0])
 					return
 				if not Oyun.gitti(r): Oyun.ekip_gonder(r, filo, sec[0])
@@ -1358,6 +1367,10 @@ func _sevk_penceresi(r: Dictionary, amir: int) -> void:
 		if Oyun.ihbar(r).has("dag"):
 			l.text = "En az bir helikopter seç." if f.is_empty() else "%d helikopter · %d komando" % [f.size(), f.size() * 6]
 			return
+		if Oyun.ihbar(r).has("karayel"):
+			l.text = "En az bir zırhlı seç." if f.is_empty() else "%d zırhlı · %d komando" % [f.size(), f.size() * Karayel.KOLTUK]
+			for b in dugmeler: if is_instance_valid(b): b.disabled = f.is_empty()
+			return
 		var e := Oyun.eksik(r, f)
 		l.text = "Araç eklemek için + düğmesine dokun." if f.is_empty() else ("%d araç · %s" % [f.size(), "Sevke hazır · ✓ önerilenler" if e == "" else "Uyarı: " + e])
 		for b in dugmeler: if is_instance_valid(b): b.disabled = f.is_empty()
@@ -1368,12 +1381,14 @@ func _sevk_penceresi(r: Dictionary, amir: int) -> void:
 		Oyun.ekip_gonder(r, f, amir)
 		kapat_pencere(), "ana", al], ["Geri", func(): _ihbar_penceresi(r), ""]]
 	# Dağ operasyonunda helikopter sayısı seçilir, ardından doğrudan sahaya gidilir.
-	if Oyun.ihbar(r).has("dag") and not Oyun.gitti(r): d.push_front(["Ben de gideceğim", func():
+	if (Oyun.ihbar(r).has("dag") or Oyun.ihbar(r).has("karayel")) and not Oyun.gitti(r): d.push_front(["Ben de gideceğim", func():
 		var f: Array = liste.call()
 		if f.is_empty(): return
 		Oyun.ekip_gonder(r, f, amir)
 		_saha_ac(r), "yesil", al])
-	pencere(Oyun.ihbar(r).name + " · Sevk", DAG_IPUCU.strip_edges() if Oyun.ihbar(r).has("dag") else "", d, A.kutudaki([_filo_secici(plan, func(a): return Oyun.bos(a) if not Oyun.ihbar(r).has("dag") else mini(Oyun.bos(a), Dag.HELI_EN_COK) if a == 14 else 0, yaz, Oyun.ihbar(r).get("hava", false), Oyun.ihbar(r).has("harekat"), Oyun.ihbar(r).fleet), l]))
+	pencere(Oyun.ihbar(r).name + " · Sevk", DAG_IPUCU.strip_edges() if Oyun.ihbar(r).has("dag") else KARAYEL_IPUCU.strip_edges() if Oyun.ihbar(r).has("karayel") else "", d, A.kutudaki([_filo_secici(plan, func(a):
+		if Oyun.ihbar(r).has("karayel"): return mini(Oyun.bos(a), Karayel.ARAC_EN_COK) if a == Karayel.ARAC else 0
+		return Oyun.bos(a) if not Oyun.ihbar(r).has("dag") else mini(Oyun.bos(a), Dag.HELI_EN_COK) if a == 14 else 0, yaz, Oyun.ihbar(r).get("hava", false), Oyun.ihbar(r).has("harekat"), Oyun.ihbar(r).fleet), l]))
 	yaz.call()
 
 func _emir_penceresi(r: Dictionary) -> void:

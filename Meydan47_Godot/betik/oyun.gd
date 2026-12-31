@@ -661,6 +661,7 @@ func yeterli(r: Dictionary, ek: Array = []) -> bool:
 	var b: Array = r.birim + ek
 	if q.get("hava", false): return b.any(func(x): return x in YANGIN_HAVA)
 	if q.has("dag"): return 14 in b      # komandoları askeri helikopter getirir
+	if q.has("karayel"): return 34 in b  # kaç zırhlı gideceğine oyuncu karar verir
 	if GEREK.has(q.kind) and not b.any(func(a): return a in GEREK[q.kind]): return false
 	if q.kind == "search" and r.buyudu == 0 and b.any(func(a): return a in HAVA): return true
 	return guc(b) >= ihtiyac(r)
@@ -671,6 +672,7 @@ func eksik(r: Dictionary, f: Array) -> String:
 	var b: Array = r.birim + f
 	if b.is_empty(): return "Hiç araç seçilmedi."
 	if q.has("dag"): return "" if 14 in b else "Askeri helikopter gerekir."
+	if q.has("karayel"): return "" if 34 in b else "JÖH zırhlısı gerekir."
 	if q.get("hava", false): return "" if b.any(func(x): return x in YANGIN_HAVA) else "Yangın helikopteri ya da uçağı gerekir."
 	if GEREK.has(q.kind) and not b.any(func(a): return a in GEREK[q.kind]):
 		return {"armed": "PÖH, JÖH ya da zırhlı araç gerekir.", "fire": "İtfaiye aracı gerekir.", "bomb": "Bomba imha aracı gerekir."}[q.kind]

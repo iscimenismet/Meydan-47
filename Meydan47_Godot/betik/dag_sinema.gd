@@ -255,28 +255,9 @@ func _kabin_yuk(an: float) -> float: return lerpf(21.0, 12.0, smoothstep(ICERI, 
 # --- Kabin --------------------------------------------------------------------
 
 func _konus(an: float) -> Array:
-	if _soz_no < 0 or an > _soz_bit: return [0.0, 0.0]
-	var x: Dictionary = KabinSoz.SOZ[_soz_no]
-	var ta := an - _soz_bas
-	var z: String = x.zarf
-	var i := ta * 30.0
-	var a := int(i)
-	var v := 0.0
-	if a >= 0 and a < z.length(): v = lerpf(float(z.unicode_at(a) - 48), float(z.unicode_at(mini(a + 1, z.length() - 1)) - 48), i - a) / 9.0
-	var en := 0.0
-	var m := .2
-	for u in x.unlu:
-		if absf(u[0] - ta) < m:
-			m = absf(u[0] - ta)
-			en = 1.0 if u[1] == "e" else -1.0 if u[1] == "o" else 0.0
-	return [v, en]
+	return KomandoRig.ses_agzi(KabinSoz.SOZ[_soz_no].ad, an - _soz_bas) if _soz_no >= 0 else [0.0, 0.0]
 
 func _yumusat(a: float, b: float, dt: float, hiz: float) -> float: return lerpf(a, b, 1.0 - exp(-dt * hiz))
-
-## Rig'in kök uzayında verilen noktaya baş dönüşü: [yatay, dikey].
-func _bak(r: KomandoRig, hedef: Vector3) -> Array:
-	var f: Vector3 = hedef - (r.kalca + Vector3(0, .66, 0))
-	return [clampf(angle_difference(r.donus, atan2(-f.x, -f.z)), -1.15, 1.15), clampf(atan2(f.y, Vector2(f.x, f.z).length()), -.6, .4)]
 
 func _kabin_oyuncu(i: int, an: float, dt: float) -> void:
 	var r: KomandoRig = _icerde[i]
@@ -336,7 +317,7 @@ func _kabin_oyuncu(i: int, an: float, dt: float) -> void:
 	if kontrol > .3: hedef = r.position + Basis(Vector3.UP, r.rotation.y) * Vector3(0, .5, -.6)
 	if don > .2: hedef = Vector3(-3.0, 1.0, .05)
 	var yerel: Vector3 = r.transform.affine_inverse() * hedef
-	var b := _bak(r, yerel)
+	var b := r.bas_acisi(yerel)
 	var ham := _konus(an) if konusuyor else [0.0, 0.0]
 	r.bas_yaw = _yumusat(r.bas_yaw, b[0], dt, 6.0)
 	r.bas_pit = _yumusat(r.bas_pit, b[1] + sars * 2.0 + (ham[0] * .06 if konusuyor else 0.0) + kikirdi * .12, dt, 8.0)
@@ -371,32 +352,6 @@ func _kabin_adim(an: float, dt: float) -> void:
 
 func _yer3(p: Vector2, y := 0.0) -> Vector3: return Vector3(p.x, s.yer_y(p) + y, p.y)
 
-## Koşan ya da duran komandonun duruşu. yol: gidilen mesafe (adımın fazı).
-func _durus(r: KomandoRig, yol: float, kosu: float, coku: float) -> void:
-	const ADIM := .8
-	var faz := yol / ADIM * .5
-	for a in 2:
-		var sx := -1.0 if a == 0 else 1.0
-		var u := fposmod(faz + a * .5, 1.0)
-		var z := lerpf(-ADIM * .5, ADIM * .5, u * 2.0) if u < .5 else lerpf(ADIM * .5, -ADIM * .5, (u - .5) * 2.0)
-		var y := .09 + (sin((u - .5) * TAU) * .2 if u >= .5 else 0.0)
-		r.ayak[a] = Vector3(sx * .13, .09, sx * .06).lerp(Vector3(sx * .11, y, z), kosu)
-		r.ayak_pit[a] = -.5 * sin((u - .5) * TAU) * kosu if u >= .5 else 0.0
-	r.kalca = Vector3(0, .9 - .05 * kosu + absf(sin(faz * TAU)) * .045 * kosu, .02)
-	r.egim = .06 + .26 * kosu
-	r.donus = sin(faz * TAU) * .09 * kosu
-	# Varınca tek dizinin üstüne çöker.
-	if coku > 0:
-		r.ayak[0] = r.ayak[0].lerp(Vector3(-.15, .09, -.3), coku)
-		r.ayak[1] = r.ayak[1].lerp(Vector3(.17, .08, .42), coku)
-		r.ayak_pit[1] = -1.2 * coku
-		r.kalca = r.kalca.lerp(Vector3(0, .52, .06), coku)
-		r.egim = lerpf(r.egim, .14, coku)
-	var g := r.govde_yeri()
-	r.tufek = g * Transform3D(Basis.from_euler(Vector3(-.5 + .35 * coku, .7 - .55 * coku, 0)), Vector3(.07, .2 + .06 * coku, -.25 - .03 * coku))
-	r.el[1] = r.tufek * Vector3(.035, -.03, .05)
-	r.el[0] = r.tufek * Vector3(-.045, .0, -.27)
-
 func _inen(x: Dictionary, an: float) -> void:
 	var r: KomandoRig = x.r
 	var t0: float = x.t0
@@ -414,14 +369,14 @@ func _inen(x: Dictionary, an: float) -> void:
 		var k := clampf((an - t0 + .45) / .9, 0.0, 1.0)
 		r.position = ic.lerp(kenar, smoothstep(0.0, 1.0, k))
 		r.rotation.y = yana
-		_durus(r, k * 1.0, .5 * sin(k * PI), 0.0)
+		r.durus(k * 1.0, .5 * sin(k * PI), 0.0)
 		r.kalca.y = .66
 		r.egim = .5
 	elif an < an1:
 		var k := (an - an0) / (an1 - an0)
 		r.position = kenar.lerp(konma, k) + Vector3(0, sin(k * PI) * .25, 0)
 		r.rotation.y = yana
-		_durus(r, .4, 0.0, 0.0)
+		r.durus(.4, 0.0, 0.0)
 		r.kalca.y = lerpf(.66, .86, k)
 		r.egim = lerpf(.5, .2, k)
 		for a in 2: r.ayak[a].y = .09 + sin(k * PI) * .3
@@ -438,7 +393,7 @@ func _inen(x: Dictionary, an: float) -> void:
 		var son_yon := 0.0 + sin(x.k * 2.3) * .35      # kuzeye, kamp yönüne
 		r.rotation.y = lerp_angle(lerp_angle(yana, ileri, smoothstep(0.0, .35, ta)), son_yon, vardi)
 		var kosu := smoothstep(0.0, .3, ta) * (1.0 - vardi)
-		_durus(r, git, kosu, vardi)
+		r.durus(git, kosu, vardi)
 		var ez := 1.0 - clampf((an - an1) / .34, 0.0, 1.0)      # yere basınca dizler yaylanır
 		r.kalca.y -= sin(ez * PI) * .24
 		r.egim += sin(ez * PI) * .28

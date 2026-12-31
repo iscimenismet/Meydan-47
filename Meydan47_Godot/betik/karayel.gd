@@ -1,12 +1,12 @@
 class_name Karayel
 extends Dag
-## Operasyon Karayel: dört zırhlı dağ yolundan vadiye girer, komandolar arka kapılardan tek tek iner,
+## Operasyon Karayel: seçilen sayıda (1–4) zırhlı dağ yolundan vadiye girer, komandolar arka kapılardan tek tek iner,
 ## tim araçların yanında yürüyerek kampa ilerler. Yaralıyı iki arkadaşı en yakın araca taşır.
 ## Kamp ve mağaralar temizlenince herkes araçlara biner, konvoy döner.
 ## Harita, düşman, siper ve yürüyüş kuralları Dag'dan gelir; helikopter yoktur.
 
 const ARAC := 34                     # tekerlekli zırhlı
-const ARAC_SAYI := 4
+const ARAC_EN_COK := 4
 const KOLTUK := 4                    # araç başına komando
 const BAS_Z := 162.0                 # konvoyun vadiye girdiği yer
 const DURAK_Z := 128.0               # komandoların indiği düzlük
@@ -18,6 +18,7 @@ const MERMI := 60                    # araç silahlarının toplam atışı
 const YUVA := [Vector2(-2.9, .6), Vector2(2.9, .6), Vector2(-2.1, 4.8), Vector2(2.1, 4.8)]
 
 var zirhlar: Array = []              # konvoy sırasıyla
+var arac_sayi := ARAC_EN_COK          # oyuncunun seçtiği zırhlı sayısı
 var kapilar: Array = []              # her aracın arka rampası
 var ilerliyor := false               # tim araçlarla birlikte ilerliyor
 var arac_ates := true
@@ -40,7 +41,11 @@ func kur() -> void:
 	for a in s.araclar.duplicate():
 		a.dugum.visible = false      # aynı karede silmek motorda "material is null" hatası basıyor
 		s.araclar.erase(a)
-	for i in ARAC_SAYI:
+	# Kaç zırhlı seçildiyse o kadar gider.
+	var secilen: int = s.satir.birim.count(ARAC) if s.satir != null else 0
+	arac_sayi = mini(secilen, ARAC_EN_COK) if secilen > 0 else ARAC_EN_COK
+	sira = range(arac_sayi)
+	for i in arac_sayi:
 		var z := BAS_Z + i * ARA_Z
 		var a := _arac(ARAC, Vector2(DagHarita.orta(z), z), 0.0)
 		a.hava = false
@@ -84,7 +89,7 @@ func _kapi_ekle(a: Dictionary) -> Node3D:
 func _kapi(i: int, acik: bool, dt: float) -> void:
 	kapilar[i].rotation.x = move_toward(kapilar[i].rotation.x, 2.2 if acik else 0.0, dt * 2.6)
 
-func komando_sayisi() -> int: return ARAC_SAYI * KOLTUK
+func komando_sayisi() -> int: return arac_sayi * KOLTUK
 func indi_mi() -> bool: return _inen >= komando_sayisi()
 
 func arka(a: Dictionary) -> Vector2: return a.p + Vector2(0, 3.7)
@@ -118,11 +123,11 @@ func _inis_adim(dt: float) -> void:
 	for i in zirhlar.size(): _kapi(i, true, dt)
 	_inis_bek -= dt
 	if _inis_bek > 0 or indi_mi(): return
-	_inis_bek = INIS_ARA / ARAC_SAYI
+	_inis_bek = INIS_ARA / arac_sayi
 	var no := _inen
 	_inen += 1
-	var i := no % ARAC_SAYI
-	var sira := no / ARAC_SAYI
+	var i := no % arac_sayi
+	var sira := no / arac_sayi
 	var a: Dictionary = zirhlar[i]
 	while s.ekipler.size() <= i:
 		var e: Dictionary = s._ekip_kur("komando", KOLTUK, a.p)
@@ -273,8 +278,8 @@ func manga(no: int) -> Array: return korumalar().filter(func(u): return u.arac_n
 
 ## Öndeki manga. İki kişinin altına düşen arkaya geçer.
 func savasan() -> Array:
-	for i in ARAC_SAYI - 1:
-		if manga(sira[0]).size() >= 3 or range(1, ARAC_SAYI).all(func(k): return manga(sira[k]).size() < 3): break      # eksilen manga geriye alınır
+	for i in arac_sayi - 1:
+		if manga(sira[0]).size() >= 3 or range(1, arac_sayi).all(func(k): return manga(sira[k]).size() < 3): break      # eksilen manga geriye alınır
 		sira.append(sira.pop_front())
 	return manga(sira[0])
 
@@ -311,7 +316,7 @@ func _manga_adim(dt: float) -> void:
 	_dizi_bek = .8
 	var geri: float = on[0].p.y
 	for u in on: geri = maxf(geri, u.p.y)
-	for k in range(1, ARAC_SAYI):
+	for k in range(1, arac_sayi):
 		var l := manga(sira[k])
 		for j in l.size():
 			var u: Dictionary = l[j]
@@ -549,7 +554,7 @@ func ipucu() -> Array:
 	return ["Düşmana dokun: ateş ona toplanır. Yere dokun: tim oraya gider.", ""]
 
 func odak_noktasi() -> Vector2:
-	if evre == "yol" or evre == "inis" or tahliye: return zirhlar[1].p + Vector2(0, -2)
+	if evre == "yol" or evre == "inis" or tahliye: return zirhlar[mini(1, arac_sayi - 1)].p + Vector2(0, -2)
 	if ilerliyor and not temas: return zirhlar[0].p + Vector2(0, 7)
 	return super()
 

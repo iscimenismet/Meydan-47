@@ -3,6 +3,7 @@ extends Sinema
 ## Operasyon Karayel açılışı: konvoy dağ yolunda, sonra zırhlının içi. İçeride oyuncu ön koltukta oturup
 ## arka kapıya bakar, sürükleyip etrafı görür, bir komandoya dokunup konuşur; araç durur, arka kapı açılır,
 ## tim kapıya en yakından başlayarak sırayla iner.
+## Yoldaki sohbet (BANTER) yalnız ses dosyaları ses/kabin/ içindeyse oynar; o kadar süre eklenir.
 
 const IC := Vector3(0, 200, 0)          # iç mekân arazinin çok üstünde kurulur
 const DIS_SN := 13.0                    # dışarıdan çekim süresi
@@ -36,6 +37,15 @@ const AKIS := [
 	[FREN, 0, -2, "d_komutan_03"],
 	[IN, 0, -2, "d_komutan_04"]]
 
+const SOHBET_AN := 13.7                 # sohbet burada başlar; sonraki her şey sohbet kadar kayar
+# Yoldaki şakalaşma: [kayıt, konuşan, dinleyen]. Metinler kaynak/ses/kabin.py içinde.
+const BANTER := [["k01_makineli", 4, 3], ["k02_haberlesme", 3, 4], ["k03_sihhiye", 2, 4], ["k04_makineli", 4, 2], ["k05_sihhiye", 2, 4], ["k06_komutan", 0, 2]]
+
+var _sohbet: Array = []                  # [an, konuşan, dinleyen, kayıt]
+var _ek := 0.0                           # sohbetin uzattığı süre
+var _ss := 0
+var _kayit := ""                         # şu an söylenen (dudak için)
+var _kayit_an := 0.0
 var _kok: Node3D
 var _rampa: Node3D
 var _isik: OmniLight3D
@@ -55,6 +65,14 @@ var _ad: Label3D                        # konuşanın başının üstündeki ad
 func _planla(_kisa: bool) -> void:
 	planlar = [{"sn": SON}]
 	for a in s.konvoy.zirhlar: _yol_z.append(a.p)
+	var an := SOHBET_AN
+	for b in BANTER:
+		var x := KomandoRig.soz(b[0])
+		if x.is_empty(): continue
+		_sohbet.append([an, b[1], b[2], b[0]])
+		an += x.sn + .45
+	_ek = an - SOHBET_AN
+	planlar = [{"sn": SON + _ek}]
 	_ic_kur()
 
 func _basla_plan() -> void:
@@ -84,6 +102,10 @@ func _ic_kur() -> void:
 	var m := MeshInstance3D.new()
 	m.mesh = b.bitir()
 	_kok.add_child(m)
+	# Kurucu kutularının altı çizilmez: tavan ayrıca kapatılır.
+	var tv := MeshInstance3D.new()
+	tv.mesh = KomandoRig.birlestir([KomandoRig.kutu(Vector3(EN * 2 + .24, .05, BOY * 2 + .2), Vector3(0, 1.9, 0), Color("2b3022"))])
+	_kok.add_child(tv)
 	_ad_kur()
 	# Arka rampa ve dışarısı.
 	_rampa = Node3D.new()
@@ -127,11 +149,11 @@ func _ic_kur() -> void:
 	_kok.add_child(om)
 	for i in TIM.size():
 		var t: Array = TIM[i]
-		var f := Modeller.figur_dugum("komando", Modeller.OTUR, i, t[3])
-		f.scale = Vector3.ONE * .92
-		f.position = Vector3(t[0], -.1, t[1])
-		f.rotation.y = PI / 2 if t[0] > 0 else -PI / 2
+		var f := KomandoRig.new()
 		_kok.add_child(f)
+		f.kur(i, t[3] == "canta")
+		f.position = Vector3(signf(t[0]) * .86, 0, t[1])
+		f.rotation.y = PI / 2 if t[0] > 0 else -PI / 2
 		_adam.append({"d": f, "yaw": f.rotation.y, "ad": t[2], "esya": t[3], "faz": i * 1.7, "soz": t[4], "no": i, "bas": f.position})
 
 func _ad_kur() -> void:
@@ -145,54 +167,72 @@ func _ad_kur() -> void:
 	_ad.visible = false
 	_kok.add_child(_ad)
 
-func _poz(a: Dictionary, poz: int, faz: float) -> void:
-	var mm: MultiMesh = a.d.multimesh
-	mm.set_instance_color(0, Color(1, 1, 1, poz + .97))
-	mm.set_instance_custom_data(0, Modeller.ozel_birim(poz, faz, a.esya, Uniforma.fark(a.no)))
+## Yüz ve baş: konuşanın dudağı kayda uyar, sohbette yüzler güler, frenden sonra ciddileşir.
+func _yuz(a: Dictionary, i: int, hedef, an: float, dt: float) -> void:
+	var r: KomandoRig = a.d
+	var konusuyor := i == _konusan and t < _soz_bit
+	var yumusat := func(x: float, y: float, hiz: float) -> float: return lerpf(x, y, 1.0 - exp(-dt * hiz))
+	var yerel: Vector3 = r.transform.affine_inverse() * (hedef if hedef != null else Vector3(0, .9 + sin(t * .6 + a.faz) * .25, sin(t * .41 + a.faz * 2.0) * 1.5))
+	var b := r.bas_acisi(yerel)
+	var agz := KomandoRig.ses_agzi(_kayit, t - _kayit_an) if konusuyor else [0.0, 0.0]
+	var sohbette := _ss > 0 and _ss < _sohbet.size() and an <= SOHBET_AN
+	var ciddi := _kayit == "k06_komutan" or an >= FREN - 6.0
+	r.bas_yaw = yumusat.call(r.bas_yaw, b[0], 6.0)
+	r.bas_pit = yumusat.call(r.bas_pit, b[1] + agz[0] * .06, 8.0)
+	r.goz_yon = Vector2(clampf((b[0] - r.bas_yaw) * 2.0, -1, 1), 0)
+	r.agiz = yumusat.call(r.agiz, agz[0], 28.0)
+	r.agiz_en = yumusat.call(r.agiz_en, agz[1], 16.0)
+	r.gulus = yumusat.call(r.gulus, 0.0 if ciddi else (.9 if i != 0 else .3) if sohbette and _ss > 1 else .15, 4.0)
+	r.kas = yumusat.call(r.kas, -.8 if ciddi and i == 0 else -.35 if ciddi else .5 if konusuyor else 0.0, 7.0)
+	r.goz_kapak = 1.0 if fposmod(t + a.faz * 1.7, 2.6 + (i % 3) * .5) < .11 else 0.0
 
-## Replik: altyazı, konuşanın adı ve kayıtlı ses.
+## Replik: altyazı, konuşanın adı ve kayıtlı ses. k0 ile başlayanlar yoldaki sohbettir (ses/kabin).
 func _soyle(kim: int, kime: int, kayit: String) -> void:
 	_konusan = kim
 	_dinleyen = kime
-	_yaz("%s: %s" % [TIM[kim][2] if kim >= 0 else "Merkez (telsiz)", Ses.SOZ[kayit]])
+	_kayit = kayit
+	_kayit_an = t
+	var sohbet := kayit.begins_with("k0")
+	_yaz("%s: %s" % [TIM[kim][2] if kim >= 0 else "Merkez (telsiz)", KomandoRig.soz(kayit).soz if sohbet else Ses.SOZ[kayit]])
 	if kayit.begins_with("r_"): Ses.efekt("tus", .6)
-	_soz_bit = t + maxf(2.2, Ses.repliki_cal(kayit) + .3)
+	if sohbet:
+		Ses.kabin(kayit)
+		_soz_bit = t + KomandoRig.soz(kayit).sn + .4
+	else: _soz_bit = t + maxf(2.2, Ses.repliki_cal(kayit) + .3)
 
-## Konuşan dinleyene döner, dinleyen konuşana bakar; öbürleri arada bir çevresine.
-func _bakis(i: int, a: Dictionary, dt: float) -> void:
-	var hedef = null
-	if t < _soz_bit:
-		var kim := -9
-		if i == _konusan: kim = _dinleyen
-		elif _konusan >= -1: kim = _konusan
-		if kim >= 0 and kim != i: hedef = _adam[kim].bas
-		elif kim == -2: hedef = Vector3(KOLTUK.x, 0, KOLTUK.z)
-	var yaw: float = a.yaw + sin(t * (.35 + i * .07) + a.faz * 2.0) * .3
-	if hedef != null:
-		var f: Vector3 = hedef - a.bas
-		yaw = a.yaw + clampf(angle_difference(a.yaw, atan2(-f.x, -f.z)), -1.0, 1.0)
-	var d: Node3D = a.d
-	d.rotation.y = lerp_angle(d.rotation.y, yaw, minf(1.0, dt * 6.0))
-	# Konuşurken baş ve gövde hafifçe oynar.
-	d.rotation.x = sin(t * 9.0) * .025 if i == _konusan and t < _soz_bit else 0.0
+## Konuşan dinleyene, dinleyen konuşana bakar; bakılacak yer yoksa null.
+func _bakis(i: int) -> Variant:
+	if t >= _soz_bit: return null
+	var kim := -9
+	if i == _konusan: kim = _dinleyen
+	elif _konusan >= -1: kim = _konusan
+	if kim >= 0 and kim != i: return _adam[kim].bas + Vector3(0, 1.22, 0)
+	if kim == -2: return Vector3(KOLTUK.x, 1.2, KOLTUK.z)
+	return null
 
 func ilerle(dt: float) -> void:
 	if _bitti: return
 	t += dt
 	toplam += dt
-	if t >= SON: return bitir()
+	if t >= SON + _ek: return bitir()
+	for x in _kutu.get_children(): if x != _metin: x.visible = t < DIS_SN      # başlık yalnız dış çekimde
+	# an: sohbet araya girince akışın (fren, kapı, iniş) beklediği zaman.
+	var an := t if t < SOHBET_AN else maxf(SOHBET_AN, t - _ek)
 	kam.h_offset = 0
 	kam.v_offset = 0
 	# Dışarıda dağ ve konvoy, içeride yol gürültüsü; durunca rölanti.
 	if t < DIS_SN:
 		Ses.motor("k:dag", .5)
 		if t - dt <= 0.0: Ses.efekt("konvoy", .7)
-	else: Ses.motor("k:yol" if t < FREN + 1.0 else "k:motor", .22 if t < _soz_bit else .4)
-	if t >= FREN - .6 and t - dt < FREN - .6: Ses.efekt("fren", .6)
+	else: Ses.motor("k:yol" if an < FREN + 1.0 else "k:motor", .22 if t < _soz_bit else .4)
+	if an >= FREN - .6 and an - dt < FREN - .6: Ses.efekt("fren", .6)
 	if t < DIS_SN: _disari(dt)
-	else: _icerisi(dt)
-	_kara.color.a = clampf(maxf(1.0 - t / .5, maxf(1.0 - absf(t - DIS_SN) / .45, 1.0 - (SON - t) / .6)), 0.0, 1.0)
-	if _soz < AKIS.size() and t >= AKIS[_soz][0]:
+	else: _icerisi(an, dt)
+	_kara.color.a = clampf(maxf(1.0 - t / .5, maxf(1.0 - absf(t - DIS_SN) / .45, 1.0 - (SON + _ek - t) / .6)), 0.0, 1.0)
+	if _ss < _sohbet.size() and t >= _sohbet[_ss][0]:
+		_soyle(_sohbet[_ss][1], _sohbet[_ss][2], _sohbet[_ss][3])
+		_ss += 1
+	elif _soz < AKIS.size() and an >= AKIS[_soz][0] and (_ss >= _sohbet.size() or an < SOHBET_AN):
 		_soyle(AKIS[_soz][1], AKIS[_soz][2], AKIS[_soz][3])
 		_soz += 1
 	_harf += dt * 52
@@ -225,56 +265,66 @@ func _disari(dt: float) -> void:
 		var sars := sin(t * 31.0) * .025
 		kam.look_at_from_position(u + Vector3(8.0 - k * 1.5, 1.6 + sars, -8.0 + k * 9.0), u + Vector3(0, 1.3, 1.0 + k * 3.0))
 
-func _icerisi(dt: float) -> void:
+func _icerisi(an: float, dt: float) -> void:
 	for i in s.konvoy.zirhlar.size(): s.konvoy.zirhlar[i].p = _yol_z[i]
-	var yolda := t < FREN
-	var sars := (sin(t * 13.0) * .012 + sin(t * 29.0) * .006 + maxf(0.0, sin(t * 1.9)) * sin(t * 23.0) * .018) * (1.0 if yolda else maxf(0.0, 1.0 - (t - FREN) / 1.2))
+	var yolda := an < FREN
+	var sars := (sin(t * 13.0) * .012 + sin(t * 29.0) * .006 + maxf(0.0, sin(t * 1.9)) * sin(t * 23.0) * .018) * (1.0 if yolda else maxf(0.0, 1.0 - (an - FREN) / 1.2))
 	# Frende herkes öne savrulur, sonra oturur.
 	var fren := 0.0
-	if t > FREN and t < FREN + 1.6: fren = sin((t - FREN) * 5.0) * exp(-(t - FREN) * 2.2)
-	_rampa.rotation.x = 1.9 * smoothstep(KAPI + .4, KAPI + 1.8, t)
-	_isik.light_energy = 3.0 + 1.5 * smoothstep(KAPI + .4, KAPI + 1.8, t)
-	if t >= KAPI and t - dt < KAPI:
+	if an > FREN and an < FREN + 1.6: fren = sin((an - FREN) * 5.0) * exp(-(an - FREN) * 2.2)
+	_rampa.rotation.x = 1.9 * smoothstep(KAPI + .4, KAPI + 1.8, an)
+	_isik.light_energy = 3.0 + 1.5 * smoothstep(KAPI + .4, KAPI + 1.8, an)
+	if an >= KAPI and an - dt < KAPI:
 		Ses.efekt("kilit", .9)
 		Ses.efekt("mentese", .8, .4)
 	for i in _adam.size():
 		var a: Dictionary = _adam[i]
-		var d: Node3D = a.d
+		var r: KomandoRig = a.d
 		var sira: float = IN + (_adam.size() - 1 - i) * INIS      # kapıya en yakın olan önce
-		if t < sira:
-			d.position = a.bas + Vector3(0, sars * (1.0 + i % 3 * .4), -fren * .1)
-			d.rotation.z = sin(t * (.9 + i * .13) + a.faz) * .03 + sars * .7
-			_bakis(i, a, dt)
-			_poz(a, Modeller.OTUR, t * 1.2 + a.faz)
+		var x: float = an - sira
+		var otur_yon: float = a.yaw
+		if x < .45:
+			var kalk := smoothstep(0.0, .45, x)
+			r.otur(kalk, sars * (1.0 + i % 3 * .4), sin(t * (.9 + i * .13) + a.faz) * .025, t * .7 + a.faz)
+			r.position = a.bas + Vector3(0, 0, -fren * .1)
+			r.rotation.y = otur_yon
+			_yuz(a, i, _bakis(i), an, dt)
+			r.uygula()
 			continue
-		var x: float = t - sira
-		if x - dt <= 0.0: Ses.efekt("ekipman", .35)
+		if x - dt <= .45: Ses.efekt("ekipman", .35)
 		if x >= .9 and x - dt < .9: Ses.efekt("basamak", .8)
 		if x >= 1.75 and x - dt < 1.75: Ses.efekt("inis", .8)
-		d.rotation.z = 0.0
-		d.rotation.x = 0.0
-		if x < 1.1:
-			var k := smoothstep(0.0, 1.1, x)
-			var h := Vector3(0, -.06, BOY - .1)
-			var orta := Vector3(0, -.06, a.bas.z + .25)      # önce koridora çıkar, sonra kapıya yürür
-			var p: Vector3 = a.bas.lerp(orta, k * 2.0) if k < .5 else orta.lerp(h, k * 2.0 - 1.0)
-			d.position = p
-			var yon: Vector3 = h - p
-			d.rotation.y = lerp_angle(d.rotation.y, atan2(-yon.x, -yon.z) if yon.length() > .1 else PI, minf(1, dt * 9.0))
-			_poz(a, Modeller.EGIL_YURU if x > .25 else Modeller.COMEL, t * 7.0 + a.faz)
+		var kapi := Vector3(0, 0, BOY - .1)
+		var orta := Vector3(0, 0, a.bas.z + .25)      # önce koridora çıkar, sonra kapıya yürür
+		if x < 1.4:
+			var k := smoothstep(.45, 1.4, x)
+			var p: Vector3 = a.bas.lerp(orta, k * 2.0) if k < .5 else orta.lerp(kapi, k * 2.0 - 1.0)
+			var yon: Vector3 = (orta - a.bas) if k < .45 else (kapi - orta)
+			var yol: float = a.bas.distance_to(orta) * minf(1.0, k * 2.0) + orta.distance_to(kapi) * maxf(0.0, k * 2.0 - 1.0)
+			r.position = p
+			r.rotation.y = lerp_angle(r.rotation.y, atan2(-yon.x, -yon.z), minf(1.0, dt * 10.0))
+			r.durus(yol, .8, 0.0)
+			r.kalca.y -= .1
+			r.egim += .22      # alçak tavan
 		else:
-			var k := clampf((x - 1.1) / .8, 0.0, 1.0)
-			d.rotation.y = PI
-			d.position = Vector3(0, -.06 - k * .66, BOY - .1 + k * 2.2)
-			_poz(a, Modeller.ATLA, clampf((x - 1.1) / .9, 0.0, 1.0))
-			d.visible = x < 2.3
-	var konusur := _konusan >= 0 and t < _soz_bit and t < IN
-	_ad.visible = konusur and _adam[_konusan].d.position.distance_to(KOLTUK) > 1.6      # burnunun dibinde ad koca görünür
+			# Rampadan aşağı atlar.
+			var k := clampf((x - 1.4) / .7, 0.0, 1.0)
+			r.rotation.y = PI
+			r.position = kapi + Vector3(0, -k * .66 + sin(k * PI) * .18, k * 2.2)
+			r.durus(.4, 0.0, 0.0)
+			r.kalca.y -= sin(k * PI) * .2
+			for f in 2: r.ayak[f].y += sin(k * PI) * .25
+			r.visible = x < 2.2
+		r.bas_yaw = 0.0
+		r.agiz = 0.0
+		r.uygula()
+	var konusur := _konusan >= 0 and t < _soz_bit and an < IN
+	_ad.visible = konusur and _adam[_konusan].d.position.distance_to(KOLTUK) > 2.1      # burnunun dibinde ad koca görünür
 	if konusur:
 		_ad.text = TIM[_konusan][2]
-		_ad.position = _adam[_konusan].d.position + Vector3(0, 1.28, 0)
+		_ad.position = _adam[_konusan].d.position + Vector3(0, 1.62, 0)
 	# Oyuncu kendi bakmıyorsa başı konuşana doğru hafifçe döner.
-	if t - _elle > 3.0 and t < CIK:
+	if t - _elle > 3.0 and an < CIK:
 		var h := 0.0
 		if konusur:
 			var f: Vector3 = _adam[_konusan].bas - Vector3(KOLTUK.x, 0, KOLTUK.z)
@@ -284,10 +334,10 @@ func _icerisi(dt: float) -> void:
 	var bakis := Basis.from_euler(Vector3(_egim, _yaw + PI, 0))
 	kam.near = .06
 	kam.fov = 90 if get_viewport_rect().size.y > get_viewport_rect().size.x else 68      # dar ekranda iki sıra da görünsün
-	if t < CIK: kam.look_at_from_position(goz, goz - bakis.z)
+	if an < CIK: kam.look_at_from_position(goz, goz - bakis.z)
 	else:
 		# Koltuktan kalkıp rampadan iner: önce botlar, sonra ufuk.
-		var k := smoothstep(CIK, SON - .3, t)
+		var k := smoothstep(CIK, SON - .3, an)
 		var p := goz.lerp(IC + Vector3(0, 1.35, .9), minf(1.0, k * 2.2)).lerp(IC + Vector3(0, .75, BOY + 2.4), maxf(0.0, k * 2.0 - 1.0))
 		var bk := IC + Vector3(0, .3, BOY + 3.0 + maxf(0.0, k - .6) * 12.0)
 		kam.look_at_from_position(p, bk)
@@ -308,8 +358,8 @@ func _gui_input(e: InputEvent) -> void:
 ## Dokunulan komando kısa bir şey söyler.
 func _konus(p: Vector2) -> void:
 	for a in _adam:
-		if not a.d.visible or t >= IN: continue
-		var bas: Vector3 = a.d.global_position + Vector3(0, .95, 0)
+		if not a.d.visible or t - _ek >= IN: continue
+		var bas: Vector3 = a.d.global_position + Vector3(0, 1.2, 0)
 		if kam.is_position_behind(bas) or kam.unproject_position(bas).distance_to(p) > get_viewport_rect().size.y * .09: continue
 		_soyle(a.no, -2, a.soz[int(t) % a.soz.size()])
 		return

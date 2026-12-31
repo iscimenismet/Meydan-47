@@ -100,7 +100,7 @@ Yalnız büyük olaylarda (`GorevPlani.buyuk`) `ana.gd` brifingi ve plan pencere
 
 **`Operasyon Karayel`** (görev 105, `karayel.gd`): `Dag`'dan türer. Açılışı `KarayelSinema`'dır (`Sinema`'dan türer): zırhlının içi, konuşmalar (`AKIS`), arka kapıdan sırayla iniş. Tim dört mangadır: yalnız öndeki manga ateş eder ve bina sarar, ötekiler sırada bekler (`ates_edebilir`, `savasan`).
 
-**Kartalkaya indirmesi** (görev 104): helikopter iniş alanına yaklaşınca `DagSinema` açılır (yalnız `ana.gd` `film_iste` yapar); biterken `Dag.film_bitti` timi yerine koyar. Kabin ve inen komandolar `KomandoRig`, replikler `ses/kabin/` + `kabin_soz.gd` (`kaynak/ses/kabin.py` üretir).
+**Kartalkaya indirmesi** (görev 104): helikopter iniş alanına yaklaşınca `DagSinema` açılır (yalnız `ana.gd` `film_iste` yapar); biterken `Dag.film_bitti` timi yerine koyar. Kabin ve inen komandolar `KomandoRig`, replikler `ses/kabin/` + `kabin_soz.gd` (`kaynak/ses/kabin.py` üretir). Karayel zırhlısının içi (`KarayelSinema`) de aynı rig'i kullanır; yoldaki sohbet yalnız dosyası olan replikler için oynar. Karayel'in araç sayısı oyuncunun seçimidir (`Karayel.arac_sayi`).
 
 **VIP konvoyu** (görev 98–100): uğurlama `Toren` ile oynar (konuk `Konvoy.ciz` içinden çizilir; ayrı çizilirse kalabalık sayacı sıfırlanınca kaybolur). Pusuya yaklaşınca araç içi film `KonvoySinema` açılır; yalnız `ana.gd` `film_iste` yapar, botlarda pusu doğrudan patlar.
 
