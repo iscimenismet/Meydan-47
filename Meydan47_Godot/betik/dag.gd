@@ -52,6 +52,11 @@ func yer_y(p: Vector2) -> float: return DagHarita.yer(p)
 
 # --- Kuruluş ------------------------------------------------------------------
 
+func birak() -> void:
+	super()
+	dag_harita = null
+	tim = null
+
 func kur() -> void:
 	s.limit = 600.0
 	s.hedef = 420.0

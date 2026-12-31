@@ -73,6 +73,10 @@ func _init(saha, o := {}) -> void:
 
 # --- Kuruluş -----------------------------------------------------------------
 
+func birak() -> void:
+	super()
+	_harita = null
+
 func kur() -> void:
 	s.limit = 300.0
 	s.hedef = 170.0

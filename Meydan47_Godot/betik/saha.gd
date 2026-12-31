@@ -139,6 +139,9 @@ var _gezgin := 14.0
 
 # --- Kurulum -----------------------------------------------------------------
 
+func _notification(ne: int) -> void:
+	if ne == NOTIFICATION_PREDELETE and konvoy != null: konvoy.birak()
+
 func kur_ihbar(r: Dictionary) -> void:
 	satir = r
 	q = Oyun.ihbar(r)

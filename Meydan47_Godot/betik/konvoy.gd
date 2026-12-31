@@ -96,6 +96,10 @@ func _init(saha, o := {}) -> void:
 # --- Kuruluş -----------------------------------------------------------------
 
 ## Araçlar gönderildikten sonra hepsi tek sıraya dizilir; saldırganlar pusu patlayınca yolun ilerisinden gelir.
+## Saha silinirken karşılıklı başvurular koparılır; yoksa görev her kapanışta bellekte kalır.
+func birak() -> void:
+	toren = null
+
 func kur() -> void:
 	var sira: Array = s.araclar.filter(func(a): return not a.hava)
 	makam = _arac(MAKAM, Vector2(0, 0), 0.0)
