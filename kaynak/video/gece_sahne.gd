@@ -2,14 +2,21 @@ extends Node3D
 
 const FPS := 60.0
 const V := 25.0                 # 90 km/sa
-const KESME := [0.0, 2.64, 3.52, 4.39, 5.26, 8.69, 10.31, 12.69, 15.39, 17.22, 19.88, 21.09, 24.56, 26.18]
-const SURE := 30.0
-const KART := 26.18            # bitiş kartı
+const KESME := [0.0, 2.64, 3.52, 4.39, 5.26, 8.69, 10.31, 12.69, 15.39, 17.22, 19.88, 21.09, 23.69, 26.29, 29.75, 31.49, 34.09, 38.42]
+const SURE := 42.0
+const KART := 38.42            # bitiş kartı
+# 21,09'dan sonraki planlar: [dünya zamanı başlangıcı, hız]. Film zamanı = T, sahnedeki zaman = t.
+const EK := [[-17.2, 1.0], [-13.0, 1.0], [-9.8, .35], [4.1, 1.0], [19.3, 1.0], [22.4, 1.0]]
+const TUNEL_SON := 150.0       # tünel z aralığı (yolun başlangıç tarafında)
+const TUNEL_BAS := 400.0
 const ADIM_LAMBA := 32.0
 const KOPRU_Z := -372.0
 const VIRAJ_Z := -455.0
 
 var t := 0.0
+var T := 0.0
+var hiz := 1.0
+var tunel: Node3D
 var kam: Camera3D
 var attr: CameraAttributesPractical
 var araclar: Array = []
@@ -85,6 +92,19 @@ void vertex(){
  }
 }
 """
+const TUNEL_YANSI := """
+uniform float tunel = 0.0;
+// Tavandaki ve duvardaki armatürlerin kaportada/camda kayan yansıması.
+vec3 tunel_isik(vec3 p, vec3 r){
+ vec3 c = vec3(0.0);
+ if (r.y > .03) { vec3 h = p + r * ((6.1 - p.y) / r.y);
+  float sira = exp(-pow((abs(h.x) - 3.4) * 2.0, 2.0)) + .5 * exp(-pow(h.x * 3.0, 2.0));
+  c += vec3(1.0, .74, .42) * sira * smoothstep(.34, .22, abs(fract(h.z / 7.0) - .5)); }
+ if (abs(r.x) > .15) { vec3 h = p + r * ((sign(r.x) * 8.8 - p.x) / r.x);
+  c += vec3(1.0, .82, .55) * exp(-pow((h.y - 3.4) * 2.6, 2.0)) * smoothstep(.30, .18, abs(fract(h.z / 9.0) - .5)) * .8; }
+ return c;
+}
+"""
 const BOYA := """
 void fragment(){
  vec3 c = COLOR.rgb;
@@ -92,7 +112,8 @@ void fragment(){
  if (ac < .30) {
   if (teker > .5) { ALBEDO = vec3(.006); ROUGHNESS = .62; SPECULAR = .3; }
   else { ALBEDO = vec3(.0025, .003, .0045); METALLIC = .2; ROUGHNESS = .11; SPECULAR = .35; CLEARCOAT = .5; CLEARCOAT_ROUGHNESS = .04;
-   float f = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0); EMISSION = vec3(.006, .010, .024) * f; }
+   float f = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0); EMISSION = vec3(.006, .010, .024) * f;
+   if (tunel > 0.0) EMISSION += tunel_isik((INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz, normalize(mat3(INV_VIEW_MATRIX) * reflect(-VIEW, NORMAL))) * (.22 + 1.3 * f); }
  } else {
   // Açık tonlar krom ve jant alaşımı
   ALBEDO = pow(c, vec3(1.8)) * .85; METALLIC = .92; ROUGHNESS = .17;
@@ -102,6 +123,7 @@ const CAM := """
 void fragment(){
  ALBEDO = vec3(.006, .009, .016); METALLIC = .75; ROUGHNESS = .03; SPECULAR = .8; CLEARCOAT = 1.0;
  float f = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.5); EMISSION = vec3(.018, .028, .055) * f;
+ if (tunel > 0.0) EMISSION += tunel_isik((INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz, normalize(mat3(INV_VIEW_MATRIX) * reflect(-VIEW, NORMAL))) * (.3 + 1.1 * f);
 }"""
 const CAKAR := """
 uniform float zaman = 0.0;
@@ -168,7 +190,7 @@ func kutu(w: float, h: float, l: float, m: Material) -> BoxMesh:
 func serit(x0: float, x1: float, y: float, m: Material, kesik := 0.0, bos := 0.0) -> void:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var z := 120.0
+	var z := 714.0
 	while z > -900.0:
 		var son := z - (kesik if kesik > 0.0 else 4.0)
 		var a := Vector3(x0 + cx(z), y, z)
@@ -183,7 +205,7 @@ func serit(x0: float, x1: float, y: float, m: Material, kesik := 0.0, bos := 0.0
 	dugum(st.commit(), Vector3.ZERO)
 ## Bariyer gibi dikey kesitli uzun parça.
 func duvar(x: float, y0: float, y1: float, kalin: float, m: Material) -> void:
-	var z := 120.0
+	var z := 716.0
 	while z > -900.0:
 		var d := dugum(kutu(kalin, y1 - y0, 4.06, m), Vector3(x + cx(z - 2.0), (y0 + y1) * .5, z - 2.0))
 		d.rotation.y = yon(z - 2.0)
@@ -251,7 +273,7 @@ func _dunya() -> void:
 	var beton := std(Color(.09, .095, .11), .75)
 	for x in [8.45, -25.4]:
 		duvar(x, .48, .80, .07, celik)
-		var z := 120.0
+		var z := 714.0
 		while z > -900.0:
 			dugum(kutu(.09, .62, .12, celik), Vector3(x + .08 + cx(z), .31, z))
 			z -= 3.0
@@ -287,6 +309,27 @@ func _dunya() -> void:
 		lambalar.append([z, l])
 		i += 1
 		z -= ADIM_LAMBA * .5 + 2.0
+
+	# Tünel ağzının önündeki yol lambaları.
+	for q in 13:
+		var zz := 414.0 + q * 18.0
+		var sag := q % 2 == 0
+		var x := 9.3 if sag else -9.2
+		var ic := -1.0 if sag else 1.0
+		dugum(kutu(.16, 9.0, .16, direk), Vector3(x, 4.5, zz))
+		dugum(kutu(2.2, .1, .12, direk), Vector3(x + ic * 1.1, 9.0, zz))
+		dugum(kutu(.7, .14, .34, kafa), Vector3(x + ic * 2.2, 8.92, zz))
+		var l := SpotLight3D.new()
+		l.position = Vector3(x + ic * 2.2, 8.8, zz)
+		l.rotation_degrees = Vector3(-90, 0, 0)
+		l.light_color = Color(1.0, .74, .44)
+		l.light_energy = 9.0
+		l.spot_range = 17.0
+		l.spot_angle = 62.0
+		add_child(l)
+		lambalar.append([zz, l])
+	_tunel()
+	_uzak_sehir()
 
 	# Ağaç silüetleri
 	var yaprak := std(Color(.004, .011, .009), 1.0)
@@ -374,6 +417,83 @@ func _kopru(z: float, beton: Material, celik: Material) -> void:
 		l.omni_range = 9.0
 		add_child(l)
 
+## Aydınlatılmış uzun tünel (bizim yön). Yalnız tünel planlarında görünür.
+func _tunel() -> void:
+	tunel = Node3D.new()
+	add_child(tunel)
+	var duvar_m := std(Color(.16, .15, .14), .38)
+	var tavan := std(Color(.035, .036, .04), .8)
+	var beton := std(Color(.11, .115, .13), .8)
+	var arma := std(Color(.1, .08, .05), .4, 0.0, Color(1.0, .72, .38), 4.5)
+	var serit_m := std(Color(.1, .1, .1), .4, 0.0, Color(1.0, .84, .55), 2.6)
+	var fayans := std(Color(.02, .02, .022), .6)
+	var boy := TUNEL_BAS - TUNEL_SON
+	var orta := (TUNEL_BAS + TUNEL_SON) * .5
+	for x in [-9.7, 9.7]:
+		dugum(kutu(.6, 7.0, boy, duvar_m), Vector3(x, 3.5, orta), tunel, true)
+	dugum(kutu(20.0, .4, boy, tavan), Vector3(0, 6.55, orta), tunel, true)
+	var z := TUNEL_SON + 3.5
+	while z < TUNEL_BAS:
+		for x in [-3.4, 3.4]: dugum(kutu(.5, .07, 3.2, arma), Vector3(x, 6.3, z), tunel)
+		z += 7.0
+	z = TUNEL_SON + 4.5
+	var i := 0
+	while z < TUNEL_BAS:
+		for x in [-9.36, 9.36]:
+			dugum(kutu(.06, .22, 3.6, serit_m), Vector3(x, 3.4, z), tunel)
+			dugum(kutu(.05, 6.0, .08, fayans), Vector3(x, 3.2, z + 4.5), tunel)
+		var l := OmniLight3D.new()
+		l.position = Vector3(-3.4 if i % 2 == 0 else 3.4, 5.6, z)
+		l.light_color = Color(1.0, .72, .42)
+		l.light_energy = 2.6
+		l.omni_range = 11.0
+		l.light_specular = .9
+		tunel.add_child(l)
+		i += 1
+		z += 9.0
+	# Giriş cephesi: ışıklı çerçeveli beton ağız.
+	var f := TUNEL_BAS + .3
+	for x in [-20.5, 20.5]: dugum(kutu(22.0, 12.0, .8, beton), Vector3(x, 6.0, f), tunel)
+	dugum(kutu(19.0, 5.6, .8, beton), Vector3(0, 9.55, f), tunel)
+	for x in [-9.45, 9.45]: dugum(kutu(.14, 6.8, .1, serit_m), Vector3(x, 3.4, f + .45), tunel)
+	dugum(kutu(19.0, .14, .1, serit_m), Vector3(0, 6.8, f + .45), tunel)
+	var ad := Label3D.new()
+	ad.text = "BAŞKENT TÜNELİ  1250 m"
+	ad.font = yazitipi()
+	ad.font_size = 160
+	ad.pixel_size = .0048
+	ad.modulate = Color(.88, .9, .92)
+	ad.position = Vector3(0, 8.6, f + .45)
+	tunel.add_child(ad)
+
+## Yolun sonundaki şehir: finalde konvoy bu ışıklara doğru gider.
+func _uzak_sehir() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 1923
+	var govde := std(Color(.008, .011, .022), .9)
+	var mms := []
+	for r in [Color(1.0, .76, .44), Color(.8, .88, 1.0)]:
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.mesh = kutu(1.5, 1.3, 1.5, std(Color.BLACK, 1.0, 0.0, r, 3.5))
+		mm.instance_count = 1400
+		var mi := MultiMeshInstance3D.new()
+		mi.multimesh = mm
+		add_child(mi)
+		mms.append([mm, 0])
+	for q in 110:
+		var zz := rng.randf_range(-1120.0, -940.0)
+		var x := rng.randf_range(-20.0, 230.0)
+		var w := rng.randf_range(8.0, 18.0)
+		var h := rng.randf_range(10.0, 55.0)
+		dugum(kutu(w, h, w, govde), Vector3(x, h * .5, zz))
+		for p in 22:
+			var sec: Array = mms[0 if rng.randf() < .75 else 1]
+			if sec[1] >= 1400: continue
+			sec[0].set_instance_transform(sec[1], Transform3D(Basis.IDENTITY, Vector3(x + rng.randf_range(-w * .45, w * .45), rng.randf_range(1.5, h - 1.0), zz + w * .5 + .2)))
+			sec[1] += 1
+	for q in mms: q[0].visible_instance_count = q[1]
+
 func yazitipi() -> Font:
 	var f := FontVariation.new()
 	f.base_font = load("res://font/BarlowCondensed.ttf")
@@ -420,7 +540,7 @@ func _arac_kur(k: Array) -> Dictionary:
 	for s in ag.get_surface_count():
 		var tur := ag.surface_get_name(s)
 		var kose: String = KOSE.replace("BOYA_MI", "true" if tur == "boya" else "false")
-		var m := sm("shader_type spatial;\nrender_mode cull_disabled;\n" + kose + (BOYA if tur == "boya" else CAM if tur == "cam" else CAKAR + ISIK))
+		var m := sm("shader_type spatial;\nrender_mode cull_disabled;\n" + kose + ("" if tur == "isik" else TUNEL_YANSI) + (BOYA if tur == "boya" else CAM if tur == "cam" else CAKAR + ISIK))
 		m.set_shader_parameter("faz", k[4])
 		d.set_surface_override_material(s, m)
 		mats.append(m)
@@ -517,10 +637,15 @@ func duzen(i: int, an: float) -> Vector2:
 	if i == 3: geri -= 4.0 * ileri
 	# Yan yana planında öncü ileri açılır: iki makamın önünü kesmesin (değişim kesmede olur).
 	if i == 0 and an >= KESME[6] and an < KESME[7]: geri -= 17.0
-	# Son iki plan: iki şeride yayılmış düzen.
-	if i == 2 and an >= KESME[11]:
-		x = -1.85
-		geri = 14.0
+	if T >= KESME[11]:
+		x = 1.9
+		geri = [0.0, 10.5, 21.0, 31.5][i]
+		if T >= KESME[13] and T < KESME[14]:          # ağır çekim: iki makam yan yana
+			geri = [-22.0, 12.0, 12.5, 30.0][i]
+			if i == 2: x = -1.85
+		elif T >= KESME[16] and i == 2:               # final: iki şeride yayılır
+			x = -1.85
+			geri = 16.0
 	return Vector2(x, geri)
 
 func yer(i: int, an: float) -> Vector3:
@@ -534,6 +659,10 @@ func _araclar() -> void:
 		var p := yer(i, t)
 		var f := yer(i, t + .05) - p
 		a.n.position = p
+		var icte := 1.0 if p.z > TUNEL_SON and p.z < TUNEL_BAS else 0.0
+		for m in a.mats: m.set_shader_parameter("tunel", icte)
+		for c in a.n.get_children():
+			if c is CPUParticles3D: c.speed_scale = hiz
 		a.n.rotation.y = atan2(-f.x, -f.z)
 		var egim := Vector2(sin(t * 5.3 + i * 2.1) * .0032 + sin(t * 8.7 + i) * .0016, sin(t * 3.9 + i * 1.3) * .0038)
 		for m in a.mats:
@@ -581,10 +710,9 @@ func bak(p: Vector3, h: Vector3, fov: float, odak := 0.0, bulanik := 0.0) -> voi
 func na(i: int, p: Vector3) -> Vector3: return araclar[i].n.transform * p
 
 func _kamera() -> void:
-	var no := 0
-	while no < KESME.size() - 1 and t >= KESME[no + 1]: no += 1
+	var no := plan_no()
 	var son: float = KESME[no + 1] if no < KESME.size() - 1 else SURE
-	var k := clampf((t - KESME[no]) / (son - KESME[no]), 0.0, 1.0)
+	var k := clampf((T - KESME[no]) / (son - KESME[no]), 0.0, 1.0)
 	var y := smoothstep(0.0, 1.0, k)
 	dolgu.light_energy = 0.0
 	dolgu.omni_range = 7.0
@@ -650,16 +778,46 @@ func _kamera() -> void:
 			var sol: Vector3 = -araclar[0].n.basis.x
 			var p := on + f * (8.6 + 1.6 * y) + sol * 2.9 + Vector3(0, .62, 0)
 			bak(p, on + Vector3(0, .95, 0) - f * 3.0, 38.0)
-		11:  # telefoto: konvoy sıkışmış perspektifte üstümüze gelir
-			var on := yer(0, t)
-			var z := on.z - 30.0 + 9.0 * k
-			bak(Vector3(cx(z) + .1, 1.25 + .7 * y, z), Vector3(on.x - .9, 1.0, on.z + 8.0), 19.0)
-		12:  # vinç: arkadan yükselip şehre giden konvoy
-			var p0 := na(3, Vector3(-1.6, 2.6, 11.0))
-			var p1 := na(3, Vector3(-2.6, 10.5, 17.0))
-			bak(p0.lerp(p1, y), yer(1, t) + Vector3(-1.2, .8, -6.0), 44.0)
+		11:  # tünele giriş: arkadan izleyip konvoyla içeri dalar
+			var p := Vector3(-.6 + .9 * y, lerpf(3.4, 2.1, y), yer(3, t).z + lerpf(13.0, 11.0, y))
+			bak(p, Vector3(1.2, 2.3, yer(0, t).z - 4.0), 46.0)
+		12:  # tünel ışıkları kaportalardan sırayla geçer
+			dolgu.light_energy = .5
+			dolgu.position = na(1, Vector3(-3.0, 2.0, -1.0))
+			bak(na(1, Vector3(-4.4, 1.55 - .25 * y, -8.6 + 2.6 * y)), na(1, Vector3(-.1, .75, -.6 + .7 * y)), 30.0, 8.2, .035)
+		13:  # ağır çekim: iki makam yan yana
+			var a := yer(1, t)
+			var b := yer(2, t)
+			var orta := (a + b) * .5
+			dolgu.light_energy = 1.2
+			dolgu.omni_range = 14.0
+			dolgu.position = orta + Vector3(0, 3.0, -7.0)
+			bak(Vector3(orta.x - 1.3 + 2.6 * y, .95 + .25 * y, orta.z - 22.5 + 2.0 * y), orta + Vector3(0, .8, 0), 31.0)
+		14:  # Passat kameranın dibinden geçer
+			var z := -V * 5.0
+			var p := Vector3(.42, .55, z)
+			var g := smoothstep(4.75, 5.35, t)
+			dolgu.light_energy = 2.5
+			dolgu.omni_range = 9.0
+			dolgu.position = p + Vector3(-.5, 2.0, 1.0)
+			bak(p, Vector3(lerpf(1.3, 2.6, g), .75, z + 14.0), 52.0)
+		15:  # virajı dönen konvoy, yüksekten
+			var on := yer(1, t)
+			var p := Vector3(cx(-470.0) - 17.0 + 3.0 * y, 27.0 - 3.0 * y, -V * 19.3 + 62.0 - 24.0 * y)
+			bak(p, Vector3(on.x + 4.0, 0.0, on.z - 14.0), 40.0)
+		16:  # final: konvoy şehrin ışıklarına doğru uzaklaşır
+			var z := -V * 22.4 + 45.0
+			var zz := z - 48.0 * y
+			var p := Vector3(cx(zz) - .5, lerpf(2.4, 8.5, y), zz)
+			var h := Vector3(cx(zz - 95.0) + lerpf(0.0, 3.0, y), lerpf(1.2, 6.0, y), zz - 100.0)
+			bak(p, h, lerpf(40.0, 34.0, y))
 		_:
 			pass
+
+func plan_no() -> int:
+	var no := 0
+	while no < KESME.size() - 1 and T >= KESME[no + 1]: no += 1
+	return no
 
 # ---------------------------------------------------------------- başlık
 func _ortu() -> void:
@@ -707,17 +865,25 @@ void fragment(){
 	kart_mat = m
 
 func _ortu_ciz() -> void:
-	var p := maxf(1.0 - smoothstep(0.0, .8, t), 0.0)
-	if t >= KART: p = 1.0
+	var p := maxf(1.0 - smoothstep(0.0, .8, T), 0.0)
+	if T >= KART: p = 1.0
 	perde.color.a = p
-	var g := smoothstep(KART, KART + .25, t)
-	baslik.visible = t >= KART
+	var g := smoothstep(KART, KART + .25, T)
+	baslik.visible = T >= KART
 	baslik.modulate.a = g
-	kart_mat.set_shader_parameter("an", clampf((t - KART - .5) / 2.0, 0.0, 1.0))
+	kart_mat.set_shader_parameter("an", clampf((T - KART - .5) / 2.0, 0.0, 1.0))
 
 # ---------------------------------------------------------------- akış
 func kare(an: float) -> void:
+	T = an
 	t = an
+	hiz = 1.0
+	var no := plan_no()
+	if no >= 11 and no - 11 < EK.size():
+		var e: Array = EK[no - 11]
+		hiz = e[1]
+		t = e[0] + (T - KESME[no]) * hiz
+	tunel.visible = no >= 11 and no <= 13
 	_araclar()
 	for s in siviller:
 		var z: float = s[2] + t * 22.0
