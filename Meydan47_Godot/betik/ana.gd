@@ -74,6 +74,7 @@ func _ready() -> void:
 	theme = A.tema()
 	telefon = Oyun.telefon()
 	get_tree().quit_on_go_back = false
+	Olcum.oturum_ac(Oyun.k, int(Time.get_unix_time_from_system() / 86400.0))
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	kam = Camera3D.new()
@@ -1489,7 +1490,9 @@ func _saha_kapat() -> void:
 		_son = []
 		arka.visible = true
 	if sinema != null: sinema.bitir()
-	if saha.asama != "son": saha.birak()
+	if saha.asama != "son":
+		Olcum.birakildi(Oyun.k, saha.q.title if saha.op >= 0 else saha.q.name)
+		saha.birak()
 	saha.queue_free()
 	saha = null
 	ust.saha = null
@@ -2560,6 +2563,7 @@ func _ipucu() -> String:
 
 func _saha_sonu(s: Dictionary) -> void:
 	if saha == null: return
+	Olcum.gorev_bitti(Oyun.k, s.ok)
 	if DERS.has(saha.tur) and saha.op < 0: _ders_bitir(saha.tur)
 	if is_instance_valid(_ders_kutu): _ders_kutu.queue_free()
 	if s.ok:
@@ -2706,8 +2710,14 @@ func _yardim() -> void:
 		Oyun.kaydet()
 		kapat_pencere(), ""], ["Anladım", kapat_pencere, "ana"]])
 
+func _gizlilik() -> void:
+	pencere("Gizlilik", "Meydan 47 hesap istemez, internete veri göndermez, reklam ya da izleyici içermez. Kaydın yalnız bu cihazda durur.\n\nOyunu geliştirmek için cihazında adsız bir oyun kaydı tutulur:\n\n" + Olcum.ozet(Oyun.k), [["Bu kaydı sil", func():
+		Oyun.k.erase("olcum")
+		Oyun.kaydet()
+		_gizlilik(), ""], ["Kapat", kapat_pencere, "ana"]])
+
 func _menu() -> void:
-	pencere("Meydan 47", "", [["Nasıl oynanır?", _yardim, ""], ["Zorluk · " + Oyun.veri.zorluk[Oyun.k.zorluk][0], func():
+	pencere("Meydan 47", "", [["Nasıl oynanır?", _yardim, ""], ["Gizlilik", _gizlilik, ""], ["Zorluk · " + Oyun.veri.zorluk[Oyun.k.zorluk][0], func():
 		Oyun.k.zorluk = (Oyun.k.zorluk + 1) % 3
 		Oyun.kaydet()
 		_menu(), ""], ["Ses · " + ("Açık" if Oyun.k.ses else "Kapalı"), func():
@@ -2900,6 +2910,7 @@ func _rehber_ciz() -> void:
 
 func _process(dt: float) -> void:
 	dt = minf(dt, .1)
+	Olcum.gecti(Oyun.k, dt)
 	_not_sn -= dt
 	if final != null:
 		final.ilerle(dt)
