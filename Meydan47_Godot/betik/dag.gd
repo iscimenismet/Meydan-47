@@ -284,11 +284,39 @@ func _takilan(dostlar: Array, dt: float) -> void:
 		if u.yol.is_empty() or u.p.distance_to(u.get("tak_p", u.p + Vector2(9, 0))) > 1.0:
 			u.tak_p = u.p
 			u.tak_sn = 0.0
+			u.erase("dolan")
 			continue
 		u.tak_sn = u.get("tak_sn", 0.0) + dt
+		# İnce engel yol ızgarasının iki karesi arasında kalabiliyor: yürüyen ona dayanınca köşesinden dolanır.
+		if u.tak_sn > 1.0 and not u.has("dolan") and _dolan(u): u.dolan = true
 		if u.tak_sn > 5.0:
 			u.yol = []
 			u.tak_sn = 0.0
+			u.erase("dolan")
+
+## Yolu kesen engelin, görevliden düz gidilebilen ve hedefe en kısa köşesini araya durak olarak koyar.
+func _dolan(u: Dictionary) -> bool:
+	var hedef: Vector2 = u.yol[0]
+	var on: Vector2 = u.p.move_toward(hedef, .5)
+	if _disari(on).is_equal_approx(on): return false
+	for k in engeller:
+		if k[3] < 1.3 or on.distance_squared_to(k[0]) > 40.0: continue
+		var v: Vector2 = (on - k[0]).rotated(k[1])
+		if absf(v.x) >= k[2].x + .3 or absf(v.y) >= k[2].y + .3: continue
+		var h: Vector2 = k[2] + Vector2(.6, .6)
+		var en = null
+		var m := 1e9
+		for x in [Vector2(-h.x, -h.y), Vector2(h.x, -h.y), Vector2(-h.x, h.y), Vector2(h.x, h.y)]:
+			var c: Vector2 = k[0] + x.rotated(-k[1])
+			var uz: float = u.p.distance_to(c)
+			if uz < .4 or uz + c.distance_to(hedef) >= m: continue
+			if range(1, 8).any(func(i): var q: Vector2 = u.p.lerp(c, i / 7.0); return _disari(q).distance_to(q) > .05): continue
+			m = uz + c.distance_to(hedef)
+			en = c
+		if en == null: return false
+		u.yol.push_front(en)
+		return true
+	return false
 
 ## Duvar, çadır, araç gibi yüksek engellerin içinde kalan birim en yakın kenara itilir.
 func _disari(p: Vector2) -> Vector2:

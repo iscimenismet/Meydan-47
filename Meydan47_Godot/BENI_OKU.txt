@@ -1,3 +1,11 @@
+SÜRÜM 5.52.0
+- VIP pususu: korumalar açık yola yürümüyor; araç kapılarının ardında ve bagaj gerisinde siper alıyor,
+  kapının üstünden doğrulup ateş ediyor. Eskort araçlarının ön ve arka kapıları açılıyor.
+- Uğurlama: makam kapısı açılınca arabanın içi (koltuklar, başkan) görünüyor.
+- Araç içi film yola çıktıktan 6 saniye sonra giriyor.
+- Araç içi: sürücünün gövdesi ve bacakları direksiyona bağlı.
+- Karayel: komandoların engel dibinde takılması giderildi.
+
 SÜRÜM 5.51.0
 - VIP pusu: arkadan araç gelince ekibin bir bölümü geriye dönüp arkayı tutuyor.
 - Yunus motosikletlerinde artık araç kapısı açılmıyor; araç içi film motosikletin değil ilk binek aracın içinde geçiyor.

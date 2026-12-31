@@ -176,7 +176,7 @@ func _kur_kabin() -> void:
 	_bitir(_kabin)
 	_on_cam()
 	_direksiyon_kur()
-	_surucu = _oturan(-.45, "ten", Color("2a1c12"))
+	_surucu = _oturan(-.45, "ten", Color("2a1c12"), true)
 	_yolcu_bas = _oturan(.45, "ten", Color("17110d"))
 	_yolcu = _yolcu_bas.get_parent()
 	_yolcu.visible = false
@@ -375,14 +375,23 @@ func _telsiz_kur() -> void:
 
 ## Oturan adam: gövde, omuzlar ve ayrı dönen baş. Elleri direksiyon ya da telsiz düğümündedir.
 ## Dönen düğüm baştır; gövde kabinle birlikte durur.
-func _oturan(x: float, ten: String, sac: Color) -> Node3D:
+func _oturan(x: float, ten: String, sac: Color, surer := false) -> Node3D:
 	var kok := Node3D.new()
 	_kabin.add_child(kok)
+	# Bacaklar: yana bakınca gövde havada kalmasın.
+	for sx in [-1.0, 1.0]:
+		_cubuk("kumas", Vector3(x + sx * .12, .86, .3), Vector3(x + sx * .16, .96, -.16), .095, .072)
+		_cubuk("kumas", Vector3(x + sx * .16, .96, -.16), Vector3(x + sx * .17, .66, -.42), .07, .055)
 	_cubuk("kumas", Vector3(x, .82, .34), Vector3(x, 1.3, .38), .17, .2)
 	_cubuk("kumas", Vector3(x, 1.3, .38), Vector3(x, 1.56, .37), .2, .13)
 	for sx in [-1.0, 1.0]:
 		_top("kumas", Vector3(x + sx * .2, 1.47, .37), .085)
-		_cubuk("kumas", Vector3(x + sx * .22, 1.46, .36), Vector3(x + sx * .27, 1.17, .16), .072, .055)    # üst kol
+		# Sürücünün dirseği direksiyondaki ön kolun ucuna bağlanır; ötekinin kolu kucağında.
+		var dirsek := Vector3(x + sx * .27, 1.2 if surer else 1.17, .08 if surer else .16)
+		_cubuk("kumas", Vector3(x + sx * .22, 1.46, .36), dirsek, .072, .058)    # üst kol
+		if surer:
+			_top("kumas", dirsek, .06)
+			_cubuk("kumas", dirsek, Vector3(x + sx * .25, 1.33, -.11), .058, .05)
 	_blok("gomlek", Vector3(.085, .2, .02), Vector3(x, 1.47, .2), Vector3(.15, 0, 0))
 	_cubuk("siyah", Vector3(x, 1.53, .19), Vector3(x, 1.37, .175), .016, .022)                            # kravat
 	_bitir(kok)

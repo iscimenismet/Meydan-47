@@ -11,6 +11,9 @@ var _konuk: Dictionary = {}
 var _ekip: Dictionary = {}
 var _adam: Array = []              # ekipten sahnede kalanlar, rol sırasıyla
 var _kapi: Node3D
+var _govde: Mesh                  # makamın kapalı gövdesi
+var _oyuk: ArrayMesh              # arka sağ kapısı boşaltılmış hali
+var _ic: Node3D
 
 func _init(konvoy) -> void:
 	k = konvoy
@@ -83,8 +86,15 @@ func basla() -> void:
 	_adam = _ekip.u.duplicate()
 	# Arka sağ kapı: ön menteşeden dışarı açılır.
 	_kapi = kapi_kur(1.15)
-	_kapi.position = Vector3(c.x + 1.3, 0, c.y + .1)
+	_kapi.position = Vector3(c.x + 1.02, 0, c.y + .1)
 	s.add_child(_kapi)
+	# Kapı yerinde gövde gerçekten açılır: ardında koltuk görünür.
+	_govde = k.makam.dugum.mesh
+	_oyuk = _oy(_govde, .7, Rect2(.12, .44, 1.1, 1.0))
+	_ic = _ic_kur()
+	_ic.position = Vector3(c.x, 0, c.y)
+	_ic.visible = false
+	s.add_child(_ic)
 	ilerle(0.0)
 
 ## Menteşesi düğümün merkezinde olan araç kapısı: alt panel, kol ve cam çerçevesi.
@@ -118,6 +128,95 @@ static func kapi_kur(boy: float) -> Node3D:
 		n.add_child(m)
 	return n
 
+## Gövdenin sağ yanından (x > x0) z-y dikdörtgeni kesilip çıkarılır. Rect2: (z, y, boy, yükseklik).
+static func _oy(ag: Mesh, x0: float, r: Rect2) -> ArrayMesh:
+	var o := ArrayMesh.new()
+	for yuz in ag.get_surface_count():
+		var a := ag.surface_get_arrays(yuz)
+		var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+		var nr: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
+		var renk: PackedColorArray = a[Mesh.ARRAY_COLOR]
+		var uv: PackedVector2Array = a[Mesh.ARRAY_TEX_UV]
+		var idx: PackedInt32Array = a[Mesh.ARRAY_INDEX]
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		for t in range(0, idx.size(), 3):
+			var uc := []
+			var ilgili := false
+			for j in 3:
+				var i := idx[t + j]
+				uc.append([v[i], nr[i], renk[i], uv[i]])
+				if v[i].x > x0: ilgili = true
+			var parcalar := [uc]
+			if ilgili:
+				# Dikdörtgenin dışında kalan dört bölge ayrı ayrı kırpılır.
+				var orta := _kirp(_kirp(uc, 2, r.position.x, true), 2, r.end.x, false)
+				parcalar = [_kirp(uc, 2, r.position.x, false), _kirp(uc, 2, r.end.x, true), _kirp(orta, 1, r.position.y, false), _kirp(orta, 1, r.end.y, true)]
+			for p in parcalar:
+				for j in range(1, p.size() - 1):
+					for x in [p[0], p[j], p[j + 1]]:
+						st.set_normal(x[1])
+						st.set_color(x[2])
+						st.set_uv(x[3])
+						st.add_vertex(x[0])
+		st.index()
+		st.commit(o)
+		o.surface_set_material(o.get_surface_count() - 1, ag.surface_get_material(yuz))
+	return o
+
+## Çokgenin, seçilen eksende sınırın üstünde (ustu) ya da altında kalan parçası.
+static func _kirp(p: Array, eksen: int, sinir: float, ustu: bool) -> Array:
+	var o := []
+	for i in p.size():
+		var a: Array = p[i]
+		var b: Array = p[(i + 1) % p.size()]
+		var da: float = (a[0][eksen] - sinir) * (1.0 if ustu else -1.0)
+		var db: float = (b[0][eksen] - sinir) * (1.0 if ustu else -1.0)
+		if da >= 0.0: o.append(a)
+		if (da >= 0.0) != (db >= 0.0):
+			var t := da / (da - db)
+			o.append([a[0].lerp(b[0], t), a[1].lerp(b[1], t).normalized(), a[2].lerp(b[2], t), a[3].lerp(b[3], t)])
+	return o
+
+## Arka kabin: taban, tavan, karşı kapı, arka koltuk, ön koltuğun sırtı ve tavan lambası.
+static func _ic_kur() -> Node3D:
+	var n := Node3D.new()
+	var renk := func(kod: String, isik := .12) -> StandardMaterial3D:
+		var m := StandardMaterial3D.new()
+		m.albedo_color = Color(kod)
+		m.roughness = .6
+		m.emission_enabled = true
+		m.emission = Color(kod)
+		m.emission_energy_multiplier = isik
+		return m
+	var deri: StandardMaterial3D = renk.call("8a6a4a", .12)
+	var koyu: StandardMaterial3D = renk.call("23262d", .12)
+	for x in [[Vector3(1.9, .06, 1.3), Vector3(0, .42, .66), koyu, 0.0],
+			[Vector3(1.7, .05, 1.2), Vector3(0, 1.45, .66), renk.call("6b6e74", .12), 0.0],
+			[Vector3(.05, 1.05, 1.3), Vector3(-.88, .93, .66), koyu, 0.0], [Vector3(.06, .07, 1.2), Vector3(-.83, 1.0, .66), deri, 0.0],
+			[Vector3(1.8, 1.05, .06), Vector3(0, .93, 1.3), koyu, 0.0],
+			[Vector3(1.6, .2, .6), Vector3(0, .62, .93), deri, 0.0], [Vector3(1.6, .66, .18), Vector3(0, 1.0, 1.18), deri, 0.0],
+			[Vector3(.34, .2, .12), Vector3(.48, 1.34, 1.2), deri, 0.0], [Vector3(.34, .2, .12), Vector3(-.48, 1.34, 1.2), deri, 0.0],
+			[Vector3(.7, .8, .16), Vector3(.45, .84, .04), deri, -.06], [Vector3(.7, .8, .16), Vector3(-.45, .84, .04), deri, -.06],
+			[Vector3(.3, .18, .1), Vector3(.45, 1.34, .02), koyu, 0.0],
+			[Vector3(.94, .05, 1.1), Vector3(.52, .46, .67), renk.call("5a1f22", .12), 0.0],
+			[Vector3(.18, .02, .1), Vector3(.45, 1.415, .7), renk.call("ffe6b8", 1.6), 0.0]]:
+		var m := MeshInstance3D.new()
+		var kutu := BoxMesh.new()
+		kutu.size = x[0]
+		kutu.material = x[2]
+		m.mesh = kutu
+		m.position = x[1]
+		m.rotation.x = x[3]
+		n.add_child(m)
+	var l := OmniLight3D.new()
+	l.position = Vector3(.55, 1.32, .65)
+	l.light_color = Color(1.0, .88, .7)
+	l.light_energy = .8
+	l.omni_range = 1.4
+	n.add_child(l)
+	return n
+
 ## Bir rolü iki nokta arasında yürütür: a anında a0'da, b anında a1'dedir.
 func _yuru(o: Dictionary, t: float, a: float, b: float, a0: Vector2, a1: Vector2) -> void:
 	var q := a0.lerp(a1, clampf((t - a) / (b - a), 0.0, 1.0))
@@ -143,7 +242,10 @@ func ilerle(t: float) -> void:
 	# Makamın kapısı: konuk yaklaşırken açılır, oturunca kapanır.
 	var acilis := smoothstep(8.4, 9.3, t) - smoothstep(12.0, KAPANDI, t)
 	_kapi.rotation.y = acilis * 1.15
-	_kapi.visible = acilis > .02      # kapalıyken çerçevesi tavandan taşmasın
+	var acik_ := acilis > .02
+	_kapi.visible = acik_      # kapalıyken çerçevesi tavandan taşmasın
+	_ic.visible = acik_
+	k.makam.dugum.mesh = _oyuk if acik_ else _govde
 	if t >= KAPANDI and not _kapandi:
 		_kapandi = true
 		Ses.efekt("kapanis", .9)
@@ -184,7 +286,7 @@ func ilerle(t: float) -> void:
 
 ## Konuk her karede sahayla birlikte çizilir: ayrı çizilirse kalabalık sayacı sıfırlanınca görünmez olur.
 func ciz() -> void:
-	if not acik or _dis_t < CIKIS or _dis_t > BINDI: return
+	if not acik or _dis_t < CIKIS or _dis_t > KAPANDI - .25: return
 	var t := _dis_t
 	var c: Vector2 = k.makam.p
 	var z := c.y + 1.1
@@ -199,15 +301,23 @@ func ciz() -> void:
 	elif t < 10.8:      # başını eğip bir ayağını içeri atar
 		p = yanasma.lerp(Vector2(c.x + 1.35, c.y + .65), smoothstep(VARIS, 10.8, t))
 		poz = Modeller.EGIL_YURU
-	else:      # eğilip içeri süzülür
-		p = Vector2(c.x + 1.35, c.y + .65).lerp(Vector2(c.x + .7, c.y + .4), smoothstep(10.8, BINDI, t))
-		poz = Modeller.EGIL_YURU      # oturma pozu kapıdan dışarı taşan bir ayak bırakıyordu
+	elif t < BINDI:      # eğilip içeri süzülür
+		p = Vector2(c.x + 1.35, c.y + .65).lerp(Vector2(c.x + .6, c.y + .75), smoothstep(10.8, BINDI, t))
+		yon = lerpf(PI / 2, 0.0, smoothstep(10.8, 11.6, t))
+		poz = Modeller.EGIL_YURU
+	else:      # arka koltukta, yüzü öne
+		p = Vector2(c.x + .5, c.y + .82)
+		yon = 0.0
+		poz = Modeller.OTUR
+		y = -.5        # başı tavanın altında kalsın
 	s._halk(_konuk, p, yon, y, [poz, t * .5, ""], ["kisa", 25, 1, 1])
 
 func bitir() -> void:
 	if not acik: return
 	acik = false
 	k.makam.dugum.position.y = 0.0
+	k.makam.dugum.mesh = _govde
 	_kapi.queue_free()
+	_ic.queue_free()
 	s.ekipler.erase(_ekip)
 	s._harf_no -= 1

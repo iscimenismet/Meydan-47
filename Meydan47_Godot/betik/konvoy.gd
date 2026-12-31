@@ -51,7 +51,8 @@ var duzen_iste := false            # arayüz konvoy düzeni penceresini açsın
 var kamera_iste := false           # pusu patladı: kamera geniş açıya geçsin
 var toren: Toren = null
 # Pusudan önceki araç içi sinematik yalnız arayüzde istenir (botlarda yoktur).
-const FILM_YOL := 170.0
+const FILM_AN := 6.0              # yola çıktıktan bu kadar sonra araç içine geçilir
+var yol_sn := 0.0
 var film_iste := false
 var film_bekle := false
 var bildir := false                # film bitti, pusu başlayınca görev güncellemesi gösterilsin
@@ -230,7 +231,8 @@ func adim(dt: float) -> void:
 	match evre:
 		"yol":
 			if film_bekle: return
-			if film_iste and uzun and oncu_z <= SURUS[surus_no][2] + FILM_YOL:
+			yol_sn += dt
+			if film_iste and uzun and yol_sn >= FILM_AN:
 				film_bekle = true
 				return
 			oncu_z -= SURUS[surus_no][1] * dt
@@ -267,11 +269,12 @@ func _kapilari_ac() -> void:
 		if not a.tip in BINEK: continue
 		var en: float = s._olcu(a.tip).x * .5
 		for yon_ in [-1.0, 1.0]:
-			var n := Toren.kapi_kur(1.1)
-			n.position = Vector3(yon_ * (en - .04), 0, -.7)
-			n.visible = false
-			a.dugum.add_child(n)
-			_kapilar.append([n, yon_])
+			for z in [-.7, .5]:      # ön ve arka kapılar: her biri bir siper
+				var n := Toren.kapi_kur(1.0)
+				n.position = Vector3(yon_ * (en - .04), 0, z)
+				n.visible = false
+				a.dugum.add_child(n)
+				_kapilar.append([n, yon_])
 
 func _pusu() -> void:
 	evre = "pusu"
@@ -357,17 +360,39 @@ func _ekipleri_indir() -> void:
 		var e: Dictionary = s._ekip_kur("koruma" if a.tip == 18 else Oyun.veri.ekip[a.tip], n, a.p + Vector2(1.8, 0), a)
 		_siper(e, a.p)
 
+## Bir aracın siper yerleri, iyiden kötüye: açık kapıların ardı, arka tamponun gerisi, onun arkası. [yer, kapıda mı]
+func _yerler(a: Dictionary, p: Vector2) -> Array:
+	var o: Vector2 = Vector2(2.02, 5.8) if is_same(a, makam) else s._olcu(a.tip)
+	var en: float = o.x * .5
+	var arkasi: float = o.y * .5 + .65      # gövdenin dışı: daha yakını araç kişiyi geri iter
+	var k := -yan if yan != 0 else -1.0     # korunan yan
+	var l: Array = []
+	if a.tip in BINEK and not is_same(a, makam):
+		for x in [k, -k]:
+			for z in [-.08, 1.12]: l.append([p + Vector2(x * (en + .46), z), true])
+	for x in [k * .55, -k * .55]: l.append([p + Vector2(x, arkasi), false])
+	if not a.tip in BINEK or is_same(a, makam):
+		for z in [-.9, .9]: l.append([p + Vector2(k * (en + .55), z), false])
+	for x in [k * .8, -k * .2]: l.append([p + Vector2(x, arkasi + .8), false])
+	return l
+
 ## Ekip, aracını saldırganla arasına alıp dizilir; ileri emrinde en yakın saldırgana doğru açılır.
 func _siper(e: Dictionary, merkez: Vector2) -> void:
 	for i in e.u.size():
 		var u: Dictionary = e.u[i]
 		if u.yere or u.has("arka") and not ileri: continue
+		u.kapida = false
 		var x := -yan if yan != 0 else (-1.0 if i % 2 == 0 else 1.0)
 		# Aracın iki ucunda, korunan tarafta: ateş ederken gövdenin üstünden değil köşesinden bakarlar.
 		var arac: Dictionary = e.kaynak if e.kaynak != null else makam
 		var yarim: float = (5.8 if is_same(arac, makam) else s._olcu(arac.tip).y) * .5
 		var yer := merkez + Vector2(x * (.5 + .75 * ((i / 2) % 3)), (1.0 if i % 2 else -1.0) * (yarim + .25 + (i / 4) * .35))
 		if yan == 0: yer.x = merkez.x + (-1.0 if i % 4 < 2 else 1.0) * (.7 + (i / 4) * .9)
+		if uzun and not ileri:      # kapının ardı ve bagajın gerisi: açıkta duran olmaz
+			var l := _yerler(arac, merkez)
+			var x_: Array = l[i % l.size()]
+			yer = x_[0]
+			u.kapida = x_[1]
 		u.siper = not ileri
 		if ileri:
 			var h = _en_yakin(u.p)
@@ -407,19 +432,18 @@ func _yardima(u: Dictionary) -> void:
 			if a.hava or a == kesen or a.hz > .5: continue
 			# Bir aracın siperine en çok beş kişi sığar: herkes öndeki araca yığılmaz.
 			if dolu.filter(func(q): return q.distance_to(a.p) < 4.6).size() >= 5: continue
-			var yarim: float = (5.8 if is_same(a, makam) else s._olcu(a.tip).y) * .5
-			for x in [-1.35, -.6, .6, 1.35]:
-				for z in [-1.0, 1.0]:
-					var yer: Vector2 = a.p + Vector2(x, z * (yarim + .35))
-					# korunan taraf öncelikli
-					var uzaklik: float = u.p.distance_to(yer) + (4.0 if yan != 0 and signf(x) == yan else 0.0)
-					if uzaklik >= m or absf(yer.x) > 12 or yer.distance_to(d.p) > MENZIL - 4.0: continue
-					if dolu.any(func(q): return q.distance_to(yer) < .7) or not _hat(yer, d.p).acik: continue
-					m = uzaklik
-					en = yer
+			for x in _yerler(a, a.p):
+				var yer: Vector2 = x[0]
+				var uzaklik: float = u.p.distance_to(yer) - (3.0 if x[1] else 0.0)      # kapı ardı öncelikli
+				if uzaklik >= m or absf(yer.x) > 12 or yer.distance_to(d.p) > MENZIL - 2.0: continue
+				if dolu.any(func(q): return q.distance_to(yer) < .7) or not _hat(yer, d.p).acik: continue
+				m = uzaklik
+				en = x
 		if en != null:
-			u.yol = [en]
+			u.yol = [en[0]]
+			u.kapida = en[1]
 			return
+	if uzun and not ileri: return      # siper yoksa yerinde kalır: açık yolda yürüyen koruma vurulur
 	# Uygun siper yoksa en yakın saldırgana doğru açılır.
 	var h: Dictionary = l[0]
 	# Araç görüşü kapatıyorsa yanına iki adım açılır.
@@ -702,7 +726,9 @@ func _arkaya_don() -> void:
 		u.arka = true
 		u.siper = true
 		u.erase("hed")
-		u.yol = [son.p + Vector2((-1.0 if i % 2 else 1.0) * (en + .5 + (i / 2) % 2 * .9), yarim * .6 - (i / 4) * 1.4)]
+		u.kapida = false
+		var yx := -1.0 if i % 2 else 1.0
+		u.yol = [son.p + [Vector2(yx * .55, -yarim - .65), Vector2(yx * (en + .55), -yarim * .5)][(i / 2) % 2] + Vector2(0, -(i / 4) * .8)]
 	s.soyle("Arka taraf! Ekibin bir bölümü geriye dönüp arkayı tutuyor.", 4)
 
 func _arkada() -> Array: return canli().filter(func(d): return d.p.y > makam.p.y + 6.0)

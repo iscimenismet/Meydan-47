@@ -4009,6 +4009,9 @@ func _ekip_eylem(e: Dictionary, u: Dictionary) -> Array:
 				return [Modeller.ANONS if (u.no + e.no) % 4 == 0 else Modeller.DUR, f * .2, ""]
 			var ot2: float = _zaman - u.get("ates_an", -9.0)
 			if ot2 < .5: return [Modeller.DIZ_ATES if u.no % 2 else Modeller.ATES, ot2, "tufek" if e.tip in UZUN_SILAH else "tabanca"]
+			if konvoy is Konvoy and konvoy.uzun and u.get("kapida", false) and u.get("siper", false) and not u.hareket:
+				# Kapının ardında eğilip doğrulur: doğrulunca camın üstünden bakar.
+				return [Modeller.NISAN if fmod(f + u.no * .7, 3.2) < 1.5 else Modeller.DIZ_NISAN, f, "tufek" if e.tip in UZUN_SILAH else "tabanca"]
 			# Konvoyda silahlı ekip başını tutup çömelmez: diz çöküp silahı doğrultur.
 			if u.get("siper", false) and not u.hareket: return [Modeller.DIZ_NISAN, 0.0, "tufek" if e.tip in UZUN_SILAH else "tabanca"]
 			if konvoy != null and not konvoy is Miting: return [Modeller.DIZ_NISAN if u.no % 2 else Modeller.NISAN, f, "tufek" if e.tip in UZUN_SILAH else "tabanca"]
