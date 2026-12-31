@@ -6,38 +6,35 @@ extends Sinema
 
 const IC := Vector3(0, 200, 0)          # iç mekân arazinin çok üstünde kurulur
 const DIS_SN := 13.0                    # dışarıdan çekim süresi
-const FREN := 36.0
-const KAPI := 39.0
-const IN := 41.0
+const FREN := 29.6
+const KAPI := 33.0
+const IN := 34.8
 const INIS := 1.15                      # iki komandonun kalkışı arası
-const CIK := 48.4
-const SON := 50.8
+const CIK := 42.0
+const SON := 44.4
 const KOLTUK := Vector3(-.3, 1.2, -1.9)    # oyuncunun gözü
 const EN := 1.28                        # iç yarı genişlik
 const BOY := 2.2                        # iç yarı uzunluk
-# [yer x, z, ad, eşya, sözleri]
+# [yer x, z, ad, eşya, dokununca söyledikleri (ses/karayel)]
 const TIM := [
-	[.84, -.95, "Komutan", "", ["İner inmez aracın yanında yer alın.", "Kamp iki tepenin arasında. Acele yok."]],
-	[-.84, -.95, "Komutan yardımcısı", "tufek", ["Sağ yamaç bende komutanım.", "Camdan bir hareket görmedim."]],
-	[.84, .1, "Sıhhiye", "canta", ["Turnikeler üstte, yaralı olursa araca taşıyın.", "Eldivenler tamam."]],
-	[-.84, .1, "Haberleşme", "tufek", ["Merkezle bağlantı açık.", "Kulaklıkta parazit var, yüksek konuşun."]],
-	[.84, 1.15, "Makineli", "tufek", ["Kapıdan ilk ben çıkarım.", "Mühimmat tam."]]]
-# Yol boyu konuşma: [an, konuşan, dinleyen, söz]. Sıra numarası TIM'e göre; -1 telsiz, -2 oyuncu.
+	[.84, -.95, "Komutan", "", ["d_komutan_09", "d_komutan_02"]],
+	[-.84, -.95, "Komutan yardımcısı", "tufek", ["d_personel_01", "d_personel_05"]],
+	[.84, .1, "Sıhhiye", "canta", ["d_personel_02", "d_personel_10"]],
+	[-.84, .1, "Haberleşme", "tufek", ["d_personel_07", "d_personel_02"]],
+	[.84, 1.15, "Makineli", "tufek", ["d_personel_04", "d_personel_01"]]]
+# Yol boyu konuşma: [an, konuşan, dinleyen, kayıt]. Sıra numarası TIM'e göre; -1 merkez, -2 oyuncu.
 const AKIS := [
-	[13.3, 0, 3, "Karayel-1, merkez. Vadiye giriyoruz."],
-	[15.6, -1, 3, "Karayel-1, merkez. Anlaşıldı. Kampta hareket var."],
-	[18.2, 3, 0, "Komutanım, on beşten fazla silahlı. İki de mağara ağzı."],
-	[21.0, 0, 1, "Sağ yamaç senin. Taş evlere dikkat."],
-	[23.4, 1, 0, "Gözcü oradan bakar komutanım. Gözüm üstünde."],
-	[25.8, 4, 2, "Hocam, çantada benim için de yer var mı?"],
-	[28.0, 2, 4, "Sen yaralanma, yer açarım."],
-	[30.2, 0, -2, "Sen de duydun. Aracın yanından ayrılma."],
-	[33.0, 3, 0, "Komutanım, iniş noktasına iki yüz metre."],
-	[FREN, 0, -2, "Arkadaşlar, geldik. Hazır olun."],
-	[KAPI, -3, -2, "Arka kapı açılıyor."],
-	[IN, 0, -2, "Tek tek, sırayla. İn!"]]
-# Konuşanları ayırt etmek için ses perdesi: telsiz, sonra TIM sırasıyla.
-const PERDE := [1.15, .8, .95, 1.05, 1.2, .7]
+	[1.0, 0, -1, "r_komutan_01"],
+	[4.6, -1, 0, "r_merkez_01"],
+	[7.7, -1, 0, "r_merkez_02"],
+	[14.0, 0, -2, "d_komutan_09"],
+	[16.8, 2, 0, "d_personel_02"],
+	[19.0, 3, 0, "d_personel_07"],
+	[21.4, -1, 0, "r_merkez_04"],
+	[24.0, 0, -2, "d_komutan_02"],
+	[26.8, 4, 0, "d_personel_01"],
+	[FREN, 0, -2, "d_komutan_03"],
+	[IN, 0, -2, "d_komutan_04"]]
 
 var _kok: Node3D
 var _rampa: Node3D
@@ -50,7 +47,6 @@ var _soz_bit := 0.0
 var _yol_z: Array = []
 var _motor := 0.0
 var _suruk := 0.0
-var _sesli := false
 var _elle := -9.0                      # oyuncunun en son sürüklediği an
 var _konusan := -3
 var _dinleyen := -2
@@ -154,18 +150,13 @@ func _poz(a: Dictionary, poz: int, faz: float) -> void:
 	mm.set_instance_color(0, Color(1, 1, 1, poz + .97))
 	mm.set_instance_custom_data(0, Modeller.ozel_birim(poz, faz, a.esya, Uniforma.fark(a.no)))
 
-## Replik: altyazı, konuşanın adı ve telefonda Türkçe ses varsa sesli okuma.
-func _soyle(kim: int, kime: int, soz: String) -> void:
+## Replik: altyazı, konuşanın adı ve kayıtlı ses.
+func _soyle(kim: int, kime: int, kayit: String) -> void:
 	_konusan = kim
 	_dinleyen = kime
-	var ad: String = TIM[kim][2] if kim >= 0 else "Merkez (telsiz)" if kim == -1 else ""
-	_yaz(("%s: %s" % [ad, soz]) if ad != "" else soz)
-	if kim == -1: Ses.telsiz()
-	if kim > -3 and Oyun.k.ses and DisplayServer.has_feature(DisplayServer.FEATURE_TEXT_TO_SPEECH):
-		var sesler := DisplayServer.tts_get_voices_for_language("tr")
-		if not sesler.is_empty():
-			_sesli = true
-			DisplayServer.tts_speak(soz, sesler[0], 70, PERDE[kim + 1], 1.12, 0, true)
+	_yaz("%s: %s" % [TIM[kim][2] if kim >= 0 else "Merkez (telsiz)", Ses.SOZ[kayit]])
+	if kayit.begins_with("r_"): Ses.efekt("tus", .6)
+	_soz_bit = t + maxf(2.2, Ses.repliki_cal(kayit) + .3)
 
 ## Konuşan dinleyene döner, dinleyen konuşana bakar; öbürleri arada bir çevresine.
 func _bakis(i: int, a: Dictionary, dt: float) -> void:
@@ -192,10 +183,12 @@ func ilerle(dt: float) -> void:
 	if t >= SON: return bitir()
 	kam.h_offset = 0
 	kam.v_offset = 0
-	_motor -= dt
-	if _motor <= 0 and t < FREN + 1.5:
-		_motor = .32
-		Ses.gurultu("sis", .35, .04, .18)
+	# Dışarıda dağ ve konvoy, içeride yol gürültüsü; durunca rölanti.
+	if t < DIS_SN:
+		Ses.motor("k:dag", .5)
+		if t - dt <= 0.0: Ses.efekt("konvoy", .7)
+	else: Ses.motor("k:yol" if t < FREN + 1.0 else "k:motor", .22 if t < _soz_bit else .4)
+	if t >= FREN - .6 and t - dt < FREN - .6: Ses.efekt("fren", .6)
 	if t < DIS_SN: _disari(dt)
 	else: _icerisi(dt)
 	_kara.color.a = clampf(maxf(1.0 - t / .5, maxf(1.0 - absf(t - DIS_SN) / .45, 1.0 - (SON - t) / .6)), 0.0, 1.0)
@@ -210,11 +203,10 @@ func _yaz(yazi: String) -> void:
 	_metin.text = yazi
 	_harf = 0.0
 	_soz_bit = t + 3.0
-	Ses.ton(900, 940, .08, .2)
 
 ## Konvoy dağ yolunda: önce yukarıdan, sonra öndeki aracın tekerlek hizasından.
 func _disari(dt: float) -> void:
-	var z: float = Karayel.BAS_Z + (DIS_SN - t) * 4.5
+	var z: float = Karayel.BAS_Z + (DIS_SN - t) * 2.4      # vadinin düz tabanında: arkadaki yamaçtan inmiş görünmez
 	for i in s.konvoy.zirhlar.size():
 		var a: Dictionary = s.konvoy.zirhlar[i]
 		a.p = Vector2(DagHarita.orta(z + i * 10.0), z + i * 10.0)
@@ -242,7 +234,9 @@ func _icerisi(dt: float) -> void:
 	if t > FREN and t < FREN + 1.6: fren = sin((t - FREN) * 5.0) * exp(-(t - FREN) * 2.2)
 	_rampa.rotation.x = 1.9 * smoothstep(KAPI + .4, KAPI + 1.8, t)
 	_isik.light_energy = 3.0 + 1.5 * smoothstep(KAPI + .4, KAPI + 1.8, t)
-	if t >= KAPI and t - dt < KAPI: Ses.gurultu("silah", .12, .8, .25)
+	if t >= KAPI and t - dt < KAPI:
+		Ses.efekt("kilit", .9)
+		Ses.efekt("mentese", .8, .4)
 	for i in _adam.size():
 		var a: Dictionary = _adam[i]
 		var d: Node3D = a.d
@@ -254,6 +248,9 @@ func _icerisi(dt: float) -> void:
 			_poz(a, Modeller.OTUR, t * 1.2 + a.faz)
 			continue
 		var x: float = t - sira
+		if x - dt <= 0.0: Ses.efekt("ekipman", .35)
+		if x >= .9 and x - dt < .9: Ses.efekt("basamak", .8)
+		if x >= 1.75 and x - dt < 1.75: Ses.efekt("inis", .8)
 		d.rotation.z = 0.0
 		d.rotation.x = 0.0
 		if x < 1.1:
@@ -320,7 +317,7 @@ func _konus(p: Vector2) -> void:
 func bitir() -> void:
 	if _bitti: return
 	for i in s.konvoy.zirhlar.size(): s.konvoy.zirhlar[i].p = _yol_z[i]
-	if _sesli: DisplayServer.tts_stop()
+	Ses.sus()
 	_kok.queue_free()
 	kam.near = .4
 	super()

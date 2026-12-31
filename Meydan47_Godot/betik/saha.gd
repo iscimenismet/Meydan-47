@@ -109,7 +109,6 @@ var _oneri: Array = []
 var sokak: Sokak = null      # sokak açma görevinin kuralları
 var savunma: Savunma = null  # bina savunmasının haritası ve kuralları
 var flas_hak := 0           # bina girişinde kullanılabilecek flaş bombası
-var tehdit: Tehdit          # brifing istihbaratı ve görev ortasındaki olay
 var plan := {}              # olaydan önce ekiple yapılan plan (GorevPlani)
 var baskin: Baskin = null
 var joh = null              # Joh: rehine kurtarma taktikleri
@@ -936,7 +935,7 @@ func _coklu(ad: String, m: Mesh, n: int) -> void:
 	mm.instance_count = n
 	for i in n: mm.set_instance_color(i, Color.WHITE)
 	mm.visible_instance_count = 0
-	mm.custom_aabb = AABB(Vector3(-300, -5, -300), Vector3(600, 80, 600))
+	mm.custom_aabb = AABB(Vector3(-900, -10, -900), Vector3(1800, 120, 1800))
 	var i := MultiMeshInstance3D.new()
 	i.multimesh = mm
 	add_child(i)
@@ -2491,7 +2490,6 @@ func _adim_a(dt: float) -> void:
 	for a in araclar.duplicate(): _arac_adimi(a, dt)
 	if taktik != null: taktik.adim(dt)
 	if karar != null: karar.adim(dt)
-	if tehdit != null: tehdit.adim(dt)
 	if plan.get("nis_acik", false) and asama == "sahada" and saat > 6.0: _nisanci_vur(kisiler.filter(func(a): return a.silah and a.can > 0 and a.git == 0 and not a.has("lider")))
 	if konvoy != null: konvoy.adim(dt)
 	_govde_kur()
@@ -3825,7 +3823,7 @@ var _halk_say := {}
 
 ## Sivil figürü, başlığına göre ayrılmış hafif ağa yazılır.
 func _halk(o: Dictionary, p: Vector2, yon: float, y: float, x: Array, gor: Array) -> void:
-	var ad: String = "h:" + gor[0] + (":b" if o.has("bicak") else ":s" if x[2] in ["tufek", "tabanca", "cop"] else "")
+	var ad: String = "h:" + gor[0] + (":takim" if o.has("takim_elbise") else ":b" if o.has("bicak") else ":s" if x[2] in ["tufek", "tabanca", "cop"] else "")
 	if not _mm.has(ad): _coklu(ad, Modeller.figur(ad), 400)
 	if not _gorunur(p): return _kukla(ad, -1, o, p, yon, y, x, gor)
 	var n: int = _halk_say.get(ad, 0)
@@ -3974,6 +3972,7 @@ func _ekip_eylem(e: Dictionary, u: Dictionary) -> Array:
 	var kavga: bool = tur in ["fight", "guard"]
 	if konvoy is Dag and u.has("rol"): return konvoy.tim.eylem(konvoy, u)
 	if u.yere: return [Modeller.YATIS, 0.0, ""]
+	if konvoy != null and konvoy.toren != null and konvoy.toren.acik and u.has("poz"): return [u.poz, f * .2, ""]
 	if konvoy != null and konvoy.toren != null and konvoy.toren.acik: return [Modeller.YURU if u.hareket else Modeller.DUR, f * .2, ""]      # uğurlama: silah çekilmez
 	if u.get("kalkanli", false): return [Modeller.YURU if u.hareket else Modeller.KALKAN, 0.0 if u.hareket else f, "kalkan"]      # harekâtta öndeki
 	if u.has("nam"):

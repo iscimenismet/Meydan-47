@@ -524,6 +524,10 @@ func _catisma(dt: float) -> void:
 		if h == null:
 			u.hd = 99.0
 			continue
+		if not ates_edebilir(u, h):
+			u.hd = u.p.distance_to(h.p)
+			if u.yol.is_empty(): u.yon = atan2(u.p.x - h.p.x, u.p.y - h.p.y)
+			continue
 		u.hd = u.p.distance_to(h.p)
 		var f: Vector2 = h.p - u.p
 		if u.yol.is_empty(): u.yon = atan2(-f.x, -f.y)
@@ -545,6 +549,9 @@ func _catisma(dt: float) -> void:
 	for d in canli(): _dusman_adim(d, dostlar, dt)
 	if not ic and evre == "pusu": _bos_tim(dt)
 	_bitis_bak()
+
+## Bu görevli şimdi ateş edebilir mi (Karayel: yalnız öndeki manga).
+func ates_edebilir(_u: Dictionary, _d: Dictionary) -> bool: return true
 
 ## Uzun süre hiç hedef göremeyen tim beklemez, en yakın düşmanın yanına sokulur.
 func _bos_tim(dt: float) -> void:

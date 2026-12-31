@@ -49,6 +49,14 @@ var aralik_no := 0
 var duzen_iste := false            # arayüz konvoy düzeni penceresini açsın
 var kamera_iste := false           # pusu patladı: kamera geniş açıya geçsin
 var toren: Toren = null
+# Pusudan önceki araç içi sinematik yalnız arayüzde istenir (botlarda yoktur).
+const FILM_YOL := 170.0
+var film_iste := false
+var film_bekle := false
+var bildir := false                # film bitti, pusu başlayınca görev güncellemesi gösterilsin
+var supheli: Array = []            # filmde yol kenarında oyalananlar
+var _kapilar: Array = []           # pusuda açılan araç kapıları: [düğüm, yön]
+var _kapi_an := 0.0
 var _haber_sn := 7.0
 var _haber_no := 0
 var _saldiran: Array = []          # pusuda yolun ilerisinden sürüp gelen araçlar; durunca içindekiler iner
@@ -220,6 +228,10 @@ func adim(dt: float) -> void:
 	if evre != "yol" and not _saldiran.is_empty(): _surup_gel(dt)
 	match evre:
 		"yol":
+			if film_bekle: return
+			if film_iste and uzun and oncu_z <= SURUS[surus_no][2] + FILM_YOL:
+				film_bekle = true
+				return
 			oncu_z -= SURUS[surus_no][1] * dt
 			_haber_sn -= dt
 			if _haber_sn <= 0 and oncu_z > 60.0:
@@ -238,8 +250,31 @@ func adim(dt: float) -> void:
 				s.soyle("Konuk diğer konuta ulaştı.", 5)
 				s._sonuc(true)
 
+## Sinematik bitti (ya da geçildi): araçlar pusu yerinde, pusu hemen patlar.
+func film_bitti() -> void:
+	film_iste = false
+	film_bekle = false
+	supheli = []
+	oncu_z = SURUS[surus_no][2]
+	bildir = true
+	_pusu()
+
+## Ekipler inerken eskort araçlarının kapıları açılır.
+func _kapilari_ac() -> void:
+	_kapi_an = s._zaman
+	for a in _konvoy:
+		if a == makam: continue
+		var en: float = s._olcu(a.tip).x * .5
+		for yon_ in [-1.0, 1.0]:
+			var n := Toren.kapi_kur(1.1)
+			n.position = Vector3(yon_ * (en - .04), 0, -.7)
+			n.visible = false
+			a.dugum.add_child(n)
+			_kapilar.append([n, yon_])
+
 func _pusu() -> void:
 	evre = "pusu"
+	if uzun: _kapilari_ac()
 	s.baslat()
 	for a in _konvoy:
 		a.yol = []
@@ -949,6 +984,18 @@ func kayip_ipucu() -> String:
 # --- Görüntü -----------------------------------------------------------------
 
 func ciz() -> void:
+	if toren != null: toren.ciz()
+	for x in supheli:
+		var k: float = .5 + .5 * sin(s._zaman * .9 + x.faz)
+		var p: Vector2 = x.a.lerp(x.b, k)
+		var f: Vector2 = p - x.p
+		if f.length() > .002: x.yon = atan2(-f.x, -f.y)
+		x.p = p
+		s._halk(x, p, x.yon, 0.0, [Modeller.EGIL_YURU, x.faz, "tufek"], ["karmaske", 26, 7, x.no % 4])
+	for x in _kapilar:
+		var ac := clampf((s._zaman - _kapi_an - .2) / .5, 0.0, 1.0)
+		x[0].visible = ac > 0.0
+		x[0].rotation.y = x[1] * 1.15 * ac
 	var i := 0
 	for d in dusman:
 		if uzun and evre == "yol": break

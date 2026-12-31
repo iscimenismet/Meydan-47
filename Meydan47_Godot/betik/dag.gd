@@ -258,7 +258,7 @@ func adim(dt: float) -> void:
 	if not temas: _temas_sn = 0.0
 	if temas and not _temas_bildi:
 		_temas_bildi = true
-		if not otomatik: _dagil(dostlar)
+		if not otomatik: _dagil(savasan())
 		s.soyle("Temas! Tim siper aldı. Yandan sarmak için yere dokun.", 5)
 		Ses.siren()
 	if yakin > 60.0: _temas_bildi = false
@@ -329,7 +329,10 @@ func _bitis_bak() -> void:
 		s.neden = "Operasyon süresi doldu."
 		s._sonuc(false)
 
-func _bos_tim(dt: float) -> void: _yetis(korumalar(), dt)
+func _bos_tim(dt: float) -> void: _yetis(savasan(), dt)
+
+## Çatışan görevliler: normalde bütün tim.
+func savasan() -> Array: return korumalar()
 
 ## Siperin güneyinde iki sıra.
 func _dizi(e: Dictionary, c: Vector2) -> Array:
@@ -888,7 +891,7 @@ func durus() -> void:
 	_dagildi = not _dagildi
 	otomatik = false
 	_catisiyor = false
-	_dagil(korumalar(), ileri)
+	_dagil(savasan(), ileri)
 	for u in korumalar(): u.emir_an = s._zaman + (6.0 if ileri else 3.0)
 	s.soyle("Baskı: tim siperden sipere yaklaşıyor. Daha hızlı ama riskli." if ileri else "Tim sipere dağılıyor.", 4)
 

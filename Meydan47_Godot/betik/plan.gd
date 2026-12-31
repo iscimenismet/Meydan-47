@@ -1,7 +1,7 @@
 class_name GorevPlani
 extends RefCounted
 ## Olaydan önce ekiple yapılan konuşma ve harita üzerinde anlatım. Her adımda bir görevli konuşur,
-## oyuncu bir yol seçer. Seçimler saha.plan'a yazılır; tedbir ve istihbarat Tehdit sınıfındadır.
+## oyuncu bir yol seçer. Seçimler saha.plan'a yazılır.
 
 ## Brifing ve plan yalnız büyük olayda yapılır: büyük çaplı görevler, rehine, bina savunması,
 ## konvoy ve operasyonlar. Sıradan kavga, küçük yangın, kaza ve arama doğrudan sahada başlar.
@@ -53,15 +53,10 @@ static func tur(s) -> String:
 
 static func baslik(s) -> String: return {"bina": "Baskın planı", "toplum": "Olay planı", "yangin": "Yangın planı", "silahli": "Operasyon planı", "operasyon": "Operasyon planı", "diger": "Olay planı"}[tur(s)]
 
-## İki karar: önce hangi olasılığa tedbir alınacağı, sonra nasıl yaklaşılacağı.
+## Tek karar: nasıl yaklaşılacağı; her seçeneğin sahada ölçülür bir etkisi vardır.
 ## {kim, soz, secenek: [[yazı, kod, görevlinin cevabı]]}
 static func adimlar(s) -> Array:
 	var l := []
-	if s.tehdit != null:
-		var t: Array = s.tehdit.olasi
-		var sec := []
-		for x in t: sec.append([Tehdit.TABLO[x].tedbir, "tedbir_" + x, "Anlaşıldı, timi yolluyorum."])
-		l.append({"kim": "İstihbarat", "soz": "Şefim, iki ihtimal var. %s; daha zayıf ihtimalle: %s. Yalnız birine tim ayırabiliriz." % [Tehdit.TABLO[t[0]].bilgi, Tehdit.TABLO[t[1]].bilgi.to_lower()], "secenek": sec})
 	match tur(s):
 		"bina":
 			l.append({"kim": "Tim komutanı", "soz": "İçeride %d silahlı olduğu söyleniyor, %d kat. Nasıl gireriz?" % [s.q.count, s.q.floors.size()], "secenek": [
@@ -95,9 +90,6 @@ static func uygula(s, kod: String, oda := -1) -> void:
 			if x[1] != kod: continue
 			if not s.plan.has("ozet"): s.plan.ozet = []
 			s.plan.ozet.append(String(x[0]).get_slice(" · ", 0))
-	if kod.begins_with("tedbir_"):
-		s.tehdit.tedbir = kod.substr(7)
-		return
 	match kod:
 		"nisanci":
 			s.plan.nis = oda
@@ -173,9 +165,4 @@ static func duraklar(s) -> Array:
 		y.ad = "Ne yapacağız"
 		y.soz = liste(s)
 		l.append(y)
-	if s.tehdit != null and not l.is_empty():
-		var x: Dictionary = l[0].duplicate()
-		x.ad = "İstihbarat"
-		x.soz = "%s. Daha zayıf ihtimal: %s." % [Tehdit.TABLO[s.tehdit.olasi[0]].bilgi, Tehdit.TABLO[s.tehdit.olasi[1]].bilgi.to_lower()]
-		l.append(x)
 	return l

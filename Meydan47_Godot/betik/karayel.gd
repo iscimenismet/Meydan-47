@@ -8,7 +8,7 @@ extends Dag
 const ARAC := 34                     # tekerlekli zırhlı
 const ARAC_SAYI := 4
 const KOLTUK := 4                    # araç başına komando
-const BAS_Z := 182.0                 # konvoyun vadiye girdiği yer
+const BAS_Z := 162.0                 # konvoyun vadiye girdiği yer
 const DURAK_Z := 128.0               # komandoların indiği düzlük
 const SON_Z := -100.0                # kamp ağzı: araç buradan öteye gitmez
 const ARA_Z := 10.0
@@ -32,8 +32,8 @@ var _sakin := 0.0
 var _donus := 0.0
 
 func kur() -> void:
-	s.limit = 600.0
-	s.hedef = 420.0
+	s.limit = 840.0      # tek manga çatışır: ilerleyiş ağırdır
+	s.hedef = 600.0
 	eb_hak = 4
 	heli_hak = 0
 	destek_kalan = 0
@@ -52,7 +52,10 @@ func kur() -> void:
 		s.araclar.append(a)
 		zirhlar.append(a)
 		kapilar.append(_kapi_ekle(a))
+	var n := -1
 	for x in KAMPTA + YOLDA:
+		n += 1
+		if x[1] == "" and not x in YOLDA and n % 2 == 1: continue      # manga düzeninde bütün kamp nöbeti fazla uzun sürüyor
 		var d := _dusman(x[0])
 		d.hat = 0
 		d.tip = "" if x[1] == "elebasi" else x[1]
@@ -63,7 +66,7 @@ func kur() -> void:
 		if x in YOLDA: d.gozcu = true
 		dusman.append(d)
 	for p in DagHarita.MAGARA: magaralar.append({"p": p + Vector2(0, 1.5), "bakildi": false, "cikti": false})
-	s.toplam = KAMPTA.size() + YOLDA.size() + DagHarita.MAGARA.size()
+	s.toplam = dusman.size() + DagHarita.MAGARA.size()
 
 ## Arka rampa: menteşe alttadır, kapı açılınca yere doğru iner.
 func _kapi_ekle(a: Dictionary) -> Node3D:
@@ -133,17 +136,33 @@ func _inis_adim(dt: float) -> void:
 	Ses.gurultu("adim", .3, .5, .5)
 	if no == 0: s.soyle("Komutan: Kapılar açık. Tek tek inin, aracın yanında yer alın.", 4)
 
+# --- Ses ----------------------------------------------------------------------
+
+var _adim_sn := 0.0
+var _yuruyor := false
+
+## Dağ uğultusu, araç motoru ve yürüyen timin adımları.
+func _sesler(dt: float) -> void:
+	Ses.motor("k:dag", .22)
+	if evre == "yol" or ilerliyor or _donus > 0: Ses.motor("k:motor", .2)
+	_adim_sn -= dt
+	if _adim_sn > 0: return
+	_adim_sn = .4
+	_yuruyor = evre == "pusu" and korumalar().any(func(u): return u.hareket)
+	if _yuruyor: Ses.adim_sesi(.28)
+
 # --- Adım ---------------------------------------------------------------------
 
 func adim(dt: float) -> void:
 	if s.asama == "son": return
 	tim.adim(self, dt)
+	_sesler(dt)
 	match evre:
 		"yol":
 			if _konvoy_surus(DURAK_Z, 11.0, dt):
 				evre = "inis"
-				s.soyle("Komutan: Arkadaşlar, geldik. Hazır olun.", 4)
-				Ses.telsiz()
+				s.soyle("Komutan: Geldik. Herkes araçtan insin.", 4)
+				Ses.telsiz_soz("r_komutan_03")
 			return
 		"inis":
 			_inis_adim(dt)
@@ -151,6 +170,7 @@ func adim(dt: float) -> void:
 			if indi_mi() and _inis_bek <= -1.5:
 				evre = "pusu"
 				s.baslat()
+				Ses.telsiz_soz("r_personel_03")
 				s.soyle("Tim indi. Araçlarla ilerle’ye bas: tim zırhlıların yanında yürür.", 7)
 			else: _inis_bek = minf(_inis_bek, INIS_ARA) if not indi_mi() else _inis_bek - dt
 			return
@@ -164,16 +184,20 @@ func adim(dt: float) -> void:
 	if temas and not _temas_bildi:
 		_temas_bildi = true
 		_birak_yuruyus()
-		if not otomatik: _dagil(dostlar)
-		s.soyle("Temas var! Araçlar durdu, tim siper alıyor.", 5)
-		Ses.siren()
+		_dizilis = true
+		if not otomatik: _dagil(savasan())
+		s.soyle("Temas var! Araçlar durdu: öndeki manga siper alıp ateş ediyor, arkadakiler bekliyor.", 5)
+		Ses.telsiz_soz("r_komutan_07")
 		for i in 8:
 			var q: Vector2 = zirhlar[0].p + Vector2(randf_range(-25, 25), randf_range(-30, -8))
 			s.efekt.at("duman", s.efekt.v3(q, yer_y(q) + 6.0), Vector3(randf_range(-4, 4), randf_range(4, 7), randf_range(-4, 4)), 2.0, .25, .25, Color(.08, .08, .08, .9), 0, 0, .1, .1)      # kuşlar havalanır
-	if yakin > 46.0: _temas_bildi = false
+	if yakin > 46.0:
+		if _temas_bildi: Ses.telsiz_soz("r_komutan_08")
+		_temas_bildi = false
 	_sakin = 0.0 if temas else _sakin + dt
 	if ilerliyor and not temas and _sakin > 2.0: _refakat(dt)
 	for i in zirhlar.size(): _kapi(i, tahliye, dt)
+	_manga_adim(dt)
 	_oto_adim(dostlar, dt)
 	_catisma(dt)
 	if s.asama == "son": return
@@ -232,6 +256,112 @@ func _arac_silahi(dt: float) -> void:
 	_mermi(a.p, en.p, {"son": en.p + Vector2(randf_range(-.6, .6), randf_range(-.6, .6)), "yuk": 1.9, "acik": false}, false)
 	if randf() < .55: _dusman_vur(en, 17.0)
 
+# --- Mangalar -----------------------------------------------------------------
+## Her zırhlının dört kişisi bir mangadır. Yalnız öndeki manga ilerler ve ateş eder; ötekiler arkasında
+## sırayla bekler, öne yığılmaz. Taş evde silahlı varsa öndeki manga evi sarar, biri kapıdan girer.
+
+const EVLER := [Vector2(-11, -4), Vector2(-36, -207), Vector2(36, -209), Vector2(1, -211)]
+const MANGA_ARA := 8.0               # mangalar arası boşluk
+
+var sira := [0, 1, 2, 3]             # önden arkaya manga numaraları
+var _dizilis := false                # arkadaki mangalar sıra düzeninde mi (araç yanında yürürken değil)
+var _dizi_bek := 0.0
+var _sarilan = null                  # sarılan evin yeri
+var _sarma_sn := 0.0
+
+func manga(no: int) -> Array: return korumalar().filter(func(u): return u.arac_no == no and not u.has("tasir"))
+
+## Öndeki manga. İki kişinin altına düşen arkaya geçer.
+func savasan() -> Array:
+	for i in ARAC_SAYI - 1:
+		if manga(sira[0]).size() >= 3 or range(1, ARAC_SAYI).all(func(k): return manga(sira[k]).size() < 3): break      # eksilen manga geriye alınır
+		sira.append(sira.pop_front())
+	return manga(sira[0])
+
+func ates_edebilir(u: Dictionary, d: Dictionary) -> bool:
+	return tahliye or u.arac_no == sira[0] or u.p.distance_to(d.p) < 10.0      # arkadaki yalnız dibine geleni vurur
+
+func _gruplar() -> Array:
+	_ayrildi = true      # dağ operasyonundaki iki kol burada yok
+	return [[] if _sarilan != null else savasan()]
+
+func oncu_degis() -> void:
+	if evre != "pusu" or tahliye: return s.soyle("Şu an emir değişmez.")
+	sira.append(sira.pop_front())
+	_sarilan = null
+	_dizilis = true
+	ilerliyor = false
+	_birak_yuruyus()
+	for u in korumalar():
+		u.erase("sira_yol")
+		u.yol = []
+	_kol_sifirla()
+	_dizi_bek = 0.0
+	if otomatik: _yuru_emri(0, savasan())
+	s.soyle("%d. manga öne geçiyor, ötekiler arkasında sıraya giriyor." % (sira[0] + 1), 4)
+	Ses.telsiz()
+
+func _manga_adim(dt: float) -> void:
+	if tahliye or not _dizilis or ilerliyor or temiz(): return
+	var on := savasan()
+	if on.is_empty(): return
+	_sarma_adim(on, dt)
+	_dizi_bek -= dt
+	if _dizi_bek > 0: return
+	_dizi_bek = .8
+	var geri: float = on[0].p.y
+	for u in on: geri = maxf(geri, u.p.y)
+	for k in range(1, ARAC_SAYI):
+		var l := manga(sira[k])
+		for j in l.size():
+			var u: Dictionary = l[j]
+			var z: float = geri + MANGA_ARA * k + (j / 2) * 1.8
+			var q: Vector2 = DagHarita.kisit(Vector2(DagHarita.orta(z) + (-1.8 if j % 2 == 0 else 1.8), z))
+			u.erase("sira_yol")
+			u.erase("izle")
+			u.siper = false
+			u.emir_an = s._zaman + 1.5
+			if u.p.distance_to(q) > 3.0:
+				if u.yol.is_empty() or u.yol[-1].distance_to(q) > 3.0: u.yol = _rota(u.p, q)
+			else: u.yol = []
+
+func _sarma_adim(on: Array, dt: float) -> void:
+	var orta_ := Vector2.ZERO
+	for u in on: orta_ += u.p / on.size()
+	if _sarilan == null:
+		for ev in EVLER:
+			if orta_.distance_to(ev) > 26.0 or not canli().any(func(d): return d.p.distance_to(ev) < 6.5 and not d.has("magara")): continue
+			_sarilan = ev
+			_sarma_sn = 0.0
+			var yerler := [Vector2(0, 7.0), Vector2(-7.0, 1.0), Vector2(7.0, 1.0), Vector2(0, -6.5)]
+			for i in on.size():
+				on[i].erase("sira_yol")
+				on[i].yol = _rota(on[i].p, DagHarita.kisit(ev + yerler[i % 4]))
+				on[i].emir_an = s._zaman + 20.0
+			s.soyle("%d. manga binayı sarıyor. Ötekiler geride." % (sira[0] + 1), 4)
+			Ses.telsiz()
+			return
+		return
+	_sarma_sn += dt
+	var bitti: bool = not canli().any(func(d): return d.p.distance_to(_sarilan) < 6.5 and not d.has("magara"))
+	if bitti or _sarma_sn > 24.0:
+		_sarilan = null
+		for u in on: u.emir_an = 0.0
+		_kol_sifirla()
+		if bitti: s.soyle("Bina temiz.", 3)
+		if otomatik: _yuru_emri(0, savasan())
+		return
+	# Sarma oturunca kapıdaki içeri girer.
+	if _sarma_sn > 5.0 and on.all(func(u): return u.yol.is_empty()):
+		var giren: Dictionary = on[0]
+		for u in on: if u.p.distance_to(_sarilan + Vector2(0, 7.0)) < giren.p.distance_to(_sarilan + Vector2(0, 7.0)): giren = u
+		if giren.p.distance_to(_sarilan + Vector2(0, 1.0)) > 1.5:
+			giren.yol = [_sarilan + Vector2(0, 3.8), _sarilan + Vector2(0, 1.0)]
+			s.soyle("Giriyorum, beni koruyun!", 2)
+
+## Sıra düzeninde çatışan manga birbirini kollar: aldığı hasar azalır.
+func _koruma_vur(u: Dictionary, g: float) -> void: super(u, g * .6)
+
 # --- Yaralı -------------------------------------------------------------------
 
 ## Vurulanın yanı sakinleşince iki arkadaşı koluna girer ve en yakın aracın arkasına götürür.
@@ -251,6 +381,7 @@ func _tasima(dt: float) -> void:
 				u.yol = _rota(u.p, w.p)
 			tasinan.append(t)
 			s.soyle("İki komando yaralıyı araca taşıyor.", 3)
+			Ses.telsiz_soz("r_personel_06")
 	for t in tasinan.duplicate():
 		var w: Dictionary = t.w
 		if t.k[0].yere or t.k[1].yere:
@@ -262,6 +393,7 @@ func _tasima(dt: float) -> void:
 				var en: Dictionary = zirhlar[0]
 				for a in zirhlar: if a.p.distance_to(w.p) < en.p.distance_to(w.p): en = a
 				t.arac = en
+				Ses.telsiz_soz("r_personel_10")
 				t.yol = _rota(w.p, arka(en))
 			else:
 				for u in t.k: if u.yol.is_empty(): u.yol = _rota(u.p, w.p)
@@ -305,7 +437,7 @@ func tahliye_iste() -> void:
 		u.erase("sira_yol")
 		u.yol = _rota(u.p, arka(zirhlar[u.arac_no]))
 	s.soyle("Komutan: Kamp temiz. Herkes araçlara.", 5)
-	Ses.telsiz()
+	Ses.telsiz_soz("r_komutan_11")
 
 func _tahliye_adim(dt: float) -> void:
 	if _donus > 0:
@@ -314,6 +446,8 @@ func _tahliye_adim(dt: float) -> void:
 		if _donus > 1.5: _konvoy_surus(SON_Z + 40.0, 6.0, dt)
 		if _donus > 6.0:
 			s.soyle("Karayel timi dönüşte. Görev tamam.", 5)
+			Ses.telsiz_soz("r_komutan_12")
+			Ses.telsiz_soz("r_merkez_06")
 			s._sonuc(true)
 		return
 	_yuru_bek += dt
@@ -334,6 +468,7 @@ func _tahliye_adim(dt: float) -> void:
 	if bekleyen == 0:
 		_donus = .01
 		s.soyle("Herkes içeride. Konvoy dönüyor.", 4)
+		Ses.telsiz_soz("r_personel_11")
 
 # --- Emirler ------------------------------------------------------------------
 
@@ -342,11 +477,14 @@ func arac_emri() -> void:
 	ilerliyor = not ilerliyor
 	otomatik = false
 	_dagildi = false
+	if ilerliyor: _dizilis = false
+	_sarilan = null
 	if not ilerliyor:
 		_birak_yuruyus()
+		Ses.telsiz_soz("r_komutan_06")
 		return s.soyle("Komutan: Dur. Araçların yanında bekle.", 2)
 	s.soyle("Komutan: Araçlarla birlikte ilerliyoruz. Aracın gölgesinde kalın.", 3)
-	Ses.telsiz()
+	Ses.telsiz_soz("r_komutan_05")
 
 func ates_emri() -> void:
 	arac_ates = not arac_ates
@@ -355,6 +493,7 @@ func ates_emri() -> void:
 ## Kamp ağzından sonrası yaya.
 func yaya() -> void:
 	ilerliyor = false
+	_dizilis = true
 	_birak_yuruyus()
 	ileri_git()
 
@@ -389,10 +528,10 @@ func dugmeler() -> Array:
 		["Araç ateşi", "hedef", ates_emri, "gri" if not hazir or mermi <= 0 else "turuncu" if arac_ates else "", 0, "%s · %d" % ["Serbest" if arac_ates else "Kapalı", mermi]],
 		["Sis at", "gaz", sis, "turuncu" if hazir and _sis_bek <= 0 else "gri", 0, "%d sn" % ceili(_sis_bek) if _sis_bek > 0 else "Perde"],
 		["El bombası", "hedef", el_bombasi, "turuncu" if hazir and eb_hak > 0 and _eb.is_empty() else "gri", 0, "%d adet" % eb_hak],
-		["Araçlara bin", "arac", tahliye_iste, "yesil" if not tahliye else "gri", 0, "Biniyorlar" if tahliye else "Hazır"] if bitti or tahliye else ["Kampa yürü", "ileri", yaya, "" if hazir else "gri", 0, "Araçsız"] if not yaya_ else ["Birleş" if kanat else "İki kola ayrıl", "hat", kol_emri, "" if hazir else "gri", 0, "Tek kol" if kanat else "Sol ve sağ"],
+		["Araçlara bin", "arac", tahliye_iste, "yesil" if not tahliye else "gri", 0, "Biniyorlar" if tahliye else "Hazır"] if bitti or tahliye else ["Kampa yürü", "ileri", yaya, "" if hazir else "gri", 0, "Araçsız"] if not yaya_ else ["Öncüyü değiştir", "hat", oncu_degis, "" if hazir else "gri", 0, "%d. manga önde" % (sira[0] + 1)],
 	]
 
-func imza() -> String: return "%s%s%s%d%d%s%s" % [ilerliyor, arac_ates, _arac_bitti(), mermi, tahliye_edilen, super(), evre]
+func imza() -> String: return "%s%s%s%d%d%s%s" % [ilerliyor, arac_ates, _arac_bitti(), mermi, tahliye_edilen, super(), evre + str(sira[0])]
 
 func durum() -> String:
 	if evre == "yol": return "Konvoy dağ yolunda"

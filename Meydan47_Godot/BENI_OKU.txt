@@ -1,3 +1,15 @@
+SÜRÜM 5.50.0
+- VIP koruma: başkanın binadan çıkmama hatası giderildi. Korumalar çıkıp çevreye bakar, takım elbiseli başkan
+  yürür, koruma kapıyı açar, başkan biner, kapı sesle kapanır ve araç esner.
+- VIP koruma: pusudan önce öncü aracın içinden sesli sinematik (direksiyon, gösterge, harita ekranı, telsiz),
+  fren, konvoyun durması, "Görev güncellendi" penceresi ve araç kapılarının açılması. "Geç" ile atlanır.
+- Uzak haritalarda (konvoy) kişilerin ve dumanın kamera açısına göre görünmez olması düzeltildi.
+- Karayel: konvoy dik yamaçtan değil düz yoldan geliyor. Tim dört mangayla ilerliyor; yalnız öndeki manga
+  çatışıyor ve binayı sarıyor. Konuşmalar, telsiz, ortam, kapı ve adım sesleri eklendi.
+- Silah, telsiz, fren ve kapı sesleri oyun genelinde kayıtlarla değişti.
+- Plan ekranındaki boş istihbarat seçimi ve ona bağlı rastgele olay kaldırıldı.
+- Yeni dosyalar: betik/konvoy_sinema.gd, ses/karayel/, ses/konusma/. Silinen: betik/tehdit.gd.
+
 MEYDAN 47 · GODOT 4.7.2 PROJESİ
 
 SÜRÜM 5.49.0

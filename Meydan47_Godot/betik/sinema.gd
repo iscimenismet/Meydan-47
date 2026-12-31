@@ -121,9 +121,13 @@ func _ugurlama() -> void:
 	var m: Vector2 = s.konvoy.makam.p
 	var e := Vector3(m.x, 0, m.y)
 	var fov := 46.0 * (1.2 if dikey else 1.0)
+	var kx: float = s.konvoy.konut_x - m.x      # konut kapısı makamın bu kadar sağında
 	planlar = [
-		{"sn": 4.6, "k0": e + Vector3(1.5, 6.2, 12.0), "k1": e + Vector3(3.6, 4.0, 8.0), "b0": e + Vector3(9.0, 1.0, .2), "b1": e + Vector3(2.2, .9, .4), "fov": fov},
-		{"sn": 3.0, "k0": e + Vector3(-9.0, 4.5, 8.0), "k1": e + Vector3(-11.0, 8.0, 11.0), "b0": e + Vector3(3.0, 1.0, 0), "b1": e + Vector3(3.0, 1.0, -2.0), "fov": fov},
+		# kapı ağzı: korumalar çıkar, çevreye bakar, konuk görünür
+		{"sn": 5.6, "k0": e + Vector3(kx - 9.0, 3.4, 8.5), "k1": e + Vector3(kx - 7.5, 2.4, 6.0), "b0": e + Vector3(kx - 1.0, 1.2, .4), "b1": e + Vector3(kx - 4.0, 1.2, .5), "fov": fov},
+		# aracın yanı: yürüyüş, kapı, biniş
+		{"sn": 7.6, "k0": e + Vector3(7.0, 2.4, 6.4), "k1": e + Vector3(5.2, 2.0, 4.6), "b0": e + Vector3(5.0, 1.1, .5), "b1": e + Vector3(1.3, 1.0, .2), "fov": fov},
+		{"sn": 2.2, "k0": e + Vector3(-9.0, 4.5, 8.0), "k1": e + Vector3(-11.0, 8.0, 11.0), "b0": e + Vector3(3.0, 1.0, 0), "b1": e + Vector3(3.0, 1.0, -2.0), "fov": fov},
 		{"sn": 3.4, "k0": e + Vector3(-5.0, 2.4, -19.0), "k1": e + Vector3(-4.0, 6.5, -15.0), "b0": e + Vector3(0, 1.0, -2.0), "b1": e + Vector3(0, 1.0, -12.0), "fov": fov, "kalkis": true}]
 	for a in s.konvoy._konvoy: _kaydir.append([a, a.p])
 	s.konvoy.toren.basla()

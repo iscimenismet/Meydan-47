@@ -63,29 +63,46 @@ func _konut() -> ArrayMesh:
 		b.kutu(-4.8, 0, z, .9, .8, .9, Color("55703a"), .6)
 	return b.bitir()
 
+# Uğurlamanın zaman çizelgesi (saniye). Sinema planları bu süreye göre kurulur.
+const CIKIS := 3.2            # konuk kapıda görünür
+const VARIS := 9.6            # araca varır
+const BINDI := 11.8
+const KAPANDI := 12.8
+const SON := 14.8
+
+var _dis_t := 0.0
+var _kapandi := false
+
 func basla() -> void:
 	acik = true
+	_kapandi = false
+	_dis_t = 0.0
 	var c: Vector2 = k.makam.p
-	_konuk = {"no": 7}
+	_konuk = {"no": 7, "takim_elbise": true, "adim": .85}
 	_ekip = s._ekip_kur("koruma", 4, Vector2(k.konut_x - 1.0, c.y + .6))
 	_adam = _ekip.u.duplicate()
 	# Arka sağ kapı: ön menteşeden dışarı açılır.
-	_kapi = Node3D.new()
+	_kapi = kapi_kur(1.15)
 	_kapi.position = Vector3(c.x + 1.3, 0, c.y + .1)
+	s.add_child(_kapi)
+	ilerle(0.0)
+
+## Menteşesi düğümün merkezinde olan araç kapısı: alt panel, kol ve cam çerçevesi.
+static func kapi_kur(boy: float) -> Node3D:
+	var n := Node3D.new()
 	var mat := StandardMaterial3D.new()
 	mat.albedo_color = Color("0b0d12")
 	mat.metallic = .7
 	mat.roughness = .25
-	for x in [[.62, .62], [1.3, .4]]:      # alt panel ve cam çerçevesi
+	for x in [[Vector3(.09, .62, boy), Vector3(0, .62, boy * .5)], [Vector3(.06, .06, boy - .1), Vector3(0, 1.4, boy * .5)], [Vector3(.06, .45, .06), Vector3(0, 1.16, boy - .06)], [Vector3(.14, .05, .2), Vector3(0, .86, boy - .22)]]:
 		var m := MeshInstance3D.new()
 		var kutu := BoxMesh.new()
-		kutu.size = Vector3(.09, x[1], 1.15) if x[0] < 1.0 else Vector3(.06, .06, 1.05)
+		kutu.size = x[0]
 		kutu.material = mat
 		m.mesh = kutu
-		m.position = Vector3(0, x[0] if x[0] < 1.0 else 1.4, .58)
-		_kapi.add_child(m)
-	s.add_child(_kapi)
-	ilerle(0.0)
+		m.position = x[1]
+		n.add_child(m)
+	return n
 
 ## Bir rolü iki nokta arasında yürütür: a anında a0'da, b anında a1'dedir.
 func _yuru(o: Dictionary, t: float, a: float, b: float, a0: Vector2, a1: Vector2) -> void:
@@ -95,41 +112,89 @@ func _yuru(o: Dictionary, t: float, a: float, b: float, a0: Vector2, a1: Vector2
 	o.hareket = t > a and t < b
 	if o.hareket: o.yon = atan2(-f.x, -f.y)
 
+func _dur(o: Dictionary, p: Vector2, yon: float) -> void:
+	o.p = p
+	o.hareket = false
+	o.yon = yon
+
 ## Filmin t. saniyesi.
 func ilerle(t: float) -> void:
 	if not acik: return
+	_dis_t = t
 	var c: Vector2 = k.makam.p
-	var z := c.y + .6
-	# Konuk: kapıdan çıkar, araca yürür, biner.
-	var v := {"p": Vector2.ZERO, "yon": PI / 2, "hareket": false}
-	if t < 3.0: _yuru(v, t, .2, 3.0, Vector2(k.konut_x - .9, z), Vector2(c.x + 2.35, z))
-	else: _yuru(v, t, 3.0, 3.6, Vector2(c.x + 2.35, z), Vector2(c.x + 1.1, z))
-	if t < 3.55: s._halk(_konuk, v.p, v.yon, 0.0, [Modeller.YURU if v.hareket else Modeller.DUR, 0.0, ""], ["kisa", 24, 1, 0, 0])
-	var kapi_acik := smoothstep(1.9, 2.7, t) - smoothstep(3.7, 4.3, t)
-	_kapi.rotation.y = kapi_acik * 1.15
-	# 0: kapıyı açan, 1-2: konuğun iki yanındakiler, 3: konut kapısında kalan.
+	var z := c.y + 1.1
+	var kapi := Vector2(k.konut_x - .5, z)          # konutun kapısı
+	var yan_kapi := Vector2(c.x + 1.9, c.y + 1.25)  # makamın kapı kolu
+	for u in _adam: u.erase("poz")
+	# Makamın kapısı: konuk yaklaşırken açılır, oturunca kapanır.
+	var acilis := smoothstep(8.4, 9.3, t) - smoothstep(12.0, KAPANDI, t)
+	_kapi.rotation.y = acilis * 1.15
+	if t >= KAPANDI and not _kapandi:
+		_kapandi = true
+		Ses.efekt("kapanis", .9)
+	# Kapı çarpınca süspansiyon bir kez esner.
+	var es := t - KAPANDI
+	k.makam.dugum.position.y = -.06 * sin(es * 16.0) * exp(-es * 5.0) if es > 0.0 and es < 1.0 else 0.0
+	# 0: kapıyı açan koruma.
 	var u: Dictionary = _adam[0]
-	if t < 4.4:
-		u.p = Vector2(c.x + 2.0, c.y - .35)
-		u.hareket = false
-		u.yon = -PI / 2 if t < 3.0 else 0.0
-	else: _yuru(u, t, 4.4, 5.8, Vector2(c.x + 2.0, c.y - .35), Vector2(c.x + 1.6, c.y - 1.9))
+	if t < 2.4: _dur(u, kapi + Vector2(0, -.6), PI / 2)
+	elif t < 6.0: _yuru(u, t, 2.4, 6.0, kapi + Vector2(0, -.6), yan_kapi)
+	elif t < 8.4: _dur(u, yan_kapi, -PI / 2)
+	elif t < 9.4:
+		_dur(u, yan_kapi + Vector2(.5, .9) * smoothstep(8.4, 9.4, t), PI / 2)      # kapıyı tutup kenara çekilir
+		u.poz = Modeller.ANONS
+	elif t < 12.0: _dur(u, yan_kapi + Vector2(.5, .9), PI * .35)
+	elif t < KAPANDI:
+		_dur(u, yan_kapi, PI / 2)
+		u.poz = Modeller.ANONS
+	else: _yuru(u, t, 13.0, 14.4, yan_kapi, Vector2(c.x + 1.6, c.y + 3.2))
+	# 1-2: önden çıkar, çevreyi kolaçan eder, konuğun iki yanında yürür.
 	for i in 2:
 		u = _adam[1 + i]
-		var yan := -1.1 if i == 0 else 1.1
-		if t < 3.4: _yuru(u, t, .5, 3.4, Vector2(k.konut_x - .4, z + yan), Vector2(c.x + 3.0, z + yan))
-		else: _yuru(u, t, 4.0, 6.6, Vector2(c.x + 3.0, z + yan), Vector2(c.x + 1.5, c.y + (-8.0 if i == 0 else 8.0)))
-	u = _adam[3]
-	u.p = Vector2(k.konut_x - 1.1, z - 1.9)
-	u.yon = PI / 2
-	u.hareket = false
+		var yan := -1.3 if i == 0 else -2.1       # yürüyüşte konuğun yol tarafında, kameraya göre arkasında
+		var bekle := Vector2(k.konut_x - (3.4 if i == 0 else 2.0), z + yan)
+		var yani := Vector2(c.x + (3.0 if i == 0 else 4.5), z + yan)
+		if t < 2.0: _yuru(u, t, .2, 2.0, kapi + Vector2(.2, yan * .4), bekle)
+		elif t < 3.8:
+			_dur(u, bekle, PI / 2 + sin(t * 2.6 + i * PI) * 1.3)      # başıyla sağı solu tarar
+			u.poz = Modeller.GOZLE
+		elif t < VARIS: _yuru(u, t, 3.8, VARIS, bekle, yani)
+		elif t < KAPANDI: _dur(u, yani, -PI / 2 if i == 0 else -PI / 2 + sin(t * 2.0) * .9)
+		else: _yuru(u, t, 13.0, 14.6, yani, Vector2(c.x + 1.5, c.y + (-8.0 if i == 0 else 8.0)))
+	# 3: konutun kapısında kalır.
+	_dur(_adam[3], kapi + Vector2(-.6, -1.9), PI / 2)
 	# Aracına varan içeri girer.
-	for x in [[_adam[0], 5.9], [_adam[1], 6.7], [_adam[2], 6.7]]:
+	for x in [[_adam[0], 14.4], [_adam[1], 14.6], [_adam[2], 14.6]]:
 		if t > x[1]: _ekip.u.erase(x[0])
+
+## Konuk her karede sahayla birlikte çizilir: ayrı çizilirse kalabalık sayacı sıfırlanınca görünmez olur.
+func ciz() -> void:
+	if not acik or _dis_t < CIKIS or _dis_t > BINDI: return
+	var t := _dis_t
+	var c: Vector2 = k.makam.p
+	var z := c.y + 1.1
+	var p := Vector2.ZERO
+	var yon := PI / 2
+	var poz := Modeller.DUR
+	var y := 0.0
+	var yanasma := Vector2(c.x + 2.2, z)
+	if t < VARIS:
+		p = Vector2(k.konut_x - .6, z).lerp(yanasma, (t - CIKIS) / (VARIS - CIKIS))
+		poz = Modeller.YURU
+	elif t < 10.8:      # başını eğip bir ayağını içeri atar
+		p = yanasma.lerp(Vector2(c.x + 1.35, c.y + .65), smoothstep(VARIS, 10.8, t))
+		poz = Modeller.EGIL_YURU
+	else:      # koltuğa oturur, öteki ayağını çeker
+		p = Vector2(c.x + 1.35, c.y + .65).lerp(Vector2(c.x + .7, c.y + .4), smoothstep(10.8, BINDI, t))
+		yon = lerpf(PI / 2, 0.0, smoothstep(10.8, 11.6, t))
+		poz = Modeller.OTUR
+		y = .12
+	s._halk(_konuk, p, yon, y, [poz, t * .5, ""], ["kisa", 25, 1, 1])
 
 func bitir() -> void:
 	if not acik: return
 	acik = false
+	k.makam.dugum.position.y = 0.0
 	_kapi.queue_free()
 	s.ekipler.erase(_ekip)
 	s._harf_no -= 1

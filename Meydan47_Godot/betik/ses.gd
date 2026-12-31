@@ -1,5 +1,16 @@
 extends Node
-## Bütün sesler çalışma anında üretilir, ses dosyası gerekmez.
+## Seslerin çoğu çalışma anında üretilir. Kayıtlar ses/ altındadır: görevli uyarıları, sinematik
+## replikleri (ses/konusma) ve dağ operasyonu paketi (ses/karayel: telsiz, ortam, efekt, adım).
+
+# Paketteki repliklerin sözleri; altyazı buradan yazılır.
+const SOZ := {
+	"d_komutan_02": "Arkadaşlar, hazır olun.", "d_komutan_03": "Geldik. Herkes araçtan insin.", "d_komutan_04": "Beni takip edin.",
+	"d_komutan_09": "Herkes durum bildirsin.", "d_personel_01": "Emredersiniz komutanım.", "d_personel_02": "Personel hazır.",
+	"d_personel_04": "Geliyorum.", "d_personel_05": "Burada bekliyorum.", "d_personel_07": "İyiyim komutanım!",
+	"d_personel_10": "Yaralıyla ilgileniyorum.", "r_komutan_01": "Merkez, Karayel intikal hâlinde.",
+	"r_merkez_01": "Karayel, merkez dinlemede.", "r_merkez_02": "Anlaşıldı Karayel. Görev bölgesine yaklaşıyorsunuz.",
+	"r_merkez_04": "Destek aracı yolda."}
+const ADIM := ["bot1", "bot2", "bot3", "bot4", "bot5", "bot6"]
 
 const HZ := 22050
 var _kanal: Array[AudioStreamPlayer] = []
@@ -57,6 +68,7 @@ var _son_g := {}
 func gurultu(ad: String, sn: float, tiz: float, ses := .3, gecikme := 0.0) -> void:
 	if not Oyun.k.ses or DisplayServer.get_name() == "headless": return
 	if gecikme > 0: await get_tree().create_timer(gecikme).timeout
+	if ad == "silah" and sn < .3: return _atis(ses)      # tüfek ve tabanca: kayıt; patlamalar üretilir
 	var t := Time.get_ticks_msec()
 	if t - _son_g.get(ad, -999) < 70: return
 	_son_g[ad] = t
@@ -78,6 +90,43 @@ func gurultu(ad: String, sn: float, tiz: float, ses := .3, gecikme := 0.0) -> vo
 		_bellek[anahtar] = _dalga(d)
 	_cal(_bellek[anahtar], ses)
 
+## Paketten tek seferlik efekt.
+func efekt(ad: String, ses := 1.0, gecikme := 0.0) -> void:
+	if not Oyun.k.ses or DisplayServer.get_name() == "headless": return
+	if gecikme > 0: await get_tree().create_timer(gecikme).timeout
+	_cal(kayit(ad), ses)
+
+func kayit(ad: String) -> AudioStream: return load("res://ses/karayel/%s.ogg" % ad)
+
+func adim_sesi(ses := .3) -> void: efekt(ADIM[randi() % ADIM.size()], ses)
+
+## Silah sesi uzun yankılıdır; öteki sesleri boğmasın diye kendi kanallarında ve seyrek çalar.
+var _atici: Array[AudioStreamPlayer] = []
+var _atis_an := 0
+func _atis(ses: float) -> void:
+	var an := Time.get_ticks_msec()
+	if an - _atis_an < 140: return
+	_atis_an = an
+	if _atici.is_empty():
+		for i in 4:
+			var p := AudioStreamPlayer.new()
+			add_child(p)
+			_atici.append(p)
+	var z := randf()
+	_sira = (_sira + 1) % _atici.size()
+	var c := _atici[_sira % _atici.size()]
+	c.stream = kayit("uzak" if z < .12 else "seri" if z < .35 else "tek")
+	c.pitch_scale = randf_range(.94, 1.07)
+	c.volume_db = linear_to_db(ses)
+	c.play()
+
+## Telsiz replikleri sıraya girer, üst üste binmez.
+var _kuyruk: Array = []
+var _telsizci: AudioStreamPlayer
+func telsiz_soz(ad: String) -> void:
+	if not Oyun.k.ses or DisplayServer.get_name() == "headless": return
+	if _kuyruk.size() < 3 and not ad in _kuyruk: _kuyruk.append(ad)
+
 func _cal(w: AudioStream, ses: float) -> void:
 	_sira = (_sira + 1) % _kanal.size()
 	_kanal[_sira].stream = w
@@ -90,7 +139,11 @@ func motor(ad: String, ses: float) -> void:
 	if not Oyun.k.ses or DisplayServer.get_name() == "headless": return
 	if not _motor.has(ad):
 		var p := AudioStreamPlayer.new()
-		p.stream = _motor_dalga(ad)
+		if ad.begins_with("k:"):      # paketteki ortam döngüsü
+			var w: AudioStreamOggVorbis = kayit(ad.substr(2))
+			w.loop = true
+			p.stream = w
+		else: p.stream = _motor_dalga(ad)
 		add_child(p)
 		_motor[ad] = {"p": p, "simdi": 0.0, "hedef": 0.0, "kare": -1}
 	var m: Dictionary = _motor[ad]
@@ -99,6 +152,14 @@ func motor(ad: String, ses: float) -> void:
 	m.kare = kare
 
 func _process(dt: float) -> void:
+	if not _kuyruk.is_empty():
+		if _telsizci == null:
+			_telsizci = AudioStreamPlayer.new()
+			add_child(_telsizci)
+		if not _telsizci.playing:
+			efekt("tus", .5)
+			_telsizci.stream = kayit(_kuyruk.pop_front())
+			_telsizci.play()
 	for m in _motor.values():
 		var hedef: float = m.hedef if Engine.get_process_frames() - m.kare < 4 and Oyun.k.ses else 0.0
 		m.simdi = move_toward(m.simdi, hedef, dt * 1.4)
@@ -139,14 +200,45 @@ func soz(ad: String, ses := .8) -> void:
 	if not Oyun.k.ses or DisplayServer.get_name() == "headless": return
 	if not _soz.has(ad): _soz[ad] = load("res://ses/%s.wav" % ad)
 	if _soz[ad] != null: _cal(_soz[ad], ses)
+## Sinematik repliği: ses/konusma içindeki kayıt (kaynak/ses/konusma.py üretir). Dönen: süre, kayıt yoksa 0.
+var _replik: AudioStreamPlayer
+func konus(kim: String, metin: String, ses := 1.0) -> float:
+	sus()
+	var yol := "res://ses/konusma/%s.ogg" % (kim + metin).md5_text().left(10)
+	if not ResourceLoader.exists(yol): return 0.0
+	var w: AudioStream = load(yol)
+	if Oyun.k.ses and DisplayServer.get_name() != "headless":
+		if _replik == null:
+			_replik = AudioStreamPlayer.new()
+			add_child(_replik)
+		_replik.stream = w
+		_replik.volume_db = linear_to_db(ses)
+		_replik.play()
+	return w.get_length()
+func sus() -> void:
+	_kuyruk.clear()
+	if _telsizci != null: _telsizci.stop()
+	if _replik != null: _replik.stop()
+
+## Paketten sinematik repliği; dönen süre. Telsiz ve sinematik aynı anda konuşmaz.
+func repliki_cal(ad: String) -> float:
+	sus()
+	var w := kayit(ad)
+	if Oyun.k.ses and DisplayServer.get_name() != "headless":
+		if _replik == null:
+			_replik = AudioStreamPlayer.new()
+			add_child(_replik)
+		_replik.stream = w
+		_replik.volume_db = 0.0
+		_replik.play()
+	return w.get_length()
+
 func uyari(jandarma := false) -> void: soz("jandarma" if jandarma else "polis", .95)
 func flas_de() -> void: soz("flas", .9)
 
 func tik() -> void: ton(500, 620, .07, .2)
 func hata() -> void: ton(210, 150, .16)
-func telsiz() -> void:
-	ton(880, 905, .12)
-	ton(1120, 1040, .15, .35, .11)
+func telsiz() -> void: efekt("bip", .45)
 func para() -> void:
 	ton(880, 1180, .09)
 	ton(1320, 1560, .13, .3, .07)

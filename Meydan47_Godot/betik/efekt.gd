@@ -129,7 +129,7 @@ func _katman(ad: String, m: Mesh, n: int, kod: String, sira: int, doku: Texture2
 	for i in n:
 		mm.set_instance_transform(i, bos)
 		mm.set_instance_custom_data(i, Color(-99, .1, 0, 0))
-	mm.custom_aabb = AABB(Vector3(-200, -5, -200), Vector3(400, 60, 400))
+	mm.custom_aabb = AABB(Vector3(-900, -10, -900), Vector3(1800, 120, 1800))
 	var d := MultiMeshInstance3D.new()
 	d.multimesh = mm
 	d.material_override = mt

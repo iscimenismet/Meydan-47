@@ -1525,6 +1525,19 @@ func _sinema_ac(r) -> void:
 	sinema.bitti.connect(_sinema_kapat)
 	sinema.kur(saha, kam, dikey, gordu, _pay(), telefon)
 
+## Konvoy pusuya yaklaşınca araç içi sinematik; bitince pusu başlar.
+func _pusu_filmi() -> void:
+	arka.visible = false
+	ust.visible = false
+	sinema = KonvoySinema.new()
+	add_child(sinema)
+	sinema.bitti.connect(_sinema_kapat)
+	sinema.kur(saha, kam, dikey, false, _pay(), telefon)
+
+func _gorev_guncellendi() -> void:
+	saha.konvoy.bildir = false
+	pencere("GÖREV GÜNCELLENDİ", "[center][b]PUSU[/b][/center]\n\nKonuğun güvenliğini sağla.\nKonvoydaki personeli koru.\nYolu açıp konuğu bölgeden güvenle çıkar.", [["Devam", kapat_pencere, "ana"]])
+
 func _sinema_kapat() -> void:
 	if sinema == null: return
 	sinema.queue_free()
@@ -1535,10 +1548,10 @@ func _sinema_kapat() -> void:
 	if saha != null and ekran == "saha": _saha_hazir()
 
 func _saha_hazir() -> void:
+	if saha.konvoy != null and saha.konvoy.uzun and saha.konvoy.evre == "yol": saha.konvoy.film_iste = Oyun.k.sinema == 1
 	# İlk vardiyada oyuncu önce oyunu tanır; sonrasında menüden kapatılabilir.
 	if GorevPlani.buyuk(saha) and Oyun.k.get("plan", true) and Oyun.k.vardiya != 1 and not saha.has_meta("planlandi"):
 		saha.set_meta("planlandi", true)
-		saha.tehdit = Tehdit.new(saha, GorevPlani.tur(saha))
 		# Aynı olay yeniden deneniyorsa brifing bir daha izletilmez; plan yine yapılır.
 		var row = Oyun.saha_ihbari if saha.op < 0 else null
 		if row != null and row.has("brif"): _plan_penceresi(0, "")
@@ -1575,73 +1588,6 @@ func _plan_penceresi(i: int, cevap: String) -> void:
 	if i == 0: d.append(["Brifingi tekrar izle", func(): _brifing(func(_x): _plan_penceresi(0, "")), "yesil"])
 	d.append(["Plansız gir", kapat_pencere, ""])
 	pencere("%s · %d / %d" % [GorevPlani.baslik(saha), i + 1, l.size()], once + "[b]%s:[/b] “%s”" % [l[i].kim, l[i].soz], d)
-
-## Görev ortasındaki olay: kamera oraya atlar, zaman ağırlaşır; tedbir yoksa oyuncu karar verir.
-var _olay: Control
-var _olay_no := 0
-var _olay_geri := {}
-func _olay_sil() -> void:
-	if is_instance_valid(_olay):
-		if _olay.get_parent() != null: _olay.get_parent().remove_child(_olay)
-		_olay.queue_free()
-	_olay = null
-	if not _olay_geri.is_empty():
-		hedef = _olay_geri.hedef
-		uzaklik = _olay_geri.uzaklik
-		izle = _olay_geri.izle
-		_olay_geri = {}
-
-func _olay_yenile() -> void:
-	var t: Tehdit = saha.tehdit if saha != null else null
-	if t == null or t.acik == null or saha.asama == "son":
-		if _olay != null: _olay_sil()
-		return
-	if t.acik.no == _olay_no and is_instance_valid(_olay):
-		if not t.acik.iyi:
-			var c: ProgressBar = _olay.get_meta("cubuk")
-			c.value = t.acik.sn / Tehdit.SURE
-		return
-	_olay_sil()
-	_olay_no = t.acik.no
-	_olay_geri = {"hedef": hedef, "uzaklik": uzaklik, "izle": izle}
-	izle = false
-	hedef = t.acik.p + Vector2(0, 2)
-	uzaklik = minf(uzaklik, 30.0 if dikey else 24.0)
-	var renk := Color("4cd07d") if t.acik.iyi else Color("ff5a4e")
-	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 6)
-	var bas := A.baslik(t.acik.ad, 30, renk)
-	bas.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	v.add_child(bas)
-	v.add_child(A.etiket(t.acik.soz, 16, Color.WHITE, true))
-	var p := PanelContainer.new()
-	if not t.acik.iyi:
-		var c := ProgressBar.new()
-		c.show_percentage = false
-		c.max_value = 1.0
-		c.value = 1.0
-		c.custom_minimum_size.y = 8
-		v.add_child(c)
-		p.set_meta("cubuk", c)
-		for i in t.acik.sec.size():
-			var b := A.dugme(t.acik.sec[i], func(): t.sec(i), "ana" if i == 0 else "")
-			b.custom_minimum_size.y = 46
-			v.add_child(b)
-	var st := A.kutu(Color(.04, .08, .16, .95), 14, renk, 12)
-	st.set_border_width_all(3)
-	p.add_theme_stylebox_override("panel", st)
-	p.add_child(v)
-	arka.add_child(p)
-	_olay = p
-	var yerles := func():
-		if not is_instance_valid(p): return
-		var w := minf(440, arka.size.x - 24)
-		p.size = Vector2(w, p.get_combined_minimum_size().y)
-		p.position = Vector2((arka.size.x - w) * .5, arka.size.y - p.size.y - (170 if t.acik == null or t.acik.iyi else 12))
-	p.minimum_size_changed.connect(yerles)
-	yerles.call_deferred()
-	p.modulate.a = 0.0
-	p.create_tween().tween_property(p, "modulate:a", 1.0, .2)
 
 ## Harita üzerinde anlatım: kamera duraktan durağa gider, alttaki kutuda komutan anlatır.
 ## sec boş değilse her durakta o düğme çıkar (nişancı odası seçimi).
@@ -1769,7 +1715,6 @@ func _saha_kapat() -> void:
 	_anlat_kapat()
 	_anlat_son = []
 	_yerlesim_sira = false
-	_olay_sil()
 	if is_instance_valid(_karar_kutu): _karar_kutu.queue_free()
 	if is_instance_valid(_ders_kutu): _ders_kutu.queue_free()
 	if not _son.is_empty():
@@ -2904,7 +2849,6 @@ func _saha_sonu(s: Dictionary) -> void:
 	if g.guven < 0 and r.yontem in ["baton", "plastic", "gas"]: t += "\nZor kullanmak güveni düşürdü. Sakinleştir artırır."
 	t += "\n[color=#ffd257]%s · %d deneyim · Güven %s[/color]" % [Oyun.lira(g.para), g.xp, Oyun.isaret(g.guven)]
 	if saha.plan.has("ozet"): t += "\n[color=#8fd0ff]Plan:[/color] " + ", ".join(saha.plan.ozet)
-	if saha.tehdit != null and saha.tehdit.sonuc != "": t += "\n[color=#ffd257]%s[/color]" % saha.tehdit.sonuc
 	t += _siradaki_hedef()
 	Ses.zafer()
 	var metin := "Meydan 47 · %s %s · %d sn" % [saha.q.name, "★".repeat(s.stars) + "☆".repeat(maxi(0, 3 - s.stars)), s.sure]
@@ -3251,16 +3195,16 @@ func _process(dt: float) -> void:
 		"saha":
 			if saha == null: return
 			if not acik and not durdu and not yerlesim:
-				saha.ilerlet(dt * hiz * (.3 if saha.tehdit != null and saha.tehdit.acik != null else .15 if saha.kapi != null and saha.kapi.acik != null else .25 if saha.karar != null and saha.karar.acik != null else 1.0))
+				saha.ilerlet(dt * hiz * (.15 if saha.kapi != null and saha.kapi.acik != null else .25 if saha.karar != null and saha.karar.acik != null else 1.0))
 				if saha.kapi != null: saha.kapi.say(dt)
 				if saha.karar != null: saha.karar.say(dt)
-				if saha.tehdit != null: saha.tehdit.say(dt)
 				if saha.op < 0: Oyun.vardiya_adimi(dt * hiz * .25, false)
+				if saha.konvoy != null and saha.konvoy.film_bekle: return _pusu_filmi()
+				if saha.konvoy != null and saha.konvoy.bildir and saha.konvoy.evre == "pusu": _gorev_guncellendi()
 			if saha == null: return
 			saha.ciz()
 			_kapi_paneli_yenile()
 			_karar_paneli_yenile()
-			_olay_yenile()
 			# Ekran döndü ya da şehre gidilip dönüldü: brifing kaldığı duraktan sürer.
 			if not _anlat_son.is_empty() and not (is_instance_valid(_anlat) and _anlat.is_inside_tree()) and not pencere_acik():
 				_anlat_goster.callv(_anlat_son)

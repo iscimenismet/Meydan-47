@@ -1718,6 +1718,12 @@ static func figur(tip := "", sade := false) -> ArrayMesh:
 	b.boru(Vector3(.335, .3, 0), Vector3(.335, .62, 0), Vector2(.026, .026), Vector2(.026, .026), Color("c9302c"), 7, 0, 15, 6)
 	b.boru(Vector3(.335, .12, 0), Vector3(.335, .3, 0), Vector2(.012, .012), Vector2(.05, .05), Color("ff6a4a"), 7, 9, 15, 6)
 	b.boru(Vector3(.335, .2, 0), Vector3(.335, .31, 0), Vector2(.02, .02), Vector2(.03, .03), Color("fff0c0"), 7, 9, 15, 5)
+	# takım elbise (konuk): beyaz gömlek, yaka ve kırmızı kravat; ceket gömlek rengiyle boyanır
+	if tip.ends_with(":takim"):
+		b.kutu(Vector3(0, 1.09, -.163), Vector3(.13, .22, .012), Color("f2f4f7"), 0)
+		b.kutu(Vector3(0, 1.075, -.172), Vector3(.038, .2, .012), Color("b3202c"), 0)
+		b.kutu(Vector3(0, 1.185, -.16), Vector3(.07, .045, .03), Color("b3202c"), 0)
+		for x in [-1.0, 1.0]: b.kutu(Vector3(x * .082, 1.11, -.168), Vector3(.045, .2, .012), Color("141925"), 0)
 	var m := b.bitir()
 	for i in m.get_surface_count(): m.surface_set_material(i, _figur_mat(i == 1))
 	_bellek[ad] = m
