@@ -36,6 +36,7 @@ func boy(p: Vector2) -> float: return nok(p).distance_to(nok(p, 1.0))
 func etiket(p: Vector2, yazi: String, renk: Color, b := 15) -> Rect2:
 	var g := Arayuz.baslik_font.get_string_size(yazi, HORIZONTAL_ALIGNMENT_LEFT, -1, b)
 	var r := Rect2(p - Vector2(g.x / 2 + 8, g.y / 2 + 1), Vector2(g.x + 16, g.y + 2))
+	if r.position.y < 66.0 and r.position.x < size.x * .62: return Rect2()      # sol üstteki görev başlığının üstüne binmez
 	draw_style_box(_kutu(renk), r)
 	draw_string(Arayuz.baslik_font, Vector2(r.position.x + 8, p.y + b * .34), yazi, HORIZONTAL_ALIGNMENT_LEFT, -1, b)
 	return r

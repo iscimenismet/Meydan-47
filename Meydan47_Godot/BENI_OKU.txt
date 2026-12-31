@@ -1,3 +1,11 @@
+SÜRÜM 5.51.0
+- VIP pusu: arkadan araç gelince ekibin bir bölümü geriye dönüp arkayı tutuyor.
+- Yunus motosikletlerinde artık araç kapısı açılmıyor; araç içi film motosikletin değil ilk binek aracın içinde geçiyor.
+- Makam kapısına cam eklendi, kapalı kapının çerçevesi tavandan taşmıyor, konuk binerken dışarıda ayak kalmıyor.
+- Araç içi: ön cam ve güneş bandı, dikiz aynasında arkadaki araç, görünen kadranlar, dikey ekranda daha geniş açı.
+- Düzeltme: korumalar makam aracının köşesine takılmıyor; etiketler görev başlığının üstüne binmiyor;
+  sağlam saldırganların üstündeki üst üste "100" yazıları kaldırıldı.
+
 SÜRÜM 5.50.0
 - VIP koruma: başkanın binadan çıkmama hatası giderildi. Korumalar çıkıp çevreye bakar, takım elbiseli başkan
   yürür, koruma kapıyı açar, başkan biner, kapı sesle kapanır ve araç esner.

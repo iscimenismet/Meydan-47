@@ -102,6 +102,20 @@ static func kapi_kur(boy: float) -> Node3D:
 		m.mesh = kutu
 		m.position = x[1]
 		n.add_child(m)
+	# Camsız çerçeve boşluk gibi görünüyordu: cam ve ön dikme.
+	var cam := StandardMaterial3D.new()
+	cam.albedo_color = Color(.09, .12, .17, .82)
+	cam.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	cam.roughness = .08
+	cam.metallic = .5
+	for x in [[Vector3(.025, .46, boy - .1), Vector3(0, 1.16, boy * .5), cam], [Vector3(.06, .48, .06), Vector3(0, 1.16, .07), mat]]:
+		var m := MeshInstance3D.new()
+		var kutu := BoxMesh.new()
+		kutu.size = x[0]
+		kutu.material = x[2]
+		m.mesh = kutu
+		m.position = x[1]
+		n.add_child(m)
 	return n
 
 ## Bir rolü iki nokta arasında yürütür: a anında a0'da, b anında a1'dedir.
@@ -129,6 +143,7 @@ func ilerle(t: float) -> void:
 	# Makamın kapısı: konuk yaklaşırken açılır, oturunca kapanır.
 	var acilis := smoothstep(8.4, 9.3, t) - smoothstep(12.0, KAPANDI, t)
 	_kapi.rotation.y = acilis * 1.15
+	_kapi.visible = acilis > .02      # kapalıyken çerçevesi tavandan taşmasın
 	if t >= KAPANDI and not _kapandi:
 		_kapandi = true
 		Ses.efekt("kapanis", .9)
@@ -142,11 +157,11 @@ func ilerle(t: float) -> void:
 	elif t < 8.4: _dur(u, yan_kapi, -PI / 2)
 	elif t < 9.4:
 		_dur(u, yan_kapi + Vector2(.5, .9) * smoothstep(8.4, 9.4, t), PI / 2)      # kapıyı tutup kenara çekilir
-		u.poz = Modeller.ANONS
+		u.poz = Modeller.TASI
 	elif t < 12.0: _dur(u, yan_kapi + Vector2(.5, .9), PI * .35)
 	elif t < KAPANDI:
 		_dur(u, yan_kapi, PI / 2)
-		u.poz = Modeller.ANONS
+		u.poz = Modeller.TASI
 	else: _yuru(u, t, 13.0, 14.4, yan_kapi, Vector2(c.x + 1.6, c.y + 3.2))
 	# 1-2: önden çıkar, çevreyi kolaçan eder, konuğun iki yanında yürür.
 	for i in 2:
@@ -184,11 +199,9 @@ func ciz() -> void:
 	elif t < 10.8:      # başını eğip bir ayağını içeri atar
 		p = yanasma.lerp(Vector2(c.x + 1.35, c.y + .65), smoothstep(VARIS, 10.8, t))
 		poz = Modeller.EGIL_YURU
-	else:      # koltuğa oturur, öteki ayağını çeker
+	else:      # eğilip içeri süzülür
 		p = Vector2(c.x + 1.35, c.y + .65).lerp(Vector2(c.x + .7, c.y + .4), smoothstep(10.8, BINDI, t))
-		yon = lerpf(PI / 2, 0.0, smoothstep(10.8, 11.6, t))
-		poz = Modeller.OTUR
-		y = .12
+		poz = Modeller.EGIL_YURU      # oturma pozu kapıdan dışarı taşan bir ayak bırakıyordu
 	s._halk(_konuk, p, yon, y, [poz, t * .5, ""], ["kisa", 25, 1, 1])
 
 func bitir() -> void:

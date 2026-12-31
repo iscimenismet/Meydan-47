@@ -7,6 +7,7 @@ extends RefCounted
 const PUSU_Z := 0.0               # makam aracı buraya varınca pusu patlar
 const KESEN_Z := -32.0            # yolu kesen kamyonun durduğu yer
 const HIZ := 8.0
+const BINEK := [0, 8, 9, 18, 22, 32, 36]      # kapısı yana açılan araçlar; motosiklet ve zırhlıya kapı takılmaz
 # Yoldaki sürüş: ad, hız, pusu patladığında öndeki aracın yeri (dikkatli giden geride durur).
 const SURUS := [["Normal", 8.0, -8.0], ["Hızlı", 13.0, -12.0], ["Dikkatli", 5.5, -2.0]]
 const ARALIK := [["Sıkı", 7.5], ["Açık", 10.0]]
@@ -263,7 +264,7 @@ func film_bitti() -> void:
 func _kapilari_ac() -> void:
 	_kapi_an = s._zaman
 	for a in _konvoy:
-		if a == makam: continue
+		if not a.tip in BINEK: continue
 		var en: float = s._olcu(a.tip).x * .5
 		for yon_ in [-1.0, 1.0]:
 			var n := Toren.kapi_kur(1.1)
@@ -360,7 +361,7 @@ func _ekipleri_indir() -> void:
 func _siper(e: Dictionary, merkez: Vector2) -> void:
 	for i in e.u.size():
 		var u: Dictionary = e.u[i]
-		if u.yere: continue
+		if u.yere or u.has("arka") and not ileri: continue
 		var x := -yan if yan != 0 else (-1.0 if i % 2 == 0 else 1.0)
 		# Aracın iki ucunda, korunan tarafta: ateş ederken gövdenin üstünden değil köşesinden bakarlar.
 		var arac: Dictionary = e.kaynak if e.kaynak != null else makam
@@ -372,6 +373,13 @@ func _siper(e: Dictionary, merkez: Vector2) -> void:
 			var h = _en_yakin(u.p)
 			if h != null: yer = u.p.move_toward(h.p, maxf(0.0, u.p.distance_to(h.p) - 9.0))
 		u.yol = [Vector2(clampf(yer.x, -12, 12), yer.y)]
+		# Aracın öte yanına geçecekse köşesinden dolanır: çaprazdan yürüyen köşeye takılıp kalıyordu.
+		var en: float = (2.02 if is_same(arac, makam) else s._olcu(arac.tip).x) * .5 + .75
+		var yanda: float = u.p.x - arac.p.x
+		if absf(u.p.y - arac.p.y) < yarim and absf(yanda) > .5 and signf(yanda) != signf(yer.x - arac.p.x):
+			var uc: float = arac.p.y + signf(yer.y - arac.p.y) * (yarim + .7)
+			u.yol.push_front(Vector2(arac.p.x - signf(yanda) * en, uc))
+			u.yol.push_front(Vector2(arac.p.x + signf(yanda) * en, uc))
 
 ## Yakınında silahlı kalmayan ekip başka araca yığılı durmaz: kendi aracının siperine döner.
 func _araclara_don() -> void:
@@ -382,6 +390,8 @@ func _araclara_don() -> void:
 		if l.is_empty() or l.any(func(u): return not u.yol.is_empty() or u.p.distance_to(merkez) < 7.0): continue
 		if l.any(func(u): return _gorulen(u.p, MENZIL) != null): continue
 		_siper(e, merkez)
+	if _gelen.get("indi", false) and _arkada().is_empty():      # arka temizlendi: herkes yerine döner
+		for u in korumalar(): u.erase("arka")
 
 ## Olduğu yerden kimseyi göremeyen görevli beklemez: saldırganı gören en yakın araç siperine koşar.
 func _yardima(u: Dictionary) -> void:
@@ -453,7 +463,7 @@ func _hat(bas: Vector2, son: Vector2, haric = null) -> Dictionary:
 		if a.hava or haric != null and is_same(a, haric): continue
 		var makam_: bool = is_same(a, makam)
 		var o: Vector2 = Vector2(2.02, 5.8) if makam_ else s._olcu(a.tip)
-		kutular.append([a.p, a.dugum.rotation.y, o * .5, 1.5 if makam_ else float(Modeller.ARAC[a.tip][2])])
+		kutular.append([a.p, a.dugum.rotation.y, o * .5, 1.5 if makam_ else float(Modeller.ARAC[a.tip][2]) if Modeller.ARAC.has(a.tip) else 1.1])      # motosikletin kaydı yok: alçak engel
 	var en := 2.0
 	var yuk := 0.0
 	for k_ in kutular:
@@ -489,9 +499,10 @@ func _mermi(bas: Vector2, son: Vector2, h: Dictionary, kirmizi: bool) -> void:
 	Ses.gurultu("silah", .28, .35, .5)
 
 ## Görülen en yakın saldırgan; işaretlenen görülüyorsa o.
-func _gorulen(p: Vector2, menzil: float, haric = null):
+func _gorulen(p: Vector2, menzil: float, haric = null, arkaya := false):
 	var l := canli().filter(func(d): return p.distance_to(d.p) < menzil)
-	l.sort_custom(func(a, b): return p.distance_squared_to(a.p) < p.distance_squared_to(b.p))
+	# Arkayı tutanlar önce arkadakilere bakar.
+	l.sort_custom(func(a, b): return p.distance_squared_to(a.p) < p.distance_squared_to(b.p) if not arkaya or (a.p.y > p.y) == (b.p.y > p.y) else a.p.y > p.y)
 	if odak != null and odak.can > 0 and l.has(odak): l.push_front(odak)
 	for d in l: if _hat(p, d.p, haric).acik: return d
 	return null
@@ -540,7 +551,7 @@ func _catisma(dt: float) -> void:
 		_araclara_don()
 	for u in korumalar():
 		u.at_bek = u.get("at_bek", randf_range(.3, 1.2)) - dt
-		if u.at_bek <= 0 or not u.has("hed") or u.hed == null or u.hed.can <= 0: u.hed = _gorulen(u.p, MENZIL)
+		if u.at_bek <= 0 or not u.has("hed") or u.hed == null or u.hed.can <= 0: u.hed = _gorulen(u.p, MENZIL, null, u.has("arka"))
 		var h = u.hed
 		u.bos = u.get("bos", 0.0) + dt if h == null and u.yol.is_empty() and evre == "pusu" else 0.0
 		if h == null:
@@ -670,11 +681,31 @@ func _gelen_adim(dt: float) -> void:
 	_gelen.indi = true
 	_engel_ekle(_gelen.dugum, _gelen.p, PI / 2)
 	for i in TAKVIYE_SAYI:
-		var x := (1.0 if i % 2 else -1.0) * (2.9 + (i / 2) * .6)
-		var d := _dusman(Vector2(x, _gelen.z + .6))
-		d.hedef_yer = Vector2(x, _gelen.z + 1.0 + (i / 2) * .55)
+		var x := (1.0 if i % 2 else -1.0) * (.6 + (i / 2) % 2 * 1.3)
+		var d := _dusman(Vector2(x, _gelen.z + .9))
+		d.hedef_yer = Vector2(x, _gelen.z + 1.7 + (i / 4) * 1.3)      # arabayı kendine siper eder
 		d.yol = [d.hedef_yer]
 		dusman.append(d)
+	if uzun: _arkaya_don()
+
+## Arkadan gelenler için ekibin bir bölümü ayrılır: en geridekiler kuyruk aracının iki yanına dizilip arkayı tutar.
+func _arkaya_don() -> void:
+	if evre != "pusu": return
+	var l := korumalar()
+	l.sort_custom(func(a, b): return a.p.y > b.p.y)
+	var son: Dictionary = makam
+	for a in _konvoy: if a.p.y > son.p.y: son = a
+	var yarim: float = (5.8 if is_same(son, makam) else s._olcu(son.tip).y) * .5
+	var en: float = (2.02 if is_same(son, makam) else s._olcu(son.tip).x) * .5
+	for i in mini(8, l.size() * 2 / 5):
+		var u: Dictionary = l[i]
+		u.arka = true
+		u.siper = true
+		u.erase("hed")
+		u.yol = [son.p + Vector2((-1.0 if i % 2 else 1.0) * (en + .5 + (i / 2) % 2 * .9), yarim * .6 - (i / 4) * 1.4)]
+	s.soyle("Arka taraf! Ekibin bir bölümü geriye dönüp arkayı tutuyor.", 4)
+
+func _arkada() -> Array: return canli().filter(func(d): return d.p.y > makam.p.y + 6.0)
 
 ## Saldırganlar ara ara el bombası atar. Siperdeki ekip daha az etkilenir.
 func _bombala(dt: float) -> void:
@@ -855,6 +886,7 @@ func yolu_ac() -> void:
 		for u in e.u:
 			if u.yere: continue
 			u.siper = false
+			u.erase("arka")
 			var bin: Dictionary = arac
 			if u.p.distance_to(arac.p) > 8.0:
 				for a in _gidecek: if u.p.distance_to(a.p) < u.p.distance_to(bin.p): bin = a
@@ -1023,6 +1055,7 @@ func ciz_ust(u) -> void:
 		u.etiket(u.nok(d.p, 5.0), "Keskin nişancı", Color("b42839"), 14)
 	if evre == "kacis" and artci_toplam > 0: _artci_gostergesi(u)
 	for d in canli():
+		if d.can >= 100.0 and odak != d: continue      # üst üste on tane "100" sahayı kapatıyordu
 		u.etiket(u.nok(d.p, 2.5), "Hedef" if odak == d else "%d" % ceili(d.can), Color("c2410c") if odak == d else Color("8a1c2c"), 12)
 
 ## Artçı ekranda değilse gösterge ekranın altında ya da üstünde, ona bakan okla durur.

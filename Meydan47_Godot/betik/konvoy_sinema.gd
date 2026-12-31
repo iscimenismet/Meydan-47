@@ -32,6 +32,7 @@ const AKIS := [
 const AD := {"surucu": "Sürücü", "koruma": "Sen", "telsiz": "Merkez (telsiz)", "arka": "Arka araç"}
 
 var _k                        # Konvoy
+var _arac: Dictionary          # içinde oturulan araç: en öndeki binek (motosiklet ya da zırhlı değil)
 var _son_yer: Array = []      # film bitince araçların duracağı yerler
 var _kabin: Node3D
 var _direksiyon: Node3D
@@ -52,6 +53,11 @@ func _planla(_kisa: bool) -> void:
 	planlar = [{"sn": SON, "k0": Vector3.ZERO, "k1": Vector3.ZERO, "b0": Vector3.ZERO, "b1": Vector3.ZERO, "fov": 60.0}]
 	for i in _k._konvoy.size():
 		_son_yer.append(Vector2(0, _k.SURUS[_k.surus_no][2] + i * _k.ARALIK[_k.aralik_no][1]))
+	_arac = _k.makam
+	for a in _k._konvoy:
+		if a != _k.makam and a.tip in Konvoy.BINEK:
+			_arac = a
+			break
 	_kur_kabin()
 	_kur_supheli()
 
@@ -69,7 +75,7 @@ func _basla_plan() -> void:
 const MALZEME := {
 	"deri": ["2a2d33", .55, 0.0, 0.0], "deri2": ["3d4148", .5, 0.0, 0.0], "plastik": ["202329", .75, 0.0, 0.0],
 	"siyah": ["0d0f12", .6, 0.0, 0.0], "krom": ["c4c9cf", .2, .85, 0.0], "ahsap": ["5a3d28", .28, .1, 0.0],
-	"tavan": ["7c7f84", .95, 0.0, 0.0], "boya": ["141c2a", .18, .7, 0.0], "ayna": ["7f95a8", .06, .9, 0.0],
+	"tavan": ["4e5258", .95, 0.0, 0.0], "boya": ["141c2a", .18, .7, 0.0], "ayna": ["7f95a8", .06, .9, 0.0],
 	"kumas": ["1a2030", .95, 0.0, 0.0], "ten": ["c99a78", .8, 0.0, 0.0], "gomlek": ["e8ebee", .8, 0.0, 0.0],
 	"ekran": ["12283a", .15, 0.0, .9], "yol": ["3f6a86", .3, 0.0, .9], "rota": ["3fd0ff", .3, 0.0, 1.6],
 	"isik": ["ffd9a0", .3, 0.0, .5], "sac": ["2a1c12", .9, 0.0, 0.0], "dudak": ["8d5a52", .7, 0.0, 0.0], "kirmizi": ["ff4a3d", .3, 0.0, 1.5]}
@@ -168,6 +174,7 @@ func _kur_kabin() -> void:
 	_kapilar_ve_koltuklar()
 	_oyuncu_govdesi()
 	_bitir(_kabin)
+	_on_cam()
 	_direksiyon_kur()
 	_surucu = _oturan(-.45, "ten", Color("2a1c12"))
 	_yolcu_bas = _oturan(.45, "ten", Color("17110d"))
@@ -210,6 +217,9 @@ func _govde() -> void:
 	_cubuk("plastik", Vector3(0, 2.34, -.6), Vector3(0, 2.2, -.66), .012)
 	_yumusak("plastik", Vector3(.3, .105, .045), Vector3(0, 2.16, -.68), .02)                           # dikiz aynası
 	_blok("ayna", Vector3(.27, .078, .006), Vector3(0, 2.16, -.655))
+	_blok("siyah", Vector3(.26, .026, .002), Vector3(0, 2.137, -.651))                                  # aynada arkadaki yol
+	_blok("plastik", Vector3(.11, .026, .002), Vector3(.03, 2.158, -.65))                               # arkadan gelen araç
+	for x in [-.008, .068]: _top("isik", Vector3(x, 2.156, -.649), .007)
 	_yumusak("boya", Vector3(1.66, .09, 1.15), Vector3(0, 1.21, -1.62), .04, Vector3(.07, 0, 0))        # kaput
 	_cubuk("boya", Vector3(0, 1.26, -1.05), Vector3(0, 1.17, -2.15), .03)
 	_blok("siyah", Vector3(1.95, .05, .14), Vector3(0, 1.335, -1.12))                                   # silecek yuvası
@@ -217,6 +227,25 @@ func _govde() -> void:
 		_cubuk("siyah", Vector3(x[0], 1.37, -1.09), Vector3(x[1], 1.405, -1.075), .009)
 		_cubuk("siyah", Vector3(x[0], 1.34, -1.12), Vector3((x[0] + x[1]) * .5, 1.395, -1.085), .007)
 	_blok("boya", Vector3(1.9, .62, .3), Vector3(0, .98, -1.05))
+
+## Ön cam: üstte güneş bandı, camda iki soluk yansıma. Camsız kabin açık araba gibi duruyordu.
+func _on_cam() -> void:
+	for x in [[Vector2(1.8, .13), Vector3(0, 2.255, -.655), 0.0, Color(.03, .07, .12, .55)],
+			[Vector2(.07, 1.05), Vector3(.36, 1.82, -.86), -.62, Color(.85, .92, 1.0, .045)],
+			[Vector2(.025, 1.05), Vector3(.5, 1.82, -.86), -.62, Color(.85, .92, 1.0, .06)]]:
+		var mt := StandardMaterial3D.new()
+		mt.albedo_color = x[3]
+		mt.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		mt.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		mt.cull_mode = BaseMaterial3D.CULL_DISABLED
+		var q := QuadMesh.new()
+		q.size = x[0]
+		q.material = mt
+		var m := MeshInstance3D.new()
+		m.mesh = q
+		m.position = x[1]
+		m.rotation = Vector3(-.55, 0, x[2])
+		_kabin.add_child(m)
 
 ## Ön göğüs: döşeme, ahşap şerit, gösterge, ekran, havalandırma, klima ve orta konsol.
 func _gogus() -> void:
@@ -230,7 +259,7 @@ func _gogus() -> void:
 		_blok("krom", Vector3(.19, .007, .012), Vector3(x, 1.359, -.618))
 		_blok("krom", Vector3(.02, .03, .01), Vector3(x, 1.318, -.605))
 	# gösterge paneli: siperlik, iki kadran, ibreler
-	_yumusak("deri", Vector3(.5, .045, .16), Vector3(-.45, 1.468, -.68), .02, Vector3(.12, 0, 0))
+	_yumusak("deri", Vector3(.5, .045, .16), Vector3(-.45, 1.49, -.76), .02, Vector3(.12, 0, 0))       # kadranların önünü kapatmaz
 	_blok("siyah", Vector3(.46, .13, .02), Vector3(-.45, 1.39, -.64))
 	for x in [[-.565, -.9], [-.335, .5]]:
 		_halka("krom", Vector3(x[0], 1.39, -.624), .05, .058)
@@ -426,7 +455,7 @@ func ilerle(dt: float) -> void:
 	toplam += dt
 	if t >= SON: return bitir()
 	_araclar(t, dt)
-	var on: Dictionary = _k._konvoy[0]
+	var on: Dictionary = _arac
 	var u := Vector3(on.p.x, 0, on.p.y)
 	if _soz < AKIS.size() and t >= AKIS[_soz][0]:
 		_soyle(AKIS[_soz][1], AKIS[_soz][2])
@@ -469,13 +498,13 @@ func ilerle(dt: float) -> void:
 			_egim = lerpf(_egim, (-.2 if t < 28.0 else -.1) if dikey_ else (-.31 if t < 28.0 else -.14), minf(1.0, dt * 2.0))
 		var egil := smoothstep(28.2, 29.4, t) * (1.0 - smoothstep(FREN, FREN + 1.0, t))
 		var goz := u + GOZ + Vector3(0, sars + .08 - fren * .06, .14 - egil * .22 - fren * .24)
-		var genis := 88.0 if dikey_ else 74.0
+		var genis := 96.0 if dikey_ else 74.0
 		kam.fov = lerpf(genis, genis * .52, smoothstep(31.0, 32.2, t) * (1.0 - smoothstep(FREN, FREN + .5, t)))
 		# Dik ekranda görüş dar: gözler konsola yakın ve sürücüye dönük, ikisi de kadrajda kalsın.
 		var donus := _yaw
 		if dikey_:
 			goz.x -= .1
-			donus += .16 * (1.0 - egil)
+			donus += .22 * (1.0 - egil)
 		kam.global_transform = Transform3D(Basis.from_euler(Vector3(_egim, donus, 0)), goz)
 	elif t < ILERI:
 		# Yakın plan: ön camın dışından yüzü; öne eğilip bakıyor.
@@ -484,7 +513,7 @@ func ilerle(dt: float) -> void:
 		kam.look_at_from_position(u + Vector3(.22, 1.8, -.86 + .12 * smoothstep(YUZ, ILERI, t)), yuz)
 	else:
 		kam.near = .5
-		var orta: Vector2 = (on.p + _k._konvoy[-1].p) * .5
+		var orta: Vector2 = (_k._konvoy[0].p + _k._konvoy[-1].p) * .5
 		var m := Vector3(orta.x, 0, orta.y)
 		var k := smoothstep(GENIS, SON, t)
 		kam.fov = 52.0 if dikey_ else 40.0
