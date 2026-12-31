@@ -47,7 +47,7 @@ func _g():
 		if s.araclar.is_empty(): yaz("%d araç gelmedi" % i)
 		var disi := 0
 		for e in s.ekipler:
-			for x in e.uyeler:
+			for x in e.u:
 				if not (is_finite(x.p.x) and is_finite(x.p.y)) or x.p.length() > 400: disi += 1
 		if disi: yaz("%d sahadan çıkan ya da bozuk konumlu görevli: %d" % [i, disi])
 		s.queue_free()
