@@ -665,7 +665,7 @@ func _dunya(bolge: int, gece: bool) -> void:
 			for i in 24: for j in 2: b.kutu(-5.75 + i * .5, .02, CIZGI + j * .5, .5, .02, .5, Color("2790f0") if (i + j) % 2 else Color.WHITE)
 			for s in [-1, 1]: for i in 24: b.kutu(s * 31.75 - 5.75 + i * .5, .02, CIZGI, .5, .02, .5, Color("2790f0") if i % 2 else Color.WHITE)
 	var yer := MeshInstance3D.new()
-	yer.mesh = b.bitir()
+	yer.mesh = Yol.buk(konvoy, b.bitir()) if _yolda() else b.bitir()
 	yer.set_surface_override_material(0, Doga.zemin_mat(kar))
 	yer.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(yer)
@@ -1791,6 +1791,7 @@ func _hedefe(e: Dictionary, p: Vector2) -> void:
 	_diz(e, yola_cek(p))
 
 func ekip_yuru(e: Dictionary, p: Vector2) -> void:
+	Ses.saha(["anlasildi", "emredersin"].pick_random(), 5.0)
 	if geride(e): return soyle("%s bu olaya girmez, aracının yanında bekler." % ("İtfaiye" if e.tip == "fire" else "Arama kurtarma"))
 	if taktik != null:
 		if giren(e): taktik.yonlendir(e, p)
@@ -2396,6 +2397,18 @@ func ise_gonder(j: Dictionary) -> void:
 func soyle(t: String, sn := 3.0) -> void:
 	mesaj = t
 	_mesaj_sn = sn
+	for x in SOZLU:
+		if t.contains(x[0]):
+			Ses.saha(x[1])
+			break
+
+
+## Ekrandaki iletiyle birlikte duyulan saha sözü (ses/saha).
+const SOZLU := [["BOMBA", "bomba"], ["Temas", "temas"], ["PUSU", "temas"], ["görevli yaralandı", "yaralimiz"], ["görevli vuruldu", "yaralimiz"], ["Yaralı var", "yaralimiz"],
+	["Ambulans yolda", "ambulans_yolda"], ["İkinci ambulans yolda", "ambulans_yolda"], ["Takviye komando", "destek_yolda"], ["Helikopter çağrıldı", "heli_geliyor"], ["helikopteri havada", "heli_geliyor"],
+	["helikopter havada", "heli_geliyor"], ["ekibi aleve", "hortum"], ["ekip aleve", "hortum"], ["sivil yaralandı", "sivil_uyari"], ["Sivil yaralandı", "sivil_uyari"],
+	["Gerginlik tavan", "dagilin"], ["Kaçmaya çalışan", "supheli_tamam"], ["Şüpheli teslim", "supheli_tamam"], ["Elebaşı gözaltında", "supheli_tamam"],
+	["Şüpheli etkisiz", "supheli_tamam"], ["rehine serbest", "rehine_tamam"], ["alevlendi", "yangin_ihbar"], ["Kamp temiz", "bolge_temiz"]]
 
 
 # --- Simülasyon --------------------------------------------------------------
@@ -3410,6 +3423,8 @@ func _sonuc(ok: bool) -> void:
 	asama = "son"
 	dovus.kapat()
 	var kacan: int = (kusatma.kacan_say if kusatma != null else 0)
+	if ok and konvoy is Konvoy and konvoy.uzun: Ses.saha("vip_guvende", 1.0)
+	elif ok: Ses.saha("yangin_sondu" if yangin != null else "rehine_tamam" if kusatma != null else "bolge_temiz")
 	var temiz := yarali <= pay() and olu == 0 and sivil_yarali == 0 and rehine_yarali == 0 and kacan == 0
 	gelisme.kapat()
 	bicak.kapat()

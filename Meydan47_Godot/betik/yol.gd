@@ -2,6 +2,27 @@ class_name Yol
 extends RefCounted
 ## Konvoy görevlerinin yol haritaları: otoban, dağ geçidi, köprü. Konvoy x=0 şeridinde kuzeye (-z) gider.
 ## Yol, konvoyun çıktığı konutun gerisinden varılan konutun ötesine kadar uzanır.
+## Tam yolculukta pusu yerinin gerisinde bir viraj vardır: saldırganlar ancak viraj dönülünce görünür.
+const VIRAJ_BAS := 75.0
+const VIRAJ_SON := 135.0
+const VIRAJ := 36.0             # virajın gerisinde yol bu kadar doğuda kalır
+
+## Yolun z'deki ortasının yana kayması ve o noktadaki yön (araç ve kabin bu açıyla durur).
+static func kay(k, z: float) -> float: return VIRAJ * smoothstep(VIRAJ_BAS, VIRAJ_SON, z) if k.uzun else 0.0
+static func yonu(k, z: float) -> float: return atan((kay(k, z + .5) - kay(k, z - .5)))
+
+## Düz kurulan yol ağını viraja büker.
+static func buk(k, ag: ArrayMesh) -> ArrayMesh:
+	if not k.uzun: return ag
+	var o := ArrayMesh.new()
+	for i in ag.get_surface_count():
+		var a := ag.surface_get_arrays(i)
+		var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+		for j in v.size(): v[j].x += kay(k, v[j].z)
+		a[Mesh.ARRAY_VERTEX] = v
+		o.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+		o.surface_set_material(i, ag.surface_get_material(i))
+	return o
 
 const ADLAR := {"otoban": "Çevre otoyolu", "dag": "Dağ geçidi", "kopru": "Boğaz köprüsü"}
 
@@ -15,14 +36,21 @@ static func zemin(s, b, h: String) -> void:
 	var boy := son - bas
 	var o := (son + bas) * .5
 	var k: Array = _konutlar(s.konvoy)
+	# Boydan boya parçalar kısa kutulardan dizilir: viraja bükülebilsin.
+	var uz := func(x: float, y: float, w: float, yk: float, renk: Color):
+		var z := bas
+		while z < son:
+			var d := minf(3.0, son - z)
+			b.kutu(x, y, z + d * .5, w, yk, d, renk)
+			z += d
 	match h:
 		"otoban":
-			b.kutu(0, -.22, o, 320, .2, boy, cim)
-			b.kutu(2.4, -.2, o, 20, .2, boy, asfalt)
-			b.kutu(-17.5, -.2, o, 14, .2, boy, asfalt)
+			uz.call(0, -.22, 320, .2, cim)
+			uz.call(2.4, -.2, 20, .2, asfalt)
+			uz.call(-17.5, -.2, 14, .2, asfalt)
 			for z in range(-240, int(son), 5):
 				for x in [-2.4, 2.4, 7.2, -17.5]: b.kutu(x, 0, z, .15, .02, 2.4, boya)
-			for x in [-7.2, 11.9, -11.0, -24.0]: b.kutu(x, 0, o, .18, .018, boy, Doga.renk("d9b84a", Doga.BOYA))
+			for x in [-7.2, 11.9, -11.0, -24.0]: uz.call(x, 0, .18, .018, Doga.renk("d9b84a", Doga.BOYA))
 			for z in range(-240, int(son), 4):
 				b.kutu(-8.9, 0, z, .7, .45, 3.9, beton)
 				b.kutu(-8.9, .45, z, .3, .45, 3.9, beton)
@@ -36,22 +64,22 @@ static func zemin(s, b, h: String) -> void:
 			for x in [-6.0, 12.6]: b.kutu(x, 0, -208, .3, 6.4, .3, Color("7f8890"))
 			b.kutu(3.3, 5.4, -208, 19, 2.0, .2, Color("1c6b4a"))
 		"dag":
-			b.kutu(0, -.22, o, 320, .2, boy, Doga.renk("7d7a62", Doga.TOPRAK))
-			b.kutu(0, -.2, o, 12.4, .2, boy, asfalt)
+			uz.call(0, -.22, 320, .2, Doga.renk("7d7a62", Doga.TOPRAK))
+			uz.call(0, -.2, 12.4, .2, asfalt)
 			for s2 in [-1, 1]:
-				b.kutu(s2 * 9.6, -.195, o, 6.8, .2, boy, Doga.renk("8d8069", Doga.TOPRAK))
-				b.kutu(s2 * 5.7, 0, o, .16, .018, boy, boya)
+				uz.call(s2 * 9.6, -.195, 6.8, .2, Doga.renk("8d8069", Doga.TOPRAK))
+				uz.call(s2 * 5.7, 0, .16, .018, boya)
 			for z in range(-240, int(son), 6): b.kutu(2.4, 0, z, .15, .02, 2.6, Doga.renk("d9b84a", Doga.BOYA))
 			for z in range(-240, int(son), 3):
 				if _konutta(k, z): continue
 				b.kutu(14.6, 0, z, .3, .8, .3, Color("e8e6df"))
 				b.kutu(14.6, .8, z, .32, .18, .32, Color("c8342f"))
 		"kopru":
-			b.kutu(0, -.2, o, 22, .2, boy, asfalt)
+			uz.call(0, -.2, 22, .2, asfalt)
 			for z in range(-240, int(son), 5):
 				for x in [-4.8, -2.4, 2.4, 4.8]: b.kutu(x, 0, z, .14, .02, 2.4, boya)
 			for s2 in [-1, 1]:
-				b.kutu(s2 * 9.4, 0, o, 2.6, .16, boy, Doga.renk("a39c91", Doga.KILIT))
+				uz.call(s2 * 9.4, 0, 2.6, .16, Doga.renk("a39c91", Doga.KILIT))
 				for z in range(-240, int(son), 3):      # korkuluk konutların önünde açıktır
 					if s2 > 0 and _konutta(k, z): continue
 					b.kutu(s2 * 10.9, 0, z, .3, 1.0, 3.02, Color("a8b0b8"))
@@ -97,7 +125,7 @@ static func donati(s, b, h: String) -> void:
 				Mekan._serit(b, yol, .05, Color("3b3d41"), .011)
 	var yazi := func(t: String, p: Vector3, boy: float, r := Color.WHITE):
 		var l := Modeller._yazi(t, r, boy)
-		l.position = p
+		l.position = p + Vector3(kay(s.konvoy, p.z), 0, 0)
 		s.add_child(l)
 	# Dikili şeyler ayrı ağdadır: zemin malzemesi karda onları bembeyaz kaplardı.
 	var d := Modeller.Kurucu.new()
@@ -128,7 +156,7 @@ static func donati(s, b, h: String) -> void:
 				3: _dinlenme(d, yazi, z)
 			i += 1
 	var n := MeshInstance3D.new()
-	n.mesh = d.bitir()
+	n.mesh = buk(s.konvoy, d.bitir())
 	s.add_child(n)
 
 ## Otoban kenarındaki tesislerin z yerleri; ağaç ve ev oraya konmaz.
@@ -218,7 +246,7 @@ static func manzara(ekle_: Callable, rs: RandomNumberGenerator, h: String, gece:
 	var ekle := func(m: Mesh, p: Vector2, aci: float, olcek: Vector3):
 		if p.x > 0 and p.x < 38.0 and _konutta(k, p.y): return
 		if p.x > 0 and p.x < 42.0 and tes.any(func(z): return absf(p.y - z) < 17.0): return
-		ekle_.call(m, p, aci, olcek)
+		ekle_.call(m, p + Vector2(kay(konvoy, p.y), 0), aci, olcek)
 	match h:
 		"otoban":
 			for i in int(420 * kat):

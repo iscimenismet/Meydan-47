@@ -4,6 +4,7 @@ extends RefCounted
 ## Konuk bir konuttan ötekine gider: yolda konvoyun sırasını, hızını ve aralığını oyuncu belirler; pusunun yeri
 ## bilinmez. Pusuda ekiplerin duruşunu seçer, sis atar, destek ve helikopter çağırır, yolu açıp konvoyu kaçırır.
 
+const KESEN_HA := -2.45           # yolu enine kesen kamyonun açısı
 const PUSU_Z := 0.0               # makam aracı buraya varınca pusu patlar
 const KESEN_Z := -32.0            # yolu kesen kamyonun durduğu yer
 const HIZ := 8.0
@@ -96,11 +97,13 @@ func _init(saha, o := {}) -> void:
 	if uzun:
 		# Pusu yolun neresinde belli değil: hem gidiş hem kalan yol her seferinde farklıdır.
 		if harita == "dag" and randf() < .5: yan = -yan      # otobanda sağ taraf orta refüje denk gelirdi
-		oncu_z = -8.0 + randf_range(300.0, 480.0)
+		oncu_z = -8.0 + randf_range(440.0, 500.0)      # film pusuya 430 m kala başlar
 		yol_sonu = oncu_z + 100.0
 		varis = -randf_range(100.0, 190.0)
 		kenar = {"otoban": 8.0, "dag": 3.5, "kopru": 5.5}[harita]
 		konut_x = {"otoban": 20.8, "dag": 17.0, "kopru": 18.6}[harita]
+		kenar += Yol.kay(self, oncu_z)      # konut virajın gerisinde
+		konut_x += Yol.kay(self, oncu_z)
 		tur = PUSU_TURLERI.pick_random()
 
 # --- Kuruluş -----------------------------------------------------------------
@@ -187,7 +190,7 @@ func _konvoyda(a: Dictionary, dt: float) -> void:
 	var hedef_z: float = oncu_z + i * ARALIK[aralik_no][1]
 	var fark: float = a.p.y - hedef_z
 	var v: float = SURUS[surus_no][1]
-	a.yol = [Vector2(3.0 if absf(fark) > 3.0 else 0.0, a.p.y - 9.0)]
+	a.yol = [Vector2((3.0 if absf(fark) > 3.0 else 0.0) + Yol.kay(self, a.p.y - 9.0), a.p.y - 9.0)]
 	s._surus(a, clampf(v + fark * 1.2, 0.0, v + 7.0), dt)
 
 func hiz_degis() -> void:
@@ -261,6 +264,15 @@ func film_bitti() -> void:
 	oncu_z = SURUS[surus_no][2]
 	bildir = true
 	_pusu()
+	# Filmde görülen araçlar ve adamlar oldukları yerde kalır: yeniden sürüp gelmezler.
+	for x in _saldiran.duplicate():
+		x.p = x.hedef
+		_vardi(x, true)
+	kesen.yol = []
+	kesen.p = Vector2(.5, KESEN_Z)
+	kesen.ha = KESEN_HA
+	kesen.dugum.position = Vector3(kesen.p.x, 0, kesen.p.y)
+	kesen.dugum.rotation.y = KESEN_HA
 
 ## Ekipler inerken eskort araçlarının kapıları açılır.
 func _kapilari_ac() -> void:
@@ -318,6 +330,7 @@ func _nisanci_kur() -> void:
 	d.nisanci = true
 	d.uzak = true
 	d.bek = 6.0
+	Ses.saha("vip_nisanci")
 	dusman.append(d)
 	s.toplam += 1
 
@@ -333,17 +346,25 @@ func _surup_gel(dt: float) -> void:
 		var son: float = PI + x.aci if not x.enine else PI / 2
 		x.dugum.rotation.y = lerp_angle(PI, son, smoothstep(9.0, 0.0, kalan) if x.enine else smoothstep(6.0, 0.0, kalan))
 		if x.hedef.y - x.p.y > .05: continue
-		_saldiran.erase(x)
-		_engel_ekle(x.dugum, x.hedef, x.aci)
 		s.efekt.toz(s.efekt.v3(x.hedef, .2), Vector3(0, .8, 0), 8, Color(.75, .72, .66, .5), .9)
 		Ses.gurultu("silah", .3, .4, .8)
-		for d in x.adamlar:
-			var yer: Vector2 = d.p
+		_vardi(x, false)
+
+## Araç yerine vardı: içindekiler iner. hazir: film zaten göstermişti, adamlar yerlerinde bekliyor.
+func _vardi(x: Dictionary, hazir: bool) -> void:
+	_saldiran.erase(x)
+	x.dugum.visible = true
+	x.dugum.position = Vector3(x.hedef.x, 0, x.hedef.y)
+	x.dugum.rotation.y = PI / 2 if x.enine else PI + x.aci
+	_engel_ekle(x.dugum, x.hedef, x.aci)
+	for d in x.adamlar:
+		var yer: Vector2 = d.p
+		d.hedef_yer = yer
+		if not hazir:
 			d.p = x.hedef + (yer - x.hedef) * .4      # kapıdan iner, yerine koşar
-			d.hedef_yer = yer
 			d.yol = [yer]
-			d.bek = randf_range(.3, 1.0) + (1.0 if surus_no == 1 else 0.0)
-			dusman.append(d)
+		d.bek = randf_range(.3, 1.0) + (1.0 if surus_no == 1 or hazir else 0.0)
+		dusman.append(d)
 
 ## Yolu kesenlerin hepsi gelip inmiş ve susturulmuş mu?
 func on_temiz() -> bool: return _saldiran.is_empty() and onde().is_empty()
@@ -398,13 +419,18 @@ func _siper(e: Dictionary, merkez: Vector2) -> void:
 			var h = _en_yakin(u.p)
 			if h != null: yer = u.p.move_toward(h.p, maxf(0.0, u.p.distance_to(h.p) - 9.0))
 		u.yol = [Vector2(clampf(yer.x, -12, 12), yer.y)]
-		# Aracın öte yanına geçecekse köşesinden dolanır: çaprazdan yürüyen köşeye takılıp kalıyordu.
-		var en: float = (2.02 if is_same(arac, makam) else s._olcu(arac.tip).x) * .5 + .75
-		var yanda: float = u.p.x - arac.p.x
-		if absf(u.p.y - arac.p.y) < yarim and absf(yanda) > .5 and signf(yanda) != signf(yer.x - arac.p.x):
-			var uc: float = arac.p.y + signf(yer.y - arac.p.y) * (yarim + .7)
-			u.yol.push_front(Vector2(arac.p.x - signf(yanda) * en, uc))
-			u.yol.push_front(Vector2(arac.p.x + signf(yanda) * en, uc))
+		_kose_don(u, arac)
+
+## Aracın öte yanına geçecekse köşesinden dolanır: çaprazdan yürüyen köşeye takılıp kalıyordu.
+func _kose_don(u: Dictionary, arac: Dictionary) -> void:
+	var yer: Vector2 = u.yol[-1]
+	var yarim: float = (5.8 if is_same(arac, makam) else s._olcu(arac.tip).y) * .5
+	var en: float = (2.02 if is_same(arac, makam) else s._olcu(arac.tip).x) * .5 + .75
+	var yanda: float = u.p.x - arac.p.x
+	if absf(u.p.y - arac.p.y) < yarim and absf(yanda) > .5 and signf(yanda) != signf(yer.x - arac.p.x):
+		var uc: float = arac.p.y + signf(yer.y - arac.p.y) * (yarim + .7)
+		u.yol.push_front(Vector2(arac.p.x - signf(yanda) * en, uc))
+		u.yol.push_front(Vector2(arac.p.x + signf(yanda) * en, uc))
 
 ## Yakınında silahlı kalmayan ekip başka araca yığılı durmaz: kendi aracının siperine döner.
 func _araclara_don() -> void:
@@ -671,6 +697,7 @@ func _dusman_vur(d: Dictionary, g: float) -> void:
 
 func _koruma_vur(u: Dictionary, g: float) -> void:
 	u.can -= g * s.plan.get("hasar", 1.0)
+	if randf() < .5: Ses.vur("arac_mermi_%d" % (1 + randi() % 3), .5)      # siperdeki araca çarpan
 	if u.can > 0: return
 	u.can = 0.0
 	u.yere = true
@@ -681,6 +708,7 @@ func _koruma_vur(u: Dictionary, g: float) -> void:
 func _makam_vur(g: float) -> void:
 	if evre == "kacis": g *= .5      # zırhlı makam hareket halinde zor vurulur
 	var once := makam_can
+	Ses.vur("cam_mermi_%d" % (1 + randi() % 2), .6)
 	makam_can -= g
 	if once > 50 and makam_can <= 50: s.soyle("Makam aracı ağır hasar alıyor! Sis at, saldırganları sustur.", 4)
 	if makam_can <= 0:
@@ -690,9 +718,10 @@ func _makam_vur(g: float) -> void:
 
 func _takviye() -> void:
 	_takviye_geldi = true
-	_gelen = {"p": Vector2(0, 90), "dugum": s._dekor(Doga.trafikte(9), Vector2(0, 90), 0.0), "indi": false, "z": 34.0}
+	_gelen = {"p": Vector2(0, 72), "dugum": s._dekor(Doga.trafikte(9), Vector2(0, 72), 0.0), "indi": false, "z": 34.0}
 	for a in _konvoy: _gelen.z = maxf(_gelen.z, a.p.y + 7.0)      # açık düzende konvoyun kuyruğu uzar
 	s.soyle("Arkadan bir araç daha geliyor! Destek çağır ya da yolu açıp kaç.", 5)
+	Ses.saha("vip_arka_uyari")
 	Ses.siren()
 
 ## Arkadan gelen araç yolu enine kapatır; içindekiler arkasında siper alır.
@@ -729,6 +758,7 @@ func _arkaya_don() -> void:
 		u.kapida = false
 		var yx := -1.0 if i % 2 else 1.0
 		u.yol = [son.p + [Vector2(yx * .55, -yarim - .65), Vector2(yx * (en + .55), -yarim * .5)][(i / 2) % 2] + Vector2(0, -(i / 4) * .8)]
+		_kose_don(u, son)
 	s.soyle("Arka taraf! Ekibin bir bölümü geriye dönüp arkayı tutuyor.", 4)
 
 func _arkada() -> Array: return canli().filter(func(d): return d.p.y > makam.p.y + 6.0)
@@ -789,6 +819,7 @@ func sis() -> void:
 	for i in 70: s.efekt.at("duman", s.efekt.v3(orta + Vector2(randf_range(-6, 6), randf_range(-6, 6)), .8), s.efekt.rast(1.2) + Vector3(0, .5, 0), randf_range(6, SIS_SN), 2.0, 5.0, Color(.82, .84, .86, .42), 0, .05, .5, .3)
 	Ses.gurultu("sis", .8, .2, .6)
 	s.soyle("Sis atıldı: saldırganlar iyi nişan alamıyor.", 3)
+	Ses.saha("vip_sis", 4.0)
 
 ## Güneyden PÖH zırhlısı yetişir.
 func destek() -> void:
@@ -967,6 +998,8 @@ func _bin(dt: float) -> void:
 		s.toplam += TAKIP_SAYI
 		s.soyle("Konvoy gidiyor! Artçı ekibi ayakta tut: yarısı vurulursa bir yıldız gider.", 6)
 	else: s.soyle("Konvoy hareket ediyor!", 4)
+	Ses.saha("vip_yol_acik")
+	if artci_ayakta() > 0: s.get_tree().create_timer(2.4).timeout.connect(Ses.saha.bind("vip_artci"))
 
 ## Geride kalanlardan ayakta olanların sayısı.
 func artci_ayakta() -> int:
@@ -1049,7 +1082,7 @@ func ciz() -> void:
 		var f: Vector2 = p - x.p
 		if f.length() > .002: x.yon = atan2(-f.x, -f.y)
 		x.p = p
-		s._halk(x, p, x.yon, 0.0, [Modeller.EGIL_YURU, x.faz, "tufek"], ["karmaske", 26, 7, x.no % 4])
+		s._halk(x, p, x.yon, 0.0, [Modeller.DIZ_NISAN, x.faz, "tufek"], ["karmaske", 26, 7, x.no % 4])
 	for x in _kapilar:
 		var ac := clampf((s._zaman - _kapi_an - .2) / .5, 0.0, 1.0)
 		x[0].visible = ac > 0.0

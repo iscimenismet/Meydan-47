@@ -874,6 +874,7 @@ func ekip_gonder(r: Dictionary, birim: Array, amir := -1) -> void:
 		olay("send", {"waited": r.get("beklenen", 0.0)})
 	kaydet()
 	Ses.siren()
+	Ses.saha("ekip_yolda")
 
 func destek_al(r: Dictionary, amir := -1) -> bool:
 	var p := destek_fiyati(r)
@@ -1029,6 +1030,7 @@ func _gel(r: Dictionary) -> void:
 			break
 	haber.emit("112 · %s · %s" % [ihbar(r).name, veri.kod[kod_no(ihbar(r))][0]])
 	Ses.telsiz()
+	Ses.saha("merkez_ihbar", 20.0)
 
 func _uzaktan(r: Dictionary, dt: float) -> void:
 	if r.gecen < YOL_SURESI:

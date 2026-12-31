@@ -272,7 +272,9 @@ func _ihtarlar(dt: float) -> void:
 				u.at = 0.0
 				u.atis = "ses"
 				u.yon = s._yone(n.p - u.p)
-				if not (s.joh != null and s.joh.giris(e) == "duvar"): s._kapi_ac(i)
+				if not (s.joh != null and s.joh.giris(e) == "duvar"):
+					s._kapi_ac(i)
+					Ses.vur("kapi_kir")
 				s._efekt.append({"tur": "flas", "p": u.p, "h": n.p + Vector2(0, -.4), "t": -.2, "sn": FLAS - .2})
 				s.seslen(u.p, "FLAŞ!", 1.0, Color("e08a12"))
 				Ses.flas_de()

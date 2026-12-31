@@ -27,7 +27,7 @@ func ikinci() -> void:
 	var a := {"tip": 90, "p": p, "yol": [], "yon": 0.0, "hz": 14.0, "hareket": false, "dugum": null, "bek": 0.0, "su_sn": 0.0}
 	a.dugum = s._arac_dekor(90, p, 0)
 	birim.append(_birim(a))
-	Ses.siren()
+	Ses.siren("ambulans")
 	s.soyle("İkinci ambulans yolda.")
 
 func _birim(a: Dictionary) -> Dictionary: return {"a": a, "hal": "gel", "ekip": [], "yuk": 0, "sn": 0.0}

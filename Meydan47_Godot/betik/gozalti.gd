@@ -212,7 +212,7 @@ func _yakala(u: Dictionary, e: Dictionary, a: Dictionary) -> void:
 	s._yanina(u, t, "gozalti")
 	u.mud = 1.5
 	s.sahne.append(t)
-	Ses.gurultu("cop", .12, .3, .3)
+	Ses.vur("kelepce")
 	if s.gerginlik >= 0: s.gerginlik = clampf(s.gerginlik + (-13.0 if a.has("elebasi") else (.3 if a.has("otur") else .9)), 0, 100)
 	if a.has("elebasi"):
 		s.elebasi_al += 1

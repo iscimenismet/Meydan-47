@@ -1,6 +1,7 @@
 extends Node
 ## Seslerin çoğu çalışma anında üretilir. Kayıtlar ses/ altındadır: görevli uyarıları, sinematik
-## replikleri (ses/konusma) ve dağ operasyonu paketi (ses/karayel: telsiz, ortam, efekt, adım).
+## replikleri (ses/konusma), dağ operasyonu paketi (ses/karayel) ve genel paket (ses/saha, efekt, ortam,
+## arayuz; kaynak/ses/v3.py üretir). Kaydı olan ses kayıttan, olmayan üretilerek çalınır.
 
 # Paketteki repliklerin sözleri; altyazı buradan yazılır.
 const SOZ := {
@@ -26,15 +27,9 @@ func _ready() -> void:
 	_ugultu = AudioStreamPlayer.new()
 	_ugultu.volume_db = -80
 	add_child(_ugultu)
-	var n := HZ * 2
-	var d := PackedByteArray()
-	d.resize(n * 2)
-	var x := 0.0
-	for i in n:
-		x = x * .93 + randf_range(-1, 1) * .07
-		var kenar := minf(1.0, minf(i, n - i) / 800.0)
-		d.encode_s16(i * 2, int(clampf(x * (2.2 + sin(i * TAU / n * 3)) * kenar, -1, 1) * 22000))
-	_ugultu.stream = _dalga(d, true)
+	var u: AudioStreamOggVorbis = _yukle("ortam/kalabalik_sakin")
+	u.loop = true
+	_ugultu.stream = u
 
 func _dalga(d: PackedByteArray, dongu := false) -> AudioStreamWAV:
 	var w := AudioStreamWAV.new()
@@ -68,10 +63,13 @@ var _son_g := {}
 func gurultu(ad: String, sn: float, tiz: float, ses := .3, gecikme := 0.0) -> void:
 	if not Oyun.k.ses or DisplayServer.get_name() == "headless": return
 	if gecikme > 0: await get_tree().create_timer(gecikme).timeout
-	if ad == "silah" and sn < .3: return _atis(ses)      # tüfek ve tabanca: kayıt; patlamalar üretilir
+	if ad == "silah" and (sn < .45 or sn < .9 and tiz > .3): return _atis(ses)      # gerisi patlama
+	if ad == "alev": return motor("o:alev", ses, 1500)
 	var t := Time.get_ticks_msec()
 	if t - _son_g.get(ad, -999) < 70: return
 	_son_g[ad] = t
+	var yol := _kayitli(ad, sn, tiz)
+	if yol != "": return _cal(_yukle(yol), minf(1.0, ses * 1.5))
 	var anahtar := "g_%s_%d_%d" % [ad, sn * 100, tiz * 100]      # aynı adın boğuk ve tiz hâlleri ayrı seslerdir
 	if not _bellek.has(anahtar):
 		var n := int(HZ * sn)
@@ -89,6 +87,50 @@ func gurultu(ad: String, sn: float, tiz: float, ses := .3, gecikme := 0.0) -> vo
 			d.encode_s16(i * 2, int(clampf((y + tok) * zarf, -1, 1) * 20000))
 		_bellek[anahtar] = _dalga(d)
 	_cal(_bellek[anahtar], ses)
+
+## Üretilen sesin yerine geçen kayıt; yoksa "".
+func _kayitli(ad: String, sn: float, tiz: float) -> String:
+	match ad:
+		"silah": return "efekt/patlama_buyuk" if sn >= .9 else "efekt/patlama_%d" % (1 + randi() % 2)
+		"cop": return "efekt/cop_%d" % (1 + randi() % 4) if sn < .13 else "efekt/bariyer" if sn >= .3 else "efekt/kalkan_%d" % (1 + randi() % 3)
+		"savur": return "efekt/savur_%d" % (1 + randi() % 3)
+		"pop": return "efekt/gaz_atar_%d" % (1 + randi() % 2)
+		"su": return "efekt/su_hortum" if tiz > .6 else "efekt/su_bosalt"
+		"tis": return "efekt/gaz_tis"
+		"sis": return "efekt/sis"
+		"flas": return "efekt/flasbang"
+		"fisek": return "efekt/fisek"
+		"motor": return "ortam/jet"
+	return ""
+
+func _yukle(yol: String) -> AudioStream: return load("res://ses/%s.ogg" % yol)
+
+## Genel paketten tek seferlik efekt: kapı kırma, kelepçe, çarpışma...
+func vur(ad: String, ses := .7) -> void:
+	if not Oyun.k.ses or DisplayServer.get_name() == "headless": return
+	var t := Time.get_ticks_msec()
+	if t - _son_g.get(ad, -999) < 400: return
+	_son_g[ad] = t
+	_cal(_yukle("efekt/" + ad), ses)
+
+## Saha repliği: aynı söz sık tekrarlanmaz, iki kişi aynı anda konuşmaz; acil söz ötekini keser.
+const CESIT := {"anlasildi": 4, "bolge_temiz": 2, "dagilin": 2, "ekip_vardi": 3, "ekip_yolda": 3, "emredersin": 3, "flas": 2,
+	"imdat": 2, "jandarma_dur": 3, "merkez_ihbar": 3, "polis_birak": 3, "polis_dur": 3, "supheli_tamam": 2, "temas": 2, "yaralimiz": 2}
+const ACIL := ["bomba", "temas", "yaralimiz", "vip_nisanci", "vip_arka_uyari"]
+var _sahaci: AudioStreamPlayer
+var _saha_an := {}
+func saha(ad: String, ara := 8.0) -> void:
+	if not Oyun.k.ses or DisplayServer.get_name() == "headless": return
+	var t := Time.get_ticks_msec()
+	if t - _saha_an.get(ad, -999999) < ara * 1000: return
+	if _sahaci == null:
+		_sahaci = AudioStreamPlayer.new()
+		add_child(_sahaci)
+	if _sahaci.playing and not ad in ACIL: return
+	if _replik != null and _replik.playing: return
+	_saha_an[ad] = t
+	_sahaci.stream = _yukle("saha/%s%s" % [ad, "_%d" % (1 + randi() % CESIT[ad]) if CESIT.has(ad) else ""])
+	_sahaci.play()
 
 ## Paketten tek seferlik efekt.
 func efekt(ad: String, ses := 1.0, gecikme := 0.0) -> void:
@@ -115,7 +157,7 @@ func _atis(ses: float) -> void:
 	var z := randf()
 	_sira = (_sira + 1) % _atici.size()
 	var c := _atici[_sira % _atici.size()]
-	c.stream = kayit("uzak" if z < .12 else "seri" if z < .35 else "tek")
+	c.stream = kayit("uzak") if z < .08 else kayit("seri") if z < .2 else _yukle("efekt/silah_%s_%d" % ["tabanca" if ses < .4 else "tufek", 1 + randi() % 3])
 	c.pitch_scale = randf_range(.94, 1.07)
 	c.volume_db = linear_to_db(ses)
 	c.play()
@@ -135,7 +177,7 @@ func _cal(w: AudioStream, ses: float) -> void:
 
 ## Hava araçlarının sürekli sesi. Her karede istenir; istenmezse (duraklama, görev sonu) kendiliğinden söner.
 var _motor := {}
-func motor(ad: String, ses: float) -> void:
+func motor(ad: String, ses: float, tut := 0) -> void:
 	if not Oyun.k.ses or DisplayServer.get_name() == "headless": return
 	if not _motor.has(ad):
 		var p := AudioStreamPlayer.new()
@@ -143,15 +185,22 @@ func motor(ad: String, ses: float) -> void:
 			var w: AudioStreamOggVorbis = kayit(ad.substr(2))
 			w.loop = true
 			p.stream = w
+		elif ad.begins_with("o:") or ad in ["heli", "ucak"]:
+			var yol := "ortam/helikopter" if ad == "heli" else "ortam/ucak" if ad == "ucak" else "efekt/alev" if ad == "o:alev" else "ortam/" + ad.substr(2)
+			var w: AudioStreamOggVorbis = _yukle(yol)
+			w.loop = true
+			p.stream = w
 		else: p.stream = _motor_dalga(ad)
 		add_child(p)
-		_motor[ad] = {"p": p, "simdi": 0.0, "hedef": 0.0, "kare": -1}
+		_motor[ad] = {"p": p, "simdi": 0.0, "hedef": 0.0, "kare": -1, "kadar": 0}
 	var m: Dictionary = _motor[ad]
 	var kare := Engine.get_process_frames()
 	m.hedef = maxf(m.hedef, ses) if m.kare == kare else ses
 	m.kare = kare
+	m.kadar = Time.get_ticks_msec() + tut
 
 func _process(dt: float) -> void:
+	_muzik_isle(dt)
 	if not _kuyruk.is_empty():
 		if _telsizci == null:
 			_telsizci = AudioStreamPlayer.new()
@@ -161,7 +210,7 @@ func _process(dt: float) -> void:
 			_telsizci.stream = kayit(_kuyruk.pop_front())
 			_telsizci.play()
 	for m in _motor.values():
-		var hedef: float = m.hedef if Engine.get_process_frames() - m.kare < 4 and Oyun.k.ses else 0.0
+		var hedef: float = m.hedef if (Engine.get_process_frames() - m.kare < 4 or Time.get_ticks_msec() < m.kadar) and Oyun.k.ses else 0.0
 		m.simdi = move_toward(m.simdi, hedef, dt * 1.4)
 		var p: AudioStreamPlayer = m.p
 		if m.simdi <= .001:
@@ -194,13 +243,7 @@ func _motor_dalga(ad: String) -> AudioStreamWAV:
 		d.encode_s16(i * 2, int(clampf(v * .8, -1, 1) * 24000))
 	return _dalga(d, true)
 
-## Görevlilerin sesli uyarısı: kısa konuşma kaydı.
-var _soz := {}
-func soz(ad: String, ses := .8) -> void:
-	if not Oyun.k.ses or DisplayServer.get_name() == "headless": return
-	if not _soz.has(ad): _soz[ad] = load("res://ses/%s.wav" % ad)
-	if _soz[ad] != null: _cal(_soz[ad], ses)
-## Sinematik repliği: ses/konusma içindeki kayıt (kaynak/ses/konusma.py üretir). Dönen: süre, kayıt yoksa 0.
+## Sinematik repliği: ses/konusma içindeki kayıt (kaynak/ses/v3.py üretir). Dönen: süre, kayıt yoksa 0.
 var _replik: AudioStreamPlayer
 func konus(kim: String, metin: String, ses := 1.0) -> float:
 	sus()
@@ -233,24 +276,59 @@ func repliki_cal(ad: String) -> float:
 		_replik.play()
 	return w.get_length()
 
-func uyari(jandarma := false) -> void: soz("jandarma" if jandarma else "polis", .95)
-func flas_de() -> void: soz("flas", .9)
+func uyari(jandarma := false) -> void: saha("jandarma_dur" if jandarma else ["polis_dur", "polis_dur", "polis_birak"].pick_random(), 5.0)
+func flas_de() -> void: saha("flas", 4.0)
 
-func tik() -> void: ton(500, 620, .07, .2)
-func hata() -> void: ton(210, 150, .16)
+func arayuz(ad: String, ses := .8) -> void:
+	if not Oyun.k.ses or DisplayServer.get_name() == "headless": return
+	_cal(_yukle("arayuz/" + ad), ses)
+func tik() -> void: arayuz("tik", .5)
+func hata() -> void: arayuz("hata", .7)
 func telsiz() -> void: efekt("bip", .45)
-func para() -> void:
-	ton(880, 1180, .09)
-	ton(1320, 1560, .13, .3, .07)
-func zafer() -> void:
-	var g := 0.0
-	for f in [523, 659, 784, 1046]:
-		ton(f, f * 1.01, .28, .35, g)
-		g += .11
-func siren() -> void:
-	for i in 3:
-		ton(620, 980, .22, .2, i * .44)
-		ton(980, 620, .22, .2, i * .44 + .22)
+func para() -> void: arayuz("para", .7)
+func zafer() -> void: arayuz("basari", .8)
+
+## Fon müziği: "menu", "operasyon" ya da "" (sessiz). Geçiş yumuşaktır.
+var _muzikler := {}
+var _muzik_ad := ""
+func muzik(ad: String) -> void:
+	_muzik_ad = ad if Oyun.k.ses and Oyun.k.get("muzik", true) and DisplayServer.get_name() != "headless" else ""
+	if _muzik_ad == "" or _muzikler.has(_muzik_ad): return
+	var p := AudioStreamPlayer.new()
+	var w: AudioStreamOggVorbis = _yukle("arayuz/%s_muzik" % _muzik_ad)
+	w.loop = true
+	p.stream = w
+	p.volume_db = -60.0
+	add_child(p)
+	_muzikler[_muzik_ad] = p
+
+func _muzik_isle(dt: float) -> void:
+	for ad in _muzikler:
+		var p: AudioStreamPlayer = _muzikler[ad]
+		var su := db_to_linear(p.volume_db)
+		su = move_toward(su, (.22 if ad == "menu" else .14) if ad == _muzik_ad else 0.0, dt * .25)
+		if su <= .001:
+			if p.playing: p.stop()
+			p.volume_db = -60.0
+			continue
+		p.volume_db = linear_to_db(su)
+		if not p.playing: p.play()
+
+## Kısa siren: döngü kaydından birkaç saniye, sonunda söner.
+var _sirenci: AudioStreamPlayer
+func siren(tur := "polis") -> void:
+	if not Oyun.k.ses or DisplayServer.get_name() == "headless": return
+	if _sirenci == null:
+		_sirenci = AudioStreamPlayer.new()
+		add_child(_sirenci)
+	if _sirenci.playing: return
+	_sirenci.stream = _yukle("ortam/siren_" + tur)
+	_sirenci.volume_db = linear_to_db(.45)
+	_sirenci.play()
+	var tw := create_tween()
+	tw.tween_interval(2.2)
+	tw.tween_property(_sirenci, "volume_db", -40.0, 1.0)
+	tw.tween_callback(_sirenci.stop)
 
 ## 0 sessiz, 1 en yoğun kalabalık.
 func kalabalik(oran: float) -> void:

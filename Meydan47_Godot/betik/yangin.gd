@@ -320,7 +320,7 @@ func _arac_yanma(dt: float) -> void:
 		if once == 0: s.soyle("%s alevin içinde, hasar alıyor. Geri çek!" % ad, 4)
 		if once < TUTUSMA and a.hasar >= TUTUSMA:
 			s.soyle("%s yanıyor! Üstüne havadan su dök, yoksa patlayacak." % ad, 5)
-			Ses.siren()
+			Ses.siren("itfaiye")
 		if a.hasar >= 100:
 			_arac_patla(a)
 			continue
@@ -1160,7 +1160,7 @@ func itfaiye_cagir() -> void:
 	for t in ITFAIYE_YOL:
 		if Oyun.bos(t) > 0 or s.satir.get("serbest", false) and s.satir.birim.count(t) < 2:
 			s.destek_cagir(t)
-			Ses.siren()
+			Ses.siren("itfaiye")
 			return
 	s.soyle("Boşta itfaiye aracı yok: alevin önünü havadan kes.", 4)
 func tutustur(c: Dictionary, g: float) -> void:
@@ -1269,7 +1269,7 @@ func adim(dt: float, polis: Array) -> void:
 	if not _yol_uyari and yol_tehdidi():
 		_yol_uyari = true
 		s.soyle("Alev eteğe indi, yola yaklaşıyor! İtfaiye çağırabilirsin.", 5)
-		Ses.siren()
+		Ses.siren("itfaiye")
 	for c in h: c.su = 0.0
 	for t in tanklar: t.su = 0.0
 	var kat: float = (1 + Oyun.amir_gucu(s.satir.amir, s.satir)) * s.beceri() * (1.2 if orman else 1.0)      # ağır araçlar yola geç varır, su daha etkili
@@ -1357,7 +1357,7 @@ func _yeni_ocak() -> void:
 	l.sort_custom(func(a, b): return a.yer.distance_squared_to(bas.yer) < b.yer.distance_squared_to(bas.yer))
 	for c in l.slice(0, 3): tutustur(c, .5)
 	s.soyle("Kor sıçradı, ormanda yeni bir yangın başladı! Ekipleri böl.", 5)
-	Ses.siren()
+	Ses.siren("itfaiye")
 
 # --- Araçlar -----------------------------------------------------------------
 
@@ -1813,7 +1813,7 @@ func _jandarma_iste() -> void:
 	# Kendi devriye aracın boştaysa o gider; yoksa il jandarması gönderir.
 	if Oyun.bos(32) > 0 and s.satir != null: s.satir.birim.append(32)
 	s._arac_gonder(32, s.araclar.size(), false)
-	Ses.siren()
+	Ses.siren("itfaiye")
 	s.soyle("Tahliye için jandarma çağrıldı. İtfaiye yangında kalıyor.", 4)
 
 func sogut(t = null) -> void:
@@ -1888,7 +1888,7 @@ func _tank_adim(dt: float) -> void:
 		if once < 60 and t.isi >= 60: s.soyle("Tank ısınıyor. Soğut’a bas, yoksa patlar.", 4)
 		if once < 85 and t.isi >= 85:
 			s.soyle("Tank patlamak üzere!", 4)
-			Ses.siren()
+			Ses.siren("itfaiye")
 		if t.isi >= 100: _patlat(t)
 
 func _patlat(t: Dictionary) -> void:
@@ -1975,7 +1975,7 @@ func dugmeler(mod: String, mod_ac: Callable) -> Array:
 	if not orman and k.any(func(x): return x.has("kat")) and not s.araclar.any(func(a): return a.tip == 26) and Oyun.bos(26) > 0:
 		l.append(["Merdivenli", "kurtar", func():
 			s.destek_cagir(26)
-			Ses.siren(), "", 2, "Merkezden iste"])
+			Ses.siren("itfaiye"), "", 2, "Merkezden iste"])
 	var buyuk: bool = orman or fabrika or Oyun.buyuk(s.q)
 	for x in [["heli", "Helikopter", heliler(), HELI], ["ucak", "Uçak", ucaklar(), UCAK]]:
 		var b := bekleme(x[2])
@@ -1983,7 +1983,7 @@ func dugmeler(mod: String, mod_ac: Callable) -> Array:
 		if b < 0:
 			if buyuk and Oyun.bos(x[3]) > 0: l.append([x[1], x[0], func():
 				s.destek_cagir(x[3])
-				Ses.siren(), "", 2, ("Küçük · iste" if x[3] == 47 else "Büyük · iste") if x[0] == "ucak" else "Merkezden iste"])
+				Ses.siren("itfaiye"), "", 2, ("Küçük · iste" if x[3] == 47 else "Büyük · iste") if x[0] == "ucak" else "Merkezden iste"])
 			continue
 		var ad := ""      # hangi uçağın geleceği düğmede yazar
 		if x[0] == "ucak":

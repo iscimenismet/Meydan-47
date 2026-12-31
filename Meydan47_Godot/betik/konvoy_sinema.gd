@@ -11,10 +11,10 @@ const FREN := 34.0
 const FREN_SN := 2.6
 const GENIS := 38.6          # konvoyun tamamı
 const SON := 44.8
-const YOL := 170.0           # film boyunca gidilen yol
+const YOL := 430.0           # film boyunca gidilen yol
 const GOZ := Vector3(.42, 1.93, .12)
 
-# [an, konuşan, söz]. Satırlar kaynak/ses/konusma.py'de de durur: ses dosyasının adı sözden türer.
+# [an, konuşan, söz]. Satırlar kaynak/ses/v3.py'de de durur: ses dosyasının adı sözden türer.
 const AKIS := [
 	[4.2, "surucu", "Bugün yollar biraz fazla sakin, fark ettin mi?"],
 	[7.9, "koruma", "Evet, ben de fark ettim. Biraz garip."],
@@ -32,6 +32,7 @@ const AKIS := [
 const AD := {"surucu": "Sürücü", "koruma": "Sen", "telsiz": "Merkez (telsiz)", "arka": "Arka araç"}
 
 var _k                        # Konvoy
+var _goruldu := false         # viraj dönüldü, pusu düzeni görünür
 var _arac: Dictionary          # içinde oturulan araç: en öndeki binek (motosiklet ya da zırhlı değil)
 var _son_yer: Array = []      # film bitince araçların duracağı yerler
 var _kabin: Node3D
@@ -418,16 +419,21 @@ func _oturan(x: float, ten: String, sac: Color, surer := false) -> Node3D:
 		if m.material_override.albedo_color == Color(MALZEME.sac[0]): m.material_override = mt
 	return bas
 
-## Yol kenarında terk edilmiş iki araç ve arkalarında oyalanan adamlar. Araçlar sahada kalır.
+## Pusu düzeni yerinde kurulu bekler; viraj dönülene kadar gösterilmez.
 func _kur_supheli() -> void:
-	var z: float = _son_yer[0].y
-	for x in [[Vector2(6.8, z - 34.0), .5, 2], [Vector2(-7.2, z - 45.0), -.8, 16], [Vector2(3.5, z - 56.0), 1.45, 9]]:
-		var a: MeshInstance3D = s._dekor(Doga.trafikte(x[2]), x[0], PI)
-		a.rotation.y = x[1]
 	_k.supheli = []
-	for i in 5:
-		var yan := 1.0 if i % 2 else -1.0
-		_k.supheli.append({"no": 40 + i, "a": Vector2(yan * (8.6 + i * .3), z - 30.0 - i * 6.0), "b": Vector2(yan * (6.0 - i * .4), z - 37.0 - i * 6.0), "p": Vector2.ZERO, "yon": 0.0, "faz": i * 1.3})
+
+func _pusuyu_goster() -> void:
+	_goruldu = true
+	for x in _k._saldiran:
+		x.dugum.visible = true
+		x.dugum.position = Vector3(x.hedef.x, 0, x.hedef.y)
+		x.dugum.rotation.y = PI / 2 if x.enine else PI + x.aci
+		for d in x.adamlar:
+			_k.supheli.append({"no": d.no, "a": d.p, "b": d.p, "p": d.p, "yon": PI, "faz": d.no * .7})
+	_k.kesen.dugum.visible = true
+	_k.kesen.dugum.position = Vector3(.5, 0, Konvoy.KESEN_Z)
+	_k.kesen.dugum.rotation.y = Konvoy.KESEN_HA
 
 # --- Oynatma ------------------------------------------------------------------
 
@@ -442,13 +448,14 @@ func _araclar(an: float, dt: float) -> void:
 	for i in _k._konvoy.size():
 		var a: Dictionary = _k._konvoy[i]
 		a.p = _son_yer[i] + Vector2(0, _kalan(an))
+		a.p.x = Yol.kay(_k, a.p.y)
 		a.hp = a.p
 		a.onc = a.p
-		a.ha = 0.0
+		a.ha = Yol.yonu(_k, a.p.y)
 		a.dugum.position = Vector3(a.p.x, 0, a.p.y)
 		# Frende burun çöker, sonra geri gelir; arkadakiler sırayla.
 		var f: float = an - (FREN + i * .45)
-		a.dugum.rotation = Vector3(-.035 * sin(clampf(f / FREN_SN, 0.0, 1.0) * PI) if f < FREN_SN else .012 * sin((f - FREN_SN) * 11.0) * exp(-(f - FREN_SN) * 4.0), 0, 0)
+		a.dugum.rotation = Vector3(-.035 * sin(clampf(f / FREN_SN, 0.0, 1.0) * PI) if f < FREN_SN else .012 * sin((f - FREN_SN) * 11.0) * exp(-(f - FREN_SN) * 4.0), a.ha, 0)
 		if dt > 0 and f > .2 and f < 1.6 and s.efekt.adet(14, dt) > 0: s.efekt.toz(s.efekt.v3(a.p + Vector2(randf_range(-1.0, 1.0), 2.4), .15), Vector3(0, .6, 1.2), 1, Color(.75, .74, .72, .5), 1.4)
 
 func _soyle(kim: String, soz: String) -> void:
@@ -469,8 +476,9 @@ func ilerle(dt: float) -> void:
 	if _soz < AKIS.size() and t >= AKIS[_soz][0]:
 		_soyle(AKIS[_soz][1], AKIS[_soz][2])
 		_soz += 1
-	Ses.motor("k:yol" if t < FREN + 1.5 else "k:motor", .14 if t < _soz_bit else .28)
-	if t >= FREN - .3 and t - dt < FREN - .3: Ses.efekt("fren", .9)
+	Ses.motor("o:motor_binek" if t < FREN + 1.5 else "k:motor", .14 if t < _soz_bit else .28)
+	if t < ICERI and _k._konvoy.any(func(a): return not Modeller.ARAC.has(a.tip)): Ses.motor("o:motor_motosiklet", .2)
+	if t >= FREN - .3 and t - dt < FREN - .3: Ses.vur("sert_fren", .9)
 	if t >= YUZ and t - dt < YUZ: Ses.ton(72, 96, 5.0, .3)      # gerilim
 	for i in _cakar.size(): _cakar[i].light_energy = .8 if int(t * 6.0) % 2 == i else .05
 
@@ -479,6 +487,9 @@ func ilerle(dt: float) -> void:
 	_kabin.visible = icerde
 	on.dugum.visible = not icerde
 	_kabin.position = u
+	var d_ := Basis(Vector3.UP, on.ha)      # virajda kabin ve bakış araçla döner
+	_kabin.rotation.y = on.ha
+	if not _goruldu and on.p.y < Yol.VIRAJ_BAS + 8.0: _pusuyu_goster()
 	_kabin.rotation.x = on.dugum.rotation.x * .5
 	var sars := sin(t * 23.0) * .008 + sin(t * 37.0) * .005 if t < FREN else 0.0
 	var fren := sin(clampf((t - FREN) / 1.4, 0.0, 1.0) * PI)
@@ -498,7 +509,7 @@ func ilerle(dt: float) -> void:
 		kam.near = .4
 		kam.fov = 46.0 * (1.2 if dikey_ else 1.0)
 		var k := t / ICERI
-		kam.look_at_from_position(u + Vector3(6.5 - k * 2.0, 2.4, -11.0 + k * 3.0), u + Vector3(0, 1.3, 1.0))
+		kam.look_at_from_position(u + d_ * Vector3(6.5 - k * 2.0, 2.4, -11.0 + k * 3.0), u + d_ * Vector3(0, 1.3, 1.0))
 	elif t < YUZ or (t >= ILERI and t < GENIS):
 		# Oyuncu kendi bakmıyorsa konuşana doğru döner; tehlikeyi görünce ön cama kilitlenir.
 		if t - _elle > 2.5:
@@ -506,7 +517,7 @@ func ilerle(dt: float) -> void:
 			_yaw = lerp_angle(_yaw, h, minf(1.0, dt * 2.5))
 			_egim = lerpf(_egim, (-.2 if t < 28.0 else -.1) if dikey_ else (-.31 if t < 28.0 else -.14), minf(1.0, dt * 2.0))
 		var egil := smoothstep(28.2, 29.4, t) * (1.0 - smoothstep(FREN, FREN + 1.0, t))
-		var goz := u + GOZ + Vector3(0, sars + .08 - fren * .06, .14 - egil * .22 - fren * .24)
+		var goz: Vector3 = GOZ + Vector3(0, sars + .08 - fren * .06, .14 - egil * .22 - fren * .24)
 		var genis := 96.0 if dikey_ else 74.0
 		kam.fov = lerpf(genis, genis * .52, smoothstep(31.0, 32.2, t) * (1.0 - smoothstep(FREN, FREN + .5, t)))
 		# Dik ekranda görüş dar: gözler konsola yakın ve sürücüye dönük, ikisi de kadrajda kalsın.
@@ -514,12 +525,12 @@ func ilerle(dt: float) -> void:
 		if dikey_:
 			goz.x -= .1
 			donus += .22 * (1.0 - egil)
-		kam.global_transform = Transform3D(Basis.from_euler(Vector3(_egim, donus, 0)), goz)
+		kam.global_transform = Transform3D(d_ * Basis.from_euler(Vector3(_egim, donus, 0)), u + d_ * goz)
 	elif t < ILERI:
 		# Yakın plan: ön camın dışından yüzü; öne eğilip bakıyor.
 		kam.fov = 46.0 if dikey_ else 32.0
-		var yuz: Vector3 = u + Vector3(.45, 1.71, .3 + _yolcu.position.z)
-		kam.look_at_from_position(u + Vector3(.22, 1.8, -.86 + .12 * smoothstep(YUZ, ILERI, t)), yuz)
+		var yuz: Vector3 = u + d_ * Vector3(.45, 1.71, .3 + _yolcu.position.z)
+		kam.look_at_from_position(u + d_ * Vector3(.22, 1.8, -.86 + .12 * smoothstep(YUZ, ILERI, t)), yuz)
 	else:
 		kam.near = .5
 		var orta: Vector2 = (_k._konvoy[0].p + _k._konvoy[-1].p) * .5
@@ -538,6 +549,7 @@ func bitir() -> void:
 	_bitti = true
 	Ses.sus()
 	_araclar(SON, 0.0)
+	if not _goruldu: _pusuyu_goster()
 	for i in _k._konvoy.size():
 		var a: Dictionary = _k._konvoy[i]
 		a.dugum.rotation = Vector3.ZERO

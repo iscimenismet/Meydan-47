@@ -1,3 +1,11 @@
+SÜRÜM 5.53.0
+- VIP konvoyu: pusudan önce yol viraj yapıyor. Saldırganlar ancak viraj dönülünce görünüyor; "sorun yok" konuşması onları görmeden bitiyor.
+- Sinematik bitince saldırganlar ve araçları filmde görüldükleri yerde kalıyor, yeniden sürüp gelmiyor.
+- Yeni ses paketi: VIP replikleri, saha sözleri (emir, temas, yaralı, ambulans, destek, rehine, bitiş), silah, cop, kalkan, gaz,
+  patlama, cam ve araca mermi, sert fren, kapı kırma, kelepçe, siren, helikopter, uçak, motor, orman / gece / şehir ortamı,
+  arayüz sesleri, menü ve operasyon müziği. Menüye "Müzik" açma kapama eklendi. Kaynak: kaynak/ses/v3.py.
+- Artçı korumalar aracın köşesinden dolanıyor, yanında takılıp kalmıyor.
+
 SÜRÜM 5.52.0
 - VIP pususu: korumalar açık yola yürümüyor; araç kapılarının ardında ve bagaj gerisinde siper alıyor,
   kapının üstünden doğrulup ateş ediyor. Eskort araçlarının ön ve arka kapıları açılıyor.

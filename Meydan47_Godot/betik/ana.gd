@@ -1012,7 +1012,7 @@ func _serbest_sonu(s: Dictionary, r: Dictionary) -> void:
 	if s.ok:
 		t = _yildizlar(s.stars) + _madde(true, "Olay kapandı") + _madde(s.temiz, "Kimse yaralanmadı" if s.injuries == 0 and s.dead == 0 else "%d yaralı%s" % [s.injuries, " · %d ölü" % s.dead if s.dead else ""]) + _madde(s.hizli, "%d sn sürdü" % s.sure if saha.savunma == null else "Bina korundu, kapı %%%d" % ceili(saha.savunma.kapi)) + _ek_satirlar(s)
 		Ses.zafer()
-	else: Ses.ton(260, 95, .4)
+	else: Ses.arayuz("basarisiz")
 	var secenek := [["Tekrar oyna", tek, "ana"], ["Başka olay seç", ev, ""]]
 	if r.has("kampanya"):
 		var n: int = r.kampanya
@@ -2961,6 +2961,9 @@ func _menu() -> void:
 		_menu(), ""], ["Ses · " + ("Açık" if Oyun.k.ses else "Kapalı"), func():
 		Oyun.k.ses = not Oyun.k.ses
 		Oyun.kaydet()
+		_menu(), ""], ["Müzik · " + ("Açık" if Oyun.k.get("muzik", true) else "Kapalı"), func():
+		Oyun.k.muzik = not Oyun.k.get("muzik", true)
+		Oyun.kaydet()
 		_menu(), ""], ["Araç yerleşimi · " + ["Otomatik", "Ben seçerim"][Oyun.k.yerlesim], func():
 		Oyun.k.yerlesim = 1 - Oyun.k.yerlesim
 		Oyun.kaydet()
@@ -3146,6 +3149,16 @@ func _rehber_ciz() -> void:
 
 # --- Döngü ve girdi ----------------------------------------------------------
 
+## Menüde menü müziği; çatışmalı görevlerde operasyon müziği. Sinematikte ve öteki olaylarda saha sesleri yeter.
+func _muzik_sec() -> void:
+	var ad := "menu"
+	if sinema != null: ad = ""
+	elif ekran == "saha" and saha != null:
+		var catisma: bool = saha.konvoy.evre == "pusu" if saha.konvoy != null else saha.tur in ["op", "bina"]
+		ad = "operasyon" if catisma and not durdu else ""
+	Ses.muzik(ad)
+
+
 func _process(dt: float) -> void:
 	dt = minf(dt, .1)
 	Olcum.gecti(Oyun.k, dt)
@@ -3294,6 +3307,10 @@ func _process(dt: float) -> void:
 			if _hud_sn <= 0:
 				_hud_sn = .08
 				_saha_yenile()
+	_muzik_sec()
+	if ekran == "saha" and saha != null and not durdu and saha.konvoy == null:
+		var orman: bool = saha.yangin != null and saha.yangin.orman
+		Ses.motor("o:orman" if orman else "o:gece" if saha._gece else "o:sehir_gunduz", .14)
 	Ses.kalabalik(clampf((saha.kisiler.size() + saha.taraftar.size() * .6) / 120.0 + maxf(0, saha.gerginlik) / 300.0, .05, 1) if ekran == "saha" and saha != null and not acik and not durdu and not yerlesim and saha.tur in ["fight", "op", "guard", "street"] and saha.kisiler.size() + saha.taraftar.size() > 0 else 0.0)
 
 ## Çatışma sürerken kamera olaya yaklaşır ve ortasına bakar; dövüş bitince ya da oyuncu haritayı
