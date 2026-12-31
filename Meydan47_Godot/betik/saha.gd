@@ -5,6 +5,7 @@ extends Node3D
 signal bitti(sonuc: Dictionary)
 signal emir_gerek
 
+const IZGARA := Rect2(-27, -40, 54, 99)      # _izgara ile aynı alan
 const CADDE := [-97.25, -64.5, -31.75, 0.0, 31.75, 64.5, 97.25]
 const YARI := 6.2
 const CIZGI := 18.8
@@ -1033,7 +1034,10 @@ func _yol(a: Vector2, b: Vector2) -> Array:
 		return _bina_yolu(a, b)
 	if sokak != null: return sokak.yol(a, b)
 	if savunma != null: return _dolan(Savunma.cek(a), Savunma.cek(b), null, .55, false)
-	if _alp or (_acik(a) and _acik(b)):
+	# Dolanma ızgarası yalnız meydanın çevresini kaplar; dışındaki yollar cadde ağından gider,
+	# yoksa uzaktaki hedefe düz yürünüp binaya takılınır.
+	var icerde := IZGARA.has_point(a) and IZGARA.has_point(b)
+	if _alp or (icerde and _acik(a) and _acik(b)):
 		for x in araclar:
 			if x.hava or not x.indi: continue
 			var z := iz(x, .3)
@@ -1041,7 +1045,7 @@ func _yol(a: Vector2, b: Vector2) -> Array:
 		if engel.keser(a, b): return _dolan(a, b, null, .55, false)
 		return [b]
 	_ag_yenile()
-	var duz := not engel.kapali(a, b)
+	var duz := not engel.kapali(a, b) and not engel.keser(a, b)
 	if duz and absf(a.x - b.x) < 5 and absf(_cadde(a.x) - a.x) < YARI and absf(_cadde(b.x) - b.x) < YARI: return [b]
 	if duz and absf(a.y - b.y) < 5 and absf(roundf(a.y / 18) * 18 - a.y) < YARI and absf(roundf(b.y / 18) * 18 - b.y) < YARI: return [b]
 	var i := _astar.get_closest_point(a)

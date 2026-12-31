@@ -1,3 +1,6 @@
+SÜRÜM 5.56.1
+- Büyük toplumsal olaylarda meydanın uzak uçlarına giden ekipler artık cadde ağından yürür; engele takılma azaldı (tamamen bitmedi).
+
 SÜRÜM 5.56.0
 - Yangında yaralanan görevliyi iki itfaiyeci yoldaki ambulansa taşır. Ambulans alevin ve ağaçların içine girmez, yolda bekler. İtfaiyeci kalmadıysa başka ekip taşır; kimse yoksa sağlıkçı yaralıya gider.
 - Karayel: arkadaki mangalar artık boş durmaz. Temas olunca kanatlara geçip destek ateşi verir. İlerleme ve binaya giriş yine yalnız öndeki mangadadır.
