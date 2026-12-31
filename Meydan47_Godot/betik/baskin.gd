@@ -60,6 +60,10 @@ func bas() -> void:
 		return s.kusatma.gir()
 	oto = not oto
 	if not oto: return cekil()
+	# Plandaki flaş farkı timler geldikten sonra, giriş anında işlenir.
+	if s.plan.get("flas", 0) != 0:
+		s.flas_hak = maxi(0, s.flas_hak + s.plan.flas)
+		s.plan.flas = 0
 	s.baslat()
 	_gec = 0.0
 	Ses.telsiz()
@@ -286,7 +290,7 @@ func _teslim_dene(i: int, pay: float) -> void:
 	var l: Array = s.kisiler.filter(func(a): return a.nokta == i and a.can > 0 and not a.get("lider", false))
 	var k := 0
 	for a in l:
-		if randf() > pay * (1.6 if l.size() == 1 else 1.0) / _zor(): continue
+		if randf() > pay * s.plan.get("teslim", 1.0) * (1.6 if l.size() == 1 else 1.0) / _zor(): continue
 		a.can = 0.0
 		a.teslim = true
 		k += 1
@@ -538,7 +542,7 @@ func catisma(dt: float) -> void:
 			s._ates(a.p, _iska(v[0].p), true, 3 if lider or a.no % 3 == 0 else 1)
 			continue
 		s._ates(a.p, v[0].p, true, 3 if lider or a.no % 3 == 0 else 1)
-		s._vur(v[0], v[1], HASAR * (1.0 if s.joh == null else s.joh.paket[6]) / _zor())
+		s._vur(v[0], v[1], HASAR * (1.0 if s.joh == null else s.joh.paket[6]) * s.plan.get("hasar", 1.0) / _zor())
 
 ## Etkisiz kalan şüpheli diz çöker, kelepçelenmeyi bekler.
 func teslim(a: Dictionary) -> void:

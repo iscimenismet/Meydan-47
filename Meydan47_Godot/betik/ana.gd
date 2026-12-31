@@ -1462,7 +1462,27 @@ func _sinema_kapat() -> void:
 	if saha != null and ekran == "saha": _saha_hazir()
 
 func _saha_hazir() -> void:
+	if saha.tur == "bina" and saha.op < 0 and not saha.has_meta("planlandi"):
+		saha.set_meta("planlandi", true)
+		_plan_penceresi(0, "")
 	if Oyun.k.yerlesim == 1 and saha.tur != "bina" and saha.sokak == null and saha.araclar.any(func(a): return not a.hava): _yerlesim_ac(true)
+
+## Baskın planı: timle adım adım konuşulur, zaman bu sırada durur.
+func _plan_penceresi(i: int, cevap: String) -> void:
+	if saha == null: return
+	var l := BaskinPlani.adimlar(saha)
+	var d := []
+	var once := "" if cevap == "" else "[i]“%s”[/i]\n\n" % cevap
+	if i >= l.size():
+		return pencere("Plan hazır", once + "[b]Tim komutanı:[/b] “Emrinizdeyiz şefim.”", [["Başla", kapat_pencere, "ana"]])
+	for x in l[i].secenek:
+		d.append([x[0].get_slice(":", 0), func():
+			BaskinPlani.uygula(saha, x[1])
+			_plan_penceresi(i + 1, x[2]), ""])
+	d.append(["Plansız gir", kapat_pencere, ""])
+	var metin: String = once + "[b]%s:[/b] “%s”" % [l[i].kim, l[i].soz]
+	for x in l[i].secenek: metin += "\n\n[b]%s.[/b] %s." % [x[0].get_slice(":", 0), x[0].get_slice(": ", 1)]
+	pencere("Baskın planı · %d / %d" % [i + 1, l.size()], metin, d)
 
 ## Sonuç penceresinden önce üç saniyelik olay sonrası: düğmeler gizlenir, kamera timin üstüne iner.
 func _saha_bitti(s: Dictionary) -> void:
@@ -2395,7 +2415,7 @@ func _saha_yenile() -> void:
 				_u.durum.text = "Kavga ihtimali %%%d" % roundi((1 - o) * 100)
 			else: _u.durum.text = "%s%d kişi yolda · %s" % [s.skor + " · " if s.skor != "" and not dikey else "", s.taraftar.size(), "%d kişi kavgada" % s.kisiler.size() if not s.kisiler.is_empty() else ("%d kavga çıktı" % s.kavga_say if s.kavga_say else "olay yok")]
 		elif s.kusatma != null and s.kusatma.dis: _u.durum.text = "Çevre %d / 4 · %d misafir çıktı" % [s.kusatma.tutulan(), s.kusatma.tahliye]
-		elif s.tur == "bina": _u.durum.text = "%d. kat · %d rehine kurtuldu%s" % [s.asama_no + 1, s.isaretler.filter(func(x): return x.tamam).size(), " · Alarm %d sn" % maxi(0, ceili(s.q.alarm - s.alarm)) if s.alarm >= 0 and s.q.has("alarm") and not s.kisiler.is_empty() else ""]
+		elif s.tur == "bina": _u.durum.text = "%d. kat · %d rehine kurtuldu%s" % [s.asama_no + 1, s.isaretler.filter(func(x): return x.tamam).size(), " · Alarm %d sn" % maxi(0, ceili(s.q.alarm + s.plan.get("sure", 0.0) - s.alarm)) if s.alarm >= 0 and s.q.has("alarm") and not s.kisiler.is_empty() else ""]
 		elif s.savunma != null:
 			var sv: Savunma = s.savunma
 			_u.sure.value = sv.hazirlik / sv.o.get("hazirlik", 45) if sv.hazirlik > 0 else sv.kapi / 100.0

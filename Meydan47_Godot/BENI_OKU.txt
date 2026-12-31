@@ -1,6 +1,7 @@
 MEYDAN 47 · GODOT 4.7.2 PROJESİ
 
 SÜRÜM 5.44.0
+- Bina baskınından önce timle plan: komutan, teçhizat sorumlusu ve müzakereci konuşur; yaklaşma, teçhizat ve dış destek seçilir.
 - Yangın: hiç emir verilmeden yangın kazanılmaz. Helikopter ve merdivenli ilk emirden sonra kendiliğinden çalışır.
 - Koruma, bomba ve kazada ikişer süreli saha kararı. Yanlış ya da boş geçilen karar bir yıldız götürür.
 - Altı sayfalık "Nasıl oynanır" yerine ilk kavga, kaza ve yangında atlanabilir ipucu kartı. Sonuç ekranı sıradaki hedefi gösterir.
@@ -26,6 +27,7 @@ ana.tscn             tek sahne, gerisi koddan kurulur
 veri/oyun.json       ihbarlar, operasyonlar, hikâye, fiyatlar, rütbe eşikleri (dengeyi buradan ayarla)
 betik/oyun.gd        kurallar, vardiya, ekonomi, görevler, kayıt (Oyun autoload)
 betik/saha.gd        saha simülasyonu ve 3B dünya
+betik/plan.gd        baskından önce timle yapılan plan
 betik/karar.gd       koruma, bomba ve kazada süreli karar
 betik/olcum.gd       cihazda tutulan adsız oyun kaydı
 betik/yangin.gd      yangın olayı: alevin yayılması, su, kurtarma, tank, helikopter ve uçak

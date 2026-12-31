@@ -109,6 +109,7 @@ var _oneri: Array = []
 var sokak: Sokak = null      # sokak açma görevinin kuralları
 var savunma: Savunma = null  # bina savunmasının haritası ve kuralları
 var flas_hak := 0           # bina girişinde kullanılabilecek flaş bombası
+var plan := {}              # baskından önce timle yapılan plan (BaskinPlani)
 var baskin: Baskin = null
 var joh = null              # Joh: rehine kurtarma taktikleri
 var teslim_say := 0          # uyarıyla ya da flaşla silahını bırakanlar
@@ -500,7 +501,7 @@ func _kat_kur() -> void:
 		var p := Vector2(-6.8 if i % 2 == 0 else 6.8, -11.5 if i < 2 else -2.5)
 		var ng: int = q.dagilim[asama_no][i] if q.has("dagilim") else q.guards
 		var nr: int = q.rehine[asama_no][i] if q.has("rehine") else q.perRoom
-		noktalar.append({"ad": oda[i], "p": p, "n": ng, "tamam": false, "acik": false, "bilinen": not q.has("dagilim"), "kesif": 0.0, "sersem": 0.0, "rehine": nr, "duvar": false, "goz": false})
+		noktalar.append({"ad": oda[i], "p": p, "n": ng, "tamam": false, "acik": false, "bilinen": not q.has("dagilim") or plan.has("dron"), "kesif": 0.0, "sersem": 0.0, "rehine": nr, "duvar": false, "goz": false})
 		for j in ng: _kisi(p + Vector2((j - (ng - 1) / 2.0) * 2.2, -1.5), 21 if joh != null else 15, i, true)
 		for j in nr:
 			var s := _isaret(p + Vector2(signf(p.x) * 3.0, .4 + j * .9))
@@ -2321,6 +2322,7 @@ func dal(timler: Array) -> void:
 			nk.sersem += 2.4
 			flas_patla(nk.p + Vector2(0, -.4))
 			baskin.flas_sonu(e.kapi)
+		nk.sersem *= plan.get("saskin", 1.0)
 		# Sersemleyen ya da silahını kaldırmayan kişiye ateş edilmez: teslim olması için süre tanınır.
 		nk.serbest = _zaman + (.9 if e.get("sessiz", false) else maxf(.9, nk.sersem * .8))
 		if duvardan: joh.patlat(e, e.kapi)
@@ -3261,7 +3263,7 @@ func _kesif(dt: float) -> void:
 			break
 	if alarm < 0 or not q.has("alarm"): return
 	alarm += dt
-	if alarm < q.alarm + 9.0 * _alarm_say: return
+	if alarm < q.alarm + plan.get("sure", 0.0) + 9.0 * _alarm_say: return
 	for i in 4:
 		if not kisiler.any(func(a): return a.nokta == i): continue
 		var r := isaretler.filter(func(s): return s.oda == i and not s.tamam and not s.has("yara"))
