@@ -118,7 +118,6 @@ func kur() -> void:
 	makam = _arac(MAKAM, Vector2(0, 0), 0.0)
 	makam.makam = true
 	makam.dugum.mesh = Modeller.arac(97)      # uzun, siyah, krom ve forslu
-	makam.lamba = 97                          # parıltı ve çevre ışığı sivil aracın tepe lambasından gelmesin
 	sira.insert(mini(1, sira.size()), makam)
 	_konvoy = sira
 	for i in sira.size():
