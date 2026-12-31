@@ -41,13 +41,16 @@ bash test/yangin.sh hic,iyi 1 90 91      # yangın dengesi: yöntemler, tekrar, 
 godot --headless --audio-driver Dummy -s ../test/kaza.gd -- 1,12 yavas   # kaza: sıkışma, ambulans, itfaiye
 godot --headless --audio-driver Dummy -s ../test/arama.gd -- 2,27,36        # arama: ekip yollayan oyuncu (bos: hiç oynamayan)
 godot --headless --audio-driver Dummy -s ../test/eski_kayit.gd       # eski kayıt, hava aracı kısıtı
+godot --headless --audio-driver Dummy -s ../test/kayit.gd            # kayıt, kod ile aktarım, süre ve kasa değişmezleri
+godot --headless --audio-driver Dummy -s ../test/denet.gd -- 0/3     # her görev: oynayan ve boş oyuncu, sıkışma ve iç içe geçme (1/3, 2/3)
+godot --headless --audio-driver Dummy -s ../test/gorevler.gd         # görev verisi, her görevi açıp kapatma, bellek
 godot --headless --audio-driver Dummy -s ../test/kilit.gd -- 51,90,93   # orman: araçlar karşılıklı bekleyip kilitleniyor mu
 godot --headless --fixed-fps 30 --resolution 390x844 --audio-driver Dummy -s ../test/arayuz.gd -- 41 90 acik dikey ob   # dokunarak oynar
 xvfb-run -a godot --rendering-driver opengl3 --audio-driver Dummy -s ../test/hiz.gd -- 90   # adım/çizim süresi, çizim çağrısı
 node test/web.js y                       # web_iphone sayfası (y yatay, d dikey); görüntüler CIKTI klasörüne
 ```
 
-`tum.sh` botu yangın emri vermez, arama, savunma ve bazı operasyonları da oynayamaz; bunlarda `ok=false` beklenir.
+`tum.sh` botu yangın emri vermez, arama, savunma ve bazı operasyonları da oynayamaz; bunlarda `ok=false` beklenir. Her görev türünü oynayan bot `denet.gd`'dir; emirleri `test/oyuncu.gd` verir, yeni görev düğmesi eklenince oraya da eklenir. Bomba ve koruma görevleri şu an emir verilmeden de kazanılır; kaybeden koşu için `yanlis` kipi vardır. Operasyonlarda süre sınırı yoktur: emir verilmezse bitmeyebilir.
 
 Tek görevi ekransız çalıştırmak için:
 
@@ -84,6 +87,8 @@ godot --headless --audio-driver Dummy -s /yol/tek.gd -- 0          # 0 = görev 
 - `betik/ana.gd` (Control): bütün ekranlar, dokunma ve emir paneli. Sahanın üstündeki etiketleri `ust_cizim.gd` çizer.
 
 **Saha yardımcıları.** Olay türüne özgü kurallar `saha.gd`'den ayrılmış `RefCounted` sınıflardadır; sahayı `s` ile tutar, kendi adımlarını sahadan alırlar. Bir kısmı her görevde vardır (`Gozalti`, `Ikmal`, `Dovus`, `Halk`, `Gelisme`, `Bicak`, `Duzen`, `Havaya`), bir kısmı yalnız ilgili olayda kurulur ve öteki görevlerde `null`'dır (`sokak`, `savunma`, `taktik`, `baskin`, `kapi` (`KapiKarari`: kapıdaki süreli karar; yalnız `ana.gd` `sorulsun` yapar, botlarda soru çıkmaz), `tahliye` (`Tahliye`: bina ve silahlı olayda yaralı görevliyi geriye taşıma), `kusatma`, `yangin`, `saglik`, `kurtarma`, `tarama`, `konvoy`; `Miting` ve `Harekat`, `Konvoy`'dan türer; `Dag` da `Harekat`'tan türer (arazisi yüksekli, `saha.yer_y`; komando canlandırması `DagTim`) ve hepsi `konvoy` alanında durur). Yeni olay kuralı `saha.gd`'yi büyütmek yerine böyle bir sınıfa yazılır; `yangin.gd` düğmelerini, dokunuşunu ve üst çizimini de kendi verir.
+
+**Öteki betikler.** Görüntü ve ses: `Modeller`, `Uniforma`, `govde`/`kaporta`/`agir`/`zirh`/`zirhli`/`araclar` (araç gövdeleri), `Efekt`, `Isik`, `Doga`, `Esya`, `Ikon`, `Ses`. Ekranlar: `Sinema` (ihbar açılışı), `Toren` ve `final` (hikâye sahneleri), `Karargah` (karakol), `SehirHaritasi`. Kural ve geometri: `Engel` (katı cisimler ve yol bulma), `otel.gd` (`Kusatma`: bina baskınının dış evresi), `OpYeri` (silahlı olay mekânları), `Barikat`, `Joh`, `DagHarita`, `HarekatHarita`.
 
 **Sahne süsü** olay kuralı değildir, görev numarasına bağlanmaz: mekâna ve olay türüne göre her görevde kurulur. Sanayi/liman baskınları `Liman`, bina baskınlarının cephesi, çevresi ve odaları `Konak`, karda ayak izi `KarIzi`, konvoy yolları `Yol.donati`. Karda zemin ağına eklenen yüksek şeyler beyaza boyanır; dikili eşya ayrı ağda kurulur.
 

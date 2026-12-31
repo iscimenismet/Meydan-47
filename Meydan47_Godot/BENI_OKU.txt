@@ -1,5 +1,13 @@
 MEYDAN 47 · GODOT 4.7.2 PROJESİ
 
+SÜRÜM 5.43.3
+- Kayıt kodu açık vardiyayı da taşır. Sahada o an yönetilen olay taşınmaz, masadan sürer. Eski kodlar çalışır.
+- Kayıt önce geçici dosyaya yazılır, bir yedek tutulur; bozuk kayıt ya da kod kariyeri silmez. Yüklemeden önceki duruma dönülebilir.
+- Süreyle ilgisi olmayan kararlar ihbar süresini değiştirmez; bekleme süresi ayrıca sayılır.
+- Vardiya raporu gelir, gider, ceza, maaş, bakım, baş ve son kasayı ayrı gösterir.
+- Araç seçmeden Başlat/Gönder kapalıdır; eksik araç adıyla söylenir, uygun filo tek düğmeyle kurulur.
+- Test: kayit.gd, gorevler.gd; denet.gd bütün görev türlerini oynar (oyuncu.gd).
+
 AÇMA
 1. Zip'i çıkar. 2. Godot 4.7.2'de Import de, project.godot dosyasını seç. 3. F5 ile çalıştır.
 Eklenti gerekmez. Çizim yöntemi Compatibility, mobil ve web çıktısına uygundur.

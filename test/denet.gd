@@ -1,5 +1,7 @@
 extends SceneTree
-# -- parca/kac  [idler virgullu | hepsi] [yontem]   her görevi oynar, değişmezleri denetler
+# -- parca/kac  [idler virgullu | hepsi] [oyna | bos | yanlis | ikisi]
+# Her görevi bir kez oynayan, bir kez hiç emir vermeyen oyuncuyla koşar, değişmezleri denetler (tohum: TH ortam değişkeni).
+# Boş oyuncu da kazanırsa (ya da operasyon bitmezse) ekipleri köşeye çeken "yanlis" oyuncu kaybeden koşu olur.
 var O; var B := {}; var DR := {}
 func _initialize(): _g.call_deferred()
 func bul(id, k: String, ek := "") -> void:
@@ -42,39 +44,55 @@ func _kabuk(s, p: Vector2) -> bool:
 	return s.tur == "bina" and s.engel._kova.get(Vector2i(p.floor()), []).any(func(k): return k[1].x > 20 and k[1].y > 15)
 
 func _g():
+	var Oy = load("res://../test/oyuncu.gd")
+	var ozet := {}
 	O = root.get_node("Oyun"); O.kayit_acik = false; O.k.ses = false
 	var c := OS.get_cmdline_user_args(); var S = load("res://betik/saha.gd")
 	var pr := c[0].split("/"); var T0 := Time.get_ticks_msec()
 	var ids := range(O.veri.ihbar.size()).map(func(i): return i)
 	for i in O.veri.operasyon.size(): ids.append(1000 + i)
 	if c.size() > 1 and c[1] != "hepsi": ids = Array(c[1].split(",")).map(func(x): return int(x))
+	var kipler := ["oyna", "bos"] if c.size() < 3 or c[2] == "ikisi" else [c[2]]
 	for id in ids:
 		if id % int(pr[1]) != int(pr[0]): continue
-		seed(100 + id + int(OS.get_environment("TH")) * 1000)
-		var s = S.new(); root.add_child(s); var q; var y := ""
-		if id >= 1000: q = O.veri.operasyon[id - 1000]; s.kur_op(id - 1000, q.fleet)
-		else:
-			q = O.veri.ihbar[id]; y = c[2] if c.size() > 2 else {"fight": "gas", "armed": "gun"}.get(q.kind, "")
-			var r = O.yeni_satir(id); r.birim = q.fleet.duplicate(); r.yontem = y; O.saha_ihbari = r; s.kur_ihbar(r); if s.tur == "bina": s.bina_kur()
-		await process_frame
-		var son := {}; s.bitti.connect(func(x): son.merge(x)); var t := 0.0; var m := {}; var n := 0; var yk := 0
-		while son.is_empty() and t < 600:
-			s.adimla(.033); t += .033; n += 1
-			if n % 3 == 0: bak(s, id, m, .1)
-			if n % 30 == 0: s.ciz(); await process_frame
-			if s.asama == "sahada" and n % 15 == 0:
-				s.anons_yap()
-				if s.ambulans == null and (s.tur == "crash" or s.yarali > 0): s.ambulans_cagir()
-				if s.tur == "bina" and OS.get_environment("GIRIS") != "": s.baskin.giris = OS.get_environment("GIRIS")
-				if s.tur == "bina" and not s.baskin.oto: s.baskin.bas()
-				for a in s.araclar: if a.tip == 1: a.su = true
-				if OS.get_environment("HATKUR") != "" and n % 300 == 0 and (s.savunma != null or s.tur == "op"): (s.savunma.hat_kur if s.savunma != null else s.hat_kur).call()
-				if s.tur == "op": for j in s.isler: if j.bas >= 0 and j.arac == null and j.ekip == null: s.secili = s.ekipler.size() - 1; s.ise_gonder(j)
-			elif s.tur == "bina" and t > 32: s.baslat()
-			yk = maxi(yk, s.yarali)
-		if son.is_empty(): bul(id, "BITMEDI", s.asama)
-		print("SON %d %s/%s ok=%s y=%s yar=%s sure=%s cag=%.0f neden=%s" % [id, s.tur, y, son.get("ok"), son.get("stars"), son.get("injuries"), son.get("sure"), t, s.neden])
-		s.free()
+		if id < 1000 and O.veri.ihbar[id].has("harekat"): continue
+		var sira := kipler.duplicate()
+		var k := 0
+		while k < sira.size():
+			var kip: String = sira[k]
+			k += 1
+			seed(100 + id + int(OS.get_environment("TH")) * 1000)
+			var s = S.new(); root.add_child(s); var q
+			if id >= 1000: q = O.veri.operasyon[id - 1000]; s.kur_op(id - 1000, q.fleet)
+			else:
+				q = O.veri.ihbar[id]
+				var r = O.yeni_satir(id); r.birim = q.fleet.duplicate()
+				r.yontem = "" if kip == "bos" else {"fight": "calm", "armed": "gun"}.get(q.kind, "")
+				O.saha_ihbari = r; s.kur_ihbar(r); if s.tur == "bina": s.bina_kur()
+			await process_frame
+			var son := {}; s.bitti.connect(func(x): son.merge(x)); var t := 0.0; var m := {}; var n := 0
+			while son.is_empty() and t < 900:
+				s.adimla(.0333); t += .0333; n += 1
+				if n % 3 == 0: bak(s, id, m, .1)
+				if n % 30 == 0: s.ciz(); await process_frame
+				if kip == "oyna" and n % 15 == 0: Oy.oyna(s, n)
+				# Boş oyuncu yalnız görevi başlatır, emir vermez.
+				elif kip == "bos" and n % 15 == 0 and s.asama != "sahada" and s.asama != "son" and t > 32: s.baslat()
+				if kip == "yanlis" and n % 45 == 0 and s.asama != "son":
+					if s.asama != "sahada" and t > 32: s.baslat()
+					for e in s.ekipler: s.ekip_yuru(e, Vector2(14 if e.no % 2 else -14, 12))
+			if son.is_empty(): bul(id, "BITMEDI " + kip, s.asama)
+			var tur: String = "operasyon" if id >= 1000 else q.kind + ("+sokak" if q.has("sokak") else "+savun" if q.has("savun") else "+konvoy" if q.has("konvoy") else "+miting" if q.has("miting") else "+dag" if q.has("dag") else "+bina" if q.has("building") else "+orman" if q.has("orman") else "")
+			if not ozet.has(tur): ozet[tur] = {"oyna": [0, 0], "bos": [0, 0], "yanlis": [0, 0]}
+			ozet[tur][kip][0] += int(son.get("ok", false))
+			ozet[tur][kip][1] += 1
+			print("SON %d %s %s ok=%s y=%s yar=%s cag=%.0f neden=%s" % [id, tur, kip, son.get("ok"), son.get("stars"), son.get("injuries"), t, s.neden])
+			if kip == "bos" and c.size() < 3 and (son.get("ok", false) or son.is_empty()): sira.append("yanlis")
+			s.free()
+			O.saha_ihbari = null
+	for tur in ozet:
+		var o: Dictionary = ozet[tur]
+		print("OZET %-14s oynayan %d/%d, boş %d/%d, yanlış %d/%d kazandı" % [tur, o.oyna[0], o.oyna[1], o.bos[0], o.bos[1], o.yanlis[0], o.yanlis[1]])
 	for k in B: print("BULGU ", k, " x", B[k][0], " ", B[k][1])
 	print("DERIN ", DR)
 	print("BITTI ", (Time.get_ticks_msec() - T0) / 1000); quit()
