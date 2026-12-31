@@ -155,9 +155,9 @@ func kur_ihbar(r: Dictionary) -> void:
 	if q.has("savun"):
 		tur = "savun"
 		savunma = Savunma.new(self, q)
-	if q.has("konvoy") or q.has("miting") or q.has("harekat") or q.has("dag"):
+	if q.has("konvoy") or q.has("miting") or q.has("harekat") or q.has("dag") or q.has("karayel"):
 		tur = "konvoy"
-		konvoy = Dag.new(self) if q.has("dag") else Miting.new(self) if q.has("miting") else Harekat.new(self, q.harekat) if q.has("harekat") else Konvoy.new(self, q.konvoy)
+		konvoy = Karayel.new(self) if q.has("karayel") else Dag.new(self) if q.has("dag") else Miting.new(self) if q.has("miting") else Harekat.new(self, q.harekat) if q.has("harekat") else Konvoy.new(self, q.konvoy)
 	mekan = "" if konvoy != null and not konvoy is Miting else Mekan.sec(self)
 	if tur == "fire": yangin = Yangin.new(self)
 	var orman: bool = yangin != null and yangin.orman
@@ -4356,7 +4356,7 @@ func _arac_ciz(a: Dictionary, dt: float) -> void:
 	d.position = Vector3(a.p.x, yer_y(a.p) + a.get("yuk", 0.0) + (sin(_zaman * 1.5 + a.get("sira", 0)) * .25 if hava else 0.0), a.p.y)
 	if a.tip in Yangin.UCAKLAR: d.position.y = a.get("yuk", 14.0)      # araziyi izlemez, sallanmaz
 	d.rotation.y = g.yon
-	if not hava and yangin != null and yangin.orman:
+	if not hava and (yangin != null and yangin.orman or konvoy is Karayel):
 		# Yamaçtaki araç zemine oturur.
 		var n := Vector3(yer_y(a.p - Vector2(1.5, 0)) - yer_y(a.p + Vector2(1.5, 0)), 3.0, yer_y(a.p - Vector2(0, 1.5)) - yer_y(a.p + Vector2(0, 1.5))).normalized()
 		d.basis = Basis(Quaternion(Vector3.UP, n)) * Basis(Vector3.UP, g.yon)

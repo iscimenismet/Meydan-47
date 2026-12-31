@@ -1145,8 +1145,8 @@ void fragment(){ vec2 p = UV * 2.0 - 1.0; float r = length(p); float a = atan(p.
 # --- Animasyonlu figür -------------------------------------------------------
 # Tek ağ, kemik yerine köşe kimlikleri: UV.x = parça, UV.y = boya türü, UV2.x = takılı eşya grubu.
 # Hareketi gölgelendirici hesaplar; bu yüzden yüzlerce kişi tek çizimle canlanır.
-enum { DUR, YURU, KALKAN, COP, NISAN, TESLIM, SAKIN, TEDAVI, FIRLAT, KAVGA, YATIS, KELEPCE, HORTUM, ANONS, YUMRUK, COMEL, TRAFIK, TASI, KELEPCE_YURU, SARSIL, GOZ, SU, SPREY, SURUS, KOSU, ATES, DIZ_NISAN, BOMBA, KUSAN, DIZ_ATES, NISAN_YURU, SOK, GARD, HAMLE, BLOK, DUS, ZORLA, TAHRIK, KALKAN_VUR, SELAM, HAVA, YOKUS, INIS_YURU, KAYA_YURU, GOZLE, ISARET, TELSIZ, SOLUK, ASKI, CANTA, SASIR, IRKIL, ATLA, ENGEL, TIRMAN, EGIL_YURU, ZAFER, TOPALLA, TETIKTE, KOSAR, DAG_YURU }
-# DAG_YURU'ya kadar 64'ten az poz vardır: üst bitler başın dönüşünü taşır (bkz. gölgelendiricideki bk).
+enum { DUR, YURU, KALKAN, COP, NISAN, TESLIM, SAKIN, TEDAVI, FIRLAT, KAVGA, YATIS, KELEPCE, HORTUM, ANONS, YUMRUK, COMEL, TRAFIK, TASI, KELEPCE_YURU, SARSIL, GOZ, SU, SPREY, SURUS, KOSU, ATES, DIZ_NISAN, BOMBA, KUSAN, DIZ_ATES, NISAN_YURU, SOK, GARD, HAMLE, BLOK, DUS, ZORLA, TAHRIK, KALKAN_VUR, SELAM, HAVA, YOKUS, INIS_YURU, KAYA_YURU, GOZLE, ISARET, TELSIZ, SOLUK, ASKI, CANTA, SASIR, IRKIL, ATLA, ENGEL, TIRMAN, EGIL_YURU, ZAFER, TOPALLA, TETIKTE, KOSAR, DAG_YURU, OTUR }
+# OTUR'a kadar 64'ten az poz vardır: üst bitler başın dönüşünü taşır (bkz. gölgelendiricideki bk).
 const DEGDI := .42          # vuruş pozlarında temas anı (ilerlemenin kesri)
 const CEK := NISAN          # telefonla çeker: boş elle nişan duruşu
 const KORKULUK := SAKIN     # korkuluğa yaslanır
@@ -1424,6 +1424,8 @@ void poz(int ey, float f, int esya, float ki, out vec4 k, out vec4 d, out vec4 b
  // Sol el "geri dur" der, baş kalabalıkta.
  if (ey == 40) { d.z = .22; d.w = -.2; b.x = .12; b.y = .1; k.x = 1.35 + sn*.05; d.x = .28; k.z = -.12; y.z = .04; b.z = -.03; }
  if (ey == 23) { d.z = 1.25; d.w = 1.25; b.x = 1.35; b.y = 1.35; k.x = 1.05; k.y = 1.05; d.x = .35; d.y = .35; b.z = .3; y.z = -.2; k.z = -.1; k.w = .1; }
+ // Zırhlının içinde yolcu: eller dizlerin üstünde.
+ if (ey == 61) { d.z = 1.3; d.w = 1.22; b.x = 1.35; b.y = 1.3; k.x = .42; k.y = .36; d.x = .95 + sin(f*.6)*.08; d.y = .9; b.z = .12; y.z = -.04 + sin(f*.9)*.03; g.y = sin(f*.37)*.3; k.z = -.08; k.w = .08; }
  if (esya == 3 && (ey == 0 || ey == 1 || ey == 3 || ey == 4 || ey == 6 || ey == 8 || ey == 24 || ey == 25 || ey == 30)) { if (ey == 4 || ey == 25 || ey == 30) { g.x = -.18; g.y = .16; k.y = 1.4; d.y = .1; k.w = -.12; y.y = .1; b.z = .16; } k.x = 1.0 + (ey == 3 ? 0.0 : sn*.04); d.x = .55; k.z = .02; if (ey == 0) { k.y = .3; d.y = .9; } }
  // Pankart ve meşale baş üstünde, sopa omuz hizasında sallanır.
  if ((esya == 13 || esya == 15) && (ey == 0 || ey == 1 || ey == 9 || ey == 14 || ey == 24 || ey == 37)) { k.y = 2.25 + sin(f*.7)*.14; d.y = .55; k.w = -.12; }
@@ -1435,7 +1437,7 @@ void poz(int ey, float f, int esya, float ki, out vec4 k, out vec4 d, out vec4 b
   b.y = max(0.0, d.w + acos(clamp((lt - .31*cos(d.w)) / .25, -1.0, 1.0)));
  }
  // Ayakta duran pozlarda kalça yüksekliği bacak açılarından bulunur: basan ayak yere oturur, ne havada kalır ne gömülür.
- if (!(ey == 7 || ey == 10 || ey == 11 || ey == 15 || ey == 23 || ey == 26 || ey == 29 || ey == 49)) {
+ if (!(ey == 7 || ey == 10 || ey == 11 || ey == 15 || ey == 23 || ey == 26 || ey == 29 || ey == 49 || ey == 61)) {
   float bc = max(.31*cos(d.z) + .25*cos(d.z - b.x), .31*cos(d.w) + .25*cos(d.w - b.y)) - .56;
   b.w = bc * (ey == 1 || ey == 17 || ey == 18 || ey == 30 || (ey >= 41 && ey <= 43) || ey == 55 || ey == 57 || ey == 60 ? .9 : 1.0) + (ey == 24 ? sn*sn*.17 - .015 : (ey == 59 ? sn*sn*.09 - .01 : (ey == 14 ? abs(sin(f*.8))*.05 : 0.0)));
  }

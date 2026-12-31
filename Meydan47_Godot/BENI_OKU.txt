@@ -1,5 +1,14 @@
 MEYDAN 47 · GODOT 4.7.2 PROJESİ
 
+SÜRÜM 5.49.0
+- Kampanya: Nöbet sekmesinde sırayla açılan 30 görev; her beşincisi planlı büyük operasyon.
+  Yıldızlar kaydedilir, ödül ilk başarıda verilir, bitince "Sıradaki görev" ile devam edilir.
+- Yeni görev: Operasyon Karayel. Dört zırhlı dağ yolundan vadiye girer, açılış zırhlının içinde
+  birinci şahıstan izlenir: etrafa bakılır, tim konuşur (dokunup konuşulur, telefonda Türkçe ses
+  varsa sesli okunur), arka kapı açılır, komandolar sırayla iner. Sonra tim zırhlıların yanında
+  ilerler, kampı ve mağaraları temizler, yaralıyı taşır, araçlarla döner.
+- Yeni dosyalar: betik/karayel.gd, betik/karayel_sinema.gd
+
 SÜRÜM 5.48.0
 - Brifing ve plan artık yalnız büyük olaylarda: büyük çaplı görevler, rehine, bina savunması,
   konvoy, miting, harekât, dağ operasyonu ve operasyonlar. Sıradan kavga, küçük yangın (araba,

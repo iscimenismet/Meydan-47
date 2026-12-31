@@ -12,7 +12,7 @@ config_version=5
 
 config/name="Meydan 47 - Karakol Şefi"
 config/description="Vardiyalı karakol yönetimi ve saha komutası."
-config/version="5.48.0"
+config/version="5.49.0"
 run/main_scene="res://ana.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 boot_splash/bg_color=Color(0.043, 0.129, 0.251, 1)
@@ -23,6 +23,10 @@ config/icon="res://icon.svg"
 
 Oyun="*res://betik/oyun.gd"
 Ses="*res://betik/ses.gd"
+
+[audio]
+
+general/text_to_speech=true
 
 [display]
 

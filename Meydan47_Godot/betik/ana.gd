@@ -490,6 +490,7 @@ func _karakol_ekrani() -> void:
 	kay.add_child(A.esnek(mk))
 	match sekme:
 		"serbest": _s_serbest()
+		"kampanya": _s_kampanya()
 		"nobet": _s_nobet()
 		"gorev": _s_gorev()
 		"filo": _s_filo()
@@ -501,7 +502,45 @@ func _ek(c: Control) -> Control:
 	_dolap.add_child(c)
 	return c
 
+func _kampanya_dugmesi() -> void:
+	var n: int = Oyun.k.get("kampanya", {}).size()
+	var q: Dictionary = Oyun.veri.ihbar[Oyun.KAMPANYA[Oyun.kampanya_sirada()]]
+	_ek(A.ikili("Kampanya · %d/%d" % [n, Oyun.KAMPANYA.size()], "Sıradaki: %s" % q.name, func():
+		sekme = "kampanya"
+		Ses.tik()
+		goster("karakol"), "ana"))
+
+func _s_kampanya() -> void:
+	_ek(A.baslik("Kampanya", 30))
+	_ek(A.etiket("Önce açık vardiyayı bitir." if Oyun.v.acik else "Otuz görev sırayla açılır; her beşincisi planlı büyük operasyon. Araçları merkez verir, ödül ilk başarıda.", 15, A.SOLUK, true))
+	var yildizlar: Dictionary = Oyun.k.get("kampanya", {})
+	for n in Oyun.KAMPANYA.size():
+		var q: Dictionary = Oyun.veri.ihbar[Oyun.KAMPANYA[n]]
+		var y: int = yildizlar.get(n, 0)
+		var ac := Oyun.kampanya_acik(n)
+		var alt: String = ("★".repeat(y) + "☆".repeat(3 - y)) if y > 0 else ("Hazır" if ac else "Önceki görevle açılır")
+		if (n + 1) % 5 == 0: alt = "Büyük operasyon · " + alt
+		var b := A.ikili("%d. %s" % [n + 1, q.name], alt, func(): _kampanya_plan(n), "ana" if n == Oyun.kampanya_sirada() else "")
+		b.disabled = Oyun.v.acik or not ac
+		if b.disabled: b.modulate.a = .6
+		_ek(b)
+
+func _kampanya_plan(n: int) -> void:
+	var q: Dictionary = Oyun.veri.ihbar[Oyun.KAMPANYA[n]]
+	pencere("%d/%d · %s" % [n + 1, Oyun.KAMPANYA.size(), q.name], q.get("brief", ""), [["Başlat", func(): _kampanya_basla(n), "ana"], ["Vazgeç", kapat_pencere, ""]])
+
+func _kampanya_basla(n: int) -> void:
+	var i: int = Oyun.KAMPANYA[n]
+	var q: Dictionary = Oyun.veri.ihbar[i]
+	var r := Oyun.yeni_satir(i)
+	r.birim = q.fleet.duplicate()
+	r.serbest = true
+	r.kampanya = n
+	if q.kind == "fight": r.yontem = "calm" if not q.has("savun") else "baton"
+	_saha_ac(r)
+
 func _s_nobet() -> void:
+	_kampanya_dugmesi()
 	if Oyun.v.acik:
 		var n: int = Oyun.v.satir.filter(func(r): return r.kapali == 0).size()
 		_ek(A.baslik("%d. vardiya sürüyor" % Oyun.v.no, 17, Color("8fdcf0")))
@@ -871,6 +910,7 @@ func _tur_adi(q: Dictionary) -> String:
 	return "isyan" if q.kind == "fight" else q.kind
 
 func _s_serbest() -> void:
+	_kampanya_dugmesi()
 	_ek(A.baslik("Serbest oyun", 30))
 	_ek(A.etiket("Önce açık vardiyayı bitir." if Oyun.v.acik else "Her şey açık. İstediğin olayı ve araçları seç. Ödül ve ceza yok, istediğin kadar tekrar et.", 15, A.SOLUK, true))
 	var g := GridContainer.new()
@@ -959,10 +999,11 @@ func _serbest_plan(i: int) -> void:
 func _serbest_sonu(s: Dictionary, r: Dictionary) -> void:
 	var ev := func():
 		_saha_kapat()
-		sekme = "serbest"
+		sekme = "kampanya" if r.has("kampanya") else "serbest"
 		_sonra()
 	var tek := func():
 		var y := Oyun.yeni_satir(r.id)
+		if r.has("kampanya"): y.kampanya = r.kampanya
 		y.birim = r.birim.duplicate()
 		y.serbest = true
 		y.yontem = r.yontem
@@ -972,7 +1013,17 @@ func _serbest_sonu(s: Dictionary, r: Dictionary) -> void:
 		t = _yildizlar(s.stars) + _madde(true, "Olay kapandı") + _madde(s.temiz, "Kimse yaralanmadı" if s.injuries == 0 and s.dead == 0 else "%d yaralı%s" % [s.injuries, " · %d ölü" % s.dead if s.dead else ""]) + _madde(s.hizli, "%d sn sürdü" % s.sure if saha.savunma == null else "Bina korundu, kapı %%%d" % ceili(saha.savunma.kapi)) + _ek_satirlar(s)
 		Ses.zafer()
 	else: Ses.ton(260, 95, .4)
-	pencere("Olay çözüldü" if s.ok else "Başarısız", t, [["Tekrar oyna", tek, "ana"], ["Başka olay seç", ev, ""]])
+	var secenek := [["Tekrar oyna", tek, "ana"], ["Başka olay seç", ev, ""]]
+	if r.has("kampanya"):
+		var n: int = r.kampanya
+		secenek = [["Tekrar oyna", tek, "ana"], ["Kampanyaya dön", ev, ""]]
+		if s.ok:
+			var od := Oyun.kampanya_bitir(n, s.stars)
+			if od[0] > 0: t += "\n\n[color=#ffd257]Ödül: %s · %d deneyim[/color]" % [Oyun.lira(od[0]), od[1]]
+			if n + 1 < Oyun.KAMPANYA.size(): secenek.push_front(["Sıradaki görev", func():
+				_saha_kapat()
+				_kampanya_basla(n + 1), "ana"])
+	pencere("Olay çözüldü" if s.ok else "Başarısız", t, secenek)
 
 ## Sonuç ekranında ek hedef, gözaltı ve görevde çıkan gelişmeler.
 ## Sonuç ekranının son satırı: oyuncunun peşinden koşacağı bir sonraki şey.
@@ -1426,7 +1477,7 @@ func _saha_ac(r, op := -1, filo := []) -> void:
 	if Oyun.k.rehber == 3: Oyun.k.rehber = 4
 	goster("saha")
 	if saha.konvoy != null and saha.konvoy.uzun: return _duzen_penceresi(r, true)
-	if Oyun.k.sinema == 1 and (r == null or not r.has("sinema")) and not saha.konvoy is Harekat: return _sinema_ac(r)
+	if Oyun.k.sinema == 1 and (r == null or not r.has("sinema")) and (saha.konvoy is Karayel or not saha.konvoy is Harekat): return _sinema_ac(r)
 	_saha_hazir()
 
 ## Konvoy sırası: en üstteki en önde gider. Yola çıkmadan ve yolda değiştirilebilir.
@@ -1469,7 +1520,7 @@ func _sinema_ac(r) -> void:
 	if r != null: r.sinema = 1
 	arka.visible = false
 	ust.visible = false
-	sinema = Sinema.new()
+	sinema = KarayelSinema.new() if saha.konvoy is Karayel else Sinema.new()
 	add_child(sinema)
 	sinema.bitti.connect(_sinema_kapat)
 	sinema.kur(saha, kam, dikey, gordu, _pay(), telefon)
@@ -1934,7 +1985,7 @@ func _saha_menu() -> void:
 	else: d.append(["Olayı bırak" if serbest else "Operasyonu bırak", func():
 		_saha_kapat()
 		Oyun.odunc = []
-		sekme = "serbest" if serbest else "op"
+		sekme = "kampanya" if saha.op < 0 and saha.satir.has("kampanya") else "serbest" if serbest else "op"
 		goster("karakol"), "tehlike"])
 	pencere(saha.q.title if saha.op >= 0 else saha.q.name, saha.q.get("desc", saha.q.get("brief", "")), d)
 
@@ -2783,6 +2834,7 @@ func _ipucu() -> String:
 		"search": return "Kayıp yalnız yakından fark edilir. Arama kurtarma ve köpek daha uzaktan bulur. İz bulunursa alan daralır."
 		"fire": return "Aleve dokun, ekip oraya gitsin." + ("" if s.yangin.orman else " Polis çevreyi tutarsa yangın yavaş yayılır.")
 		"armed": return s.silahli_ipucu()
+		"konvoy" when s.konvoy is Karayel: return "Araçlarla ilerle’ye bas, tim zırhlıların yanında yürür. Temasta tim siper alır; düşmana dokunursan ateş ona toplanır. Kamp ağzından sonra Kampa yürü, temizlenince Araçlara bin."
 		"konvoy" when s.konvoy is Dag: return "Kampa ilerle’ye bas, tim kendi yürür. Düşmana dokunursan ateş ona toplanır, yere dokunursan tim oraya gider."
 		"konvoy": return "Time dokun, sonra yere: siperin arkasına ya da yandan sarmaya yolla. Sarılan düşmanın siperi korumaz. Düşmana dokunursan ateş ona toplanır. Hat temizlenince İlerle, sonra biçimini seç: zırhlı arkasında, kanatlardan ya da sıçramalı." if s.konvoy is Harekat else "Saldırgana dokun, ateş ona toplansın. Ön temizlenince Yolu aç."
 		"guard": return "Riski düşürmek için noktalara ekip ve bariyer dağıt. Kapıdaki ekip arama yapar." if s.hazirlik > 0 else "Noktaları tut. Kavga çıkarsa en yakın ekibi gönder."

@@ -21,6 +21,8 @@ const ASKERI_HAVA := [46]      # yalnız askeri harekâtta gönderilir
 const ASKERI := [12, 13, 34]   # biri filodaysa harekât görevi gelir
 const HAREKAT_ACIK := false    # askeri harekât görevleri ve F-16 şimdilik kapalı; true yapınca geri gelir
 ## Tek gaz aracı kaldı. Eski gaz araçları kayıtlarda karşılığıyla değiştirilir, bedeli kasaya döner.
+## Kampanya: sırayla açılan 30 görev. Her beşincisi planlı büyük operasyondur, aradakiler kısa işlerdir.
+const KAMPANYA := [0, 1, 49, 36, 79, 65, 72, 3, 58, 85, 50, 7, 55, 57, 90, 25, 70, 66, 56, 98, 75, 54, 59, 26, 81, 46, 41, 53, 69, 105]
 const EMEKLI := {17: 37, 19: 37, 38: 37, 20: 11, 23: 11}
 ## Sahada seçilip elle kullanılan araçlar: TOMA, gaz aracı, ses yayını, kuleli zırhlılar.
 const KUMANDALI := [1, 37, 39, 2, 12, 15, 16, 33, 34, 41]
@@ -444,6 +446,24 @@ func amir_egit(i: int) -> bool:
 
 # --- Görevler ----------------------------------------------------------------
 
+func kampanya_acik(n: int) -> bool: return acik or n == 0 or k.get("kampanya", {}).has(n - 1)
+func kampanya_sirada() -> int:
+	for n in KAMPANYA.size():
+		if not k.get("kampanya", {}).has(n): return n
+	return KAMPANYA.size() - 1
+
+## Ödül yalnız ilk başarıda verilir; yıldız sayısı yükselirse kaydedilir.
+func kampanya_bitir(n: int, yildiz: int) -> Array:
+	if not k.has("kampanya"): k.kampanya = {}
+	var odul := [0, 0]
+	if not k.kampanya.has(n):
+		var kat := 2 if (n + 1) % 5 == 0 else 1
+		odul = [(150 + 20 * n) * kat, (15 + n) * kat]
+		kazan(odul[0], odul[1], 1)
+	k.kampanya[n] = maxi(yildiz, k.kampanya.get(n, 0))
+	kaydet()
+	return odul
+
 func bolum() -> Dictionary: return veri.hikaye[k.bolum] if k.bolum < veri.hikaye.size() else {}
 func adim(i: int) -> int: return k.adim.get(i, 0)
 func adimlar_tamam() -> bool:
@@ -819,7 +839,7 @@ func vardiya_baslat() -> void:
 				idler.erase(i)
 				idler.push_front(i)
 		for i in range(veri.ihbar.size() - 1, -1, -1):
-			if veri.ihbar[i].has("dag") or HAREKAT_ACIK and veri.ihbar[i].has("harekat"):
+			if veri.ihbar[i].has("dag") or veri.ihbar[i].has("karayel") or HAREKAT_ACIK and veri.ihbar[i].has("harekat"):
 				idler.erase(i)
 				idler.push_front(i)
 	for j in idler.size():

@@ -16,7 +16,8 @@ static func oyna(s, n: int) -> void:
 	if s.ambulans == null and (s.tur == "crash" or s.yarali > 0): s.ambulans_cagir()
 	for a in s.araclar: if a.tip == 1: a.su = true
 	if s.konvoy != null:
-		if s.konvoy is Dag: _dag(s)
+		if s.konvoy is Karayel: _karayel(s)
+		elif s.konvoy is Dag: _dag(s)
 		elif s.konvoy is Miting: _miting(s)
 		else: _konvoy(s)
 		return
@@ -118,3 +119,16 @@ static func _yangin(s, n: int) -> void:
 		yy.ucak_at(en.yer + yy.ruzgar * 3)
 		if yy._altinda():
 			for e in s.ekipler: if e.u.any(func(u): return yy._serit(u.p)): s.ekip_yuru(e, e.p + Vector2(0, 12))
+
+static func _karayel(s) -> void:
+	var k = s.konvoy
+	if k.evre != "pusu" or k.tahliye: return
+	if k.temiz(): return k.tahliye_iste()
+	if k.temas:
+		if k.ilerliyor or not k.otomatik and not k._dagildi: k.durus()
+		k.el_bombasi()
+		if k._sis_bek <= 0 and k.korumalar().size() < 9: k.sis()
+		return
+	if not k._arac_bitti() and not k.canli().is_empty():
+		if not k.ilerliyor: k.arac_emri()
+	elif not k.otomatik: k.yaya()

@@ -240,6 +240,7 @@ func eylem(dag, u: Dictionary) -> Array:
 	if u.yere:
 		u.bak = 0
 		return [Modeller.YATIS, 0.0, ""]
+	if u.has("tasir"): return [Modeller.TASI, f, ""]      # yaralıya omuz veriyor
 	if u.get("atla", 0.0) > 0: return [Modeller.ATLA, 0.0, "tufek"]
 	if u.has("inis_yol") and u.get("inis", 0.0) < .75: return [Modeller.ATLA, u.get("inis", 0.0) / .75, "tufek"]
 	var x: float = z - u.get("irkil_an", -9.0)

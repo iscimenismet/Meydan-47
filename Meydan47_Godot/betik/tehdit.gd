@@ -53,7 +53,7 @@ func adim(_dt: float) -> void:
 		an = s.saat + s.savunma.hazirlik + 8.0
 		return
 	# Konvoy ve harekâtta olay temas başlamadan (yolda, inişte, sızmada) yaşanmaz.
-	if s.konvoy != null and not s.konvoy is Miting and s.konvoy.evre in ["yol", "sizma"]:
+	if s.konvoy != null and not s.konvoy is Miting and s.konvoy.evre in ["yol", "inis", "sizma"]:
 		an = s.saat + 3.0
 		return
 	# Kazanılmış görevin kapanışında ve başka bir süreli karar ekrandayken beklenir.

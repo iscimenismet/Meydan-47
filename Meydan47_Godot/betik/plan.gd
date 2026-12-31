@@ -18,6 +18,7 @@ static func rehineli(q: Dictionary) -> bool: return q.has("dagilim")
 static func yapilacaklar(s) -> Array:
 	var q: Dictionary = s.q
 	if s.op >= 0: return ["Ekipleri mavi çizginin önüne yerleştireceğiz.", "Dalgaları durdururken gelen ihbarlara ekip yollayacağız.", "Barikat hakkını zor dalgaya saklayacağız."]
+	if s.konvoy is Karayel: return ["Zırhlılardan sırayla inip araçların yanında yer alacağız.", "Araçlarla ilerleyeceğiz; temasta siper alacağız, araç silahı serbest.", "Kamp ağzından sonra yaya girip mağaraları arayacağız.", "Yaralıyı araca taşıyıp Araçlara bin ile döneceğiz."]
 	if s.konvoy is Dag: return ["Helikopterle inip vadinin iki yanından sızacağız.", "Kampa girerken Sis at ve El bombası kullanacağız.", "Kamp temizlenince Tahliye ile döneceğiz."]
 	if s.konvoy is Harekat: return ["Zırhlının arkasından sıçramalı ilerleyeceğiz.", "Siperden ateş edip mevzileri el bombasıyla susturacağız.", "Sıkışırsak Helikopter ya da Takviye tim isteyeceğiz."]
 	if s.konvoy is Miting: return ["Kalkanı konuşmacının önünde hazır tutacağız.", "Nişancı çatıları izleyecek.", "Şüpheliyi ateş açmadan Yakala ile alacağız."]
