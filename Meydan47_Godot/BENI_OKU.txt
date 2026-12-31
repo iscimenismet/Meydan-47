@@ -1,5 +1,14 @@
 MEYDAN 47 · GODOT 4.7.2 PROJESİ
 
+SÜRÜM 5.44.0
+- Yangın: hiç emir verilmeden yangın kazanılmaz. Helikopter ve merdivenli ilk emirden sonra kendiliğinden çalışır.
+- Koruma, bomba ve kazada ikişer süreli saha kararı. Yanlış ya da boş geçilen karar bir yıldız götürür.
+- Altı sayfalık "Nasıl oynanır" yerine ilk kavga, kaza ve yangında atlanabilir ipucu kartı. Sonuç ekranı sıradaki hedefi gösterir.
+- Dağ operasyonu: iniş kamerada, komandolar yakın ve konturlu.
+- Dikey ekran: bina açılış filmi komşu çatılara takılmaz, üst yazılar büyüdü, savunmada araçlar düğme altında kalmaz.
+- Arama etiketleri üst üste binmez. Etkisiz kalan şüpheli duvara yürümez. Operasyon sahası kapanınca bellekten silinir.
+- Menüde Gizlilik: cihazda tutulan adsız oyun kaydı (hiçbir yere gönderilmez).
+
 SÜRÜM 5.43.3
 - Kayıt kodu açık vardiyayı da taşır. Sahada o an yönetilen olay taşınmaz, masadan sürer. Eski kodlar çalışır.
 - Kayıt önce geçici dosyaya yazılır, bir yedek tutulur; bozuk kayıt ya da kod kariyeri silmez. Yüklemeden önceki duruma dönülebilir.
@@ -17,6 +26,8 @@ ana.tscn             tek sahne, gerisi koddan kurulur
 veri/oyun.json       ihbarlar, operasyonlar, hikâye, fiyatlar, rütbe eşikleri (dengeyi buradan ayarla)
 betik/oyun.gd        kurallar, vardiya, ekonomi, görevler, kayıt (Oyun autoload)
 betik/saha.gd        saha simülasyonu ve 3B dünya
+betik/karar.gd       koruma, bomba ve kazada süreli karar
+betik/olcum.gd       cihazda tutulan adsız oyun kaydı
 betik/yangin.gd      yangın olayı: alevin yayılması, su, kurtarma, tank, helikopter ve uçak
 betik/modeller.gd    ortak model kurucu, sivil, bina, kişi hareketleri
 betik/araclar.gd     araç gövdeleri
