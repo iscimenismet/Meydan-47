@@ -28,7 +28,7 @@ betik/liman.gd       silahlı baskınların sanayi sahası
 betik/konak.gd       bina baskınlarının çevresi ve oda ayrıntıları
 betik/kar_izi.gd     karda ayak izi, kar tozu ve nefes
 betik/kapi_karari.gd bina baskınında kapıdaki süreli karar
-betik/tahliye.gd     bina baskınında yaralının dışarı taşınması
+betik/tahliye.gd     bina baskını ve silahlı olayda yaralının geriye taşınması
 betik/op_yeri.gd     silahlı olay mekânları, siper eşyası ve bütün haritalardaki küçük ayrıntı
 betik/taktik.gd      silahlı olay taktiği: kol düzeni, zırhlıyla ilerleme, siper, çember, çatışma
 betik/sinema.gd      ihbar açılış filmi
@@ -52,6 +52,10 @@ betik/ses.gd         sesler (koddan üretilir)
 
 KISAYOLLAR
 Boşluk anons · P durdur · Y araç yerleşimi · R döndür · 1-9 ekip seç · Esc menü · Tekerlek veya iki parmak yakınlaştırma
+
+SÜRÜM 5.43.2 · AÇIK ALANDA YARALI TAHLİYESİ
+- Silahlı olaylarda da yaralıyı iki arkadaşı hattın gerisine taşır; ambulans onu orada tedavi eder.
+  Taşıyanlar o sırada ateş etmez. Dış çemberi tutan ekipler yerinden ayrılmaz.
 
 SÜRÜM 5.43.1 · YARALI TAHLİYESİ VE İÇ İÇE DURAN GÖREVLİLER
 - Bina baskınında yaralanan görevliyi iki arkadaşı dışarı taşır (betik/tahliye.gd). Ambulans onu

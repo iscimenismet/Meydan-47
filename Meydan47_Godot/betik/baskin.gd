@@ -22,11 +22,7 @@ var _gec := 0.0
 var _tik := 0.0
 var _tak := 3.0
 
-var tahliye: Tahliye
-
-func _init(saha) -> void:
-	s = saha
-	tahliye = Tahliye.new(saha)
+func _init(saha) -> void: s = saha
 
 ## Görevliler iç içe kalmaz: duranlar yan yana açılır, yürüyenler yalnız üst üste bindiyse.
 func _ayir(dt: float) -> void:
@@ -89,7 +85,6 @@ func adim(dt: float) -> void:
 	if s.kusatma != null and s.kusatma.dis: return _toplan(dt)
 	_ihtarlar(dt)
 	_egil(dt)
-	tahliye.adim(dt)
 	_ayir(dt)
 	_yuklen(dt)
 	if _tik > 0: return
@@ -573,7 +568,7 @@ func kat_degis() -> void:
 		if not t.has("oda"): continue
 		if t.has("arac"): s.gozalti.vazgec(t)
 		t.sn = 0.0
-	tahliye.bitir()
+	s.tahliye.bitir()
 	_haz = 0.0
 	_tak = 3.0
 

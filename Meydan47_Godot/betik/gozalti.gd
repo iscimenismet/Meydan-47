@@ -151,7 +151,7 @@ func _sahipsiz() -> void:
 		for e in s.ekipler:
 			if not e.tip in ALIR or t.has("tks") and not s.giren(e) or s.duzen.mesgul(e): continue
 			for u in e.u:
-				if u.yere or u.tutsak != null or u.gorev != null or u.get("kap") != null: continue
+				if u.yere or u.tutsak != null or u.gorev != null or u.get("kap") != null or u.get("tasir") != null: continue
 				var d: float = u.p.distance_to(t.p)
 				if d < 28 and (en == null or d < en.p.distance_to(t.p)): en = u
 		if en == null: continue

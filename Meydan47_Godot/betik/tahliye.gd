@@ -1,10 +1,11 @@
 class_name Tahliye
 extends RefCounted
-## Bina baskınında yaralanan görevliyi iki arkadaşı dışarı taşır. Ambulans yaralıyı
-## ancak dışarıda tedavi eder. Taşıyanlar bu sırada ateş etmez.
+## Yaralanan görevliyi iki arkadaşı taşır: bina baskınında dışarı, açık alandaki silahlı olayda
+## hattın gerisine. Ambulans yaralıyı ancak orada tedavi eder. Taşıyanlar bu sırada ateş etmez.
 
 const HIZ := 2.1
 const BEKLEME := 14.0         # taşıyacak kimse bulunamazsa yaralı yerinde tedavi edilebilir
+const GERI := 18.5            # açık alanda yaralıların toplandığı çizgi; şüpheliler kuzeyde
 
 var s                         # Saha
 var isler := []               # {w, e, k: [u, u], yol}
@@ -13,7 +14,7 @@ var _tik := 0.0
 func _init(saha) -> void: s = saha
 
 ## Ambulans bu yaralıya bakabilir mi?
-func tedaviye_hazir(w: Dictionary) -> bool: return w.get("disarda", false) or s._zaman - w.get("dustu", s._zaman) > BEKLEME
+func tedaviye_hazir(w: Dictionary) -> bool: return w.get("disarda", false) or not _tasiniyor(w) and s._zaman - w.get("dustu", s._zaman) > BEKLEME
 
 func _tasiniyor(w: Dictionary) -> bool: return isler.any(func(t): return is_same(t.w, w))
 
@@ -44,7 +45,7 @@ func adim(dt: float) -> void:
 func _ata(w: Dictionary, e: Dictionary) -> void:
 	var l := []
 	for x in s.ekipler:
-		if x.get("yedek", false) and x != e: continue
+		if x != e and (x.get("yedek", false) or x.get("cevre", false)): continue      # çember yerinden oynamaz
 		for u in x.u: if _bos(u, x) and u.p.distance_to(w.p) < 16: l.append([u.p.distance_to(w.p) + (0.0 if is_same(x, e) else 4.0), u, x])
 	if l.size() < 3: return           # içeride nöbet tutacak en az bir kişi kalmalı
 	l.sort_custom(func(a, b): return a[0] < b[0])
@@ -56,12 +57,15 @@ func _ata(w: Dictionary, e: Dictionary) -> void:
 		u.egik = 0.0
 		u.erase("uzan")
 		u.erase("bak")
+		u.erase("izle")
+		u.iz_yol = false
+		u.diz = false
 		if x.has("odagir"):
 			x.odagir.ic.erase(u)
 			x.odagir.kapi.erase(u)
 		u.yol = s.yol(u.p, w.p)
 	isler.append(t)
-	s.soyle("İki görevli yaralıyı dışarı çıkarıyor.")
+	s.soyle("İki görevli yaralıyı %s." % ("dışarı çıkarıyor" if s.tur == "bina" else "geriye taşıyor"))
 
 func _ilerlet(t: Dictionary, dt: float) -> void:
 	var w: Dictionary = t.w
@@ -76,7 +80,7 @@ func _ilerlet(t: Dictionary, dt: float) -> void:
 			if t.sure > 12.0: _birak(t)
 			return
 		var sira: int = s.ekipler.reduce(func(n, e): return n + e.u.filter(func(u): return u.yere and u.get("disarda", false)).size(), 0)
-		t.yol = s.yol(w.p, Vector2(3.0 - (sira % 5) * 1.1, 7.6))
+		t.yol = s.yol(w.p, _toplanma(w, sira))
 	var once: Vector2 = w.p
 	var h: Vector2 = t.yol[0]
 	w.p = w.p.move_toward(h, HIZ * dt)
@@ -94,7 +98,8 @@ func _ilerlet(t: Dictionary, dt: float) -> void:
 		if f.length() > .001: u.yon = s._yone(f)
 	if t.yol.is_empty():
 		w.disarda = true
-		s.soyle("Yaralı dışarı çıkarıldı." if s.ambulans != null else "Yaralı dışarıda. Ambulans’a bas.", 4)
+		var yer: String = "dışarı çıkarıldı" if s.tur == "bina" else "geriye alındı"
+		s.soyle("Yaralı %s." % yer if s.ambulans != null else "Yaralı %s. Ambulans’a bas." % yer, 4)
 		_birak(t)
 
 func _birak(t: Dictionary) -> void:
@@ -103,6 +108,11 @@ func _birak(t: Dictionary) -> void:
 		u.erase("tasir")
 		if not u.yere: u.yol = s.duzen.donus(u, t.ke[j])
 	isler.erase(t)
+
+## Yaralının bırakılacağı yer: binanın önü ya da hattın gerisi.
+func _toplanma(w: Dictionary, sira: int) -> Vector2:
+	if s.tur == "bina": return Vector2(3.0 - (sira % 5) * 1.1, 7.6)
+	return Vector2(clampf(w.p.x, -12.0, 12.0) + (sira % 5) * .8 - 1.6, maxf(GERI, w.p.y))
 
 ## Kat değişirken yoldaki yaralı dışarı çıkmış sayılır.
 func bitir() -> void:

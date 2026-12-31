@@ -95,6 +95,7 @@ var _gece := false
 var _son_ciz := 0.0
 var _cdt := 0.0             # son çizimden bu yana geçen saha süresi
 var kapi: KapiKarari         # bina baskınında kapıdaki süreli karar
+var tahliye: Tahliye         # bina baskını ve silahlı olayda yaralı taşıma
 var sars := 0.0             # patlamada kameranın kısa sarsıntısı (ana.gd söndürür)
 var _tuten: Array = []      # kazalı araçlardan çıkan buhar noktaları
 var _hortum := {}
@@ -171,6 +172,7 @@ func kur_ihbar(r: Dictionary) -> void:
 		kusatma = Kusatma.new(self)
 		kusatma.kur()
 		baskin = Baskin.new(self)
+		tahliye = Tahliye.new(self)
 		kapi = KapiKarari.new(self)
 		hedef += 35
 	if konvoy == null: halk.kur()
@@ -280,6 +282,7 @@ func _olay_kur() -> void:
 			var parca: Array = q.get("parts", [q.count])
 			for i in parca.size(): noktalar.append({"ad": q.stages[i] if q.has("stages") else q.goal, "p": Vector2([0, 16, -16, 0][i], -12), "n": parca[i], "tamam": false})
 			taktik = Taktik.new(self)
+			tahliye = Tahliye.new(self)
 			taktik.esya()
 			_silahli_kur()
 			limit += 45.0 + 25.0 * parca.size()
@@ -371,7 +374,7 @@ func _ayril(a: Dictionary) -> void:
 		return
 	var x = null
 	for y in herkes():
-		if y[0].tutsak != null or y[0].gorev != null or y[0].get("kap") != null or y[1].tip in ["medic", "fire", "rescue"] or y[0].p.distance_to(a.p) > (12.0 if a.silah else 5.5): continue
+		if y[0].tutsak != null or y[0].gorev != null or y[0].get("kap") != null or y[0].get("tasir") != null or y[1].tip in ["medic", "fire", "rescue"] or y[0].p.distance_to(a.p) > (12.0 if a.silah else 5.5): continue
 		if x == null or y[0].p.distance_to(a.p) < x.p.distance_to(a.p): x = y[0]
 	var t := {"p": a.p, "yon": a.yon, "no": a.no, "ey": Modeller.KELEPCE, "yol": [], "hiz": 2.0, "sn": 90.0, "silah": a.silah, "tut": false, "gor": _gor(a)}
 	if x != null and (a.silah or gozalti.hep or satir.yontem != "calm" or a.no % 3 == 0):
@@ -387,7 +390,7 @@ func _ayril(a: Dictionary) -> void:
 ## Suçüstü yakalanan kişi en yakın boş görevliye verilir.
 func sahne_gozalti(a: Dictionary) -> void:
 	var t := {"p": a.p, "yon": a.yon, "no": a.no, "ey": Modeller.KELEPCE, "yol": [], "hiz": 2.6, "sn": 90.0, "silah": a.silah, "tut": false, "gor": _gor(a), "kap": true}
-	var b := herkes().filter(func(x): return x[0].tutsak == null and x[0].gorev == null and x[0].get("kap") == null and not x[1].tip in ["medic", "fire", "rescue"])
+	var b := herkes().filter(func(x): return x[0].tutsak == null and x[0].gorev == null and x[0].get("kap") == null and x[0].get("tasir") == null and not x[1].tip in ["medic", "fire", "rescue"])
 	b.sort_custom(func(x, y): return x[0].p.distance_to(a.p) < y[0].p.distance_to(a.p))
 	if not b.is_empty(): _yanina(b[0][0], t, "gozalti")
 	else: t.sn = 5.0
@@ -1993,6 +1996,7 @@ func ambulans_cagir() -> void:
 		for u in e.u: if u.yere: h = u.p + Vector2(2.5, 1)
 	if tur == "crash": h = _merkez + AMB_DURAK
 	if tur == "bina": h = Vector2(5, 7)
+	if taktik != null: h = Vector2(5.4, Tahliye.GERI + 1.0)
 	if sokak != null: h = Vector2(5.4, sokak.hat + 6)
 	ambulans = {"tip": 90, "p": Vector2(2.7, clampf(h.y + 30, 56, 59)) if savunma == null and sokak == null else yola_cek(Vector2(h.x, h.y + 36)), "yol": [], "yon": 0.0, "hz": 14.0, "hareket": false, "dugum": null, "bek": 0.0}
 	ambulans.dugum = _arac_dekor(90, ambulans.p, 0)
@@ -2498,6 +2502,7 @@ func _adim_a(dt: float) -> void:
 	halk.adim(dt)
 	if kusatma != null: kusatma.adim(dt)
 	if baskin != null: baskin.adim(dt)
+	if tahliye != null: tahliye.adim(dt)      # yürüyüşten sonra: taşıyanların yerini o belirler
 	_bak -= dt
 	if _bak <= 0:
 		_bak = .3
@@ -2774,7 +2779,8 @@ func _saglik(dt: float) -> void:
 	for e in ekipler:
 		for u in e.u:
 			if u.can >= 100: continue
-			if tur == "bina" and (not u.yere or baskin.tahliye.tedaviye_hazir(u)) or u.p.distance_to(ambulans.p) < ((26.0 if u.yere else 13.0) if sokak != null else 19.0 if taktik != null else 8.2):
+			if u.yere and tahliye != null and not tahliye.tedaviye_hazir(u): continue      # önce geriye taşınır
+			if tur == "bina" or u.p.distance_to(ambulans.p) < ((26.0 if u.yere else 13.0) if sokak != null else 19.0 if taktik != null else 8.2):
 				u.can = minf(100, u.can + dt * ((7.5 if tur in ["bina", "armed"] else 20.0) if u.yere else (4.0 if tur in ["bina", "armed"] else 11.0)) * (1 + Oyun.etki("revir") + (.3 if Oyun.yapildi("hastane") else 0.0)))
 				if u.yere and u.can >= 98: _kalk(u, e)
 				elif u.yere: mesgul = true
