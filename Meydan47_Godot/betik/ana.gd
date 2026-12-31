@@ -1462,26 +1462,113 @@ func _sinema_kapat() -> void:
 	if saha != null and ekran == "saha": _saha_hazir()
 
 func _saha_hazir() -> void:
-	if saha.tur == "bina" and saha.op < 0 and not saha.has_meta("planlandi"):
+	# İlk vardiyada oyuncu önce oyunu tanır; sonrasında menüden kapatılabilir.
+	if GorevPlani.tur(saha) != "" and Oyun.k.get("plan", true) and Oyun.k.vardiya != 1 and not saha.has_meta("planlandi"):
 		saha.set_meta("planlandi", true)
 		_plan_penceresi(0, "")
 	if Oyun.k.yerlesim == 1 and saha.tur != "bina" and saha.sokak == null and saha.araclar.any(func(a): return not a.hava): _yerlesim_ac(true)
 
-## Baskın planı: timle adım adım konuşulur, zaman bu sırada durur.
+## Görev planı: ekiple adım adım konuşulur, zaman bu sırada durur.
 func _plan_penceresi(i: int, cevap: String) -> void:
 	if saha == null: return
-	var l := BaskinPlani.adimlar(saha)
+	var l := GorevPlani.adimlar(saha)
 	var d := []
 	var once := "" if cevap == "" else "[i]“%s”[/i]\n\n" % cevap
 	if i >= l.size():
-		return pencere("Plan hazır", once + "[b]Tim komutanı:[/b] “Emrinizdeyiz şefim.”", [["Başla", kapat_pencere, "ana"]])
+		# Tamamlanan plan hatırlanır: aynı tür olayda tek dokunuşla yinelenir.
+		var sp: Dictionary = Oyun.k.get("son_plan", {})
+		sp[GorevPlani.tur(saha)] = saha.plan.get("secim", []).duplicate(true)
+		Oyun.k.son_plan = sp
+		Oyun.kaydet()
+		return pencere("Plan hazır", once + "[b]%s:[/b] “Emrinizdeyiz şefim.”" % l[0].kim, [["Başla", kapat_pencere, "ana"]])
 	for x in l[i].secenek:
 		d.append([x[0], func():
-			BaskinPlani.uygula(saha, x[1])
+			if x[1] == "nisanci":
+				# Nişancının izleyeceği oda haritadan seçilir.
+				var odalar := []
+				for k in saha.noktalar.size():
+					var n: Dictionary = saha.noktalar[k]
+					odalar.append({"p": n.p, "uzak": 1.0, "kroki": true, "ad": n.ad, "oda": k, "soz": "%s: %s. Nişancı burayı izlesin mi?" % [n.ad, "%d silahlı" % n.n if n.bilinen else "içi görünmüyor"]})
+				_anlat_ac(odalar, func(durak):
+					GorevPlani.uygula(saha, "nisanci", durak.get("oda", -1))
+					_plan_penceresi(i + 1, x[2]), "Nişancı burayı izlesin")
+				return
+			GorevPlani.uygula(saha, x[1])
 			_plan_penceresi(i + 1, x[2]), ""])
+	var tur_ := GorevPlani.tur(saha)
+	var eski: Array = Oyun.k.get("son_plan", {}).get(tur_, [])
+	if i == 0 and eski.size() == l.size(): d.push_front(["Son planı uygula", func():
+		for y in eski: GorevPlani.uygula(saha, y[0], mini(int(y[1]), saha.noktalar.size() - 1))
+		_plan_penceresi(l.size(), ""), "ana"])
+	if i == 0: d.append(["Haritada anlat", func(): _anlat_ac(GorevPlani.duraklar(saha), func(_x): _plan_penceresi(0, "")), "yesil"])
 	d.append(["Plansız gir", kapat_pencere, ""])
-	var metin: String = once + "[b]%s:[/b] “%s”" % [l[i].kim, l[i].soz]
-	pencere("Baskın planı · %d / %d" % [i + 1, l.size()], metin, d)
+	pencere("%s · %d / %d" % [GorevPlani.baslik(saha), i + 1, l.size()], once + "[b]%s:[/b] “%s”" % [l[i].kim, l[i].soz], d)
+
+## Harita üzerinde anlatım: kamera duraktan durağa gider, alttaki kutuda komutan anlatır.
+## sec boş değilse her durakta o düğme çıkar (nişancı odası seçimi).
+var _anlat: Control
+var _anlat_geri := {}
+func _anlat_ac(duraklar: Array, bitince: Callable, sec := "") -> void:
+	kapat_pencere()
+	if duraklar.is_empty(): return bitince.call({})
+	_anlat_geri = {"hedef": hedef, "uzaklik": uzaklik, "izle": izle}
+	_anlat_goster(duraklar, 0, bitince, sec)
+
+func _anlat_kapat() -> void:
+	if is_instance_valid(_anlat):
+		_anlat.get_parent().remove_child(_anlat)
+		_anlat.queue_free()
+	_anlat = null
+	if ust != null: ust.isaret = null
+
+func _anlat_goster(duraklar: Array, i: int, bitince: Callable, sec: String) -> void:
+	_anlat_kapat()
+	if saha == null: return
+	var x: Dictionary = duraklar[i]
+	izle = false
+	hedef = (Vector2(0, -4) if x.has("kroki") else x.p) + Vector2(0, 3.0 if size.y > size.x else 1.0)
+	uzaklik = maxf(22.0, _anlat_geri.uzaklik * x.uzak)
+	ust.isaret = x
+	var bitir := func(durak: Dictionary):
+		_anlat_kapat()
+		hedef = _anlat_geri.hedef
+		uzaklik = _anlat_geri.uzaklik
+		izle = _anlat_geri.izle
+		bitince.call(durak)
+	# Arkadaki düğmeler anlatım sürerken basılmasın diye bütün ekran tutulur.
+	var kok := Control.new()
+	kok.set_anchors_preset(Control.PRESET_FULL_RECT)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 6)
+	v.add_child(A.etiket("%s · %d / %d" % [String(x.ad).replace("i", "İ").to_upper(), i + 1, duraklar.size()], 14, Color("ffd257")))
+	v.add_child(A.etiket(x.soz, 17, Color.WHITE, true))
+	v.add_child(Kroki.new(saha, x))
+	if sec != "": v.add_child(A.dugme(sec, func(): bitir.call(x), "yesil"))
+	var sira := HBoxContainer.new()
+	sira.add_theme_constant_override("separation", 6)
+	var geri := A.dugme("Önceki", func(): _anlat_goster(duraklar, posmod(i - 1, duraklar.size()), bitince, sec))
+	var ileri := A.dugme("Sonraki", func(): _anlat_goster(duraklar, posmod(i + 1, duraklar.size()), bitince, sec))
+	var don := A.dugme("Plana dön" if sec == "" else "Vazgeç", func(): bitir.call({}))
+	for b in [geri, ileri, don]:
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.custom_minimum_size.y = 46
+		sira.add_child(b)
+	v.add_child(sira)
+	var p := PanelContainer.new()
+	var st := A.kutu(Color(.04, .1, .19, .96), 14, Color("ffd257"), 12)
+	st.set_border_width_all(2)
+	p.add_theme_stylebox_override("panel", st)
+	p.add_child(v)
+	kok.add_child(p)
+	arka.add_child(kok)
+	_anlat = kok
+	var yerles := func():
+		if not is_instance_valid(p): return
+		var w := minf(520, arka.size.x - 20)
+		p.size = Vector2(w, p.get_combined_minimum_size().y)
+		p.position = Vector2((arka.size.x - w) * .5, arka.size.y - p.size.y - 8)
+	p.minimum_size_changed.connect(yerles)
+	yerles.call_deferred()
 
 ## Sonuç penceresinden önce üç saniyelik olay sonrası: düğmeler gizlenir, kamera timin üstüne iner.
 func _saha_bitti(s: Dictionary) -> void:
@@ -1503,6 +1590,7 @@ func _son_bitir() -> void:
 func _saha_kapat() -> void:
 	if saha == null: return
 	_kapi_paneli_sil()
+	_anlat_kapat()
 	if is_instance_valid(_karar_kutu): _karar_kutu.queue_free()
 	if is_instance_valid(_ders_kutu): _ders_kutu.queue_free()
 	if not _son.is_empty():
@@ -2635,6 +2723,7 @@ func _saha_sonu(s: Dictionary) -> void:
 	elif s.stars < 3 and saha.tur != "bina": t += "\nÜç yıldız art arda gelirse ödenek artar."
 	if g.guven < 0 and r.yontem in ["baton", "plastic", "gas"]: t += "\nZor kullanmak güveni düşürdü. Sakinleştir artırır."
 	t += "\n[color=#ffd257]%s · %d deneyim · Güven %s[/color]" % [Oyun.lira(g.para), g.xp, Oyun.isaret(g.guven)]
+	if saha.plan.has("ozet"): t += "\n[color=#8fd0ff]Plan:[/color] " + ", ".join(saha.plan.ozet)
 	t += _siradaki_hedef()
 	Ses.zafer()
 	pencere("Olay çözüldü", t, [["Şehir haritası", geri, "ana"]])
@@ -2736,7 +2825,10 @@ func _gizlilik() -> void:
 		_gizlilik(), ""], ["Kapat", kapat_pencere, "ana"]])
 
 func _menu() -> void:
-	pencere("Meydan 47", "", [["Nasıl oynanır?", _yardim, ""], ["Gizlilik", _gizlilik, ""], ["Zorluk · " + Oyun.veri.zorluk[Oyun.k.zorluk][0], func():
+	pencere("Meydan 47", "", [["Nasıl oynanır?", _yardim, ""], ["Gizlilik", _gizlilik, ""], ["Görev planı · " + ("Açık" if Oyun.k.get("plan", true) else "Kapalı"), func():
+		Oyun.k.plan = not Oyun.k.get("plan", true)
+		Oyun.kaydet()
+		_menu(), ""], ["Zorluk · " + Oyun.veri.zorluk[Oyun.k.zorluk][0], func():
 		Oyun.k.zorluk = (Oyun.k.zorluk + 1) % 3
 		Oyun.kaydet()
 		_menu(), ""], ["Ses · " + ("Açık" if Oyun.k.ses else "Kapalı"), func():
@@ -2862,7 +2954,7 @@ func _ders_bitir(tur: String) -> void:
 	Oyun.kaydet()
 
 func _ders_yenile() -> void:
-	var goster_: bool = saha != null and saha.asama != "son" and saha.op < 0 and DERS.has(saha.tur) and not Oyun.k.get("ders", {}).get(saha.tur, false) and not pencere_acik() and sinema == null and _u.has("durum") and not (saha.karar != null and saha.karar.acik != null)
+	var goster_: bool = saha != null and saha.asama != "son" and saha.op < 0 and DERS.has(saha.tur) and not Oyun.k.get("ders", {}).get(saha.tur, false) and not pencere_acik() and not is_instance_valid(_anlat) and sinema == null and _u.has("durum") and not (saha.karar != null and saha.karar.acik != null)
 	var yazi := ""
 	if goster_:
 		var a := _adim_tam()
@@ -2947,7 +3039,7 @@ func _process(dt: float) -> void:
 		_son[0] -= dt
 		if _son[0] <= 0: _son_bitir()
 	if not _kuyruk.is_empty() and not pencere_acik(): _kuyruk.pop_front().call()
-	var acik := pencere_acik()
+	var acik := pencere_acik() or is_instance_valid(_anlat)      # harita anlatımında zaman durur
 	match ekran:
 		"karakol":
 			var t := Time.get_ticks_msec() / 1000.0
@@ -3407,6 +3499,7 @@ func _geri() -> void:
 	elif sinema != null: sinema.bitir()
 	elif pencere_acik():
 		if _esc.is_valid(): _esc.call()
+	elif is_instance_valid(_anlat): return
 	elif yerlesim: _yerlesim_ac(false)
 	elif ekran == "saha": _saha_menu()
 	elif ekran == "sehir":

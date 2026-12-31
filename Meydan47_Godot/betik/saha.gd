@@ -109,7 +109,7 @@ var _oneri: Array = []
 var sokak: Sokak = null      # sokak açma görevinin kuralları
 var savunma: Savunma = null  # bina savunmasının haritası ve kuralları
 var flas_hak := 0           # bina girişinde kullanılabilecek flaş bombası
-var plan := {}              # baskından önce timle yapılan plan (BaskinPlani)
+var plan := {}              # olaydan önce ekiple yapılan plan (GorevPlani)
 var baskin: Baskin = null
 var joh = null              # Joh: rehine kurtarma taktikleri
 var teslim_say := 0          # uyarıyla ya da flaşla silahını bırakanlar
@@ -2323,6 +2323,7 @@ func dal(timler: Array) -> void:
 			flas_patla(nk.p + Vector2(0, -.4))
 			baskin.flas_sonu(e.kapi)
 		nk.sersem *= plan.get("saskin", 1.0)
+		if plan.get("nis", -1) == e.kapi and plan.get("nis_kat", -1) != asama_no: _nisanci_vur(kisiler.filter(func(a): return a.nokta == e.kapi and a.can > 0 and not a.has("lider")))
 		# Sersemleyen ya da silahını kaldırmayan kişiye ateş edilmez: teslim olması için süre tanınır.
 		nk.serbest = _zaman + (.9 if e.get("sessiz", false) else maxf(.9, nk.sersem * .8))
 		if duvardan: joh.patlat(e, e.kapi)
@@ -2338,6 +2339,17 @@ func dal(timler: Array) -> void:
 		if kusatma != null: kusatma.kacis()
 		soyle("%d tim içeri giriyor." % n)
 		Ses.ton(180, 60, .3)
+
+## Plandaki nişancının tek atışı (binada her katta bir).
+func _nisanci_vur(hedefler: Array) -> void:
+	if hedefler.is_empty(): return
+	var a: Dictionary = hedefler.pick_random()
+	a.can = 0.0
+	plan.nis_kat = asama_no
+	plan.erase("nis_acik")
+	_ates(a.p + Vector2(0, 14), a.p, false)
+	seslen(a.p, "Nişancı!", 2.5, Color("8a6100"))
+	soyle("Nişancı bir silahlıyı etkisizleştirdi.", 3.5)
 
 ## Operasyonda yardım bekleyen, henüz kimse yollanmamış ilk ihbar.
 func bekleyen_is():
@@ -2473,6 +2485,7 @@ func _adim_a(dt: float) -> void:
 	for a in araclar.duplicate(): _arac_adimi(a, dt)
 	if taktik != null: taktik.adim(dt)
 	if karar != null: karar.adim(dt)
+	if plan.get("nis_acik", false) and asama == "sahada" and saat > 6.0: _nisanci_vur(kisiler.filter(func(a): return a.silah and a.can > 0 and a.git == 0 and not a.has("lider")))
 	if konvoy != null: konvoy.adim(dt)
 	_govde_kur()
 	for e in ekipler:
@@ -2757,6 +2770,7 @@ func _hat_diz() -> void:
 
 func _vur(u: Dictionary, e: Dictionary, n: float) -> void:
 	if u.yere or u.koru > 0 or Oyun.hile("zirh"): return
+	n *= plan.get("hasar", 1.0)
 	var k: float = (.82 if e.tip in ["soldier", "special", "joh", "joak", "komando"] else 1.0) * ((.6 if e.tip == "eod" else (.76 if _kalkanli(e) else (.92 if e.don != "" else 1.0)))) * (1 - Oyun.etki("depo"))
 	for a in araclar: if a.hava and a.destek and a.p.distance_to(u.p) < 11: k *= .75; break
 	for a in araclar: if a.tip == 40 and a.indi and a.p.distance_to(u.p) < 9: k *= .7; break
@@ -3149,6 +3163,7 @@ func _gerginlik(dt: float, yakin: int, yetkili: Array, yontem: String) -> void:
 	d += .14 * lider_say()
 	if araclar.any(func(a): return a.hava and a.destek): d -= .35
 	d *= beceri() * Oyun.pay_zor() if d < 0 else Oyun.veri.zorluk[Oyun.k.zorluk][2]
+	if d > 0: d *= plan.get("gergin", 1.0)
 	gerginlik = clampf(gerginlik + d * dt, 0, 100)
 	if gerginlik < 100: return
 	if buyume >= 3:

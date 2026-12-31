@@ -14,6 +14,7 @@ var yerlesim := false      # araç yerleşimi açıkken izler çizilir
 var tutulan = null
 var kare = null            # kareyle seçerken ekrandaki alan
 var kare_ekip := []
+var isaret = null          # plan anlatımında gösterilen durak
 
 func _ready() -> void: mouse_filter = Control.MOUSE_FILTER_IGNORE
 # Kamera duruyorken etiketler iki karede bir çizilir; kayarken her karede.
@@ -110,6 +111,9 @@ func _draw() -> void:
 	_dolu.clear()
 	is_yer.clear()
 	if saha == null or kam == null: return
+	if isaret != null and not isaret.has("kroki"):      # oda durakları çatıda değil, krokide gösterilir
+		_halka(isaret.p, 2.6, Color(1, .82, .34, .95), .22)
+		etiket(nok(isaret.p, 3.4), isaret.ad, Color("8a6100"), 16)
 	var t := Time.get_ticks_msec() / 1000.0
 	if Oyun.k.fps == 1:
 		var olcek := roundi(get_viewport().scaling_3d_scale * 100)

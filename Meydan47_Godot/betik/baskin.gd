@@ -538,7 +538,7 @@ func catisma(dt: float) -> void:
 			s._ates(a.p, _iska(v[0].p), true, 3 if lider or a.no % 3 == 0 else 1)
 			continue
 		s._ates(a.p, v[0].p, true, 3 if lider or a.no % 3 == 0 else 1)
-		s._vur(v[0], v[1], HASAR * (1.0 if s.joh == null else s.joh.paket[6]) * s.plan.get("hasar", 1.0) / _zor())
+		s._vur(v[0], v[1], HASAR * (1.0 if s.joh == null else s.joh.paket[6]) / _zor())
 
 ## Etkisiz kalan şüpheli diz çöker, kelepçelenmeyi bekler.
 func teslim(a: Dictionary) -> void:

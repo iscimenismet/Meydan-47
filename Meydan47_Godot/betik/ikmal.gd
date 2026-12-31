@@ -11,7 +11,7 @@ var s: Saha
 func _init(sh: Saha) -> void: s = sh
 
 func ver(e: Dictionary) -> void:
-	e.tup = roundi(TUP * (1 + .15 * Oyun.sv("depo")))
+	e.tup = roundi(TUP * (1 + .15 * Oyun.sv("depo"))) + s.plan.get("gaz", 0)
 	e.ilk = e.mermi.duplicate()
 func kaldi(e: Dictionary) -> int: return e.mermi.gaz if e.don == "gazatar" else e.tup
 func kalan() -> int: return s.gazcilar().reduce(func(t, e): return t + kaldi(e), 0)

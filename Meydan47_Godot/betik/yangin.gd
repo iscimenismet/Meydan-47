@@ -268,7 +268,7 @@ func _merdiven_sik(a: Dictionary, dt: float, kat: float) -> void:
 				en = d
 				c = x
 	if c != null:
-		if _harca(a, dt * .9): c.su += .07 * kat * (1.0 if c.yer.distance_to(a.p) < TOP_MENZIL else .75)
+		if _harca(a, dt * .9): c.su += .07 * s.plan.get("guc", 1.0) * kat * (1.0 if c.yer.distance_to(a.p) < TOP_MENZIL else .75)
 		else: return
 	else:
 		var yk := yanan()
@@ -1288,7 +1288,7 @@ func _yay(dt: float, polis: Array) -> void:
 	var hiz: float = s.q.get("hiz", 1.0) * Oyun.veri.zorluk[Oyun.k.zorluk][2]
 	# Çevreyi tutan polis şehirde alevin beslenmesini yavaşlatır: kapılar kapalı, yol açık kalır.
 	if not orman and polis.filter(func(x): return x[1].tip != "fire" and x[0].p.distance_to(s._merkez) < 13).size() >= 2: hiz *= .6
-	var k: float = (.021 if orman else .02 if fabrika else .019) * hiz
+	var k: float = (.021 if orman else .02 if fabrika else .019) * hiz * s.plan.get("yayil", 1.0)
 	for c in h:
 		if c.get("ilac", 0.0) > 0:
 			c.ilac -= dt
@@ -1367,7 +1367,7 @@ func _harca(a: Dictionary, n: float) -> bool:
 	if Oyun.hile("gaz"): return true
 	if a.has("dol"): return false
 	var once := depo(a)
-	a.tank = maxf(0, once - n / DEPO_KAT.get(a.tip, 1.0))
+	a.tank = maxf(0, once - n * s.plan.get("su", 1.0) / DEPO_KAT.get(a.tip, 1.0))
 	if once > 25 and a.tank <= 25: s.soyle("%s: su azaldı. Su iste’ye bas." % Oyun.veri.arac[a.tip], 4)
 	if once > 0 and a.tank <= 0: Ses.hata()
 	return once > 0
@@ -1407,7 +1407,7 @@ func _pompa_adim(a: Dictionary, dt: float, kat: float) -> void:
 	var c = _yakin(a.p, TOP_MENZIL)
 	if c == null or not _harca(a, dt * .9): return
 	# Yakından sıkılan su daha etkilidir; menzil sonunda dağılır.
-	c.su += (.06 if a.tip == 1 else .03) * kat * clampf(1.35 - c.yer.distance_to(a.p) / TOP_MENZIL * .6, .75, 1.25)
+	c.su += (.06 if a.tip == 1 else .03) * s.plan.get("guc", 1.0) * kat * clampf(1.35 - c.yer.distance_to(a.p) / TOP_MENZIL * .6, .75, 1.25)
 	a.su_hedef = _v(c.yer, c.y + .3)
 	a.su_sn = .3
 
