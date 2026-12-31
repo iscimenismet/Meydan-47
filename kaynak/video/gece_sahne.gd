@@ -102,6 +102,7 @@ void fragment(){
 const CAKAR := """
 uniform float zaman = 0.0;
 uniform float faz = 0.0;
+uniform float siddet = 1.0;
 // Üç kısa kırmızı, üç kısa mavi; arada değişen desen.
 float cakar(float sol){
  float z = zaman + faz, f = fract(z * 1.55);
@@ -119,7 +120,7 @@ void fragment(){
   vec3 renk = c.b > c.r ? vec3(.03, .12, 1.0) : vec3(1.0, .02, .015);
   vec2 g = fract(vec2(yi.x * 24.0, (yi.y + yi.z) * 24.0)) - .5;
   float led = smoothstep(.5, .15, length(g));
-  EMISSION = renk * (.05 + k * (3.0 + 7.0 * led));
+  EMISSION = renk * (.05 + k * (3.0 + 7.0 * led) * siddet);
  } else if (UV.x > 4.5 || (c.r > .5 && c.g < .3)) { EMISSION = vec3(1.0, .015, .008) * 3.6; }
  else if (c.g > .6) { EMISSION = vec3(.82, .90, 1.0) * 3.0; }
  else { EMISSION = pow(c, vec3(2.0)) * 1.2; }
@@ -510,6 +511,8 @@ func duzen(i: int, an: float) -> Vector2:
 		x -= 3.75 * smoothstep(7.6, 9.8, an) * (1.0 - smoothstep(15.0, 17.1, an))
 		geri -= 7.0 * ileri
 	if i == 3: geri -= 4.0 * ileri
+	# Yan yana planında öncü ileri açılır: iki makamın önünü kesmesin (değişim kesmede olur).
+	if i == 0 and an >= KESME[6] and an < KESME[7]: geri -= 17.0
 	return Vector2(x, geri)
 
 func yer(i: int, an: float) -> Vector3:
@@ -529,7 +532,10 @@ func _araclar() -> void:
 			m.set_shader_parameter("donme", t * 9.0 + i * .7)
 			m.set_shader_parameter("egim", egim)
 			m.set_shader_parameter("zaman", t)
-		for c in a.cakar: c[0].emission_energy_multiplier = .08 + 7.0 * cakar(a.faz + c[2], c[1])
+			# Izgara yakın planında LED'ler kadrajı doldurur: parlaklık kısılır.
+			m.set_shader_parameter("siddet", .3 if t >= KESME[1] and t < KESME[2] else 1.0)
+		var yakin := .3 if t >= KESME[1] and t < KESME[2] else 1.0
+		for c in a.cakar: c[0].emission_energy_multiplier = .08 + 7.0 * yakin * cakar(a.faz + c[2], c[1])
 		for l in a.arka: l[0].light_energy = .35 + 2.4 * yumusak(a.faz + l[2], l[1])
 
 ## Gölgelendiricideki CAKAR ile aynı desen.
@@ -609,7 +615,7 @@ func _kamera() -> void:
 			var b := yer(2, t)
 			var orta := (a + b) * .5
 			var z := minf(a.z, b.z)
-			bak(Vector3(orta.x + 1.6 - 3.2 * y, 1.25, z - 17.0), orta + Vector3(0, .75, 0), 27.0)
+			bak(Vector3(orta.x + 2.2 - 4.4 * y, 1.3, z - 15.5), orta + Vector3(0, .65, 0), 36.0)
 		7:   # üst geçitten
 			var on := yer(0, t)
 			var orta := on.lerp(yer(3, t), .4)
