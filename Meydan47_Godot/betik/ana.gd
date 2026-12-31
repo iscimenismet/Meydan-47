@@ -896,6 +896,10 @@ func _serbest_plan(i: int) -> void:
 		var f: Array = liste.call()
 		var e := Oyun.eksik(Oyun.yeni_satir(i), f)
 		durum.text = "Filo hazır." if e == "" else ("Uyarı: " + e if not f.is_empty() else e)
+		var yok := []
+		for x in q.fleet:
+			if sinir.call(x) == 0 and not Oyun.veri.arac[x] in yok: yok.append(Oyun.veri.arac[x])
+		if not yok.is_empty(): durum.text += " Filonda yok: %s." % ", ".join(yok)
 		durum.add_theme_color_override("font_color", A.TURKUAZ if e == "" else Color("ffd257"))
 		if basla[0] != null: basla[0].disabled = f.is_empty()
 	var kutu := VBoxContainer.new()
@@ -906,12 +910,16 @@ func _serbest_plan(i: int) -> void:
 		kutu.add_child(secici[0])
 		kutu.move_child(secici[0], 0)
 	kur.call()
-	kutu.add_child(durum)
-	kutu.add_child(A.dugme("Uygun filoyu otomatik kur", func():
+	var oto := A.dugme("Uygun filoyu otomatik kur" if dikey else "Otomatik kur", func():
 		plan.clear()
 		for a in q.fleet: plan[a] = mini(sinir.call(a), plan.get(a, 0) + 1)
 		kur.call()
-		yaz.call()))
+		yaz.call())
+	durum.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var alt: BoxContainer = VBoxContainer.new() if dikey else HBoxContainer.new()
+	alt.add_child(durum)
+	alt.add_child(oto)
+	kutu.add_child(alt)
 	pencere(q.name, q.get("brief", "") + _merdiven_ipucu(q, plan.keys()) + (DAG_IPUCU if q.has("dag") else ""), [["Başlat", func():
 		var f: Array = liste.call()
 		if f.is_empty(): return
