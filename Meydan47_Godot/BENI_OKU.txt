@@ -1,3 +1,8 @@
+SÜRÜM 5.57.1
+- Koruma aracının tepe çakarı ince bar oldu: mavi, beyaz, kırmızı.
+- Koruma aracının arka camındaki çakar şeritleri kaldırıldı.
+- Makam aracında olmayan tepe lambasından çıkan ışık düzeltildi; ızgara çakarı artık parlıyor.
+
 SÜRÜM 5.57.0
 - Zırhlının arka kapısı ve askeri helikopterin sürgülü kapısı açılınca içi görünüyor: döşeme, sıralar, lambalar, sırasını bekleyen komandolar.
 - İniş sinematiğinde komandolar artık kameranın içinden geçmiyor.

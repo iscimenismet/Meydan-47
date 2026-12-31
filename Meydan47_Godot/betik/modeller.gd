@@ -727,6 +727,8 @@ varying vec3 r;
 void vertex(){
  float c = cakar(UV2.x);
  vec3 g = (MODELVIEW_MATRIX * vec4(VERTEX, 1.0)).xyz;
+ // Yönlü lamba (UV2.y: -1 öne, 1 arkaya) yalnız baktığı yandan parlar; yoksa gövdenin içinden görünür
+ if (UV2.y != 0.0) c *= smoothstep(-.05, .35, dot(normalize((MODELVIEW_MATRIX * vec4(0.0, 0.0, UV2.y, 0.0)).xyz), normalize(-g)));
  g += normalize(-g) * 2.4;
  g.xy += (UV - .5) * boy * (.55 + .45 * c) * vec2(1.35, 1.0);
  VERTEX = g; r = pow(COLOR.rgb, vec3(1.4)) * c;
@@ -754,7 +756,7 @@ static func parilti(k: int) -> MeshInstance3D:
 		st.begin(Mesh.PRIMITIVE_TRIANGLES)
 		for x in l: for q in [[0, 0], [1, 0], [1, 1], [0, 0], [1, 1], [0, 1]]:
 			st.set_uv(Vector2(q[0], q[1]))
-			st.set_uv2(Vector2(x[2], 0))
+			st.set_uv2(Vector2(x[2], x[3] if x.size() > 3 else 0.0))
 			st.set_color(x[1])
 			st.add_vertex(x[0])
 		st.set_material(_mat.parilti)
@@ -815,7 +817,7 @@ static func _iki_yuzlu(tur: int) -> ShaderMaterial:
 const HAZIR := {12: "paletli", 13: "ural", 34: "kirpi", 45: "orman", 46: "f16", 47: "kucuk_ucak", 97: "makam"}
 # Hazır modellerin yanıp sönen lambaları: [yer, renk, sağ sol yeri]
 const HAZIR_LAMBA := {45: [[Vector3(-.85, 2.86, -2.0), Color("ff1020"), .2], [Vector3(.85, 2.86, -2.0), Color("ff1020"), .8]],
-	97: [[Vector3(-.3, .63, -2.93), Color("ff1020"), .2], [Vector3(.3, .63, -2.93), Color("1a3cff"), .8]]}
+	97: [[Vector3(-.3, .63, -2.93), Color("ff1020"), .2, -1.0], [Vector3(.3, .63, -2.93), Color("1a3cff"), .8, -1.0]]}
 
 static func _hazir_ag(ad: String) -> ArrayMesh:
 	var m: ArrayMesh = load("res://model/%s.res" % ad)
@@ -830,9 +832,55 @@ static func _passat() -> ArrayMesh:
 		m.surface_set_material(i, _iki_yuzlu(["boya", "cam", "isik"].find(m.surface_get_name(i)) + 3))
 	var mavi := Color("1a3cff")
 	var kirmizi := Color("ff1020")
-	# lambalar: tepe ve ön ızgara; [yer, renk, sağ sol yeri]
-	_lambalar[18] = [[Vector3(.26, 1.86, -.25), mavi, .2], [Vector3(.275, .31, -2.9), mavi, .2], [Vector3(-.275, .31, -2.9), kirmizi, .8], [Vector3(-.26, 1.86, -.25), kirmizi, .8]]
+	m = _ust_lambasiz(m)
+	# Tepe lambası: tavan boyunca ince bar; solda mavi, ortada beyaz, sağda kırmızı (önden bakışa göre)
+	var b := Kurucu.new()
+	var koyu := Color("0c0f14")
+	for s in [-1, 1]: b.kutu(s * .42, 1.64, -.13, .06, .1, .12, koyu)
+	b.kutu(0, 1.732, -.13, 1.18, .022, .2, koyu)
+	b.k = 2
+	for x in [[.36, mavi, .2], [.12, mavi, .2], [0.0, Color("f2f6ff"), .5], [-.12, kirmizi, .8], [-.36, kirmizi, .8]]:
+		b.uv = Vector2(x[2], 1)
+		var en: float = .232 if absf(x[0]) > .2 else .112
+		if x[0] == 0.0: en = .12
+		b.kutu(x[0] + signf(x[0]) * .008, 1.754, -.13, en, .052, .17, x[1], .92)
+		b.uv = Vector2.ZERO
+	for s in [-1, 1]:
+		b.uv = Vector2(.5 - s * .3, 1)
+		b.kutu(s * .54, 1.754, -.13, .11, .052, .17, mavi if s > 0 else kirmizi, .6)
+	b.uv = Vector2.ZERO
+	b.k = 0
+	m = _ek_yuzey(m, b)
+	# [yer, renk, sağ sol yeri, baktığı yön]
+	_lambalar[18] = [[Vector3(.36, 1.82, -.13), mavi, .2], [Vector3(.275, .31, -2.9), mavi, .2, -1.0], [Vector3(-.275, .31, -2.9), kirmizi, .8, -1.0],
+		[Vector3(-.36, 1.82, -.13), kirmizi, .8]]
 	_bellek[18] = m
+	return m
+
+## Hazır ağdaki küçük tepe ve arka cam çakarları (ışık yüzeyinin 1,2 m üstü) atılmış kopya.
+static func _ust_lambasiz(m: ArrayMesh) -> ArrayMesh:
+	var k := ArrayMesh.new()
+	for i in m.get_surface_count():
+		var a := m.surface_get_arrays(i)
+		if m.surface_get_name(i) == "isik":
+			var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+			var sira = a[Mesh.ARRAY_INDEX]
+			if sira == null or sira.is_empty(): sira = PackedInt32Array(range(v.size()))
+			var kalan := PackedInt32Array()
+			for t in range(0, sira.size(), 3):
+				if maxf(v[sira[t]].y, maxf(v[sira[t + 1]].y, v[sira[t + 2]].y)) < 1.2:
+					kalan.append_array([sira[t], sira[t + 1], sira[t + 2]])
+			a[Mesh.ARRAY_INDEX] = kalan
+		k.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+		k.surface_set_material(i, m.surface_get_material(i))
+	return k
+
+## Hazır ağın kopyasına kurucudaki yüzeyleri ekler (kaynak dosyadaki ağ değişmez).
+static func _ek_yuzey(m: ArrayMesh, b: Kurucu) -> ArrayMesh:
+	var ek := b.bitir(3)
+	for i in ek.get_surface_count():
+		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, ek.surface_get_arrays(i))
+		m.surface_set_material(m.get_surface_count() - 1, ek.surface_get_material(i))
 	return m
 
 ## Araç düğümü: gövde ağı, "Govde" altında yazılar ve taret, merdiven, pervane gibi hareketli parçalar.
