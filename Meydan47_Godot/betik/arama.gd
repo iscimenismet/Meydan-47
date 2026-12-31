@@ -192,12 +192,12 @@ func ciz_ust(u, t: float) -> void:
 	for h in s.isaretler:
 		if h.tamam: continue
 		if h.bulundu:
-			u.etiket(u.nok(h.p, 2.7), "Vinçte %%%d" % int(h.il * 100) if not h.bulan.has("u") else "%d kişi · araca" % h.kisi, Color("2f9e44"), 14)
+			u.ayri_etiket(u.nok(h.p, 2.7), "Vinçte %%%d" % int(h.il * 100) if not h.bulan.has("u") else "%d kişi · araca" % h.kisi, Color("2f9e44"), 14)
 			continue
 		var az: bool = h.durum < 30
 		u._halka(h.alan, h.r, Color(1, .42, .42, .9) if az else Color(1, .82, .34, .85))
-		u.etiket(u.nok(h.alan, .5), ("Ağır · " if h.durum <= 0 else "") + "%d kişi · sağlık %d" % [h.kisi, ceili(maxf(0, h.durum))] + (" · %%%d" % int(h.il * 100) if h.il > 0 else ""), Color("b42839") if az else Color("8a6100"), 13)
-		if h.iz_var: u.etiket(u.nok(h.iz, 1.4), "İz?", Color("c2410c"), 12)
+		u.ayri_etiket(u.nok(h.alan, .5), ("Ağır · " if h.durum <= 0 else "") + "%d kişi · sağlık %d" % [h.kisi, ceili(maxf(0, h.durum))] + (" · %%%d" % int(h.il * 100) if h.il > 0 else ""), Color("b42839") if az else Color("8a6100"), 13)
+		if h.iz_var: u.ayri_etiket(u.nok(h.iz, 1.4), "İz?", Color("c2410c"), 12)
 		if h.yanki > 0:
 			u._halka(h.yanki_p, .8 + fmod(t * 3.0, 3.0), Color("55f0ff"))
-			u.etiket(u.nok(h.yanki_p, 2.0), "Ses!", Color("057b82"), 15)
+			u.ayri_etiket(u.nok(h.yanki_p, 2.0), "Ses!", Color("057b82"), 15)

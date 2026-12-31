@@ -39,6 +39,17 @@ func etiket(p: Vector2, yazi: String, renk: Color, b := 15) -> Rect2:
 	draw_string(Arayuz.baslik_font, Vector2(r.position.x + 8, p.y + b * .34), yazi, HORIZONTAL_ALIGNMENT_LEFT, -1, b)
 	return r
 
+## Aynı karede çizilen öteki etiketlerin üstüne binmeyen etiket: çakışıyorsa yukarı kayar.
+var _dolu: Array[Rect2] = []
+func ayri_etiket(p: Vector2, yazi: String, renk: Color, b := 15) -> Rect2:
+	var g := Arayuz.baslik_font.get_string_size(yazi, HORIZONTAL_ALIGNMENT_LEFT, -1, b)
+	for i in 6:
+		var r := Rect2(p - g / 2, g).grow(5)
+		if not _dolu.any(func(x): return x.intersects(r)): break
+		p.y -= g.y + 8
+	_dolu.append(Rect2(p - g / 2, g).grow(5))
+	return etiket(p, yazi, renk, b)
+
 ## Ekran dışında kalan hedefin adı kenarda okla durur ve dokunulabilir.
 ## Aynı kenara düşen adlar üst üste binmesin diye aşağı kaydırılır.
 var _kenarda := []
@@ -96,6 +107,7 @@ func _draw() -> void:
 	ekip_yer.clear()
 	nokta_yer.clear()
 	_kenarda.clear()
+	_dolu.clear()
 	is_yer.clear()
 	if saha == null or kam == null: return
 	var t := Time.get_ticks_msec() / 1000.0
