@@ -43,6 +43,9 @@ var _surukle := false
 var _parmak := {}
 var _kistir := 0.0
 var _rehber_kutu = null
+## İlk kavga, kaza ve yangında sıradaki adımı gösteren kart.
+const DERS := {"fight": "İLK KAVGA", "crash": "İLK KAZA", "fire": "İLK YANGIN"}
+var _ders_kutu: PanelContainer
 var _pad_imza := ""
 var _u := {}
 var _esc := Callable()   # açık pencerede Esc tuşunun işi
@@ -949,6 +952,12 @@ func _serbest_sonu(s: Dictionary, r: Dictionary) -> void:
 	pencere("Olay çözüldü" if s.ok else "Başarısız", t, [["Tekrar oyna", tek, "ana"], ["Başka olay seç", ev, ""]])
 
 ## Sonuç ekranında ek hedef, gözaltı ve görevde çıkan gelişmeler.
+## Sonuç ekranının son satırı: oyuncunun peşinden koşacağı bir sonraki şey.
+func _siradaki_hedef() -> String:
+	var r := Oyun.rutbe()
+	if r >= Oyun.veri.rutbe.size(): return ""
+	return "\n\n[color=#8fd0ff]Sıradaki hedef:[/color] %s rütbesi, %d deneyim kaldı. Yeni araç ve olaylar açılır." % [Oyun.veri.rutbe[r][0], maxi(0, ceili(Oyun.veri.rutbe[r][1] - Oyun.k.xp))]
+
 func _ek_satirlar(s: Dictionary) -> String:
 	var t := ""
 	if s.get("artci_kayip", false): t += _madde(false, "Artçı ekip kurtarılamadı: bir yıldız kırıldı")
@@ -1475,6 +1484,7 @@ func _saha_kapat() -> void:
 	if saha == null: return
 	_kapi_paneli_sil()
 	if is_instance_valid(_karar_kutu): _karar_kutu.queue_free()
+	if is_instance_valid(_ders_kutu): _ders_kutu.queue_free()
 	if not _son.is_empty():
 		_son = []
 		arka.visible = true
@@ -2318,7 +2328,7 @@ func _karar_paneli_yenile() -> void:
 	(_karar_kutu.get_meta("cubuk") as ProgressBar).value = q.sure
 	var w := minf(520, arka.size.x - 20)
 	_karar_kutu.size = Vector2(w, _karar_kutu.get_combined_minimum_size().y)
-	_karar_kutu.position = Vector2((arka.size.x - w) * .5, arka.size.y - _karar_kutu.size.y - 8)
+	_karar_kutu.position = Vector2((arka.size.x - w) * .5, ust.bilgi_alt + 8)      # üstte: emir düğmeleri açık kalır
 
 ## Satırlara bölünen yazının boyu ancak genişlik verildikten sonra belli olur: her karede yeniden oturtulur.
 func _kapi_yerles() -> void:
@@ -2550,6 +2560,8 @@ func _ipucu() -> String:
 
 func _saha_sonu(s: Dictionary) -> void:
 	if saha == null: return
+	if DERS.has(saha.tur) and saha.op < 0: _ders_bitir(saha.tur)
+	if is_instance_valid(_ders_kutu): _ders_kutu.queue_free()
 	if s.ok:
 		if not Oyun.k.has("ogren"): Oyun.k.ogren = {}
 		Oyun.k.ogren[saha.tur] = Oyun.k.ogren.get(saha.tur, 0) + 1
@@ -2600,6 +2612,7 @@ func _saha_sonu(s: Dictionary) -> void:
 	elif s.stars < 3 and saha.tur != "bina": t += "\nÜç yıldız art arda gelirse ödenek artar."
 	if g.guven < 0 and r.yontem in ["baton", "plastic", "gas"]: t += "\nZor kullanmak güveni düşürdü. Sakinleştir artırır."
 	t += "\n[color=#ffd257]%s · %d deneyim · Güven %s[/color]" % [Oyun.lira(g.para), g.xp, Oyun.isaret(g.guven)]
+	t += _siradaki_hedef()
 	Ses.zafer()
 	pencere("Olay çözüldü", t, [["Şehir haritası", geri, "ana"]])
 
@@ -2683,21 +2696,15 @@ func _karar(q: Array) -> void:
 	pencere(q[0], q[1], [], k)
 
 ## Yardım kısa sayfalara bölünür; tek uzun metin telefonda okunmuyor.
-const YARDIM := [
-	["Temel", "[b]Kareyle seçme.[/b] Haritaya basılı tut, sonra kaydır: kare açılır, içindeki birlikler seçilir. Gidecekleri yere dokun. Kalabalığın üstüne dokunursan oraya giderler. Beklemeden kaydırmak haritayı gezdirir.\n\n[b]Takıldın mı?[/b] Sağdaki ? düğmesine bas. Ne yapacağını yazar, basılacak düğmeyi parlatır. Bir süre beklersen düğme kendiliğinden de parlar.\n\n[b]Vardiya.[/b] İhbarlar süreyle gelir. Süre dolmadan ekip çıkarmazsan güven düşer.\n\n[b]Yöntem.[/b] Kavga ve silahlı olaylarda ekip senden emir bekler. Konuşmak yavaştır ama güven kazandırır. Gaz ve cop hızlıdır, güven götürür.\n\n[b]Saha.[/b] İki emir yeter: Sakinleştir yavaş ve güvenli, Müdahale et hızlı ve sert. İkisi de bütün ekiplere işler, yeniden basınca durur. Bir ekibi ayrıca yönlendirmek için seçip gideceği yere dokun. Bırak’a ya da seçili karta yeniden dokununca hiçbir birim seçili kalmaz, haritaya dokunmak kimseyi yürütmez. Gerginlik yükseldikçe kalabalık zor yatışır ve büyür. Anons düşürür. Üç yıldız için yaralı verme, hedef süreyi aşma.\n\n[b]Gelişme.[/b] Ödenekle araç al, amir yetiştir, karakolu büyüt."],
-	["Toplumsal olay", "[b]Havaya ateş.[/b] Kalabalık ürker ve geri çekilir, siviller kaçışır. Polise saldırı varken ya da araya girildiği hâlde kavga sürerken haklıdır; yoksa güven düşürür. Art arda yapılırsa etkisi azalır. Ağır darbe alan görevli emir gelmezse kendisi havaya ateş eder.\n\n[b]Düzen.[/b] Kalkanlı çevik hep önde durur, atış yapan çevik arkasında, polis en geridedir. Ekipler geldiğinde kalabalığın karşısında sıra olur ve emrini bekler.\n\n[b]Müdahale et.[/b] Ekipler doğrudan kalabalığın içine girer.\n\n[b]Sakinleştir.[/b] Ekipler iki tarafın arasına girip ayırır. Ayrılmazlarsa Havaya ateş’e bas, kavga durur.\n\n[b]Gözaltı.[/b] Ekipler kalabalığın içinde kalır: herkes yanındakini bastırıp kelepçeler, sıradakine geçer. Olay yatışınca alınanlar araca götürülür. Araçlar dolarsa Otobüs iste düğmesi yanar; basmazsan yer bulamayanlar bırakılır ve güven düşer. Müdahale et ya da Sakinleştir’e basarsan gözaltı durur.\n\n[b]Biber gazı.[/b] Turuncu düğme. Tek dokunuşla bütün ekipler sıkar, yeniden basınca keser. Düğmedeki sayı kalan sıkımdır. Ekipler bitirince düğme İkmal iste olur; Destek kamyonu gelince hepsinin gazı dolar. Kamyonun yoksa gazsız devam edersin. Gaz tüfeği olan ekip fişek atar. Güven götürür.\n\n[b]Çevik kartı.[/b] İki ve daha çok çevik ekip tek kartta toplanır. Karta bas, sonra haritaya dokun: hepsi birlikte gider. Tek ekip için Tek tek düğmesine ya da haritadaki harfine bas.\n\n[b]Kendiliğinden atış.[/b] Gaz tüfeği, plastik mermi ya da ses bombası verilen ekip emir beklemeden atar. Üç kişiden az kalınca gaz ve ses bombası atmaz. Durdurmak için kırmızı düğmeye bas. Cephanesi biten ekip kalkana döner.\n\n[b]Önlem görevi.[/b] Maç bitmeden yerleş. Noktadaki ekip, bariyer, araç ve kapıdaki arama kavga riskini düşürür. Sivil ekip ve müzakereciler en etkilisidir.\n\n[b]Sokak açma.[/b] Hat İlerle ile yürür, TOMA barikatı iter. Yanan barikatı önce suyla söndür. Barikatın türü önemlidir: devrik araçları Koçla, dikenli teli ekip seçip Sök. Durursan barikatı onarırlar. Bariyerle ara sokağı kapatabilirsin. Hareketlenen ara sokağın adına dokunup bir ekip yolla, yoksa yandan baskın gelir.\n\n[b]Teçhizat.[/b] Çevik ve asayiş ekipleri kalkan, cop, plastik mermi, gaz fişeği ya da ses bombası kuşanır. Sahada Teçhizat düğmesinden (görünmüyorsa Diğer’in içinde), önceden Filo sekmesinden seçersin.\n\n[b]Bıçak.[/b] Kavgada ya da isyanda biri bıçak çekerse Silah çek düğmesi çıkar. Polis tabancayla uyarır, çoğu bırakır. Saldırırsa Ateş et. Uyarı bitmeden ateş etmek güven götürür. Hiç basmazsan görevliler yaralanır."],
-	["Yangın", "[b]Yangın.[/b] Ekip kendiliğinden uzağa gitmez: alevin üstüne dokun, en yakın ekip oraya gider. Söndür bütün ekipleri dağıtır.\n\n[b]Kurtar[/b] içerideki kişiye, [b]Tahliye[/b] köydeki evlere polis ya da jandarma yollar; sahada yoksa jandarma çağırır. İtfaiye yangında kalır. [b]Soğut[/b] gaz tankını soğutur; tank %100 olursa patlar.\n\n[b]Helikopter[/b] su atar: düğmeye bas, alevin üstüne dokun. [b]Uçak[/b] kırmızı geciktirici karışım atar: alevin [b]önüne[/b] bırak, o şeridi alev bir süre geçemez. Uçağın şeridi altında ekip bırakma.\n\n[b]Zirve görevi:[/b] sarp dorukta yalnız helikopter ve uçak çalışır; helikopter kendisi çalışır, istersen devralırsın; uçağı sen yönetirsin. Alev yola doğru inerse İtfaiye düğmesiyle araç çağır.\n\n[b]Merdivenli araç[/b] ekip beklemeden, ötekilerden uzağa sıkar. Aracı seçip aleve dokunursan merdiven o yana döner. Yetişecek alev yoksa yakındaki evleri ve ağaçları ıslatır.\n\n[b]Helikopter[/b] emir beklemeden kendisi müdahale eder. Yeri sen seçmek istersen Helikopter’e basıp dokun (Diğer’den tamamen elle kullanıma alınır).\n\n[b]Araç hasarı:[/b] alevin içinde kalan araç yanmaya başlar, %75’ten sonra havadan su dökülmezse patlar ve filondan düşer.\n\nHavadan atılan su koru tam söndürmez: karadan araç ya da ekip yaklaşıp soğutmazsa (ya da ikinci kez su dökülmezse) yeniden alevlenir. Kor soğumadan görev bitmez.\n\nAraçların suyu biter. [b]Su iste[/b] ile dolar, dolarken o araç su veremez. Ormanda rüzgâr okuna bak ve alevin önünü kes."],
-	["Arama", "[b]Arama.[/b] Kayıpların yeri bilinmez, sarı daire yalnız son görüldükleri alandır. Alana dokun: en yakın boş ekip gider. Ekip kayba yaklaşınca fark eder; arama kurtarma ve köpek daha uzaktan bulur.\n\n[b]Seslen.[/b] Ekiplerin yakınındaki kayıplar cevap verir, sesin geldiği yön haritada görünür. [b]İz[/b] bulunursa alan daralır.\n\nBulunanlar ekibin peşinden araca yürür. Helikopter görürse vinçle alır. Sağlık sayısı sıfıra inmeden bul."],
-	["Silahlı olay", "[b]Silahlı olay.[/b] PÖH veya JÖH kalkanlı önde tek sıra ilerler ve uzaktan çatışır. Araçla git dersen zırhlının siperinde yürür. Tim seçip yere dokunursan yer değiştirir. Yaralanan görevliyi iki arkadaşı hattın gerisine taşır, ambulans onu orada tedavi eder. Polis alanın dışında çemberi tutar. Teslim çağrısı yavaş ama daha güvenlidir, Silahla gir hızlı ama tehlikelidir. Yaralı artınca Geri çekil, tim toparlanınca yeniden gir. Çatışma uzarsa siviller yaralanır. İtfaiye yalnız yangın, kaza ve aramada çalışır.\n\n[b]Bina baskını.[/b] Giren görevlilerin yarıya yakını aynı anda yaralanırsa baskın kaybedilir. Yaralanan görevliyi iki arkadaşı dışarı taşır, ambulans onu dışarıda tedavi eder; taşıyanlar o sırada ateş etmez. Ambulansı erken çağır, yaralı artınca Geri çekil, toparlanınca yeniden gir. Giriş biçimini seçince baskın başlar: [b]Teslim çağrısı[/b] yavaştır, çoğu kişi silah bırakır ama kalanlar hazır bekler. [b]Flaşla gir[/b] hızlı uyarı ve flaştır, flaş sayısı sınırlıdır. [b]Sessiz gir[/b] uyarısızdır, şaşırırlar ama teslim olan azalır. Çevre sarılır, timler kapılara dizilir, birlikte girer, odaları ve katları kendisi temizler. İstersen tim seçip odaya dokunarak yön ver. Özel harekât görevlerinde nişancı, duvar patlatma ve müzakere Taktik düğmesindedir."],
-	["Araçlar", "[b]Kumandalı araçlar.[/b] TOMA, gaz aracı ve ses aracını Ekipler düğmesinden ya da haritada üstüne dokunarak seç. Tek gaz aracı vardır: önüne sürekli biber gazı püskürtür, tankı boşalınca bekler. Elden gazı yalnız çevik kuvvet atar. Gaz hızlı dağıtır, güven götürür. Ses aracı gazsız durdurur. Çelik duvar aracı yolu kapatır.\n\n[b]Araç yerleşimi.[/b] Araçlar kendiliğinden park eder. Diğer penceresindeki Araç yerleşimi ile zamanı durdurup sürükleyebilirsin."],
-]
 const KISAYOL := "\n\n[b]Kısayollar.[/b] Boşluk anons, P durdur, Y araç yerleşimi, R döndür, Esc kapat. Tekerlek veya iki parmak yakınlaştırır."
 
-func _yardim(n := 0) -> void:
-	var d := []
-	if n < YARDIM.size() - 1: d.append(["Sonraki: " + YARDIM[n + 1][0], func(): _yardim(n + 1), "ana"])
-	d.append(["Anladım", kapat_pencere, "" if n < YARDIM.size() - 1 else "ana"])
-	pencere("%s · %d / %d" % [YARDIM[n][0], n + 1, YARDIM.size()], YARDIM[n][1] + (KISAYOL if n == YARDIM.size() - 1 and not telefon else ""), d)
+## Kurallar oynanırken öğretilir; burada yalnız dokunma biçimi durur.
+func _yardim() -> void:
+	pencere("Nasıl oynanır", "[b]Takılınca ?[/b] düğmesine bas: ne yapacağını yazar, basılacak düğmeyi parlatır.\n\n[b]Ekip seç, yere dokun:[/b] oraya gider. Basılı tutup kaydırırsan kareyle seçersin.\n\n[b]Üç yıldız:[/b] yaralı verme, hedef süreyi aşma, sorulan kararları doğru ver." + ("" if telefon else KISAYOL), [["İpuçlarını yeniden aç", func():
+		Oyun.k.ders = {}
+		Oyun.k.ogren = {}
+		Oyun.kaydet()
+		kapat_pencere(), ""], ["Anladım", kapat_pencere, "ana"]])
 
 func _menu() -> void:
 	pencere("Meydan 47", "", [["Nasıl oynanır?", _yardim, ""], ["Zorluk · " + Oyun.veri.zorluk[Oyun.k.zorluk][0], func():
@@ -2819,6 +2826,43 @@ func pencere(ad: String, metin: String, dugmeler: Array, ek: Control = null) -> 
 
 # --- Öğretici ----------------------------------------------------------------
 
+func _ders_bitir(tur: String) -> void:
+	var d: Dictionary = Oyun.k.get("ders", {})
+	d[tur] = true
+	Oyun.k.ders = d
+	Oyun.kaydet()
+
+func _ders_yenile() -> void:
+	var goster_: bool = saha != null and saha.asama != "son" and saha.op < 0 and DERS.has(saha.tur) and not Oyun.k.get("ders", {}).get(saha.tur, false) and not pencere_acik() and sinema == null and _u.has("durum") and not (saha.karar != null and saha.karar.acik != null)
+	var yazi := ""
+	if goster_:
+		var a := _adim_tam()
+		yazi = a[0] if not a.is_empty() else _ipucu()
+		goster_ = yazi != ""
+	if not goster_:
+		if is_instance_valid(_ders_kutu): _ders_kutu.visible = false
+		return
+	if not is_instance_valid(_ders_kutu):
+		var tur: String = saha.tur
+		_ders_kutu = PanelContainer.new()
+		_ders_kutu.add_theme_stylebox_override("panel", A.kutu(Color.WHITE, 13, Color.TRANSPARENT, 10))
+		var l := A.etiket("", 16, Color("102340"), true)
+		var b := A.dugme("Geç", func():
+			_ders_bitir(tur)
+			_ders_kutu.queue_free())
+		b.size_flags_horizontal = Control.SIZE_SHRINK_END
+		b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		_ders_kutu.add_child(A.kutudaki([A.etiket(DERS[tur], 13, Color("c2410c")), l, b], false))
+		_ders_kutu.set_meta("yazi", l)
+		arka.add_child(_ders_kutu)
+	_ders_kutu.visible = true
+	(_ders_kutu.get_meta("yazi") as Label).text = yazi
+	var w := minf(360, arka.size.x - 100)
+	_ders_kutu.size = Vector2(w, _ders_kutu.get_combined_minimum_size().y)
+	_ders_kutu.position = Vector2(10, ust.bilgi_alt + 8)
+	_u.mesaj.text = "" if _u.mesaj.text == yazi else _u.mesaj.text      # aynı cümle iki yerde durmaz
+
+
 func _rehber_ciz() -> void:
 	if _rehber_kutu != null and is_instance_valid(_rehber_kutu): _rehber_kutu.queue_free()
 	_rehber_kutu = null
@@ -2910,6 +2954,7 @@ func _process(dt: float) -> void:
 			saha.ciz()
 			_kapi_paneli_yenile()
 			_karar_paneli_yenile()
+			_ders_yenile()
 			if saha.kusatma != null and _dis_evre != saha.kusatma.dis:
 				_dis_evre = saha.kusatma.dis
 				izle = true
