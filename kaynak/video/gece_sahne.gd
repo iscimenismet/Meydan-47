@@ -2,7 +2,9 @@ extends Node3D
 
 const FPS := 60.0
 const V := 25.0                 # 90 km/sa
-const KESME := [0.0, 2.64, 3.52, 4.39, 5.26, 8.69, 10.31, 12.69, 15.39, 17.22, 19.88, 21.09]
+const KESME := [0.0, 2.64, 3.52, 4.39, 5.26, 8.69, 10.31, 12.69, 15.39, 17.22, 19.88, 21.09, 24.56, 26.18]
+const SURE := 30.0
+const KART := 26.18            # bitiş kartı
 const ADIM_LAMBA := 32.0
 const KOPRU_Z := -372.0
 const VIRAJ_Z := -455.0
@@ -17,7 +19,9 @@ var perde: ColorRect
 var dolgu: OmniLight3D
 var oncul: Array = []
 var yansima: Array = []
-var baslik: Label
+var baslik: Control
+var cizgi: ColorRect
+var kart_mat: ShaderMaterial
 var gokyuzu_env: Environment
 
 # ---------------------------------------------------------------- yol
@@ -513,6 +517,10 @@ func duzen(i: int, an: float) -> Vector2:
 	if i == 3: geri -= 4.0 * ileri
 	# Yan yana planında öncü ileri açılır: iki makamın önünü kesmesin (değişim kesmede olur).
 	if i == 0 and an >= KESME[6] and an < KESME[7]: geri -= 17.0
+	# Son iki plan: iki şeride yayılmış düzen.
+	if i == 2 and an >= KESME[11]:
+		x = -1.85
+		geri = 14.0
 	return Vector2(x, geri)
 
 func yer(i: int, an: float) -> Vector3:
@@ -575,7 +583,7 @@ func na(i: int, p: Vector3) -> Vector3: return araclar[i].n.transform * p
 func _kamera() -> void:
 	var no := 0
 	while no < KESME.size() - 1 and t >= KESME[no + 1]: no += 1
-	var son: float = KESME[no + 1] if no < KESME.size() - 1 else 24.0
+	var son: float = KESME[no + 1] if no < KESME.size() - 1 else SURE
 	var k := clampf((t - KESME[no]) / (son - KESME[no]), 0.0, 1.0)
 	var y := smoothstep(0.0, 1.0, k)
 	dolgu.light_energy = 0.0
@@ -642,6 +650,14 @@ func _kamera() -> void:
 			var sol: Vector3 = -araclar[0].n.basis.x
 			var p := on + f * (8.6 + 1.6 * y) + sol * 2.9 + Vector3(0, .62, 0)
 			bak(p, on + Vector3(0, .95, 0) - f * 3.0, 38.0)
+		11:  # telefoto: konvoy sıkışmış perspektifte üstümüze gelir
+			var on := yer(0, t)
+			var z := on.z - 30.0 + 9.0 * k
+			bak(Vector3(cx(z) + .1, 1.25 + .7 * y, z), Vector3(on.x - .9, 1.0, on.z + 8.0), 19.0)
+		12:  # vinç: arkadan yükselip şehre giden konvoy
+			var p0 := na(3, Vector3(-1.6, 2.6, 11.0))
+			var p1 := na(3, Vector3(-2.6, 10.5, 17.0))
+			bak(p0.lerp(p1, y), yer(1, t) + Vector3(-1.2, .8, -6.0), 44.0)
 		_:
 			pass
 
@@ -654,34 +670,50 @@ func _ortu() -> void:
 	perde.color = Color.BLACK
 	perde.size = W
 	ui.add_child(perde)
-	baslik = Label.new()
-	baslik.text = "MEYDAN 47"
-	baslik.add_theme_font_override("font", yazitipi())
-	baslik.add_theme_font_size_override("font_size", int(W.x * .165))
-	baslik.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	baslik.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	baslik.size = W
 	var m := sm("""shader_type canvas_item;
 uniform float an = 0.0;
 void fragment(){
  float a = texture(TEXTURE, UV).a * COLOR.a;
- vec3 c = mix(vec3(.93, .95, .98), vec3(.56, .59, .64), smoothstep(.465, .54, SCREEN_UV.y));
- float x = SCREEN_UV.x - (an * .75 - .35);
+ vec3 c = mix(vec3(.95, .96, .99), vec3(.62, .65, .70), smoothstep(.30, .70, SCREEN_UV.y));
+ float x = SCREEN_UV.x - (an * 1.5 - .25);
  c = mix(c, vec3(1.0, .25, .22), exp(-pow((x + .09) * 9.0, 2.0)) * .75);
  c = mix(c, vec3(.3, .5, 1.0), exp(-pow((x - .09) * 9.0, 2.0)) * .75);
  COLOR = vec4(c, a);
 }""")
-	baslik.material = m
+	baslik = Control.new()
+	baslik.size = W
 	ui.add_child(baslik)
+	for q in [["KONVOYU", .175, .35], ["SEN YÖNET", .175, .435], ["MEYDAN 47", .095, .575]]:
+		var l := Label.new()
+		l.text = q[0]
+		l.add_theme_font_override("font", yazitipi())
+		l.add_theme_font_size_override("font_size", int(W.x * q[1]))
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		l.size = Vector2(W.x, W.y * .1)
+		l.position.y = W.y * (q[2] - .05)
+		l.material = m
+		baslik.add_child(l)
+	cizgi = ColorRect.new()
+	cizgi.color = Color(.75, .1, .1)
+	cizgi.size = Vector2(W.x * .22, 4)
+	cizgi.position = Vector2(W.x * .28, W.y * .508)
+	baslik.add_child(cizgi)
+	var mavi := ColorRect.new()
+	mavi.color = Color(.12, .3, .85)
+	mavi.size = cizgi.size
+	mavi.position = Vector2(W.x * .5, W.y * .508)
+	baslik.add_child(mavi)
+	kart_mat = m
 
 func _ortu_ciz() -> void:
 	var p := maxf(1.0 - smoothstep(0.0, .8, t), 0.0)
-	if t >= 21.09: p = 1.0
+	if t >= KART: p = 1.0
 	perde.color.a = p
-	var g := smoothstep(21.2, 21.9, t) * (1.0 - smoothstep(23.3, 23.85, t))
-	baslik.visible = g > 0.0
+	var g := smoothstep(KART, KART + .25, t)
+	baslik.visible = t >= KART
 	baslik.modulate.a = g
-	baslik.material.set_shader_parameter("an", clampf((t - 21.5) / 1.8, 0.0, 1.0))
+	kart_mat.set_shader_parameter("an", clampf((t - KART - .5) / 2.0, 0.0, 1.0))
 
 # ---------------------------------------------------------------- akış
 func kare(an: float) -> void:
@@ -766,11 +798,11 @@ void fragment(){
 	var liste: Array = []
 	if arg.size() > 2: liste = range(int(arg[1]), int(arg[2]))
 	elif arg.size() > 1: liste = Array(arg[1].split(",")).map(func(x): return int(float(x) * FPS))
-	else: liste = range(int(24 * FPS))
+	else: liste = range(int(SURE * FPS))
 	var bas := Time.get_ticks_msec()
 	var onceki := -9
 	for n in liste:
-		if n >= int(21.2 * FPS):
+		if n >= int((KART + .1) * FPS):
 			# Kapanışta 3B sahne görünmez; çizdirmek boşa zaman.
 			vp.disable_3d = true
 		# Atlamalı karelerde serpinti ve ekran etkileri otursun diye birkaç ısınma karesi.
