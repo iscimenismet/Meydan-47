@@ -14,12 +14,12 @@ SOZ = [
     ["04_Can", "Can", "Ya bir kere de duymayın şunu.", [(.02, .4), (.4, .56), (.56, .82), (.82, .92), (.92, 1.46), (1.46, 1.66)]],
     ["05_Tim_Lideri", "Tim lideri", "Dönüşte uyurusun.", [(0, .62), (.62, 1.14)]],
     # Karayel zırhlısı
-    ["k01_makineli", "Makineli", "Bu yolu kim yaptıysa gelsin, bir de o otursun burada.", None],
-    ["k02_haberlesme", "Haberleşme", "Şikâyet etme, asfaltın bittiği yere daha gelmedik.", None],
-    ["k03_sihhiye", "Sıhhiye", "Midesi bulanan kapıya yakın otursun, çantamı kirletmem.", None],
-    ["k04_makineli", "Makineli", "Senin çantada bisküviden başka bir şey yok zaten.", None],
-    ["k05_sihhiye", "Sıhhiye", "Dönüşte o bisküviyi isteyen yine sen olursun.", None],
-    ["k06_komutan", "Komutan", "Tamam beyler, şaka bitti. Gözünüz açık olsun.", None]]
+    ["k01_makineli", "Makineli", "Bu yolu kim yaptıysa gelsin, bir de o otursun burada.", [(0, .28), (.28, .56), (.56, .74), (.74, 1.34), (1.34, 2.04), (2.16, 2.24), (2.24, 2.32), (2.32, 2.52), (2.52, 2.88), (2.88, 3.3)]],
+    ["k02_haberlesme", "Haberleşme", "Şikâyet etme, asfaltın bittiği yere daha gelmedik.", [(.0, .42), (.42, .84), (1.36, 1.82), (1.82, 2.28), (2.28, 2.38), (2.38, 2.64), (2.64, 3.32)]],
+    ["k03_sihhiye", "Sıhhiye", "Midesi bulanan kapıya yakın otursun, çantamı kirletmem.", [(.0, .44), (.44, 1.14), (1.14, 1.64), (1.64, 1.94), (1.94, 2.7), (2.98, 3.48), (3.64, 4.1)]],
+    ["k04_makineli", "Makineli", "Senin çantada bisküviden başka bir şey yok zaten.", [(.0, .22), (.22, .64), (.64, 1.22), (1.22, 1.5), (1.5, 1.7), (1.7, 1.78), (1.78, 2.04), (2.04, 2.36)]],
+    ["k05_sihhiye", "Sıhhiye", "Dönüşte o bisküviyi isteyen yine sen olursun.", [(.0, .38), (.38, .56), (.56, .94), (.94, 1.4), (1.4, 1.64), (1.64, 1.84), (1.84, 2.56)]],
+    ["k06_komutan", "Komutan", "Tamam beyler, şaka bitti. Gözünüz açık olsun.", [(.0, .18), (.18, .92), (1.64, 1.76), (1.76, 2.56), (2.9, 3.2), (3.2, 3.4), (3.4, 3.68)]]]
 # Zırhlıdaki eski kayıtlar da dudak oynatsın: metinleri ses.gd'dedir.
 for ad, soz in re.findall(r'"(d_[a-z]+_\d+)": "([^"]*)"', (kok / "betik/ses.gd").read_text(encoding="utf-8")):
     SOZ.append([ad, "", soz, None])

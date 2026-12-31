@@ -1,3 +1,6 @@
+SÜRÜM 5.55.1 — Karayel zırhlısında tim sohbeti
+- Altı replik (ses/kabin/k01–k06) eklendi: dudak senkronuyla yolda konuşurlar.
+
 SÜRÜM 5.55.0 — Karayel: araç sayısı ve zırhlı içi
 - Karayel artık seçilen sayıda zırhlıyla (1–4) girer; önceden hep 4 gidiyordu. Kampanyada ve vardiyada sorulur.
 - Zırhlı içindeki komandolar ayrıntılı modelle: dudak senkronu, mimik, bakış, kalkıp rampadan iniş.

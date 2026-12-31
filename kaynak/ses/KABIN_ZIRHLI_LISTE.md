@@ -1,6 +1,6 @@
 # Karayel zırhlı kabini: gereken ses dosyaları
 
-WAV olarak gönder, dosya adı aşağıdaki gibi olsun. Kuru kayıt: motor sesi, müzik ve yankı olmasın
+Altı replik 5.55.1 ile eklendi (tek kayıttan bölünerek). Yenisi gönderilecekse: WAV olarak gönder, dosya adı aşağıdaki gibi olsun. Kuru kayıt: motor sesi, müzik ve yankı olmasın
 (motor sesini oyun ekliyor). Bağırma yok; araç içinde, yan yanayken konuşur gibi.
 
 | Dosya | Kim | Nasıl | Söz |
