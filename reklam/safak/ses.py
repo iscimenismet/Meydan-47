@@ -167,6 +167,24 @@ ham = subprocess.run(['ffmpeg', '-v', 'error', '-i', K + '/sf/M47_Safak.mp3', '-
 m = np.frombuffer(ham, np.float32).reshape(-1, 2).T.astype(float)
 muzik = np.zeros((2, N)); n = min(N, m.shape[1]); muzik[:, :n] = m[:, :n] * .80
 
+# parçadaki 25,3–27,4 boşluğu: son bölümün tınısı uzatılır (tekrar ya da hız değişikliği yok, sabit bir akor kuyruğu)
+def kuyruk_tini(kaynak, a, b, uzunluk, pencere=16384, atla=2048):
+    w = np.hanning(pencere)
+    dilim = kaynak[int(a * SR):int(b * SR)]
+    buyukluk = np.median([np.abs(np.fft.rfft(dilim[i:i+pencere] * w)) for i in range(0, len(dilim) - pencere, atla)], axis=0)
+    cikis = np.zeros(uzunluk + pencere)
+    for i in range(0, uzunluk, atla):
+        faz = rng.uniform(0, 2 * np.pi, len(buyukluk))
+        cikis[i:i+pencere] += np.fft.irfft(buyukluk * np.exp(1j * faz)) * w
+    return cikis[:uzunluk]
+bas, son_ = int(24.6 * SR), int(27.47 * SR)
+hedef = np.sqrt((muzik[:, int(24.2*SR):int(25.0*SR)] ** 2).mean())
+for k in range(2):
+    x = kuyruk_tini(muzik[k], 23.6, 25.15, son_ - bas + SR)[SR // 2:][:son_ - bas]
+    x *= hedef / (np.sqrt((x ** 2).mean()) + 1e-9)
+    z = t[bas:son_]
+    muzik[k, bas:son_] += x * np.interp(z, [24.6, 25.0, 25.45, 26.0, 27.0, 27.38, 27.47], [0, 0, .85, .62, .48, .42, 0])
+
 def rms(x, a, b): return 20 * np.log10(np.sqrt((x[:, int(a*SR):int(b*SR)] ** 2).mean()) + 1e-9)
 efekt = sum(hatlar.values())
 # efektler müziği boğmasın: 100 ms'lik pencerede müziğin en az 5 dB altında kalacak biçimde kıs
