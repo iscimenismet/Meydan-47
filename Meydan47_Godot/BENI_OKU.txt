@@ -1,3 +1,8 @@
+SÜRÜM 5.58.0
+- VIP otoban görevine kısa açılış sinematiği (biniş, konvoyun kalkışı, araç içi). "Geç" ile atlanır; menüden "Tam hikâye" seçilince eski uzun sahneler oynar, istenirse kapatılır.
+- Makam aracının kapısı açılınca tekerleklerin tavana fırlaması düzeltildi.
+- Yeni dosyalar: betik/konvoy_giris.gd, ses/muzik/vip_giris.ogg
+
 SÜRÜM 5.57.0
 - Zırhlının arka kapısı ve askeri helikopterin sürgülü kapısı açılınca içi görünüyor: döşeme, sıralar, lambalar, sırasını bekleyen komandolar.
 - İniş sinematiğinde komandolar artık kameranın içinden geçmiyor.
