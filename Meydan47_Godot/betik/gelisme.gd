@@ -124,9 +124,11 @@ func _basla(g: String) -> void:
 	Ses.telsiz()
 	if g == "ikinci":
 		var x: Dictionary = s._isaret(s._merkez + Vector2(4.4, 1.0) if s.tur == "crash" else (Vector2(30, -62) if s._alp else Vector2(-31.75, 18)))
-		s.isaretler.append(x)
-		s.limit += 30
-		s.hedef += 18
+		# Aramada ikinci yer de bir arama alanıdır: yeri bilinmez.
+		if s.tarama != null: s.tarama.ekle(x.p, 2)
+		else: s.isaretler.append(x)
+		s.limit += 30 if s.tarama == null else 50
+		s.hedef += 18 if s.tarama == null else 30
 		biten.append([g, true, []])
 		return
 	var a := {"id": g, "p": _yer(g), "sn": L[2], "il": 0.0, "kisi": [], "gaz0": s.gaz_say, "cop0": s.cop_say + s.plastik_say}

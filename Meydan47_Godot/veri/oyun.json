@@ -951,24 +951,24 @@
    "insan": 2
   },
   {
-   "name": "Orman yangını",
+   "name": "Yamaçta orman yangını",
    "district": 2,
    "kind": "fire",
    "icon": "fire",
-   "brief": "Rüzgâr alevi köye taşıyor. Evleri boşalt, alevin önünü kes. Alevin arkasından koşan geç kalır.",
+   "brief": "Rüzgâr alevi köye taşıyor. Evleri boşalt, alevin önünü kes. Alevin arkasından koşan geç kalır. Arazi yamaç: alev yokuş yukarı hızlanır.",
    "fleet": [
-    25,
-    25,
-    24
-   ],
-   "count": 8,
+      25,
+      45,
+      24
+    ],
+   "count": 12,
    "goal": "Yangını söndür",
    "seconds": 130,
-   "orman": true,
+   "arazi": "yamac", "sicrama": 2, "orman": true,
    "ev": 2,
-   "hiz": 0.8,
+   "hiz": 1.0,
    "ruzgar": 0.6,
-   "limit": 240
+   "limit": 380
   },
   {
    "name": "Antrepo yangını",
@@ -2291,26 +2291,27 @@
    "kademe": 5
   },
   {
-   "name": "Büyük orman yangını",
+   "name": "Vadide büyük orman yangını",
    "district": 2,
    "kind": "fire",
    "icon": "fire",
-   "brief": "Alev geniş bir cepheyle üç eve doğru iniyor. Kara ekipleri köyü tutsun, helikopter ve uçak alevin önüne su bıraksın.",
+   "brief": "Alev geniş bir cepheyle üç eve doğru iniyor. Kara ekipleri köyü tutsun, helikopter ve uçak alevin önüne su bıraksın. Arazi vadi: alev yamaçlara tırmanırken hızlanır.",
    "fleet": [
-    25,
-    25,
-    32,
-    42,
-    43
-   ],
-   "count": 15,
+      25,
+      45,
+      44,
+      32,
+      42,
+      43
+    ],
+   "count": 20,
    "goal": "Yangını söndür",
    "seconds": 190,
-   "orman": true,
+   "arazi": "vadi", "sicrama": 3, "orman": true,
    "ev": 3,
-   "hiz": 1.0,
+   "hiz": 0.95,
    "ruzgar": 0.85,
-   "limit": 300,
+   "limit": 380,
    "major": true
   },
   {
@@ -2365,32 +2366,146 @@
    "tabela": "KİMYA SANAYİ"
   },
   {
-   "name": "İki cepheli orman yangını",
+   "name": "Dağda iki cepheli orman yangını",
    "district": 2,
    "kind": "fire",
    "icon": "fire",
-   "brief": "Gece iki ayrı noktadan başlayan yangın dört eve iniyor. Hangi cepheyi önce keseceğine sen karar ver.",
+   "brief": "Gece iki ayrı noktadan başlayan yangın dört eve iniyor. Hangi cepheyi önce keseceğine sen karar ver. Arazi dağ: zirveye çıkan alev çok hızlıdır.",
+   "fleet": [
+      25,
+      25,
+      45,
+      44,
+      32,
+      42,
+      42,
+      43
+    ],
+   "count": 32,
+   "goal": "Yangını söndür",
+   "seconds": 200,
+   "arazi": "dag", "sicrama": 3, "orman": true,
+   "ev": 4,
+   "cephe": 2,
+   "hiz": 1.05,
+   "ruzgar": 0.9,
+   "limit": 400,
+   "major": true,
+   "night": true
+  },
+  {
+   "district": 2,
+   "kind": "fire",
+   "icon": "fire",
+   "goal": "Yangını söndür",
+   "orman": true,
+   "limit": 340,
+   "major": true,
+   "name": "Kanyonda rüzgâr tüneli",
+   "brief": "Dar boğazda rüzgâr hızlanıyor ve sık sık yön değiştiriyor. Araçlar dere boyundaki tek yolda; dik duvarlardaki alevi hava araçları tutar.",
+   "fleet": [
+    25,
+    45,
+    44,
+    26,
+    32,
+    42,
+    43
+   ],
+   "count": 28,
+   "seconds": 200,
+   "arazi": "kanyon",
+   "sicrama": 3,
+   "ev": 3,
+   "hiz": 1.05,
+   "ruzgar": 1.0,
+   "degisken": true
+  },
+  {
+   "district": 2,
+   "kind": "fire",
+   "icon": "fire",
+   "goal": "Yangını söndür",
+   "orman": true,
+   "limit": 400,
+   "major": true,
+   "name": "Sırtı aşan yangın",
+   "brief": "Alev sırtın arkasında büyüyor. Zirveyi aşınca köye doğru iner. Sırta yalnız hava araçları yetişir; aşağıda hattı kur.",
    "fleet": [
     25,
     25,
-    25,
+    45,
+    44,
     32,
     42,
     42,
     43
    ],
-   "count": 20,
-   "goal": "Yangını söndür",
-   "seconds": 200,
-   "orman": true,
+   "count": 26,
+   "seconds": 210,
+   "arazi": "sirt",
+   "sicrama": 4,
    "ev": 4,
-   "cephe": 2,
-   "hiz": 1.05,
-   "ruzgar": 0.9,
-   "limit": 320,
+   "hiz": 1.15,
+   "ruzgar": 0.95
+  },
+  {
+   "district": 2,
+   "kind": "fire",
+   "icon": "fire",
+   "goal": "Yangını söndür",
+   "orman": true,
+   "limit": 400,
    "major": true,
+   "name": "İki tepe arasında üç cepheli yangın",
+   "brief": "Gece üç ayrı noktadan yangın: iki doruk ve aradaki boyun. Her yere yetişemezsin, önceliği sen belirle.",
+   "fleet": [
+    25,
+    25,
+    45,
+    45,
+    44,
+    26,
+    32,
+    42,
+    42,
+    43
+   ],
+   "count": 39,
+   "seconds": 230,
+   "arazi": "tepeler",
+   "cephe": 3,
+   "sicrama": 4,
+   "ev": 4,
+   "hiz": 1.15,
+   "ruzgar": 0.9,
    "night": true
-  }
+  },
+  {
+   "name": "Zirvede yangın: yalnız hava",
+   "district": 2,
+   "kind": "fire",
+   "icon": "fire",
+   "brief": "Sarp dorukta yangın. Doruğa kara ekibi çıkamaz: helikopter ve uçak. Alev eteğe inip yola yaklaşırsa itfaiye çağırabilirsin. Uçağın kırmızı şeridiyle alevin önünü kes, helikopterle cepheyi söndür.",
+   "fleet": [
+    42,
+    42,
+    43
+   ],
+   "count": 31,
+   "goal": "Yangını söndür",
+   "seconds": 180,
+   "arazi": "zirve",
+   "hava": true,
+   "orman": true,
+   "ev": 0,
+   "hiz": 1.65,
+   "ruzgar": 0.8,
+   "limit": 360,
+   "major": true
+  },
+  {"name": "VIP koruma: otoban pususu", "district": 1, "kind": "armed", "icon": "alert", "brief": "Konuğun konvoyu çevre otoyolundan geçecek, istihbarat pusu uyarısı veriyor. Araçların arkasında siper al, destek çağır, yolu açıp konuğu kaçır.", "fleet": [18, 18, 0], "count": 18, "seconds": 75, "goal": "Konuğu sağ salim ulaştır", "konvoy": {"harita": "otoban"}, "major": true}, {"name": "VIP koruma: dağ geçidi", "district": 2, "kind": "armed", "icon": "alert", "brief": "Konvoy dağ yolundan geçecek. Saldırganlarda el bombası olduğu bildiriliyor: ekipleri siperde tut, halkaların içinde kalma.", "fleet": [18, 18, 9], "count": 18, "seconds": 75, "goal": "Konuğu geçitten sağ çıkar", "konvoy": {"harita": "dag", "bomba": true}, "major": true}, {"name": "VIP koruma: köprüde kıstırma", "district": 1, "kind": "armed", "icon": "alert", "brief": "Konvoy köprünün ortasında iki uçtan kıstırılacak. Kaçacak yan yol yok; bombalı saldırı bekleniyor.", "fleet": [18, 18, 9, 0], "count": 18, "seconds": 75, "goal": "Köprüden konuğu çıkar", "konvoy": {"harita": "kopru", "bomba": true}, "major": true}, {"name": "Miting koruması: suikast ihbarı", "district": 0, "kind": "armed", "icon": "alert", "brief": "Cumhurbaşkanı mitingde konuşacak, suikast ihbarı var. Kalabalıktaki şüpheliyi, çatıdaki keskin nişancıyı ve sahipsiz çantayı zamanında fark et.", "fleet": [18, 18, 0], "count": 12, "seconds": 75, "goal": "Konuşmayı olaysız bitirt", "miting": true, "major": true}, {"name": "Zerkan: mağara baskını", "district": 1, "kind": "armed", "icon": "alert", "brief": "Sınır ötesindeki Zerkan vadisinde silahlı bir grup mağarayı karargâh yapmış. Üç savunma hattını geç, mağaraya gir ve karanlık odaları tek tek temizle.", "fleet": [13, 34, 12], "count": 27, "seconds": 150, "goal": "Mağarayı ele geçir", "harekat": {"yer": "magara"}, "major": true}, {"name": "Zerkan: meskûn mahal", "district": 1, "kind": "armed", "icon": "alert", "brief": "Zerkan bölgesinde yıkık bir kasabada silahlı hücre sokakları tutmuş, evlerde siviller var. Hat hat ilerle, hedef eve gir; hava saldırısında sivillere dikkat.", "fleet": [34, 34, 13], "count": 27, "seconds": 150, "goal": "Hedef evi ele geçir", "harekat": {"yer": "sehir"}, "major": true},
+  {"name": "Dağ operasyonu: Kartalkaya kampı", "district": 1, "kind": "armed", "icon": "alert", "brief": "Kartalkaya dağlarında silahlı bir grup iki tepenin arasına kamp kurdu. İki askeri helikopter 12 komandoyu 380 metre güneye indirecek. Vadiden yaklaş, kampı temizle, mağaraları ara ve timi helikopterle tahliye et.", "fleet": [14, 14], "count": 20, "seconds": 300, "goal": "Kampı temizle ve timi tahliye et", "dag": {}, "major": true}, {"name": "Operasyon Karayel", "district": 1, "kind": "armed", "icon": "alert", "brief": "Karayel timi zırhlılarla dağ yolundan vadiye giriyor. İnince araçların yanında kampa ilerle, silahlıları etkisiz bırak, iki mağarayı ara ve timi araçlarla geri getir.", "fleet": [34, 34, 34, 34], "count": 14, "seconds": 300, "goal": "Kampı temizle ve konvoyla dön", "karayel": {}, "major": true}
  ],
  "operasyon": [
   {
@@ -3948,6 +4063,25 @@
     "İzin bekleyen ekiplere sakinleştirme emrini kendisi verir.",
     "Süresi azalan Sarı ve Turuncu kodlara da kendisi ekip çıkarır."
    ]
+  },
+  {
+   "id": "sigorta",
+   "name": "Araç Sigortası",
+   "cost": [
+    600,
+    1400
+   ],
+   "rank": [
+    2,
+    4
+   ],
+   "text": "Yanan araç için ödeme",
+   "per": 0,
+   "unit": "",
+   "levels": [
+    "Patlayıp filodan düşen aracın bedelinin yarısı geri ödenir.",
+    "Patlayıp filodan düşen aracın bedelinin %90'ı geri ödenir."
+   ]
   }
  ],
  "proje": [
@@ -4307,7 +4441,7 @@
   [
    1,
    520,
-   1
+   0
   ],
   [
    3,
@@ -4398,8 +4532,9 @@
    7,
    5200,
    0
-  ]
- ],
+  ],
+  [2, 900, 0],
+  [1, 640, 0], [7, 9000, 0], [4, 1900, 0]],
  "sira": [
   0,
   36,
@@ -4421,8 +4556,10 @@
   35,
   11,
   26,
+  45,
+  44,
   42,
-  43,
+  43, 47,
   5,
   18,
   4,
@@ -4439,8 +4576,7 @@
   13,
   12,
   14,
-  16
- ],
+  16, 46, 47],
  "sinir": [
   6,
   5,
@@ -4485,8 +4621,9 @@
   3,
   3,
   2,
-  1
- ],
+  1,
+  4,
+  5, 1, 2],
  "guc": [
   4,
   0,
@@ -4531,8 +4668,9 @@
   0,
   12,
   9,
-  12
- ],
+  12,
+  5,
+  8, 16, 7],
  "arac": [
   "Polis aracı",
   "TOMA",
@@ -4546,7 +4684,7 @@
   "PÖH 4×4",
   "Müzakere aracı",
   "Çevik midibüs",
-  "Destek zırhlısı",
+  "Paletli zırhlı",
   "Destek kamyonu",
   "Kurtarma helikopteri",
   "PÖH zırhlısı",
@@ -4577,8 +4715,9 @@
   "Çelik duvar",
   "JÖAK zırhlısı",
   "Yangın helikopteri",
-  "Yangın uçağı"
- ],
+  "Yangın uçağı",
+  "Su tankeri",
+  "Orman arazözü", "F-16", "Küçük yangın uçağı"],
  "rol": [
   "4 polis",
   "Su · yangın",
@@ -4623,8 +4762,9 @@
   "Çelik duvar · yol kapatır",
   "Jandarma Özel Asayiş · 8 kişi",
   "Yangın · su kovası",
-  "Yangın · geniş su şeridi"
- ],
+  "Yangın · geniş su şeridi",
+  "Yangın · su ikmali, 2 itfaiyeci",
+  "Yangın · arazi, 3 itfaiyeci", "Harekât · hava saldırısı", "Yangın · dar gövde, sık tur"],
  "kod": [
   [
    "Sarı kod",
@@ -4937,8 +5077,9 @@
   0,
   8,
   0,
-  0
- ],
+  0,
+  2,
+  3, 0, 0],
  "ekip": [
   "police",
   "police",
@@ -4953,7 +5094,7 @@
   "liaison",
   "rapid",
   "soldier",
-  "soldier",
+  "komando",
   "soldier",
   "special",
   "soldier",
@@ -4983,9 +5124,10 @@
   "police",
   "joak",
   "fire",
-  "fire"
- ],
- "birim": {
+  "fire",
+  "fire",
+  "fire", "soldier", "fire"],
+ "birim": {"komando": "Komando", 
   "gendarme": "Jandarma",
   "soldier": "Destek birliği",
   "police": "Polis",
@@ -5006,7 +5148,7 @@
   "jasayis": "Jandarma çevik",
   "joh": "Jandarma Özel Harekat",
   "eod": "Bomba imha",
-  "civil": "Sivil ekip",
+  "civil": "Sivil ekip", "koruma": "Yakın koruma",
   "joak": "Jandarma Özel Asayiş"
  },
  "hizmet": {

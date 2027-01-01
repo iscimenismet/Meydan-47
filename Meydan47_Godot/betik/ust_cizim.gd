@@ -9,10 +9,12 @@ var nokta_yer := []
 var is_yer := []
 var sag := 74.0             # sağdaki düğme sütununun kapladığı en
 var sol := 18.0
+var bilgi_alt := 0.0         # sol üstteki görev bilgisinin alt kenarı: rüzgâr oku bunun altında durur
 var yerlesim := false      # araç yerleşimi açıkken izler çizilir
 var tutulan = null
 var kare = null            # kareyle seçerken ekrandaki alan
 var kare_ekip := []
+var isaret = null          # plan anlatımında gösterilen durak
 
 func _ready() -> void: mouse_filter = Control.MOUSE_FILTER_IGNORE
 # Kamera duruyorken etiketler iki karede bir çizilir; kayarken her karede.
@@ -25,6 +27,7 @@ func _process(_d: float) -> void:
 	if kam != null: _kam_son = kam.global_transform
 	if _tek or oynadi or yerlesim or kare != null: queue_redraw()
 func nok(p: Vector2, y := 0.0) -> Vector2:
+	if saha != null: y += saha.yer_y(p)
 	# Kameranın arkasında kalan nokta ekran dışına atılır.
 	if (Vector3(p.x, y, p.y) - kam.global_position).dot(-kam.global_basis.z) < .5: return Vector2(-9999, -9999)
 	return kam.unproject_position(Vector3(p.x, y, p.y))
@@ -33,9 +36,21 @@ func boy(p: Vector2) -> float: return nok(p).distance_to(nok(p, 1.0))
 func etiket(p: Vector2, yazi: String, renk: Color, b := 15) -> Rect2:
 	var g := Arayuz.baslik_font.get_string_size(yazi, HORIZONTAL_ALIGNMENT_LEFT, -1, b)
 	var r := Rect2(p - Vector2(g.x / 2 + 8, g.y / 2 + 1), Vector2(g.x + 16, g.y + 2))
+	if r.position.y < 66.0 and r.position.x < size.x * .62: return Rect2()      # sol üstteki görev başlığının üstüne binmez
 	draw_style_box(_kutu(renk), r)
 	draw_string(Arayuz.baslik_font, Vector2(r.position.x + 8, p.y + b * .34), yazi, HORIZONTAL_ALIGNMENT_LEFT, -1, b)
 	return r
+
+## Aynı karede çizilen öteki etiketlerin üstüne binmeyen etiket: çakışıyorsa yukarı kayar.
+var _dolu: Array[Rect2] = []
+func ayri_etiket(p: Vector2, yazi: String, renk: Color, b := 15) -> Rect2:
+	var g := Arayuz.baslik_font.get_string_size(yazi, HORIZONTAL_ALIGNMENT_LEFT, -1, b)
+	for i in 6:
+		var r := Rect2(p - g / 2, g).grow(5)
+		if not _dolu.any(func(x): return x.intersects(r)): break
+		p.y -= g.y + 8
+	_dolu.append(Rect2(p - g / 2, g).grow(5))
+	return etiket(p, yazi, renk, b)
 
 ## Ekran dışında kalan hedefin adı kenarda okla durur ve dokunulabilir.
 ## Aynı kenara düşen adlar üst üste binmesin diye aşağı kaydırılır.
@@ -94,8 +109,12 @@ func _draw() -> void:
 	ekip_yer.clear()
 	nokta_yer.clear()
 	_kenarda.clear()
+	_dolu.clear()
 	is_yer.clear()
 	if saha == null or kam == null: return
+	if isaret != null and not isaret.has("kroki"):      # oda durakları çatıda değil, krokide gösterilir
+		_halka(isaret.p, 2.6, Color(1, .82, .34, .95), .22)
+		etiket(nok(isaret.p, 3.4), isaret.ad, Color("8a6100"), 16)
 	var t := Time.get_ticks_msec() / 1000.0
 	if Oyun.k.fps == 1:
 		var olcek := roundi(get_viewport().scaling_3d_scale * 100)
@@ -113,16 +132,22 @@ func _draw() -> void:
 			_halka(u[0].yol[-1], .8, Color.WHITE)
 	for o in saha.grup_ekip(): for u in o.u: if not u.yere: _yay(u.p, .55, saha.renk(o))
 	if saha.araba_secili != null: _halka(saha.araba_secili.p, 3.2, Color("55f0ff"))
+	if saha.tarama != null: saha.tarama.ciz_ust(self, t)
 	for s in saha.isaretler:
-		if s.tamam: continue
+		if s.tamam or saha.tarama != null: continue
 		if saha.sokak != null: etiket(nok(s.p, 2.5), "Mahsur" + (" %%%d" % int(s.il * 100) if s.il > 0 else ""), Color("057b82"), 13)
 		if s.oda < 0 and saha.yangin == null: _halka(s.p, 1.1 + .15 * sin(t * 4), Color("1fd6c4"))
 		if saha.tur in ["search", "crash", "bomb"]:
 			var p := nok(s.p, 2.7)
-			etiket(p, {"search": "Sinyal", "crash": "Yaralı", "bomb": ["Şüpheli çanta", "Şüpheli koli", "Düzenek"][saha.paket_turu()]}[saha.tur] + (" %%%d" % int(s.il * 100) if s.il > 0 else ""), Color("057b82"), 14)
+			if s.has("alindi"): continue
+			if s.has("sik"):
+				etiket(p, "Sıkışmış" + (" %%%d" % int(s.sik.il * 100) if s.sik.il > 0 else " · %d" % ceili(s.durum)), Color("b42839"), 14)
+				continue
+			etiket(p, {"crash": "Yaralı", "bomb": ["Şüpheli çanta", "Şüpheli koli", "Düzenek"][saha.paket_turu()]}[saha.tur] + (" %%%d" % int(s.il * 100) if s.il > 0 else ""), Color("057b82"), 14)
+	if saha.konvoy != null: saha.konvoy.ciz_ust(self)
 	if saha.yangin != null:
 		saha.yangin.ciz_ust(self, t)
-		if saha.yangin.orman or saha.yangin.fabrika: saha.yangin.ruzgar_ciz(self, Vector2(sol + 20, 118 if size.y < size.x else 104))
+		if saha.yangin.orman or saha.yangin.fabrika: saha.yangin.ruzgar_ciz(self, Vector2(sol + 20, maxf(118 if size.y < size.x else 104, bilgi_alt + 22)))
 	for f in saha.efektler():
 		var o: float = f.t / f.sn
 		match f.tur:
@@ -244,12 +269,12 @@ func _draw() -> void:
 		draw_rect(Rect2(kr.position + Vector2(2, kr.size.y + 2), Vector2((kr.size.x - 4) * sv.kapi / 100.0, 5)), Color("49d17a") if sv.kapi > 40 else Color("ff5a52"))
 	if saha.vip != null and not saha.vip.tamam: etiket(nok(saha.vip.p, 2.7), "Konuk", Color("6a3fd0"), 15)
 	# Bina önünde şefin etiketi ön kapı sayacını kapatmasın.
-	if saha.kusatma == null: etiket(nok(saha.sef, 2.5), "Şef", Color("a86a00"), 14)
+	if saha.kusatma == null and saha.konvoy == null: etiket(nok(saha.sef, 2.5), "Şef", Color("a86a00"), 14)
 	for a in saha.araclar:
 		if a.tip == 1: etiket(nok(a.p, 3.6), "TOMA" + (" · su" if a.su else ""), Color("1769b5"), 13)
 		elif a.tip == 37: etiket(nok(a.p, 4.1), "Gaz aracı" + (" · sıkıyor" if a.su_sn > 0 else ""), Color("b4530a"), 13)
 		elif a.tip == 39: etiket(nok(a.p, 4.1), "Ses aracı" + (" · yayında" if a.su else ""), Color("5a34b0"), 13)
-		elif a.tip in [25, 26] and (saha.yangin == null or not a.indi or Oyun.hile("gaz")): etiket(nok(a.p, 3.8), "İtfaiye", Color("b11a1a"), 13)
+		elif a.tip in Oyun.ITFAIYE and (saha.yangin == null or not a.indi or Oyun.hile("gaz")): etiket(nok(a.p, 3.8), "İtfaiye", Color("b11a1a"), 13)
 		if a.get("yolcu", 0) > 0: etiket(nok(a.p, 4.6), "%d gözaltı" % a.yolcu, Color("33506b"), 12)
 	# Flaş ışığı yalnız patlama yerinde parlar, ekranın tamamı beyazlamaz.
 	if not saha.parlama.is_empty():
@@ -262,7 +287,7 @@ func _draw() -> void:
 	if saha.ambulans != null: etiket(nok(saha.ambulans.p, 3.4), "112", Color("b11a34"), 14)
 	for x in saha.ekipler:
 		var u = saha.saglam(x)
-		if u.is_empty(): continue
+		if u.is_empty() or saha.konvoy is Dag: continue      # dağda tim tek parça: tek etiket Dag çizer
 		var p := nok(u[0].p, 3.0)
 		for q in ekip_yer: if q[0].grow(2).has_point(p): p.y -= 24
 		for q in nokta_yer: if q[0].grow_individual(20, 13, 20, 13).has_point(p): p.y = q[0].position.y - 15      # bölge adını örtmez

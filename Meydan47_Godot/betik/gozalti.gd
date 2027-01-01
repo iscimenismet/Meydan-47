@@ -4,7 +4,7 @@ extends RefCounted
 ## Alınanlar olay yatışınca araca götürülür. Sokak, savunma ve operasyonda ekip kalabalığa ikişerli kapma timi sokar, hedefi kelepçeler, araca götürüp bindirir.
 ## Timdeki görevliler hattan eksilir; kalabalığın içine girmek darbe riski taşır.
 
-const ALIR := ["shield", "rapid", "crisis", "jasayis", "police", "warden", "gendarme", "yunus", "traffic", "soldier", "special", "joh", "joak", "k9", "civil", "responder"]
+const ALIR := ["shield", "rapid", "crisis", "jasayis", "police", "warden", "gendarme", "yunus", "traffic", "soldier", "komando", "special", "joh", "joak", "k9", "civil", "responder"]
 const SIGA := {4: 24, 11: 16, 13: 12, 29: 4, 6: 8, 0: 3, 8: 3, 22: 3, 32: 3, 28: 3, 36: 3, 2: 6, 9: 4, 12: 5, 15: 6, 16: 8, 33: 8, 34: 5, 41: 6, 10: 4}
 const KOSU := 5.3
 const MENZIL := 15.0
@@ -151,7 +151,7 @@ func _sahipsiz() -> void:
 		for e in s.ekipler:
 			if not e.tip in ALIR or t.has("tks") and not s.giren(e) or s.duzen.mesgul(e): continue
 			for u in e.u:
-				if u.yere or u.tutsak != null or u.gorev != null or u.get("kap") != null: continue
+				if u.yere or u.tutsak != null or u.gorev != null or u.get("kap") != null or u.get("tasir") != null: continue
 				var d: float = u.p.distance_to(t.p)
 				if d < 28 and (en == null or d < en.p.distance_to(t.p)): en = u
 		if en == null: continue
@@ -212,7 +212,7 @@ func _yakala(u: Dictionary, e: Dictionary, a: Dictionary) -> void:
 	s._yanina(u, t, "gozalti")
 	u.mud = 1.5
 	s.sahne.append(t)
-	Ses.gurultu("cop", .12, .3, .3)
+	Ses.vur("kelepce")
 	if s.gerginlik >= 0: s.gerginlik = clampf(s.gerginlik + (-13.0 if a.has("elebasi") else (.3 if a.has("otur") else .9)), 0, 100)
 	if a.has("elebasi"):
 		s.elebasi_al += 1

@@ -202,15 +202,15 @@ const TARET := {
 	17: [Vector3(0, 1.36, 1.75), Vector3(0, .62, -.85)], 19: [Vector3(0, 1.42, 1.72), Vector3(0, .62, -.85)], 23: [Vector3(0, 2.4, .5), Vector3(0, .7, -.85)],
 	20: [Vector3(0, 2.42, .78), Vector3(0, .5, -.7)], 38: [Vector3(0, 2.58, .55), Vector3(0, .85, -.9)],
 	37: [Vector3(0, 2.52, -.92), Vector3(0, .84, -1.2)], 39: [Vector3(0, 2.48, .78), Vector3(0, .85, -.35)],
-	2: [Vector3(0, 2.46, -.02), Vector3(0, .34, -.98)], 12: [Vector3(0, .97, .06), Vector3(0, .47, -1.6)], 16: [Vector3(0, .97, .02), Vector3(0, .34, -2.7)],
-	15: [Vector3(0, 1, .06), Vector3(0, .48, -1.62)], 33: [Vector3(0, 1, .02), Vector3(0, .48, -1.62)], 34: [Vector3(0, 1, -.02), Vector3(0, .47, -1.6)], 41: [Vector3(0, 1, -.01), Vector3(0, .48, -1.62)]}
+	2: [Vector3(0, 2.46, -.02), Vector3(0, .34, -.98)], 12: [Vector3(0, 2.121, 0), Vector3(0, .62, -1.55)], 16: [Vector3(0, .97, .02), Vector3(0, .34, -2.7)],
+	15: [Vector3(0, 1, .06), Vector3(0, .48, -1.62)], 33: [Vector3(0, 1, .02), Vector3(0, .48, -1.62)], 34: [Vector3(0, 2.761, -.762), Vector3(0, .4, -.98)], 41: [Vector3(0, 1, -.01), Vector3(0, .48, -1.62)]}
 ## Uzaktan kumandalı silah kulesi taşıyanlar. Toplumsal olayda boya topu, silahlı olayda destek ateşi atar.
 const SILAHLI := [2, 12, 15, 16, 33, 34, 41]
 
 ## Taretin araçtaki yeri. Silahlı kulelerde y ve z, aracın yüksekliğine ve boyuna orandır.
 static func taret_yeri(k: int) -> Vector3:
 	var p: Vector3 = TARET[k][0]
-	return p if k == 2 or not k in SILAHLI else Vector3(0, p.y * Modeller.ARAC[k][2], p.z * Modeller.ARAC[k][0])
+	return p if k == 2 or Modeller.HAZIR.has(k) or not k in SILAHLI else Vector3(0, p.y * Modeller.ARAC[k][2], p.z * Modeller.ARAC[k][0])
 
 ## Yatay silindir: z0'dan z1'e, uçları bombeli.
 static func silindir(b, x: float, y: float, z0: float, z1: float, r: float, c: Color, n := 12) -> void:
@@ -572,75 +572,6 @@ static func otobus(b, k: int, L: float, W: float, H: float, g: Color) -> void:
 	Modeller._tepe(b, H, -.42 * L, W * .55, Color("ff3247"), Color("2f8bff"))
 
 
-static func heli(b, asker: bool, yangin := false) -> void:
-	var g := Color("1c56b4") if not asker else Color("5d7036")
-	var ak := Color("f4f8fc") if not asker else Color("8a9a5c")
-	if yangin:
-		g = Color("c4302a")
-		ak = Color("ffd23c")
-	var kes := func(z: float, w: float, y0: float, y1: float) -> Array: return [z, [[w * .55, y0], [w, lerpf(y0, y1, .35)], [w, lerpf(y0, y1, .6)], [w * .6, y1]]]
-	var c := orgu(b, [kes.call(-2.9, .25, .85, 1.1), kes.call(-2.5, .68, .5, 1.4), kes.call(-1.5, .96, .32, 2.12), kes.call(-.9, 1.02, .3, 2.32), kes.call(1.0, 1.02, .3, 2.34), kes.call(1.9, .72, .62, 2.14), kes.call(2.6, .34, 1.3, 2.0), kes.call(5.4, .17, 1.72, 2.0)], g)
-	for i in [0, 1]:
-		for j in [2]: cam(b, c.yan[i][j], .08, .94, .08, .9, .04)
-	cam(b, c.ust[1], .05, .92, .1, .9, .05, false)
-	cam(b, c.yan[1][1], .3, .95, .1, .9, .04)
-	var y := [Vector3(1.03, .95, -.9), Vector3(1.03, .95, 1.0), Vector3(.98, 1.85, 1.0), Vector3(.98, 1.85, -.9)]
-	cam(b, y, .04, .36, .1, .95, .04)
-	yama(b, y, .4, .97, -.55, 1.05, .03, g.lightened(.08))
-	cam(b, y, .47, .9, .3, .92, .04, true, .04)
-	for s in [-1, 1]:
-		b.kutu(s * 1.045, .62, .5, .02, .2, 3.0, ak)
-		b.kutu(s * .36, 1.84, 3.9, .02, .16, 2.4, ak, 1.0, s * .02)
-		b.kutu(s * 1.08, .0, -.2, .12, .1, 3.9, GRI)
-		b.kutu(s * 1.08, .05, -2.2, .1, .1, .3, GRI, .7)
-		for z in [-1.2, .9]: b.kutu(s * .95, .05, z, .09, .5, .1, GRI)
-		b.kutu(s * .62, 2.24, .9, .34, .34, 1.3, KOYU, .8)
-		b.kutu(s * .62, 2.32, 1.62, .22, .2, .2, SIYAH)
-	b.kutu(0, 2.28, .2, .9, .4, 1.9, g.darkened(.15), .7)
-	b.kutu(0, 2.62, .1, .2, .42, .2, GRI)
-	orgu(b, [[4.7, [[.09, 1.8], [.06, 2.0]]], [5.2, [[.09, 1.8], [.05, 3.0]]], [5.75, [[.08, 1.8], [.04, 3.1]]]], ak)
-	b.kutu(0, 2.0, 4.7, 1.9, .07, .45, g, .9)
-	b.kutu(0, 1.3, 5.3, .07, .5, .4, g, 1.2)
-	# burun kamerası ve projektör
-	b.kutu(0, .3, -2.3, .32, .3, .32, SIYAH, .8)
-	b.k = 2
-	b.kutu(0, .24, -1.7, .26, .08, .26, Color("fff6cf"))
-	b.uv = Vector2(0, 1)
-	b.kutu(0, .22, 1.6, .2, .1, .2, Color("ff3247"))
-	b.k = 0
-	b.uv = Vector2.ZERO
-
-## Çift motorlu amfibi yangın uçağı: tekne gövde, tepede düz kanat, T kuyruk. Burun -z.
-static func ucak(b) -> void:
-	var g := Color("f3b81f")
-	var k := Color("c4302a")
-	var kes := func(z: float, w: float, y0: float, y1: float) -> Array: return [z, [[w * .35, y0], [w, lerpf(y0, y1, .3)], [w, lerpf(y0, y1, .72)], [w * .6, y1]]]
-	var c := orgu(b, [kes.call(-6.6, .3, .75, 1.25), kes.call(-5.9, .75, .35, 1.7), kes.call(-4.6, 1.1, .12, 2.15), kes.call(-3.6, 1.22, .02, 2.85), kes.call(1.2, 1.22, 0, 2.9), kes.call(3.2, 1.0, .55, 2.8), kes.call(6.2, .5, 1.5, 2.6), kes.call(8.0, .22, 2.0, 2.6)], g)
-	cam(b, c.ust[2], .06, .94, .1, .92, .04, false)
-	cam(b, c.yan[2][2], .1, .9, .05, .95, .04)
-	for s in [-1, 1]:
-		b.kutu(s * 1.23, .95, -.9, .03, .42, 5.6, k)
-		for i in 4: b.kutu(s * 1.235, 1.55, -2.6 + i * 1.25, .03, .42, .5, Color("1c2733"))
-		# kanat, motor, kanat ucu şamandırası
-		b.kutu(s * 4.9, 3.05, -1.3, 9.6, .2, 2.3, g)
-		b.kutu(s * 8.6, 3.045, -1.3, 2.2, .215, 2.32, k)
-		b.kutu(s * 4.9, 3.04, .1, 9.4, .12, .55, g.darkened(.14))
-		silindir(b, s * 2.9, 3.2, -3.3, .4, .5, g)
-		silindir(b, s * 2.9, 3.2, -3.55, -3.3, .3, SIYAH)
-		b.kutu(s * 2.9, 2.62, -1.6, .5, .3, 2.6, g.darkened(.1), .8)
-		b.kutu(s * 7.9, 1.55, -1.3, .12, 1.5, .6, GRI)
-		orgu_yan(b, s * 7.9, 1.25, -1.3, k)
-		b.kutu(s * 1.6, 4.75, 7.3, 3.3, .13, 1.25, g)
-		b.kutu(s * 2.9, 4.745, 7.3, .75, .145, 1.27, k)
-		b.kutu(s * .75, .1, .3, .3, .5, .9, SIYAH)
-	orgu(b, [[5.4, [[.12, 2.5], [.1, 2.8]]], [6.5, [[.13, 2.4], [.1, 4.7]]], [8.2, [[.1, 2.3], [.08, 4.8]]]], k)
-	b.kutu(0, 3.0, -1.3, 1.5, .22, 2.3, g)
-	b.k = 2
-	b.uv = Vector2(0, 1)
-	b.kutu(0, 4.85, 7.9, .16, .14, .16, Color("ff3247"))
-	b.k = 0
-	b.uv = Vector2.ZERO
-
 static func orgu_yan(b, x: float, y: float, z: float, c: Color) -> void:
 	silindir(b, x, y, z - 1.1, z + 1.0, .24, c, 8)
 
@@ -714,9 +645,8 @@ static func _kapali_kasa(b, L: float, W: float, H: float, g: Color, z0: float) -
 	b.kutu(0, .34, z + .1, W * .9, .14, .26, SIYAH)
 
 static func yap(b, k: int) -> void:
-	if k in [5, 14]: return heli(b, k == 14)
-	if k == 42: return heli(b, false, true)
-	if k == 43: return ucak(b)
+	if k in [5, 14, 42, 43]: return                # hazır model, Itfaiye kurar
+	if k in Itfaiye.KARA: return Itfaiye.yap(b, k)
 	if k == 7: return motor(b)
 	var a: Array = Modeller.ARAC[k]
 	var L: float = a[0]

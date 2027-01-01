@@ -33,7 +33,7 @@ static func ortam(e: Environment, tepe: Color, ufuk: Color, yer: Color, guc: flo
 	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	e.ambient_light_color = tepe.lerp(ufuk, .55)
 	e.ambient_light_energy = guc * 1.9
-	for m in [Modeller.malzeme(0), Modeller.malzeme(1), Doga.zemin_mat(false), Doga.zemin_mat(true), Doga.zemin_mat(false, "k")]:
+	for m in [Modeller.malzeme(0), Modeller.malzeme(1), Modeller.hava_boyasi(42), Modeller.hava_boyasi(43), Doga.zemin_mat(false), Doga.zemin_mat(true), Doga.zemin_mat(false, "k")]:
 		for x in [["h_tepe", tepe], ["h_ufuk", ufuk], ["h_yer", yer]]:
 			var c: Color = x[1].srgb_to_linear().lerp(x[1], .5)     # gölgede renk ve okunurluk kalsın
 			m.set_shader_parameter(x[0], Vector3(c.r, c.g, c.b) * guc * 1.4)
@@ -53,7 +53,7 @@ static func ton(e: Environment, gece: bool, kalite: int, poz := 1.0) -> void:
 
 ## Gölge haritası görülen alana sığdırılır: yakınlaşınca gölge keskinleşir.
 static func golge(g: DirectionalLight3D, uzaklik: float) -> void:
-	var m := clampf(snappedf(uzaklik * 1.75 + 8.0, 8.0), 40.0, 230.0)
+	var m := clampf(snappedf(uzaklik * 1.75 + 8.0, 8.0), 40.0, 420.0)
 	if not is_equal_approx(g.directional_shadow_max_distance, m): g.directional_shadow_max_distance = m
 
 static func kalite(kok: Node, n: int) -> void:

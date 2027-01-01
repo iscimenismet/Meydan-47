@@ -1,4 +1,160 @@
+SÜRÜM 5.58.0
+- VIP otoban görevine kısa açılış sinematiği (biniş, konvoyun kalkışı, araç içi). "Geç" ile atlanır; menüden "Tam hikâye" seçilince eski uzun sahneler oynar, istenirse kapatılır.
+- Makam aracının kapısı açılınca tekerleklerin tavana fırlaması düzeltildi.
+- Yeni dosyalar: betik/konvoy_giris.gd, ses/muzik/vip_giris.ogg
+
+SÜRÜM 5.57.0
+- Zırhlının arka kapısı ve askeri helikopterin sürgülü kapısı açılınca içi görünüyor: döşeme, sıralar, lambalar, sırasını bekleyen komandolar.
+- İniş sinematiğinde komandolar artık kameranın içinden geçmiyor.
+- Araç amblemindeki baklava işareti (gerçek bir markaya benziyordu) düz krom çıtayla değiştirildi.
+- Yeni dosya: betik/arac_ici.gd
+
+SÜRÜM 5.56.1
+- Büyük toplumsal olaylarda meydanın uzak uçlarına giden ekipler artık cadde ağından yürür; engele takılma azaldı (tamamen bitmedi).
+
+SÜRÜM 5.56.0
+- Yangında yaralanan görevliyi iki itfaiyeci yoldaki ambulansa taşır. Ambulans alevin ve ağaçların içine girmez, yolda bekler. İtfaiyeci kalmadıysa başka ekip taşır; kimse yoksa sağlıkçı yaralıya gider.
+- Karayel: arkadaki mangalar artık boş durmaz. Temas olunca kanatlara geçip destek ateşi verir. İlerleme ve binaya giriş yine yalnız öndeki mangadadır.
+
+SÜRÜM 5.55.1 — Karayel zırhlısında tim sohbeti
+- Altı replik (ses/kabin/k01–k06) eklendi: dudak senkronuyla yolda konuşurlar.
+
+SÜRÜM 5.55.0 — Karayel: araç sayısı ve zırhlı içi
+- Karayel artık seçilen sayıda zırhlıyla (1–4) girer; önceden hep 4 gidiyordu. Kampanyada ve vardiyada sorulur.
+- Zırhlı içindeki komandolar ayrıntılı modelle: dudak senkronu, mimik, bakış, kalkıp rampadan iniş.
+- Yoldaki sohbet için altı replik hazır; ses dosyaları gelince oynar (../kaynak/ses/KABIN_ZIRHLI_LISTE.md).
+- Zırhlının açık görünen tavanı kapatıldı; görev başlığı kabin sahnesinde gizlenir.
+
+SÜRÜM 5.54.0 — Kartalkaya helikopter indirmesine ara sahne
+- Helikopter iniş alanına yaklaşınca 36 saniyelik sahne açılır (ayarlarda sinema açıksa), "Geç" ile atlanır.
+- Vadide alçalış, kabin içi (altı komando, kabin ses paketi, dudak ve mimik), tim liderinin işareti,
+  ekipman kontrolü, toz ve ot, sürgülü kapı, sırayla atlayış, bot yakın planı, oyun kamerasına yükseliş.
+- Geçilse de bitse de tim aynı yerlerde hazır olur.
+- Yeni: betik/dag_sinema.gd, betik/komando_rig.gd, betik/kabin_soz.gd, ses/kabin/, ../kaynak/ses/kabin.py
+
+SÜRÜM 5.53.1
+- Konvoy sinematiği: viraj dönülünce uyarılar adamlar uzaktayken söyleniyor ve araç yavaşlayarak duruyor. Yolu kesen
+  araçlar 14 m ileri alındı; araç önlerine dayanmıyor.
+- Siperde yalnız ön kapılar açılıyor: görevliler iki kapının arasında sıkışıp kalmıyor.
+
+SÜRÜM 5.53.0
+- VIP konvoyu: pusudan önce yol viraj yapıyor. Saldırganlar ancak viraj dönülünce görünüyor; "sorun yok" konuşması onları görmeden bitiyor.
+- Sinematik bitince saldırganlar ve araçları filmde görüldükleri yerde kalıyor, yeniden sürüp gelmiyor.
+- Yeni ses paketi: VIP replikleri, saha sözleri (emir, temas, yaralı, ambulans, destek, rehine, bitiş), silah, cop, kalkan, gaz,
+  patlama, cam ve araca mermi, sert fren, kapı kırma, kelepçe, siren, helikopter, uçak, motor, orman / gece / şehir ortamı,
+  arayüz sesleri, menü ve operasyon müziği. Menüye "Müzik" açma kapama eklendi. Kaynak: kaynak/ses/v3.py.
+- Artçı korumalar aracın köşesinden dolanıyor, yanında takılıp kalmıyor.
+
+SÜRÜM 5.52.0
+- VIP pususu: korumalar açık yola yürümüyor; araç kapılarının ardında ve bagaj gerisinde siper alıyor,
+  kapının üstünden doğrulup ateş ediyor. Eskort araçlarının ön ve arka kapıları açılıyor.
+- Uğurlama: makam kapısı açılınca arabanın içi (koltuklar, başkan) görünüyor.
+- Araç içi film yola çıktıktan 6 saniye sonra giriyor.
+- Araç içi: sürücünün gövdesi ve bacakları direksiyona bağlı.
+- Karayel: komandoların engel dibinde takılması giderildi.
+
+SÜRÜM 5.51.0
+- VIP pusu: arkadan araç gelince ekibin bir bölümü geriye dönüp arkayı tutuyor.
+- Yunus motosikletlerinde artık araç kapısı açılmıyor; araç içi film motosikletin değil ilk binek aracın içinde geçiyor.
+- Makam kapısına cam eklendi, kapalı kapının çerçevesi tavandan taşmıyor, konuk binerken dışarıda ayak kalmıyor.
+- Araç içi: ön cam ve güneş bandı, dikiz aynasında arkadaki araç, görünen kadranlar, dikey ekranda daha geniş açı.
+- Düzeltme: korumalar makam aracının köşesine takılmıyor; etiketler görev başlığının üstüne binmiyor;
+  sağlam saldırganların üstündeki üst üste "100" yazıları kaldırıldı.
+
+SÜRÜM 5.50.0
+- VIP koruma: başkanın binadan çıkmama hatası giderildi. Korumalar çıkıp çevreye bakar, takım elbiseli başkan
+  yürür, koruma kapıyı açar, başkan biner, kapı sesle kapanır ve araç esner.
+- VIP koruma: pusudan önce öncü aracın içinden sesli sinematik (direksiyon, gösterge, harita ekranı, telsiz),
+  fren, konvoyun durması, "Görev güncellendi" penceresi ve araç kapılarının açılması. "Geç" ile atlanır.
+- Uzak haritalarda (konvoy) kişilerin ve dumanın kamera açısına göre görünmez olması düzeltildi.
+- Karayel: konvoy dik yamaçtan değil düz yoldan geliyor. Tim dört mangayla ilerliyor; yalnız öndeki manga
+  çatışıyor ve binayı sarıyor. Konuşmalar, telsiz, ortam, kapı ve adım sesleri eklendi.
+- Silah, telsiz, fren ve kapı sesleri oyun genelinde kayıtlarla değişti.
+- Plan ekranındaki boş istihbarat seçimi ve ona bağlı rastgele olay kaldırıldı.
+- Yeni dosyalar: betik/konvoy_sinema.gd, ses/karayel/, ses/konusma/. Silinen: betik/tehdit.gd.
+
 MEYDAN 47 · GODOT 4.7.2 PROJESİ
+
+SÜRÜM 5.49.0
+- Kampanya: Nöbet sekmesinde sırayla açılan 30 görev; her beşincisi planlı büyük operasyon.
+  Yıldızlar kaydedilir, ödül ilk başarıda verilir, bitince "Sıradaki görev" ile devam edilir.
+- Yeni görev: Operasyon Karayel. Dört zırhlı dağ yolundan vadiye girer, açılış zırhlının içinde
+  birinci şahıstan izlenir: etrafa bakılır, tim konuşur (dokunup konuşulur, telefonda Türkçe ses
+  varsa sesli okunur), arka kapı açılır, komandolar sırayla iner. Sonra tim zırhlıların yanında
+  ilerler, kampı ve mağaraları temizler, yaralıyı taşır, araçlarla döner.
+- Yeni dosyalar: betik/karayel.gd, betik/karayel_sinema.gd
+
+SÜRÜM 5.48.0
+- Brifing ve plan artık yalnız büyük olaylarda: büyük çaplı görevler, rehine, bina savunması,
+  konvoy, miting, harekât, dağ operasyonu ve operasyonlar. Sıradan kavga, küçük yangın (araba,
+  dükkân), küçük kaza ve arama doğrudan sahada başlar.
+- Brifingde ve plan sonunda ekip ne yapılacağını adım adım söylüyor.
+- Rehine görevlerine kendi olayları: fenalaşan rehine, tuzaklı kapı.
+- Orman yangınında "içeride gaz tüpü" denmiyor; kıvılcım sıçraması eklendi.
+- İki araç arasında sıkışıp yerinde kalan görevliler daha çabuk kurtuluyor.
+
+SÜRÜM 5.47.1
+- Ekran döndürülünce ya da şehre gidip dönülünce brifing ve plan kaybolmuyor, kaldığı yerden sürer.
+- Araç yerleştirme açıkken brifingle üst üste binmiyor; plan bitince açılıyor.
+- Aynı olay yeniden denenince brifing tekrar izletilmiyor.
+- Olaylar savunmada hazırlık bitmeden, konvoy ve harekâtta temas başlamadan gelmiyor; başka bir
+  süreli karar ekrandayken beklenir.
+- Yalnız hava aracıyla oynanan yangında olay artık geliyor.
+- Küçük timde kimse vurulmadan "yaralımız var" denmiyor; bedel süre olarak kesiliyor.
+
+SÜRÜM 5.47.0
+- Brifing haritası telefondaki harita uygulamaları gibi: açık zemin, caddeler, binalar, nehir,
+  orman yolları, dağ arazisi, kırmızı işaret iğnesi, mavi rota ve konum noktaları, ölçek, pusula.
+  Sahadaki gerçek geometriden çizilir. Sürüklenir; iki parmakla ya da +/- ile yakınlaşır.
+  Haritaya dokununca brifing kendiliğinden ilerlemez.
+
+SÜRÜM 5.46.0
+- Plan baştan tasarlandı ve her görevde çalışır. Önce sinematik brifing: kamera sahayı dolaşır,
+  sözler telsizden akar (atlanabilir).
+- İstihbarat iki olasılık söyler, yalnız birine tim ayrılır. Görev sırasında biri gerçekten olur
+  (pusu, yaralı sivil, kaçan şüpheli, kışkırtma, taş yağmuru, rüzgâr dönmesi, tüp patlaması,
+  yol kapanması, ikinci tehlike). Tedbir doğruysa "PLAN TUTTU" ve prim; yanlışsa 9 saniyede
+  karar: toparlan (25 sn kaybet) ya da üstüne git (riskli). "Plansız gir" diyene de olay gelir.
+- İlk vardiyada ve menüden plan kapalıyken brifing ve olay yoktur.
+- "Son planı uygula" kaldırıldı: tedbir her görevde yeniden seçilir.
+- Araçların içinden insan geçmesi düzeltildi (hareketli ve yoldaki araçlar, bina görevleri,
+  gözaltı bindirme). Uzun süre sıkışan yürüyen biri nadiren yine geçebilir.
+- Yeni dosya: betik/tehdit.gd
+
+SÜRÜM 5.45.0
+- Görev planı artık bina baskınının yanında yangın, toplumsal olay (kavga, sokak, savunma,
+  koruma) ve silahlı olaylarda da açılır. Her seçimin sahada karşılığı var. İlk vardiyada
+  çıkmaz; menüden kapatılabilir.
+- Baskında dron yerine nişancı: oda haritadan seçilir, o odaya girilirken bir silahlıyı
+  indirir (katta bir). Açık alandaki silahlı olayda bir silahlıyı kendisi seçer.
+- "Haritada anlat": komutan durak durak anlatır; altta kuşbakışı kroki (odalar, araçlar,
+  alevler, rüzgâr).
+- "Son planı uygula": aynı türde önceki plan tek dokunuşla.
+- Sonuç ekranında plan özeti ve "Sonucu paylaş" düğmesi.
+- Günlük ödenek: art arda gelinen her gün ödül büyür (50 - 230).
+- Yeni dosya: betik/kroki.gd
+
+SÜRÜM 5.44.1
+- Baskın planı: "fazla flaş" seçimi hemen işlenir, flaşı olmayan görevde de Flaşla gir düğmesi çıkar.
+- Baskın planı penceresi yatay ekrana sığar; seçeneklerin etkisi düğmenin üstünde yazar.
+
+SÜRÜM 5.44.0
+- Bina baskınından önce timle plan: komutan, teçhizat sorumlusu ve müzakereci konuşur; yaklaşma, teçhizat ve dış destek seçilir.
+- Yangın: hiç emir verilmeden yangın kazanılmaz. Helikopter ve merdivenli ilk emirden sonra kendiliğinden çalışır.
+- Koruma, bomba ve kazada ikişer süreli saha kararı. Yanlış ya da boş geçilen karar bir yıldız götürür.
+- Altı sayfalık "Nasıl oynanır" yerine ilk kavga, kaza ve yangında atlanabilir ipucu kartı. Sonuç ekranı sıradaki hedefi gösterir.
+- Dağ operasyonu: iniş kamerada, komandolar yakın ve konturlu.
+- Dikey ekran: bina açılış filmi komşu çatılara takılmaz, üst yazılar büyüdü, savunmada araçlar düğme altında kalmaz.
+- Arama etiketleri üst üste binmez. Etkisiz kalan şüpheli duvara yürümez. Operasyon sahası kapanınca bellekten silinir.
+- Menüde Gizlilik: cihazda tutulan adsız oyun kaydı (hiçbir yere gönderilmez).
+
+SÜRÜM 5.43.3
+- Kayıt kodu açık vardiyayı da taşır. Sahada o an yönetilen olay taşınmaz, masadan sürer. Eski kodlar çalışır.
+- Kayıt önce geçici dosyaya yazılır, bir yedek tutulur; bozuk kayıt ya da kod kariyeri silmez. Yüklemeden önceki duruma dönülebilir.
+- Süreyle ilgisi olmayan kararlar ihbar süresini değiştirmez; bekleme süresi ayrıca sayılır.
+- Vardiya raporu gelir, gider, ceza, maaş, bakım, baş ve son kasayı ayrı gösterir.
+- Araç seçmeden Başlat/Gönder kapalıdır; eksik araç adıyla söylenir, uygun filo tek düğmeyle kurulur.
+- Test: kayit.gd, gorevler.gd; denet.gd bütün görev türlerini oynar (oyuncu.gd).
 
 AÇMA
 1. Zip'i çıkar. 2. Godot 4.7.2'de Import de, project.godot dosyasını seç. 3. F5 ile çalıştır.
@@ -9,9 +165,16 @@ ana.tscn             tek sahne, gerisi koddan kurulur
 veri/oyun.json       ihbarlar, operasyonlar, hikâye, fiyatlar, rütbe eşikleri (dengeyi buradan ayarla)
 betik/oyun.gd        kurallar, vardiya, ekonomi, görevler, kayıt (Oyun autoload)
 betik/saha.gd        saha simülasyonu ve 3B dünya
+betik/plan.gd        baskından önce timle yapılan plan
+betik/karar.gd       koruma, bomba ve kazada süreli karar
+betik/olcum.gd       cihazda tutulan adsız oyun kaydı
 betik/yangin.gd      yangın olayı: alevin yayılması, su, kurtarma, tank, helikopter ve uçak
 betik/modeller.gd    ortak model kurucu, sivil, bina, kişi hareketleri
 betik/araclar.gd     araç gövdeleri
+betik/saglik.gd      kazada sedye ekipleri ve ambulans seferi
+betik/kurtarma.gd    araca sıkışan yaralı, merdivenli kurtarma
+betik/arama.gd        kayıp arama: alan, seslenme, iz, getirme
+betik/itfaiye.gd     itfaiye araçları; helikopter ve uçak ağlarını model/ klasöründen yükler
 betik/govde.gd       araç gövde kalıbı: kesitten pahlı kabuk, kesik tekerlek yuvası, kapı, cam, panjur, far
 betik/zirhli.gd      zırhlılar: Kirpi tipi, Vuran tipi, Ejder tipi, Hızır tipi, 8x8, TOMA, polis panzeri, PÖH arazi, destek
 betik/kaporta.gd     binek, SUV, pikap ve panelvan gövdesi, trafik araçları
@@ -20,9 +183,19 @@ betik/zirh.gd        araç yazıları ve ortak zırh parçaları
 betik/karargah.gd    karakol ekranı: emniyet binası, avlu, yol, arkadaki şehir
 betik/esya.gd        sokak eşyası: lamba, durak, büfe, çeşme, motosiklet, levha; yerleşim kuralları
 betik/mekan.gd       görev mekânları: zemin, yapılar, kenar eşyası
+betik/liman.gd       silahlı baskınların sanayi sahası
+betik/konak.gd       bina baskınlarının çevresi ve oda ayrıntıları
+betik/kar_izi.gd     karda ayak izi, kar tozu ve nefes
+betik/kapi_karari.gd bina baskınında kapıdaki süreli karar
+betik/tahliye.gd     bina baskını ve silahlı olayda yaralının geriye taşınması
 betik/op_yeri.gd     silahlı olay mekânları, siper eşyası ve bütün haritalardaki küçük ayrıntı
 betik/taktik.gd      silahlı olay taktiği: kol düzeni, zırhlıyla ilerleme, siper, çember, çatışma
 betik/sinema.gd      ihbar açılış filmi
+betik/harekat_harita.gd  harekât haritaları (vadi, kasaba, mağara içi)
+betik/dag.gd         dağ operasyonu: helikopterle iniş, kamp baskını, tahliye, yol bulma
+betik/tim.gd         dağ timinin canlandırması: görevler, pozlar, bakış, sahneler
+betik/dag_harita.gd  1000 × 1000 m dağ arazisi ve terör kampı
+betik/harekat.gd     askeri harekât: komando, savunma hatları, F-16, mağara ve meskûn mahal
 betik/uniforma.gd    birim üniformaları, başlıklar, silahlar (BIRIM tablosu)
 betik/ana.gd         ekranlar ve girdi
 betik/harita.gd      şehir haritası
@@ -38,6 +211,330 @@ betik/ses.gd         sesler (koddan üretilir)
 
 KISAYOLLAR
 Boşluk anons · P durdur · Y araç yerleşimi · R döndür · 1-9 ekip seç · Esc menü · Tekerlek veya iki parmak yakınlaştırma
+
+SÜRÜM 5.43.2 · AÇIK ALANDA YARALI TAHLİYESİ
+- Silahlı olaylarda da yaralıyı iki arkadaşı hattın gerisine taşır; ambulans onu orada tedavi eder.
+  Taşıyanlar o sırada ateş etmez. Dış çemberi tutan ekipler yerinden ayrılmaz.
+
+SÜRÜM 5.43.1 · YARALI TAHLİYESİ VE İÇ İÇE DURAN GÖREVLİLER
+- Bina baskınında yaralanan görevliyi iki arkadaşı dışarı taşır (betik/tahliye.gd). Ambulans onu
+  dışarıda tedavi eder. Yaralının odasında silahlı varsa önce oda temizlenir.
+- Düzeltme: odaya girerken iki görevli aynı noktaya yollanıp iç içe kalıyordu. Görevliler artık
+  üst üste binerse yana açılır.
+
+SÜRÜM 5.43.0 · KAPIDA SÜRELİ KARAR
+Bina baskını ve rehine görevlerinde geçerlidir (betik/kapi_karari.gd).
+- Tim kapıya dizilince ağır çekim başlar; kapıdan bir ses gelir, 6 saniyede Flaş, Sessiz ya da
+  Teslim çağrısı seçilir. Her oda için bir kez sorulur.
+- Habersizlerse sessiz, kapıyı kolluyorlarsa flaş, çözülüyorlarsa teslim çağrısı doğrudur.
+- Doğru karar: şüpheliler hazırlıksız yakalanır, her biri için %6 (en çok %30) fazla ödenek.
+- Yanlış karar: içeridekiler hazırdır, rehine vurulabilir.
+- Dinle: ipucunu kesinleştirir ama süre yer. Keşfi yapılmış odada ipucu zaten kesindir.
+- Timlere bırak: o görevde bir daha sorulmaz. Süre dolarsa tim seçili biçimiyle girer.
+
+SÜRÜM 5.42.0 · BASKIN VE VIP KORUMA GÖRSELLERİ
+Bütün silahlı, rehine ve VIP koruma görevlerinde geçerlidir.
+- Kişi oranları: baş küçüldü, bacak uzadı, boy ve en kişiden kişiye değişiyor.
+- Olay kamerası: çatışmada ve pusuda kamera olaya yaklaşır, patlamada kısa sarsılır.
+- Görev sonu: sonuç penceresinden önce üç saniyelik olay sonrası çekimi (dokununca geçer).
+- Sanayi ve liman baskınları: konteyner, tır, forklift, paletli yük, varil, nizamiye, tel örgü,
+  projektör, su birikintisi ve Türkçe levhalar (betik/liman.gd).
+- Bina baskınları: karlı ilçede dağ oteli (kar çatı, baca dumanı, ahşap ve taş cephe, kayaklar,
+  kar küreme aracı, çam ormanı, dağlar); odalarda perde, şömine, televizyon, bavul, banyo (betik/konak.gd).
+- Karda ayak izi, koşarken kar tozu, görünen nefes (betik/kar_izi.gd).
+- Konvoy yolları: yama, lastik izi, rögar, yön levhası, kilometre taşı; otobanda benzinlik,
+  fabrika, tarla ve dinlenme tesisi.
+
+SÜRÜM 5.41.0 · DAĞ TİMİ CANLANDIRMASI
+- Komandoların altı görevi var: öncü, komutan, telsizci, ağır yük, sıhhiye, artçı. Her biri farklı tempoyla yürür, çevreye farklı bakar, boşta farklı iş yapar.
+- Yeni hâller: yokuş çıkış, iniş, taşlık, tempolu koşu, eğilerek ilerleme, engel aşma, tırmanma, el işareti, telsiz, soluklanma, teçhizat düzeltme, çanta karıştırma, şaşırma, patlamada eğilme, inişte diz kırma, aksama, görev sonu.
+- Baş gövdeden önce döner; düşmanı görünce herkes farklı gecikmeyle irkilir. Silahlılar da şaşırır ve eğilir.
+- Kısa sahneler: helikopterden iniş, kampın ilk görünüşü, kampa giriş. Ekrana dokununca geçilir; ayarlardaki "İhbar sinematiği" kapalıysa oynamaz.
+- Pervane rüzgârında ot ve toz, ayak izi tozu, yuvarlanan taş, patlamada toprak, rüzgâr ve teçhizat sesi.
+- Kamp yakınında tim koşmayı bırakıp yürür. Pilotlar artık sivil gibi görünmüyor.
+- Düzeltildi: tim, göremediği bir silahlının yakınında yerinde dönüp süreyi bitirebiliyordu. Mağarada hedefi duvara denk gelen komando orada takılıyordu.
+- Yeni dosya: betik/tim.gd.
+
+SÜRÜM 5.40.1
+- Ses: patlama, silah, gaz ve su efektleri oyunda ilk çalan hâline kilitleniyordu; her biri artık kendi sesiyle çalar.
+
+SÜRÜM 5.40.0
+- VIP koruma pususu artık üç biçimde gelir (kurayla): yol kesme, yol kenarına döşenmiş bomba, keskin nişancı.
+- Bomba öndeki aracı vurur: "Dikkatli" seyirde çoğu zaman önceden fark edilir, "Açık" düzende yandaki araç etkilenmez.
+- Keskin nişancı makamı döver: ona dokunup ateşi topla, sis at ya da helikopter çağır.
+- Açık düzende arkadan gelen saldırgan aracı kendi son aracının içine park ediyordu, düzeltildi.
+
+SÜRÜM 5.39.1
+- VIP koruma pususu: saldırgan araçları artık yoktan belirmiyor; yolun ilerisinden sürüp gelir, frenleyip yolu keser, adamlar durunca iner.
+- Otobanda pusu araçları bazen orta refüje denk geliyordu, düzeltildi. Arkadan gelen araç da frenlerken dönerek yanaşır.
+
+SÜRÜM 5.39.0
+- VIP koruma artık konuttan konuta bir yolculuk: konuk kapıdan çıkar, koruma makamın arka kapısını açar, konuk biner.
+- Yola çıkmadan ve yolda konvoy sırası seçilir ("Öne" / "Arkaya"); hız (Normal, Hızlı, Dikkatli) ve araç aralığı ayarlanır.
+- Pusunun yeri bilinmez (yaklaşık 40-90 saniyelik yolda herhangi bir yerde); saldırganlar pusu patlayana kadar görünmez.
+- Yeni dosya: betik/toren.gd (konutlar ve uğurlama).
+
+SÜRÜM 5.38.0
+- VIP koruma: polis helikopteri 2 kez çağrılır, seri ateş eder, önce yolu kesenleri vurur; havadayken saldırganların isabeti yarıya iner.
+- VIP koruma: ekipler başını tutup çömelmez; diz çöküp silah doğrultur, görüşü kapalıysa yana açılır.
+- Makam aracının basamaklı görünen parçaları düzeltildi; kenar yumuşatma artık kapanmıyor.
+
+SÜRÜM 5.37.0
+- Dağ: geride kalan asker ateş edebileceği yere ilerler; kamp girişinde tim sol ve sağ kola ayrılır ("Birleş" ile toplanır).
+- Dağ: "Sipere dağıl" ile herkes ayrı bir siper (kum torbası, kaya, kütük, ağaç) tutup ateş eder.
+- VIP koruma: korumalar tek aracın başına yığılmaz, tehlike bitince kendi aracına döner.
+- Dağ görüntüsü: daha yakın kamera, canlı renkler, daha çok ot, askerlerin altında halka.
+
+SÜRÜM 5.36.0
+- Dağ: helikopter yalnız çağırınca gelir, 20 saniye ateş eder ve ayrılır (3 çağrı).
+- Operasyona kaç helikopter gideceğini sen seçersin (1-3, her biri 6 komando).
+
+SÜRÜM 5.35.0
+- Dağ: tim vadinin iki yanında tek sıra yürür, silahlı görünce durup siper alır ve çatışır, yürürken de ateş eder.
+- Helikopter ateş edeceği silahlının üstünde döner; ateşi kalın iz ve toz olarak görünür.
+- Makam aracı ve orman arazözünün tekerleri yerinde döner (jant lastikten ayrı dönüyordu).
+- iPhone'da boş kutu çıkan simge (kamp yönü, kamera döndürme) yazıya çevrildi.
+
+SÜRÜM 5.34.0
+- Dağ operasyonu: tim artık tek parça. Tim seçmek yok: yere dokun, hepsi oraya gider; düşmana dokun, ateş ona toplanır.
+  "Kampa ilerle"ye bir kez basmak yeter, tim hedef hedef kendi yürür.
+- Bir helikopter havada kalır ve komut beklemeden ateş eder; Helikopter düğmesi 12 saniye yoğun ateş açtırır.
+- Mağaraların içine girilir (tavanı kesit görünür), içerideki silahlı temizlenir.
+- Komandolar helikopterden atlayarak iner.
+- Yangın uçağı artık uzaktan gelip uzakta kaybolur, yamaca girmez, soldan sağa geçer; su efekti hafifledi.
+  Küçük uçak kendiliğinden büyüğün yanına eklenmez; hangi uçağın geleceği düğmede yazar.
+
+SÜRÜM 5.33.0
+- Yeni görev: "Dağ operasyonu: Kartalkaya kampı". İki askeri helikopter 12 komandoyu (üç tim) indirir,
+  tim vadiden 380 m yürür, kamptaki silahlıları etkisiz bırakır, iki mağarayı arar, helikopterle tahliye olur.
+  Açık sürümde her vardiyanın ilk ihbarıdır; normal oyunda filoda askeri helikopter varsa gelir.
+  Kamera: iki parmakla döndürme ve ⟲ düğmesi, yakın bakış (kum torbası dikişleri görünür).
+- Yeni araç: küçük yangın uçağı (dar şerit, daha sık tur).
+- Orman arazözü ve makam aracı yeni modellerle değişti.
+- Gerçek marka amblem ve yazıları kaldırıldı; yerlerine kurgusal işaretler kondu (koruma aracı dahil).
+
+SÜRÜM 5.32.0
+- Bina baskınında helikopterler ön kapının üstünde asılı kalıp yapıyı kapatıyordu; artık yanlarda bekler,
+  timlerini yine ön kapının önüne indirir. Birden çok hava aracı üst üste binmez.
+- Dar masaüstü penceresinde görev adının harf harf alt alta dizilmesi düzeltildi.
+
+SÜRÜM 5.31.0
+- Askeri harekât görevleri (Zerkan) ve F-16 şimdilik kapalı; kod duruyor, sonra açılacak
+  (betik/oyun.gd içinde HAREKAT_ACIK := true). Satın alınmış F-16'nın parası geri verilir.
+
+SÜRÜM 5.30.0
+- Askeri harekât: düşman artık düz sıra değil. Kum torbalı mevziler, kaya ve beton siperler, çadırlar ve
+  nöbet kuleleri var; makineli, nişancı ve hücumcu farklı davranır, tüfekliler vurulunca yer değiştirir.
+- Siper işe yarar: siperin arkasındaki az vurulur, yandan sarılınca korumaz.
+- Tim yönlendirme: time dokun, sonra yere. Siperin yakınına dokunursan tim arkasına dizilir.
+- İlerleme biçimi seçilir: zırhlı arkasında, kanatlardan ya da sıçramalı.
+- F-16: çapraz alçak geçiş, iri ve izli iki bomba, ateş topu, şok halkası, krater.
+
+SÜRÜM 5.29.0
+- Mağaranın içi artık oynanıyor: üç karanlık oda, son odada elebaşı. İçeride flaş, el bombası,
+  aydınlatma fişeği ve takviye tim var.
+- Taktik yürüyüş: komandolar zırhlıların yanında tek kol ilerler, en öndeki balistik kalkanlıdır.
+- F-16 her harekâtta 2 hak ile hazır (filodaki F-16 bir hak ekler); alçak geçiş ve bomba görünür.
+- Haritalar detaylandı: düşman kampı, çadır, kule, enkaz, silahlı pikap, pazar, krater, duman.
+- Bölge adı kurgusal: Zerkan.
+
+SÜRÜM 5.28.0
+- Askeri harekât: "Zerkan: mağara baskını" ve "Zerkan: meskûn mahal". Üç savunma hattı
+  temizlenir, sonunda komandolar mağaraya ya da hedef eve girer.
+- Yeni birim: Komando (Ural'ın mürettebatı da komando oldu).
+- F-16: mağazadan alınır (rütbe 7), yalnız harekâtta gönderilir. Kalabalık hedefi bombalar;
+  dost 11 metreden yakınsa bırakmaz. Meskûn mahalde sivile zarar verebilir.
+- Verilen 3B modeller: Ural 6x6 destek kamyonu, Kirpi 4x4 (JÖH zırhlısı), paletli zırhlı
+  (eski destek zırhlısı), F-16.
+
+SÜRÜM 5.27.1
+- Konvoy: saldırganı göremeyen görevli beklemez, gören en yakın araç siperine koşar.
+- Artçı ekip yol açıldığı andaki ayakta mevcuduyla sayılır; takipçi 6 yerine 4 kişi.
+
+SÜRÜM 5.27.0
+- Koruma aracı yeni model: siyah sedan, tepe ve ızgara çakarları, plakada KORUMA, kurgusal arma.
+  Kaynak: kaynak/model/passat.html; passat_dok.js → passat_cevir.py → passat_paketle.gd → model/passat.res.
+
+SÜRÜM 5.26.1
+- Polis ve askeri helikopter büyütüldü.
+- Polis helikopterindeki amblem kurgusal armayla değiştirildi (altın halka, sekiz köşeli yıldız).
+
+SÜRÜM 5.26.0
+- Polis helikopteri yeni model (Bell 429, mavi-beyaz POLİS boyaması), askeri helikopter yeni model (S70, kamuflaj).
+  Kaynak: kaynak/model/polis_heli.glb, askeri_heli.glb; çevirici heli_cevir.gd → model/polis_*, askeri_*.
+
+SÜRÜM 5.25.0
+- Konvoy: telsizden çağrılan araçların da ekibi iner. PÖH desteği artık taretli zırhlıyla gelir.
+  Zırhlı kuleleri çalışır; kaçan konvoy camlardan ateş eder.
+- Araçlar mermiyi keser. İki taraf da araçların köşesinden ateş eder.
+- Yeni birim: Yakın koruma (siyah takım, beyaz gömlek, kravat, güneş gözlüğü, kulaklık). Konvoyda ve mitingde.
+- Makam aracı: uzun siyah sedan, krom ızgara ve çıtalar, çamurluklarda forslar.
+
+SÜRÜM 5.24.2
+- Konvoy kaçarken artçı ekip göstergesi (ekran dışındaysa okla). Kalan saldırganlar artçının üstüne yürür;
+  artçının yarısı ya da fazlası vurulursa bir yıldız kırılır. Sis ve helikopter artık artçıyı korur.
+
+SÜRÜM 5.24.1
+- Konvoy görevlerinde "Yolu aç": ekipler araçlarına biner ve konvoy gider; bir araç ekibiyle geride kalıp
+  arkayı korur (PÖH desteği yetiştiyse o, yoksa en arkadaki araç).
+
+SÜRÜM 5.24.0
+- Konvoy görevleri artık kendi yol haritalarında: otoban, dağ geçidi, köprü (üç ayrı görev).
+- Saldırganlar kendi araçlarının arkasında siper alır; ekipler de konvoy araçlarının arkasına çömelir.
+- Dağ geçidi ve köprüde el bombası atılır; düşeceği yer halkayla görünür, siperdeki ekip daha az etkilenir.
+- Yeni görev: Miting koruması. Kalabalıktaki şüpheli, kuledeki keskin nişancı, sahipsiz çanta.
+  Emirler: Yakala, Nişancı, Uzman, Kalkan. Yanlış kişiyi aratmak cezalıdır.
+- Açık sürümde bu dört görev her vardiyanın ilk dört ihbarıdır.
+- Yeni dosyalar: betik/yol.gd, betik/miting.gd.
+
+SÜRÜM 5.23.0
+- Yeni görev: VIP koruma, konvoy pususu. Sinematik açılış; konvoy caddede ilerler, yol kesilir,
+  iki yandan ateş açılır, arkadan ikinci grup gelir. Emirler: Üstlerine / Siperden ateş, Sis at,
+  PÖH desteği, Helikopter, Yolu aç. Saldırgana dokununca ateş ona toplanır.
+- Açık sürümde bu görev her vardiyanın ilk ihbarıdır.
+- Yeni dosya: betik/konvoy.gd.
+
+SÜRÜM 5.22.0
+- Dikey ekranda emir paneli alçaldı.
+- Orman görevleri dikeyde daha uzaktan açılıyor: araçlar, köy ve yangın birlikte görünüyor.
+
+SÜRÜM 5.21.0
+- Havadan söndürülen yerde kalan kor artık süresi dolunca söner; görev takılı kalmıyor.
+- Uçak boyası büyüyen haritada doğru yere düşüyor.
+- Zirve görevi: İtfaiye düğmesi boştaki aracı buluyor, yeri sabit; çektiğin ekip geri gönderilmiyor.
+- Helikoptere ikinci emir verilebiliyor, zirveye dokununca devralınıyor.
+- Uçağın karışım bulutu daha saydam, gece ormanı daha aydınlık, rüzgâr oku yazının üstüne binmiyor.
+
+SÜRÜM 5.20.0
+- Orman yangınları büyüdü: daha geniş alanda başlıyor, alev ve duman daha iri.
+- Büyüyen yangına göre alev hızı yeniden ayarlandı.
+
+SÜRÜM 5.19.0
+- Su yenilendi: derinlik rengi, sığlıkta çakıl, akıntı çizgileri, gökyüzü yansıması, kıyı köpüğü;
+  gölet artık doğal kıyılı ve nilüferli.
+- Yangın helikopteri emir beklemeden müdahaleye başlar. Helikopter düğmesiyle her an devralınır.
+- Zirve görevinde alev eteğe inip yola yaklaşırsa İtfaiye düğmesiyle araç çağrılır.
+
+SÜRÜM 5.18.0
+- Orman haritaları yaklaşık 1,7 kat büyüdü; yollar ve yangın ocakları daha derinde.
+- Akan dere ve nehir (çakıllı kıyı, taşlar, sazlar, tahta köprü), toprak ve yosun lekeleri, dört ağaç
+  türü, ot, çiçek, kesik gövde, tarlalar.
+- Büyüyen haritalara göre süre ve alev hızı yeniden ayarlandı.
+
+SÜRÜM 5.17.2
+- Düzeltme: otomatik helikopter yanmayan (yalnız hasarlı) araca tekrar tekrar su döküyordu.
+
+SÜRÜM 5.17.1
+- Uçak ve helikopterdeki gerçek kurum adları uydurma adlarla değiştirildi: ANADOLU HAVA FİLOSU,
+  ORMAN KORUMA FİLOSU. Renkler ve desenler aynı.
+
+SÜRÜM 5.17.0
+- Zirve artık ayrı bir görev: "Zirvede yangın: yalnız hava". Yalnız yangın helikopteri ve uçağı gider,
+  ikisini de oyuncu yönetir. Öteki orman görevlerindeki "Zirve: yalnız hava" bölgeleri kaldırıldı.
+- Kanyon ve iki tepe arazisindeki çıplak gri yamaçlar yeşillendirildi.
+- Yangın uçağına sarı-kırmızı, helikoptere beyaz-turuncu-yeşil boyama ve yazılar.
+  Kabartma "İTFAİYE 112" yazıları modelden çıkarıldı (kaynak/model/cevir.py).
+
+SÜRÜM 5.16.0
+- Üç yeni zorlu harita: Kanyonda rüzgâr tüneli, Sırtı aşan yangın, İki tepe arasında üç cepheli yangın.
+- Araç Sigortası geliştirmesi: patlayan aracın bedelinin yarısı (2. seviyede %90'ı) geri ödenir.
+- Kor soğumadan yangın görevi bitmez; ikinci su atışı ya da karadan yaklaşmak soğutur.
+
+SÜRÜM 5.15.0
+- Alevin içinde kalan araç hasar alır. %75’te yanmaya başlar, havadan su dökülmezse patlar ve görevden
+  düşer; kariyer görevinde filondan da silinir (serbest oyunda silinmez). Sürmediğin araç kendisi kaçar.
+- Yangın helikopteri hazır olup 4 saniye emir almazsa kendisi müdahale eder. Diğer menüsünden kapatılır.
+
+SÜRÜM 5.14.3
+- Orman araçları ağaçların içinden geçmiyor: toprak yolun iki yanında açık şerit var, araçlar
+  virajda değil düzlükte ve yola paralel park eder.
+
+SÜRÜM 5.14.2
+- Merdivenli, kurtarma yaparken su harcamaz; üst kattaki aleve de dokunarak çevrilir.
+- Geri geri park eden araç ters yöne bakıyor sayılmaz; dönecek yer yoksa üç hamle yerine geri gider.
+- Orman yolunun üstünde kalan ağaçlar kaldırıldı.
+- Yeniden tutuşan ağacın eski koru bir daha tutuşturmaz.
+
+SÜRÜM 5.14.1
+- Merdivenli aracın işe yaradığı yangın görevlerinde, araç listede yoksa görev penceresi bunu söyler.
+
+SÜRÜM 5.14.0
+- Zirve yangını: dağ ve vadinin sarp sırtlarında yalnız helikopter ve uçağın yetişebildiği ocaklar.
+  Aleve dokununca hazır helikopter gider. Filoda hava aracı yoksa zirve yangını çıkmaz.
+- Merdivenli itfaiye ekip beklemeden 29 metreye sıkar; seçip aleve dokununca merdiven o yana döner;
+  yetişecek alev yoksa evleri ve ağaçları ıslatır. Yolda merdiven toplanır.
+
+SÜRÜM 5.13.0
+- İtfaiye araçları ağır araç gibi sürülür: yavaş kalkar, erken fren yapar, virajı ağır alır, toprak
+  yolda sarsılır. Yakın mesafede geri geri gider, uzun yolda üç hamlede döner; olduğu yerde dönmez.
+- Araçlar ağırlaştığı için ormanda su biraz daha etkili.
+
+SÜRÜM 5.12.3
+- Orman yangınında araçlar sıraya girer: biri gider, ötekiler arkasından izler. Yan yana itilme yok;
+  ancak uzun süre bekleyen ya da yolda karşıdan gelen araç ötekinin içinden geçebilir.
+- Yol kenarında duran araç yola paralel park eder, geçişi kapatmaz.
+
+SÜRÜM 5.12.2
+- Ormanda araçlar karşılaşınca yana fırlamıyor: yolda birbirinin içinden geçer, dururken yine yan yana
+  değil ayrı yerlere yanaşır. Araçlar dar yolda gereksiz yere ileri geri dönüp durmuyor.
+
+SÜRÜM 5.12.1
+- Kazada sıkışanı artık yalnız itfaiye aracı çıkarır (arama kurtarma aramada kalır). Kendi arazözün
+  varsa ek ödenek alırsın, yoksa belediye itfaiyesi ücretlidir; kendiliğinden çağrılırsa mesaj bunu söyler.
+- Ormanda iki aracın çatalda birbirini bekleyip kalması giderildi.
+- Ambulans hastaneye giderken yeni kaza noktasına sapmaz.
+- Bulunan kafileyle boş bekleyen ekip kendiliğinden araca döner.
+- Polis ya da jandarma yoldayken Tahliye ikinci bir jandarma çağırmaz.
+
+SÜRÜM 5.12.0
+- Orman yangınında araçlar yolun kenarına yanaşıp sıkar. Yakından sıkılan su daha etkilidir.
+- Köy tahliyesini yalnız polis ya da jandarma yapar; sahada yoksa jandarma çağrılır. İtfaiye yangında kalır.
+- Alev gövdeden tepeye yükselir, rüzgârda kıvılcım savrulur, cepheden büyük duman kalkar.
+- Havadan su dökülen yer karadan soğutulmazsa yeniden alevlenebilir.
+
+SÜRÜM 5.11.0
+- Arama görevleri baştan: kayıpların yeri bilinmez, yalnız arama alanı görünür. Alana dokunup ekip yollarsın,
+  "Seslen" ile cevap dinlersin, iz bulunca alan daralır, bulunanları araca getirirsin. Ekipler artık
+  kendiliğinden aramaz.
+- Yangın uçağı su yerine kırmızı geciktirici karışım atar. Alevi söndürür, düştüğü şeridi alev bir süre
+  geçemez; ağaçlar ve toprak kırmızı kalır. Helikopter su atmaya devam eder.
+
+SÜRÜM 5.10.2
+- Yeni oyuncuya itfaiye aracı verilmez (arazöz, orman arazözü, su tankeri). Arazöz alınana kadar yangın
+  ihbarı gelmez; büyükçe yangınlar iki itfaiye aracı ister. Eski kayıtlardaki araçlar durur.
+
+SÜRÜM 5.10.1
+- Kazada kendi itfaiye aracın sıkışanı çıkarırsa ek ödenek alırsın.
+  Boşta aracın yoksa belediye itfaiyesi gelir, ücreti çağırınca kesilir.
+
+SÜRÜM 5.10.0
+- Kazalarda yaralıların bir kısmı araca sıkışır. İtfaiye ekibi keserek çıkarır; çıkmadan taşınamaz.
+  Filoda itfaiye yoksa "İtfaiye" düğmesiyle çağrılır. Geç kalınırsa yaralı ağırlaşır.
+- Ambulanstan iki sedye ekibi iner, müdahale eder, yaralıyı araca taşır. Dört yaralıda bir hastaneye gider.
+  Bekleyen çoksa ikinci ambulans istenebilir.
+- Bina yangınında bazıları balkonda bekler. Merdivenli araç Kurtar’da en acil olanı sepetle indirir;
+  üst kattaki alevlere de üstten su sıkar. Araç yoksa "Merdivenli" düğmesiyle istenir.
+
+SÜRÜM 5.9.0
+- Yangın helikopteri ve uçağı yeni modellerle geldi (model/*.res; kaynağı depoda kaynak/model/).
+- İtfaiye araçları yenilendi: sürgülü kapaklı arazöz, kafes merdivenli araç.
+- İki yeni araç: Su tankeri (yanındaki arazözlere su verir) ve Orman arazözü (arazi tipi, kuleli).
+- Ormanda tek toprak yol var; iki cepheli yangında ikinci kol ayrılır.
+- Uçak tek irtifada düz geçer; alçalıp yükselmez, sallanmaz.
+
+SÜRÜM 5.8.0
+- Orman yangınları zorlaştı: daha çok alev, daha hızlı yayılma, görev sırasında kor sıçramasıyla yeni ocaklar.
+- Ormanda kıvrımlı toprak yollar var. Ekibi aleve verilen arazöz yoldan içeri girer, kulesi su sıkar.
+  Araca dokunup yola dokunarak elle de sürülür.
+- Yangın uçağı burnu aşağıda değil, düz uçar.
+- Helikopter ve uçak sesi: yaklaşırken yükselir, uzaklaşırken söner.
+
+SÜRÜM 5.7.0
+- Yangın uçağı: daha yavaş ve alçaktan geçer, burnunu eğip kaldırır, karnından kalın beyaz su perdesi iner.
+- Yangın helikopteri: uzun halatlı kaburgalı turuncu kova. Gölette kovayı daldırır, hedefte 2 saniye ileri süzülerek boşaltır.
+- İtfaiyeci alevin içinden yürümez: önündeki alevde durur, söndürür, ilerler. Kurtarmaya giden ekip hariç.
+- Orman yangınlarında gerçek yükseltili arazi: yamaç, dereli vadi, dağ. Alev yokuş yukarı hızlanır.
+- Fabrika çatısının ortasına hortum yetişir; ulaşamayan ekip artık donup kalmaz.
 
 SÜRÜM 5.6.0
 - Yangın sistemi baştan yazıldı. Ekip kendiliğinden söndürmez: aleve dokun ya da Söndür'e bas.

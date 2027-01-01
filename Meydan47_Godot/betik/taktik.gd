@@ -204,7 +204,7 @@ func _akis(dt: float) -> void:
 		return
 	match faz:
 		"dizil":
-			var hazir: bool = t.all(func(e): return s.saglam(e).all(func(u): return u.yol.is_empty() and not u.get("ic", false) and u.p.distance_to(u.get("izle", u.p)) < .7))
+			var hazir: bool = t.all(func(e): return s.saglam(e).all(func(u): return u.get("tasir") != null or u.yol.is_empty() and not u.get("ic", false) and u.p.distance_to(u.get("izle", u.p)) < .7))
 			if _sn > 2.5 and (tutulan() == 3 and hazir or _sn > 11):
 				_faz("ilerle")
 				s.soyle("Çember kapandı. Kalkanlı önde, tim %s ilerliyor." % ("tek sıra" if tek_sira else "aracın siperinde"), 4)
@@ -230,7 +230,7 @@ func _arac_yurut(a: Dictionary, e: Dictionary, dt: float) -> void:
 		a.khz = 0.0
 		return
 	# Tim geride kaldıkça araç yavaşlar; birden durup kalkmaz.
-	var l: Array = s.saglam(e).filter(func(u): return u.tutsak == null and u.gorev == null)
+	var l: Array = s.saglam(e).filter(func(u): return u.tutsak == null and u.gorev == null and u.get("tasir") == null)
 	var geride := 0.0
 	for u in l: geride = maxf(geride, u.p.distance_to(u.get("izle", u.p)))
 	var uy := 1.0 if geri else clampf(1.0 - (geride - 1.4) / 2.6, 0.0, 1.0)
@@ -259,7 +259,7 @@ func _arac_yurut(a: Dictionary, e: Dictionary, dt: float) -> void:
 
 func _tim(e: Dictionary, dt: float) -> void:
 	var a = _arac(e)
-	var l: Array = e.u.filter(func(u): return not u.yere and u.tutsak == null and u.gorev == null and u.get("kap") == null)
+	var l: Array = e.u.filter(func(u): return not u.yere and u.tutsak == null and u.gorev == null and u.get("kap") == null and u.get("tasir") == null)
 	var ates := faz in ["ates", "temiz"]
 	var n := l.size()
 	if a != null:
@@ -284,7 +284,7 @@ func _izlet(l: Array, yon: float, yer: Callable) -> void:
 func _yolla(l: Array, yer: Callable) -> void:
 	for j in l.size():
 		var u: Dictionary = l[j]
-		if u.yere or u.tutsak != null or u.gorev != null or u.get("kap") != null: continue
+		if u.yere or u.tutsak != null or u.gorev != null or u.get("kap") != null or u.get("tasir") != null: continue
 		var h: Vector2 = yer.call(j)
 		var d: float = u.p.distance_to(h)
 		if d < .3: continue
@@ -315,7 +315,7 @@ func _flas_at() -> void:
 	flas = 0
 	for e in timler():
 		if not e.tip in ["special", "joh", "joak"]: continue
-		var l: Array = s.saglam(e).filter(func(u): return u.tutsak == null)
+		var l: Array = s.saglam(e).filter(func(u): return u.tutsak == null and u.get("tasir") == null)
 		if l.is_empty(): continue
 		var u: Dictionary = l[mini(1, l.size() - 1)]
 		u.at = 0.0
@@ -363,7 +363,7 @@ func catis(dt: float, polis: Array) -> void:
 	if faz == "ates" and _uy > 0 and s._zaman > _uy and _uy_bit != s.asama_no:
 		_uy_bit = s.asama_no
 		_birakan(.06)
-	var ic := polis.filter(func(x): return s.giren(x[1]) and not x[0].get("ic", false))
+	var ic := polis.filter(func(x): return s.giren(x[1]) and not x[0].get("ic", false) and x[0].get("tasir") == null)
 	var z: float = Oyun.pay_zor()
 	var gun: bool = s.satir.yontem == "gun"
 	var var_ := false
