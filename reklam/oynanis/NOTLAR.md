@@ -40,3 +40,19 @@ Oyun sesleri sürümü: −13,9 LUFS, tepe −1,3 dBFS. Ses ölçüldü, dinlenm
 
     python3 kurgu.py        # yanında kayit/A..F.avi ve muzik/M47_Komuta.mp3 ister
     bash cek.sh A B C D E F # kaynak kayıtları yeniden üretir (yollar betiğin başında)
+
+## 2. sürüm: aksiyon sahneleri araya serpiştirildi (`kurgu.py` güncel hali)
+
+| Video zamanı | Sahne |
+|---|---|
+| 00,00–02,97 | TOMA suyu (aksiyon) |
+| 02,97–05,22 | Ekip kurma |
+| 05,22–09,73 | Ekip ayırma (aksiyon) |
+| 09,73–11,23 | Sevk kabul |
+| 11,23–14,23 | Haritada yol, görev açılışı |
+| 14,23–17,97 | Rehine (aksiyon) |
+| 17,97–19,67 | Araç sayısı |
+| 19,67–20,98 | Karayel ilerleyişi (aksiyon) |
+| 20,98–23,98 | Destek |
+| 23,98–26,62 | VIP konvoyu (aksiyon) |
+| 26,62–30,02 | TOMA finali ve "MEYDAN 47 · YAKINDA" (A 49,53–52,93) |

@@ -4,17 +4,18 @@ import subprocess as sp, numpy as np, os
 from PIL import Image, ImageDraw, ImageFont
 D=os.path.dirname(os.path.abspath(__file__)); W,H,FPS=1080,1920,60
 # (sahne, [(kayıt, başlangıç karesi, kare sayısı)...])
-PLAN=[
+PLAN=[   # aksiyon ve menü sahneleri sırayla; kesmeler müzik vurgularında
  ('01 TOMA suyu',   [('A',2800,178)]),
- ('02 Ekip kurma',  [('E',225,169)]),
- ('03 Araç sayısı', [('D',135,191)]),
- ('04 Sevk kabul',  [('E',508,214)]),
- ('05 Haritada yol',[('E',840,180)]),
- ('06 Ekip ayırma', [('F',1070,90),('F',1290,56)]),
- ('07 Destek',      [('F',1436,80),('F',2120,101)]),
- ('08 Rehine',      [('B',2598,60),('B',4930,120)]),
- ('09 VIP aralık',  [('C',1130,202)]),
- ('10 Karayel',     [('D',2290,160)]),
+ ('02 Ekip kurma',  [('E',240,135)]),
+ ('03 Ekip ayırma', [('F',1070,100),('F',1241,171)]),
+ ('04 Sevk kabul',  [('E',525,90)]),
+ ('05 Haritada yol',[('E',868,180)]),
+ ('06 Rehine',      [('B',2598,60),('B',4930,164)]),
+ ('07 Araç sayısı', [('D',175,102)]),
+ ('08 Karayel',     [('D',2296,79)]),
+ ('09 Destek',      [('F',1436,80),('F',2111,100)]),
+ ('10 VIP aralık',  [('C',1135,158)]),
+ ('11 Final TOMA',  [('A',2972,204)]),
 ]
 # gerçek dokunuşların kaydı: kayıt -> [(basış karesi, x, y)] (piksel)
 DOKUNUS={'A':[(2811,545,1877)],'E':[(268,941,632),(308,941,763),(542,905,1246),(930,945,1521)],
@@ -88,7 +89,7 @@ def yaz(ad,girdi,suz):
     sp.run(['ffmpeg','-y','-v','error',*girdi,'-filter_complex',f'{suz},{ln},aresample=48000,apad[o]','-map','[o]','-t',f'{S:.4f}','-c:a','pcm_s16le',f'{D}/son/{ad}.wav'],check=True)
     sp.run(['ffmpeg','-y','-v','error','-i',f'{D}/son/video.mp4','-i',f'{D}/son/{ad}.wav','-map','0:v','-map','1:a','-c:v','copy','-c:a','aac','-b:a','192k','-ar','48000','-movflags','+faststart','-t',f'{S:.4f}',f'{D}/son/{ad}.mp4'],check=True)
 muzik=['-i',f'{D}/muzik/M47_Komuta.mp3']
-yaz('Meydan47_Gercek_Oynanis',muzik+['-f','f32le','-ar','48000','-ac','2','-i',f'{D}/son/oyun.f32'],
+yaz('Meydan47_Gercek_Oynanis_v2',muzik+['-f','f32le','-ar','48000','-ac','2','-i',f'{D}/son/oyun.f32'],
     f'[0:a]aresample=48000,atrim=0:{S}[m];[1:a]volume=-11dB[g];[m][g]amix=inputs=2:duration=longest:normalize=0')
-yaz('Meydan47_Oyun_Sesleri',ham,'[0:a]anull')
+yaz('Meydan47_Oyun_Sesleri_v2',ham,'[0:a]anull')
 print('sure',S)
