@@ -1,0 +1,189 @@
+[
+  {
+    "id": "sandik",
+    "ad": "Pirinç köşeli sandık",
+    "tl": 4200,
+    "boyut": [
+      0.816,
+      0.4444,
+      0.5408
+    ],
+    "parcalar": [
+      "Lid"
+    ]
+  },
+  {
+    "id": "bavul",
+    "ad": "Deri bavul",
+    "tl": 1100,
+    "boyut": [
+      0.6426,
+      0.2065,
+      0.4679
+    ],
+    "parcalar": [
+      "Lid"
+    ]
+  },
+  {
+    "id": "alet_cantasi",
+    "ad": "Takım çantası",
+    "tl": 850,
+    "boyut": [
+      0.4692,
+      0.2285,
+      0.255
+    ],
+    "parcalar": [
+      "Lid"
+    ]
+  },
+  {
+    "id": "mucevher",
+    "ad": "Kadife mücevher kutusu",
+    "tl": 1700,
+    "boyut": [
+      0.2142,
+      0.1072,
+      0.166
+    ],
+    "parcalar": [
+      "Lid"
+    ]
+  },
+  {
+    "id": "koli",
+    "ad": "Bantlı koli",
+    "tl": 35,
+    "boyut": [
+      0.52,
+      0.3665,
+      0.405
+    ],
+    "parcalar": [
+      "FlapX-1",
+      "FlapX1",
+      "FlapY-1",
+      "FlapY1",
+      "Tape"
+    ]
+  },
+  {
+    "id": "kamera",
+    "ad": "Analog fotoğraf makinesi",
+    "tl": 7800,
+    "boyut": [
+      0.148,
+      0.0975,
+      0.1015
+    ],
+    "parcalar": []
+  },
+  {
+    "id": "cep_saati",
+    "ad": "Altın cep saati",
+    "tl": 24500,
+    "boyut": [
+      0.066,
+      0.0876,
+      0.016
+    ],
+    "parcalar": []
+  },
+  {
+    "id": "radyo",
+    "ad": "Ceviz kasalı radyo",
+    "tl": 3300,
+    "boyut": [
+      0.38,
+      0.244,
+      0.1985
+    ],
+    "parcalar": []
+  },
+  {
+    "id": "televizyon",
+    "ad": "Tüplü televizyon",
+    "tl": 1600,
+    "boyut": [
+      0.58,
+      0.42,
+      0.4405
+    ],
+    "parcalar": []
+  },
+  {
+    "id": "plakcalar",
+    "ad": "Portatif pikap",
+    "tl": 5600,
+    "boyut": [
+      0.45,
+      0.176,
+      0.36
+    ],
+    "parcalar": [
+      "Cover"
+    ]
+  },
+  {
+    "id": "kasa",
+    "ad": "Şifreli kasa",
+    "tl": 6400,
+    "boyut": [
+      0.45,
+      0.46,
+      0.436
+    ],
+    "parcalar": [
+      "Door"
+    ]
+  },
+  {
+    "id": "komodin",
+    "ad": "Üç çekmeceli komodin",
+    "tl": 2200,
+    "boyut": [
+      0.55,
+      0.6325,
+      0.47
+    ],
+    "parcalar": [
+      "Drawer0",
+      "Drawer1",
+      "Drawer2"
+    ]
+  },
+  {
+    "id": "palet",
+    "ad": "Ahşap palet",
+    "tl": 180,
+    "boyut": [
+      1.199,
+      0.129,
+      0.8
+    ],
+    "parcalar": []
+  },
+  {
+    "id": "raf",
+    "ad": "Sanayi rafı",
+    "tl": 1200,
+    "boyut": [
+      1.225,
+      1.9,
+      0.5065
+    ],
+    "parcalar": []
+  },
+  {
+    "id": "gramofon",
+    "ad": "Pirinç borulu gramofon",
+    "tl": 14800,
+    "boyut": [
+      0.435,
+      0.8087,
+      0.38
+    ],
+    "parcalar": []
+  }
+]

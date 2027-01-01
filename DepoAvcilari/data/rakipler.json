@@ -1,0 +1,202 @@
+[
+ {
+  "ad": "Kemal Usta",
+  "huy": "Sakin, tecrübeli",
+  "uzman": [
+   "antika"
+  ],
+  "nakit": 90000,
+  "risk": 0.9,
+  "dogruluk": 0.85,
+  "sabir": 0.9,
+  "blof": 0.05,
+  "rekabet": 0.4,
+  "ust": "#3d4a3a",
+  "alt": "#5a5148",
+  "aksesuar": "kasket"
+ },
+ {
+  "ad": "Ece",
+  "huy": "Dikkatli koleksiyoncu",
+  "uzman": [
+   "koleksiyon",
+   "oyuncak",
+   "elektronik"
+  ],
+  "nakit": 70000,
+  "risk": 0.95,
+  "dogruluk": 0.8,
+  "sabir": 0.7,
+  "blof": 0.1,
+  "rekabet": 0.5,
+  "ust": "#2f6f73",
+  "alt": "#222a33",
+  "aksesuar": "gozluk"
+ },
+ {
+  "ad": "Serkan",
+  "huy": "Rekabetçi",
+  "uzman": [
+   "arac_parcasi",
+   "sanayi"
+  ],
+  "nakit": 60000,
+  "risk": 1.1,
+  "dogruluk": 0.6,
+  "sabir": 0.5,
+  "blof": 0.2,
+  "rekabet": 0.9,
+  "ust": "#8a2f2a",
+  "alt": "#22262c",
+  "aksesuar": ""
+ },
+ {
+  "ad": "Hurdacı İsmail",
+  "huy": "Tutumlu",
+  "uzman": [
+   "arac_parcasi",
+   "sanayi",
+   "beyaz_esya"
+  ],
+  "nakit": 35000,
+  "risk": 0.75,
+  "dogruluk": 0.7,
+  "sabir": 0.6,
+  "blof": 0.05,
+  "rekabet": 0.3,
+  "ust": "#6b5a43",
+  "alt": "#3a352c",
+  "aksesuar": "kasket"
+ },
+ {
+  "ad": "Nihat Bey",
+  "huy": "Zengin, gösterişli",
+  "uzman": [
+   "mucevher",
+   "antika",
+   "giyim"
+  ],
+  "nakit": 150000,
+  "risk": 1.15,
+  "dogruluk": 0.55,
+  "sabir": 0.4,
+  "blof": 0.15,
+  "rekabet": 0.7,
+  "ust": "#20242e",
+  "alt": "#1a1d24",
+  "aksesuar": "fotr"
+ },
+ {
+  "ad": "Cem",
+  "huy": "Blöfçü",
+  "uzman": [],
+  "nakit": 55000,
+  "risk": 1.0,
+  "dogruluk": 0.6,
+  "sabir": 0.6,
+  "blof": 0.6,
+  "rekabet": 0.6,
+  "ust": "#7a6a2a",
+  "alt": "#2b2b2f",
+  "aksesuar": ""
+ },
+ {
+  "ad": "Faruk",
+  "huy": "Aceleci",
+  "uzman": [
+   "elektronik"
+  ],
+  "nakit": 45000,
+  "risk": 1.1,
+  "dogruluk": 0.5,
+  "sabir": 0.15,
+  "blof": 0.15,
+  "rekabet": 0.6,
+  "ust": "#2d5f9a",
+  "alt": "#30384a",
+  "aksesuar": ""
+ },
+ {
+  "ad": "Zeynep",
+  "huy": "Analitik",
+  "uzman": [
+   "mobilya"
+  ],
+  "nakit": 65000,
+  "risk": 0.9,
+  "dogruluk": 0.9,
+  "sabir": 0.8,
+  "blof": 0.05,
+  "rekabet": 0.4,
+  "ust": "#6d3b6a",
+  "alt": "#2a2c34",
+  "aksesuar": "gozluk"
+ },
+ {
+  "ad": "Rıza",
+  "huy": "Risk sever",
+  "uzman": [
+   "ozel"
+  ],
+  "nakit": 60000,
+  "risk": 1.3,
+  "dogruluk": 0.45,
+  "sabir": 0.5,
+  "blof": 0.25,
+  "rekabet": 0.7,
+  "ust": "#b0521f",
+  "alt": "#23252b",
+  "aksesuar": ""
+ },
+ {
+  "ad": "Hakan",
+  "huy": "Sabırlı",
+  "uzman": [
+   "sanayi"
+  ],
+  "nakit": 60000,
+  "risk": 0.9,
+  "dogruluk": 0.75,
+  "sabir": 0.95,
+  "blof": 0.05,
+  "rekabet": 0.4,
+  "ust": "#4b5a66",
+  "alt": "#2c3138",
+  "aksesuar": "baret"
+ },
+ {
+  "ad": "Ayşe",
+  "huy": "Ekonomik",
+  "uzman": [
+   "ev_esyasi",
+   "beyaz_esya",
+   "mobilya"
+  ],
+  "nakit": 30000,
+  "risk": 0.8,
+  "dogruluk": 0.7,
+  "sabir": 0.6,
+  "blof": 0.05,
+  "rekabet": 0.35,
+  "ust": "#9a4660",
+  "alt": "#33303a",
+  "aksesuar": ""
+ },
+ {
+  "ad": "Orhan",
+  "huy": "Saat ve mücevher ustası",
+  "uzman": [
+   "mucevher",
+   "antika"
+  ],
+  "nakit": 85000,
+  "risk": 0.95,
+  "dogruluk": 0.85,
+  "sabir": 0.7,
+  "blof": 0.1,
+  "rekabet": 0.5,
+  "ust": "#33343a",
+  "alt": "#27282d",
+  "aksesuar": "gozluk"
+ }
+]

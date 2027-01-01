@@ -1,0 +1,142 @@
+[
+  {
+    "id": "sunucu_01",
+    "metin": "Günaydın millet! Bugün üç güzel depomuz var.",
+    "sure": 3.06
+  },
+  {
+    "id": "sunucu_02",
+    "metin": "Beş bin liradan açıyorum!",
+    "sure": 1.89
+  },
+  {
+    "id": "sunucu_03",
+    "metin": "Altı bin geldi!",
+    "sure": 1.52
+  },
+  {
+    "id": "sunucu_04",
+    "metin": "Yedi veren var mı?",
+    "sure": 1.53
+  },
+  {
+    "id": "sunucu_05",
+    "metin": "On iki bin beş yüz!",
+    "sure": 1.51
+  },
+  {
+    "id": "sunucu_06",
+    "metin": "Artıran var mı?",
+    "sure": 1.47
+  },
+  {
+    "id": "sunucu_07",
+    "metin": "Satıyorum bir!",
+    "sure": 1.49
+  },
+  {
+    "id": "sunucu_08",
+    "metin": "Satıyorum iki!",
+    "sure": 1.57
+  },
+  {
+    "id": "sunucu_09",
+    "metin": "Sattım! Hayırlı olsun.",
+    "sure": 1.69
+  },
+  {
+    "id": "sunucu_10",
+    "metin": "Sıradaki depoya geçiyoruz.",
+    "sure": 1.94
+  },
+  {
+    "id": "ece_01",
+    "metin": "Şu arkadaki sandığı gördün mü?",
+    "sure": 1.97
+  },
+  {
+    "id": "ece_02",
+    "metin": "Beş bin beş yüz!",
+    "sure": 1.37
+  },
+  {
+    "id": "ece_04",
+    "metin": "O makineyi koleksiyonuma ekleyeceğim.",
+    "sure": 2.49
+  },
+  {
+    "id": "ece_05",
+    "metin": "Daha fazla çıkmam. Senin olsun.",
+    "sure": 2.16
+  },
+  {
+    "id": "ece_06",
+    "metin": "Bakalım içinden ne çıkacak.",
+    "sure": 1.81
+  },
+  {
+    "id": "musteri_01",
+    "metin": "Kolay gelsin, şöyle bir bakabilir miyim?",
+    "sure": 2.69
+  },
+  {
+    "id": "musteri_02",
+    "metin": "Şu fotoğraf makinesi çalışıyor mu?",
+    "sure": 2.2
+  },
+  {
+    "id": "musteri_03",
+    "metin": "Bunun biraz masrafı var gibi.",
+    "sure": 1.98
+  },
+  {
+    "id": "musteri_04",
+    "metin": "Altı bin liraya bırakırsan hemen alırım.",
+    "sure": 2.72
+  },
+  {
+    "id": "musteri_05",
+    "metin": "Biraz daha inemez misin?",
+    "sure": 1.68
+  },
+  {
+    "id": "musteri_06",
+    "metin": "Tamamdır, anlaştık.",
+    "sure": 1.57
+  },
+  {
+    "id": "kemal_01",
+    "metin": "Hayırlı olsun evlat. Dükkânı açmışsın ama raflar boş.",
+    "sure": 3.61
+  },
+  {
+    "id": "kemal_02",
+    "metin": "Bugün sanayide üç depo satışa çıkıyor.",
+    "sure": 2.67
+  },
+  {
+    "id": "kemal_03",
+    "metin": "Gel de sana bu işin inceliklerini göstereyim.",
+    "sure": 3.2
+  },
+  {
+    "id": "kemal_04",
+    "metin": "Her gördüğün kutunun içi dolu olmaz.",
+    "sure": 2.51
+  },
+  {
+    "id": "kemal_05",
+    "metin": "Önce iyi incele, sonra paranı konuştur.",
+    "sure": 2.76
+  },
+  {
+    "id": "kemal_06",
+    "metin": "Nakliye parasını da hesaba kat.",
+    "sure": 2.1
+  },
+  {
+    "id": "kemal_07",
+    "metin": "Hadi bakalım, aç şu sandığı.",
+    "sure": 1.92
+  }
+]

@@ -1,0 +1,127 @@
+{
+ "baslangic_para": 25000,
+ "nadirlik_olasilik": [
+  55,
+  25,
+  12,
+  5,
+  2.5,
+  0.5
+ ],
+ "nadirlik_ad": [
+  "Sıradan",
+  "Değerli",
+  "Nadir",
+  "Çok nadir",
+  "Efsanevi",
+  "Benzersiz"
+ ],
+ "nadirlik_renk": [
+  "#a9b1bc",
+  "#38c978",
+  "#4c9aff",
+  "#a86ef0",
+  "#f5c542",
+  "#ef5350"
+ ],
+ "deger_carpani": 1.0,
+ "boyutlar": [
+  {
+   "ad": "Çok küçük",
+   "m2": 4,
+   "en": 2.4,
+   "boy": 1.8,
+   "esya": [
+    4,
+    8
+   ],
+   "nakliye": 400
+  },
+  {
+   "ad": "Küçük",
+   "m2": 8,
+   "en": 3.0,
+   "boy": 2.7,
+   "esya": [
+    8,
+    15
+   ],
+   "nakliye": 700
+  },
+  {
+   "ad": "Orta",
+   "m2": 15,
+   "en": 3.8,
+   "boy": 4.0,
+   "esya": [
+    15,
+    24
+   ],
+   "nakliye": 1100
+  }
+ ],
+ "araclar": [
+  {
+   "ad": "Eski kamyonet",
+   "kapasite": 20,
+   "fiyat": 0
+  },
+  {
+   "ad": "Küçük panelvan",
+   "kapasite": 35,
+   "fiyat": 75000
+  },
+  {
+   "ad": "Büyük panelvan",
+   "kapasite": 55,
+   "fiyat": 175000
+  },
+  {
+   "ad": "Kasalı kamyonet",
+   "kapasite": 90,
+   "fiyat": 350000
+  },
+  {
+   "ad": "Küçük kamyon",
+   "kapasite": 150,
+   "fiyat": 750000
+  }
+ ],
+ "dukkanlar": [
+  {
+   "ad": "Eski ikinci el dükkânı",
+   "kapasite": 30,
+   "fiyat": 0,
+   "kira": 350,
+   "musteri": 5
+  },
+  {
+   "ad": "Mahalle mağazası",
+   "kapasite": 60,
+   "fiyat": 60000,
+   "kira": 800,
+   "musteri": 7
+  },
+  {
+   "ad": "Büyük ikinci el mağazası",
+   "kapasite": 120,
+   "fiyat": 220000,
+   "kira": 1800,
+   "musteri": 9
+  },
+  {
+   "ad": "İkinci el merkezi",
+   "kapasite": 250,
+   "fiyat": 650000,
+   "kira": 3800,
+   "musteri": 12
+  }
+ ],
+ "toptanci_orani": 0.55,
+ "ekspertiz_orani": 0.04,
+ "ekspertiz_min": 250,
+ "tamir_orani": 0.12,
+ "temizlik_bonusu": 0.08,
+ "sahte_deger": 0.12,
+ "rakip_carpani": 0.92
+}

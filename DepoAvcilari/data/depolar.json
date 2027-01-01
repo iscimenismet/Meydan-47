@@ -1,0 +1,149 @@
+{
+ "turler": [
+  {
+   "id": "ogrenci",
+   "ad": "Öğrenci deposu",
+   "agirlik": {
+    "elektronik": 3,
+    "mobilya": 2,
+    "ev_esyasi": 2,
+    "muzik": 1,
+    "giyim": 2,
+    "oyuncak": 1
+   },
+   "etiketler": [
+    "DERS",
+    "KABLO",
+    "KIŞLIK"
+   ]
+  },
+  {
+   "id": "aile",
+   "ad": "Aile deposu",
+   "agirlik": {
+    "ev_esyasi": 4,
+    "mobilya": 2,
+    "beyaz_esya": 2,
+    "oyuncak": 2,
+    "giyim": 2,
+    "antika": 1,
+    "mucevher": 1
+   },
+   "etiketler": [
+    "MUTFAK",
+    "ÇOCUK ODASI",
+    "YAZLIK"
+   ]
+  },
+  {
+   "id": "tamirci",
+   "ad": "Tamirci deposu",
+   "agirlik": {
+    "sanayi": 4,
+    "arac_parcasi": 4,
+    "elektronik": 1,
+    "beyaz_esya": 1
+   },
+   "etiketler": [
+    "CİVATA",
+    "YEDEK PARÇA",
+    "ATÖLYE"
+   ]
+  },
+  {
+   "id": "antikaci",
+   "ad": "Antikacı deposu",
+   "agirlik": {
+    "antika": 5,
+    "mucevher": 2,
+    "mobilya": 2,
+    "koleksiyon": 2,
+    "ozel": 1
+   },
+   "etiketler": [
+    "KIRILIR",
+    "DİKKAT ANTİKA",
+    "DÜKKÂN"
+   ]
+  },
+  {
+   "id": "elektronik",
+   "ad": "Elektronikçi deposu",
+   "agirlik": {
+    "elektronik": 6,
+    "muzik": 1,
+    "sanayi": 1,
+    "beyaz_esya": 1
+   },
+   "etiketler": [
+    "CİHAZ",
+    "KABLO",
+    "SERVİS"
+   ]
+  },
+  {
+   "id": "muzisyen",
+   "ad": "Müzisyen deposu",
+   "agirlik": {
+    "muzik": 5,
+    "elektronik": 2,
+    "koleksiyon": 2,
+    "giyim": 1
+   },
+   "etiketler": [
+    "PLAK",
+    "NOTA",
+    "SAHNE"
+   ]
+  },
+  {
+   "id": "koleksiyoncu",
+   "ad": "Koleksiyoncu deposu",
+   "agirlik": {
+    "koleksiyon": 5,
+    "oyuncak": 3,
+    "antika": 2,
+    "ozel": 1
+   },
+   "etiketler": [
+    "SERİ 1",
+    "ELLEME",
+    "ARŞİV"
+   ]
+  },
+  {
+   "id": "zengin",
+   "ad": "Zengin aile deposu",
+   "agirlik": {
+    "mucevher": 2,
+    "antika": 2,
+    "mobilya": 2,
+    "giyim": 3,
+    "ev_esyasi": 2,
+    "spor": 1,
+    "ozel": 1
+   },
+   "etiketler": [
+    "YALI",
+    "SALON",
+    "ŞAHSİ"
+   ]
+  }
+ ],
+ "kategoriler": {
+  "elektronik": "Elektronik",
+  "mobilya": "Mobilya",
+  "beyaz_esya": "Beyaz eşya",
+  "antika": "Antika",
+  "mucevher": "Mücevher",
+  "arac_parcasi": "Araç parçası",
+  "oyuncak": "Oyuncak",
+  "koleksiyon": "Koleksiyon",
+  "ev_esyasi": "Ev eşyası",
+  "muzik": "Müzik",
+  "sanayi": "Sanayi",
+  "spor": "Spor",
+  "giyim": "Giyim",
+  "ozel": "Özel"
+ }
+}
