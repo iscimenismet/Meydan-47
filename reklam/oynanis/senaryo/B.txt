@@ -1,0 +1,30 @@
+bas Al
+bas Kampanya
+bekle .5
+goster 5. Banka
+bas 5. Banka
+bekle .5
+bas Başlat
+bekle 2
+bas Brifingi atla
+bekle 1
+bas Sessiz yaklaş
+bekle 1
+bas Operasyonu başlat
+bekle 37
+ciz 1
+bekle .4
+isaret BASLA flas
+bekle .3
+bas Flaşla gir
+bekle 4
+isaret BITIR flas
+ciz 0
+bekle 28
+bas Timlere bırak
+ciz 1
+bekle .3
+isaret BASLA rehine
+bekle 24
+isaret BITIR rehine
+kare son

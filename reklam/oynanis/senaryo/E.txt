@@ -1,0 +1,31 @@
+bas Al
+bas Vardiyayı başlat
+bekle 2
+xy 150 520
+bekle .5
+ciz 1
+bekle .3
+isaret BASLA ekip
+bekle .5
+bas Araç seç
+bekle .9
+xy 418 281
+bekle .6
+xy 418 339
+bekle 1.6
+isaret BITIR ekip
+bas Geri
+bekle .5
+bas Kapat
+bekle 1
+isaret BASLA kabul
+bekle .6
+bas Ekip gönder
+bekle 3.4
+isaret BITIR kabul
+isaret BASLA harita
+bekle 3
+bas Yönet
+bekle 4
+isaret BITIR harita
+kare son

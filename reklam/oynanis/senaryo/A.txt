@@ -1,0 +1,75 @@
+bas Al
+bas Kampanya
+bekle .5
+goster 10. Belediye
+bas 10. Belediye
+bekle .5
+bas Başlat
+bekle 2
+bas Brifingi atla
+bekle 1
+bas Önce konuşalım
+bekle .5
+bas Operasyonu başlat
+bekle 2
+bas Hattı kur
+bekle 8
+bas Hazırım
+bekle 10
+bas TOMA 1
+bekle .3
+bas Suyu kapat
+bas Bırak
+bas TOMA 2
+bekle .3
+bas Suyu kapat
+bas Bırak
+yaklas 1.7
+bekle 4
+bekle .033
+yaklas 0.88
+kaydir 150 330 400 470
+bas TOMA 1
+bekle 2
+bekle .033
+bas Su sık
+bekle .5
+bekle .033
+bekle 1
+bekle .033
+bekle 2
+bekle .033
+bas Suyu kapat
+bekle 4
+bekle .033
+bekle 3
+bekle .033
+bekle 2.3
+ciz 1
+bekle .4
+isaret BASLA toma
+bekle .25
+bas Su sık
+bekle 6
+isaret BITIR toma
+bas Bırak
+yaklas 1.25
+bekle .6
+isaret BASLA bol
+bekle .4
+bas Tek tek
+bekle .9
+bas 3 ·
+bekle .7
+xy 300 570
+bekle 4.5
+isaret BITIR bol
+bekle 1
+isaret BASLA destek
+bekle .3
+bas Telsiz
+bekle .9
+bas Polis otobüsü
+bekle 9
+isaret BITIR destek
+kare son
