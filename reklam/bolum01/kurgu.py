@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Meydan 47 · Biz Bir Oyun Yaptık (1. bölüm, 40 sn) kurgusu.
-Girdi: kayit/*.avi (gerçek oyun kayıtları), paket/Hazir_Miks.wav, sayim/sayilar.json"""
+Girdi: kayit/*.avi (gerçek oyun kayıtları), miks.f32 (anlatim.py), sayim/sayilar.json"""
 import json, subprocess as sp, numpy as np
 from PIL import Image, ImageDraw, ImageFont
 W, H, FPS, N, SR = 1080, 1920, 60, 2400, 48000
@@ -20,11 +20,11 @@ PLAN = [
  ('10 Söz sizde',     [('E',300,145,1600), ('K',975,95,1600)], 'Sevk penceresinde araç sayısı; görev seçimi'),
  ('11 Yorum çağrısı', [('D',2300,360,1420)], '"Araçlarla ilerle" -> konvoy ve tim ilerler'),
 ]
-ALT = [(0.10,1.40,'Biz bir oyun yaptık.'), (1.60,3.05,'Adı Meydan 47.'), (3.20,5.00,'Ve bu kez oyuna ne ekleyeceğimize'), (5.06,7.50,'sizinle karar vereceğiz.'),
- (8.05,11.60,'Önce, şu ana kadar neler yaptık, bir bakalım.'), (12.20,13.75,'İşte araçlarımız,'), (13.84,15.40,'görev başındaki ekiplerimiz'), (15.45,17.70,'ve oynayabileceğiniz görevler.'),
- (18.10,19.60,'Bir ihbar geldiğinde,'), (19.65,21.95,'hangi ekibi göndereceğinizi siz seçiyorsunuz.'), (22.20,25.80,'Mesela meydanda TOMA’nın kontrolünü alabiliyorsunuz.'),
- (25.90,29.85,'Konvoyda hangi aracın önde gideceğini bile siz belirliyorsunuz.'), (30.10,31.60,'Şimdi söz sizde.'), (31.90,33.80,'Sizce oyuna ne ekleyelim?'),
- (34.10,36.90,'En çok beğeni alan uygulanabilir öneriyi'), (37.00,39.70,'oyuna ekleyip bir sonraki videoda göstereceğiz.')]
+ALT = [(0.10,0.92,'Biz bir oyun yaptık.'), (0.94,2.90,'Adı Meydan 47.'), (3.65,4.95,'Ve bu kez oyuna ne ekleyeceğimize'), (4.98,6.40,'sizinle karar vereceğiz.'),
+ (8.20,11.20,'Önce, şu ana kadar neler yaptık, bir bakalım.'), (12.30,13.15,'İşte araçlarımız,'), (13.18,14.48,'görev başındaki ekiplerimiz'), (14.50,16.55,'ve oynayabileceğiniz görevler.'),
+ (18.18,19.04,'Bir ihbar geldiğinde,'), (19.06,21.60,'hangi ekibi göndereceğinizi siz seçiyorsunuz.'), (22.40,25.50,'Mesela meydanda TOMA’nın kontrolünü alabiliyorsunuz.'),
+ (26.15,29.60,'Konvoyda hangi aracın önde gideceğini bile siz belirliyorsunuz.'), (30.05,31.25,'Şimdi söz sizde.'), (31.28,32.80,'Sizce oyuna ne ekleyelim?'),
+ (34.20,36.38,'En çok beğeni alan uygulanabilir öneriyi'), (36.40,38.60,'oyuna ekleyip bir sonraki videoda göstereceğiz.')]
 
 f = lambda b: ImageFont.truetype(FONT, b)
 def satirla(d, t, font, en):
@@ -41,10 +41,10 @@ def yaz(im, metin, y, boy, renk=(255,255,255), en=840):
 SARI = (255,196,46)
 def yazilar(im, t, alt_y):
     a, e, g = S['arac_turu'], S['ekip_turu'], S['gorev']
-    for t0, t1, n, ad in [(12.45,13.84,a,'araç türü'), (13.84,15.94,e,'ekip türü'), (15.94,16.95,g,'görev')]:
+    for t0, t1, n, ad in [(12.40,13.70,a,'araç türü'), (13.70,15.65,e,'ekip türü'), (15.65,16.60,g,'görev')]:
         if t0 <= t < t1: yaz(im, str(n), 360, 250, SARI); yaz(im, ad, 510, 88)
-    if 16.95 <= t < 18.0: yaz(im, f'{a} araç türü · {e} ekip türü · {g} görev', 420, 70, SARI, 1040)
-    if 31.9 <= t < 34.0: yaz(im, 'Oyuna ne ekleyelim?', 1640, 110, SARI, 900)
+    if 16.60 <= t < 18.0: yaz(im, f'{a} araç türü · {e} ekip türü · {g} görev', 420, 70, SARI, 1040)
+    if 31.3 <= t < 34.0: yaz(im, 'Oyuna ne ekleyelim?', 1640, 110, SARI, 900)
     elif 34.0 <= t < 37.0: yaz(im, 'Önerini yoruma yaz.', 1300, 100, SARI)
     elif 37.0 <= t: yaz(im, 'En çok beğenilen uygulanabilir öneriyi ekleyeceğiz.', 1300, 92, SARI)
     else:
@@ -77,11 +77,11 @@ for ad, ps, komut in PLAN:
     liste.append((ad, t0/FPS, t/FPS, ' + '.join(f'{k}.avi {b/FPS:.2f}-{(b+n)/FPS:.2f}' for k,b,n,_ in ps), komut))
 for v in (v1, v2): v.stdin.close(); v.wait()
 
-oyun = np.concatenate(oyun); m = ses('paket/Hazir_Miks.wav'); m = np.pad(m[:N*800], ((0, max(0, N*800-len(m))),(0,0)))
+oyun = np.concatenate(oyun); m = np.fromfile('miks.f32', np.float32).reshape(-1,2)[:N*800]
 rms = lambda x: float(np.sqrt(np.mean(x[np.abs(x).max(1) > .003]**2)))
 g = rms(m) / rms(oyun) * 10**(-16/20)          # oyun sesi anlatım/müziğin 16 dB altında
 print('oyun sesi kazanci', round(g,2), 'ham rms', rms(oyun), rms(m))
-for ad, x, cikti in [('a', m + oyun*g, 'Meydan47_Bolum01'), ('b', oyun, 'Meydan47_Bolum01_Temiz')]:
+for ad, x, cikti in [('a', m + oyun*g, 'Meydan47_Bolum01_v2'), ('b', oyun, 'Meydan47_Bolum01_Temiz')]:
     x.astype(np.float32).tofile('son/s.f32')
     giris = ['-f','f32le','-ac','2','-ar',str(SR),'-i','son/s.f32']
     o = sp.run(['ffmpeg',*giris,'-af','loudnorm=I=-14:TP=-1.5:LRA=11:print_format=json','-f','null','-'], capture_output=True, text=True).stderr
