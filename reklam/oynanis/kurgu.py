@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """30 sn dikey kurgu: kayit/*.avi parçaları + M47_Komuta. Çıktı: son/*.mp4"""
 import subprocess as sp, numpy as np, os
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageFont
 D=os.path.dirname(os.path.abspath(__file__)); W,H,FPS=1080,1920,60
 # (sahne, [(kayıt, başlangıç karesi, kare sayısı)...])
 PLAN=[
@@ -33,6 +33,22 @@ def halka(kare,k,f):
         o=o.resize((R*2,R*2),Image.LANCZOS); kare.paste(o,(x-R,y-R),o)
     return kare
 
+def yazi_katmani():
+    from PIL import ImageFilter
+    o=Image.new('RGBA',(W,H)); d=ImageDraw.Draw(o)
+    for y in range(520,1180):                      # yumuşak koyu şerit: yazı okunsun
+        a=int(170*min(1,(y-520)/200,(1180-y)/200)); d.line([(0,y),(W,y)],fill=(6,18,34,a))
+    f=lambda b: ImageFont.truetype(f'{D}/p/Meydan47_Godot/font/BarlowCondensed.ttf',b)
+    for t,b,y,renk in (('MEYDAN 47',210,770,(255,255,255,255)),('YAKINDA',120,945,(255,196,46,255))):
+        d.text((W/2,y),t,font=f(b),anchor='mm',fill=renk,stroke_width=7,stroke_fill=(8,24,46,255))
+    return o
+YAZI=yazi_katmani(); YAZI_BAS=int(28.15*FPS)
+def yaz_son(im,t):
+    if t<YAZI_BAS: return im
+    a=min(1,(t-YAZI_BAS+1)/15)
+    k=YAZI.copy(); k.putalpha(k.getchannel('A').point(lambda v:int(v*a)))
+    im.paste(k,(0,0),k); return im
+
 def kareler(k,bas,n):
     p=sp.Popen(['ffmpeg','-v','error','-ss',f'{bas/FPS:.4f}','-i',f'{D}/kayit/{k}.avi','-frames:v',str(n),'-f','rawvideo','-pix_fmt','rgb24','-'],stdout=sp.PIPE)
     for i in range(n):
@@ -56,7 +72,7 @@ parca=[]; t=0
 for ad,l in PLAN:
     t0=t
     for k,bas,n in l:
-        for i,im in kareler(k,bas,n): enc.stdin.write(halka(im,k,bas+i).tobytes())
+        for i,im in kareler(k,bas,n): enc.stdin.write(yaz_son(halka(im,k,bas+i),t+i).tobytes())
         parca.append(ses(k,bas,n)); t+=n
     print(f'{ad}: {t0/FPS:.2f}-{t/FPS:.2f}  '+' + '.join(f'{k}.avi {b/FPS:.2f}-{(b+n)/FPS:.2f}' for k,b,n in l),flush=True)
 enc.stdin.close(); assert enc.wait()==0

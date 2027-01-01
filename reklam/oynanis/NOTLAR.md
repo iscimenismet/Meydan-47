@@ -24,6 +24,7 @@ Kayıt: Godot Movie Maker (oyun hızı değişmez, ara kare uydurulmaz). Makine 
 
 ## Videoda oyundan gelmeyen ya da hazırlanan şeyler
 
+- **Kapanış yazısı** "MEYDAN 47 · YAKINDA" kurguda eklendi (28,15. saniyeden sona, oyun görüntüsünün üstüne).
 - **Dokunma halkaları** kurguda eklendi (gerçek dokunuşun karesi ve koordinatı). İstenmezse `kurgu.py` içinde `DOKUNUS` boşaltılır.
 - **Test profili** koddan hazırlandı: kampanyada 1–29 tamamlanmış, en yüksek rütbe, dolu filo, ₺48.500, müzik ve sinematik ayarı kapalı.
   Yani kampanya kilitleri bu ayrı profilde açıldı. Görev sonucu, birlik sayısı ve oyun hızı değiştirilmedi; oyuncu kaydına dokunulmadı.
