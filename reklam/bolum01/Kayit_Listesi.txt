@@ -1,0 +1,24 @@
+Sürüm 5.58.0, commit 32d4db1. Kayıtlar 1080x1920 60 fps, gerçek dokunuş olaylarıyla, ayrı test profilinde.
+
+01 Açılış | video 0.00-3.40 | kaynak G.avi 37.23-39.43 + K.avi 2.50-3.70
+    komut -> sonuç: TOMA 2 seçili, yere dokunuş -> araç yer değiştirir, su sıkılır; karakol ekranı
+02 Seçim | video 3.40-8.00 | kaynak F.avi 17.53-18.83 + F.avi 19.67-22.97
+    komut -> sonuç: TOMA 1 seçilir; sonra Tek tek > 3. ekip > yere dokunuş -> ekip yürür
+03 Genel bakış | video 8.00-12.00 | kaynak E.avi 9.00-11.00 + K.avi 5.33-7.33
+    komut -> sonuç: Şehir haritasında sevk edilen araçlar; Karakol > Filo
+04 Araçlar | video 12.00-13.70 | kaynak K.avi 8.42-10.12
+    komut -> sonuç: Filo listesi kaydırılır
+05 Ekipler | video 13.70-15.65 | kaynak F.avi 28.17-30.12
+    komut -> sonuç: Telsiz destek listesi -> "Bekçi aracı" seçilir
+06 Görevler | video 15.65-18.00 | kaynak K.avi 14.17-16.52
+    komut -> sonuç: Kampanya görev listesi kaydırılır
+07 İhbar | video 18.00-22.00 | kaynak E.avi 3.42-5.42 + E.avi 8.10-10.10
+    komut -> sonuç: İhbar kartı > "Araç seç"; "Gönder" -> araçlar haritada yola çıkar
+08 Meydan | video 22.00-26.00 | kaynak H.avi 24.92-26.75 + H.avi 31.92-34.08
+    komut -> sonuç: TOMA 1 seçilir; yere dokunuş -> TOMA yer değiştirir
+09 Konvoy | video 26.00-30.00 | kaynak C.avi 14.37-16.27 + C.avi 21.03-23.13
+    komut -> sonuç: Konvoy düzeni > makam aracında "Öne"; yeni sırayla yol
+10 Söz sizde | video 30.00-34.00 | kaynak E.avi 5.00-7.42 + K.avi 16.25-17.83
+    komut -> sonuç: Sevk penceresinde araç sayısı; görev seçimi
+11 Yorum çağrısı | video 34.00-40.00 | kaynak D.avi 38.33-44.33
+    komut -> sonuç: "Araçlarla ilerle" -> konvoy ve tim ilerler

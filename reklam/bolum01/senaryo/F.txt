@@ -1,0 +1,41 @@
+bas Al
+bas Kampanya
+bekle .5
+goster 10. Belediye
+bas 10. Belediye
+bekle .5
+bas Başlat
+bekle 2
+bas Brifingi atla
+bekle 1
+bas Önce konuşalım
+bekle .5
+bas Operasyonu başlat
+bekle 2
+bas Hattı kur
+bekle 8
+bas Hazırım
+bekle 1
+ciz 1
+bekle .4
+isaret BASLA sec
+bekle .6
+bas TOMA 1
+bekle 1.2
+bas Bırak
+bekle .6
+bas Tek tek
+bekle .9
+bas 3 ·
+bekle .9
+xy 330 560
+bekle 4.5
+isaret BITIR sec
+isaret BASLA destek
+bekle .5
+bas Telsiz
+bekle 2
+bas Bekçi aracı
+bekle 5
+isaret BITIR destek
+kare son

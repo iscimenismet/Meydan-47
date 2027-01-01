@@ -1,0 +1,27 @@
+bas Al
+bas Kampanya
+bekle .5
+goster 20. VIP
+bas 20. VIP
+bekle .5
+bas Başlat
+bekle 12
+ciz 1
+bekle .3
+kare duzen
+liste
+isaret BASLA duzen
+bekle .8
+bas Öne
+bekle 1.5
+bas Yola çık
+bekle 1
+isaret BITIR duzen
+bas Brifingi atla
+bekle 1
+bas Plansız
+bekle 2
+isaret BASLA yol
+bekle 6
+isaret BITIR yol
+kare son

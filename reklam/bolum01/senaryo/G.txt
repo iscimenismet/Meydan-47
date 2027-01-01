@@ -1,0 +1,33 @@
+bas Al
+bas Kampanya
+bekle .5
+goster 10. Belediye
+bas 10. Belediye
+bekle .5
+bas Başlat
+bekle 2
+bas Brifingi atla
+bekle 1
+bas Önce konuşalım
+bekle .5
+bas Operasyonu başlat
+bekle 2
+bas Hattı kur
+bekle 8
+bas Hazırım
+bekle 1
+bekle 14
+ciz 1
+bekle .4
+isaret BASLA toma2
+bekle .4
+bas TOMA 2
+bekle 1
+bas Su sık
+bekle 1.5
+xy 160 330
+bekle 3
+xy 330 360
+bekle 3
+isaret BITIR toma2
+kare son

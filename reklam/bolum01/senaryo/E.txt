@@ -1,0 +1,22 @@
+bas Al
+bas Vardiyayı başlat
+bekle 2
+xy 150 520
+bekle .5
+ciz 1
+bekle .3
+isaret BASLA ihbar
+bekle 1.2
+bas Araç seç
+bekle 1
+xy 418 281
+bekle .8
+xy 418 339
+bekle 1.5
+isaret BITIR ihbar
+isaret BASLA gonder
+bekle .5
+bas Gönder
+bekle 5
+isaret BITIR gonder
+kare son

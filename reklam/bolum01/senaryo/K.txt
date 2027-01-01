@@ -1,0 +1,29 @@
+bas Al
+ciz 1
+bekle 1
+isaret BASLA karakol
+bekle 5
+isaret BITIR karakol
+bas Filo
+bekle 1
+isaret BASLA filo
+bekle .6
+tekerlek 240 760 12
+bekle .8
+tekerlek 240 760 12
+bekle 1.2
+isaret BITIR filo
+bas Nöbet
+bekle .5
+bas Kampanya
+bekle 1
+isaret BASLA gorev
+bekle .8
+tekerlek 240 760 10
+bekle .8
+goster 10. Belediye
+bekle .5
+bas 10. Belediye
+bekle 2
+isaret BITIR gorev
+kare son

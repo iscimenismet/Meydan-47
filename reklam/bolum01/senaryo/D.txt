@@ -1,0 +1,27 @@
+bas Al
+bas Kampanya
+bekle .5
+goster 30. Operasyon
+bas 30. Operasyon
+bekle 1
+ciz 1
+bekle .3
+isaret BASLA zirhli
+bekle 1.1
+bas 4 zırhlı
+bekle 3
+isaret BITIR zirhli
+ciz 0
+bas Brifingi atla
+bekle 1
+bas Plansız
+bekle 30
+ciz 1
+bekle .4
+isaret BASLA karayel
+bekle .4
+bas Araçlarla ilerle
+bekle 8
+bekle 2
+isaret BITIR karayel
+kare son

@@ -1,0 +1,11 @@
+{
+  "arac_turu": 42,
+  "baslangic_sahnesi": "res://ana.tscn",
+  "ekip_turu": 20,
+  "gorev": 114,
+  "gorev_ihbar": 104,
+  "gorev_operasyon": 10,
+  "kampanya": 30,
+  "kapsam": "Normal ilerlemeyle açılabilen içerik; hile/açık mod kapalı",
+  "surum": "5.58.0"
+}

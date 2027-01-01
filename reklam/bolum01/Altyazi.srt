@@ -1,0 +1,64 @@
+1
+00:00:00,100 --> 00:00:01,400
+Biz bir oyun yaptık.
+
+2
+00:00:01,600 --> 00:00:03,050
+Adı Meydan 47.
+
+3
+00:00:03,200 --> 00:00:05,000
+Ve bu kez oyuna ne ekleyeceğimize
+
+4
+00:00:05,060 --> 00:00:07,500
+sizinle karar vereceğiz.
+
+5
+00:00:08,050 --> 00:00:11,600
+Önce, şu ana kadar neler yaptık, bir bakalım.
+
+6
+00:00:12,200 --> 00:00:13,750
+İşte araçlarımız,
+
+7
+00:00:13,840 --> 00:00:15,400
+görev başındaki ekiplerimiz
+
+8
+00:00:15,450 --> 00:00:17,700
+ve oynayabileceğiniz görevler.
+
+9
+00:00:18,100 --> 00:00:19,600
+Bir ihbar geldiğinde,
+
+10
+00:00:19,650 --> 00:00:21,950
+hangi ekibi göndereceğinizi siz seçiyorsunuz.
+
+11
+00:00:22,200 --> 00:00:25,800
+Mesela meydanda TOMA’nın kontrolünü alabiliyorsunuz.
+
+12
+00:00:25,900 --> 00:00:29,850
+Konvoyda hangi aracın önde gideceğini bile siz belirliyorsunuz.
+
+13
+00:00:30,100 --> 00:00:31,600
+Şimdi söz sizde.
+
+14
+00:00:31,900 --> 00:00:33,800
+Sizce oyuna ne ekleyelim?
+
+15
+00:00:34,100 --> 00:00:36,900
+En çok beğeni alan uygulanabilir öneriyi
+
+16
+00:00:37,000 --> 00:00:39,700
+oyuna ekleyip bir sonraki videoda göstereceğiz.
+
