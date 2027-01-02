@@ -84,3 +84,13 @@ body.solak #pedal { right: auto; left: calc(12px + var(--sol)); flex-direction: 
   #gosterge.yaya { bottom: calc(122px * var(--o) + var(--alt)); }
 }
 @media (max-height: 420px) { #gorev { top: calc(66px + var(--ust)); } #ust-sag button { width: 52px; } #islem, #islem.cok, body.solak #islem { left: calc(184px + var(--sol)); right: calc(190px + var(--sag)); bottom: calc(6px + var(--alt)); width: auto; } #islem div, #islem.cok div { display: flex; flex-direction: row; flex-wrap: wrap; justify-content: center; gap: 4px; } #islem button { min-height: 34px; flex: 0 1 auto; min-width: 88px; padding: 0 8px; font-size: 11px; } #islem h5 { display: table; margin: 0 auto 3px; } #islem:not(.gizli) ~ #gosterge.yaya { display: none; } #ust-sag button { font-size: 9px; } #gorev { font-size: 11px; } #menu h1 { font-size: 34px; } #menu button { min-height: 44px; } #mini { width: 104px; height: 104px; } }
+
+#siren-gaz { width: 56px; height: 56px; border-radius: 50% !important; background: rgba(190,30,40,.9); color: #fff; border: 2px solid #fff; font-size: 22px; align-self: center; }
+#siren-gaz.gizli { display: none; }
+@media (orientation: portrait) {
+  #pedal { gap: 8px; }
+  #siren-gaz { position: absolute; right: 0; bottom: calc(124px * var(--o)); }
+  body.solak #siren-gaz { right: auto; left: 0; }
+  #direksiyon { max-width: 48vw; }
+}
+@media (orientation: portrait) { #inbin { bottom: calc(260px + var(--alt)); } }

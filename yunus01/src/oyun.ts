@@ -48,7 +48,7 @@ ui.innerHTML = `
  <div id="gosterge"><span id="vites">N</span><b id="hiz">0</b> km/sa<div id="devir"><i></i></div><small id="durum"></small></div>
  <div id="direksiyon"><div id="kol"><i></i></div></div>
  <div id="ikili" class="gizli"><button data-y="-1">◀</button><button data-y="1">▶</button></div>
- <div id="pedal"><button id="fren">FREN</button><button id="gaz">GAZ</button></div>
+ <div id="pedal"><button id="fren">FREN</button><button id="siren-gaz" class="gizli" aria-label="Sireni kapat">♪</button><button id="gaz">GAZ</button></div>
  <button id="eylem" class="gizli"></button>
  <div id="hata-ayik" class="gizli"></div>
 </div>
@@ -116,6 +116,7 @@ sim.sonucOlay = (s) => {
 };
 
 // ---------------- dokunma ----------------
+let sonVites = 1, sonFren = false;
 const parmak = new Map<number, { ne: string; x: number; y: number }>();
 function kolCiz(v: number, y: number) { const i = $('kol').firstElementChild as HTMLElement; i.style.transform = `translate(${v * 46 * A.olcek}px, ${y}px)`; }
 function bas(el: HTMLElement, ac: () => void, kapat: () => void) {
@@ -123,6 +124,24 @@ function bas(el: HTMLElement, ac: () => void, kapat: () => void) {
   for (const ad of ['pointerup', 'pointercancel', 'lostpointercapture']) el.addEventListener(ad, () => { el.classList.remove('basili'); kapat(); });
 }
 bas($('gaz'), () => (dokGaz = true), () => (dokGaz = false));
+// Gazdaki parmağı yukarı kaydırmak sireni açar/kapatır; gaz ve direksiyon etkilenmez.
+{
+  const g = $('gaz');
+  let p: { id: number; x: number; y: number; hazir: boolean; t: number } | null = null;
+  g.addEventListener('pointerdown', (e) => { p = { id: e.pointerId, x: e.clientX, y: e.clientY, hazir: true, t: 0 }; });
+  g.addEventListener('pointermove', (e) => {
+    if (!p || e.pointerId !== p.id || !A.kaydirSiren) return;
+    if (p.hazir && p.y - e.clientY > A.kaydirEsik && Math.abs(e.clientX - p.x) < 36) { sirenDegistir(); p.hazir = false; p.t = performance.now(); }
+    // ikinci kaydırma: parmak başladığı yere dönmeli ve 400 ms geçmeli
+    else if (!p.hazir && Math.abs(p.y - e.clientY) < 10 && performance.now() - p.t > 400) p.hazir = true;
+  });
+  for (const ad of ['pointerup', 'pointercancel', 'lostpointercapture']) g.addEventListener(ad, (e: any) => { if (p?.id === e.pointerId) p = null; });
+}
+/** Oyuncunun siren anahtarı. Takipte elle kapatılırsa otomatik siren aynı olayda yeniden açmaz. */
+function sirenDegistir() {
+  sim.sirenAc(); polisler.dugme = 1; ses.cal('anahtar'); navigator.vibrate?.(15);
+  if (!sim.siren && sim.gorev) (sim.gorev as any).sirenKapali = true;
+}
 bas($('fren'), () => (dokFren = true), () => (dokFren = false));
 for (const b of $('ikili').querySelectorAll('button')) bas(b, () => (ikiliYon = +b.dataset.y!), () => (ikiliYon = 0));
 {
@@ -244,8 +263,9 @@ sim.olay = (ne) => {
 };
 // click yalnız ilk parmakta üretilir: gaz basılıyken de çalışsın diye pointerdown
 const tik = (id: string, f: () => void) => { $(id).addEventListener('pointerdown', (e) => { e.preventDefault(); f(); }); };
-tik('siren', () => { sim.sirenAc(); polisler.dugme = 1; });
-tik('cakar', () => { sim.cakar = !sim.cakar; if (!sim.cakar) sim.siren = false; polisler.dugme = 1; });
+tik('siren', sirenDegistir);
+tik('siren-gaz', () => { if (sim.siren) sirenDegistir(); });
+tik('cakar', () => { ses.cal('anahtar'); sim.cakar = !sim.cakar; if (!sim.cakar) sim.siren = false; polisler.dugme = 1; });
 tik('telsiz', () => { const sk = $('sokak').textContent || 'ara sokak'; telsizleKonus(`Merkez, Yunus 01. ${sk} mevkiindeyim.`, 'Yunus 01, anlaşıldı. Devam edin.'); });
 tik('destek', () => destekMenusu());
 tik('kumanda-ac', () => { $('kumanda').classList.toggle('gizli'); kumandaCiz(); });
@@ -257,16 +277,16 @@ addEventListener('keydown', (e) => {
   if (e.repeat) return;
   tus.add(e.code); ses.ac();
   if (mod === 'oyun') {
-    if (e.code === 'KeyL') { sim.cakar = !sim.cakar; if (!sim.cakar) sim.siren = false; polisler.dugme = 1; }
-    else if (e.code === 'KeyG') { sim.sirenAc(); polisler.dugme = 1; }
+    if (e.code === 'KeyQ') { sim.cakar = !sim.cakar; if (!sim.cakar) sim.siren = false; polisler.dugme = 1; ses.cal('anahtar'); }
+    else if (e.code === 'KeyE') sirenDegistir();
     else if (e.code === 'KeyH') sim.korna();
-    else if (e.code === 'KeyQ') sim.ihtar();
-    else if (e.code === 'KeyE') { if (sim.eylem().tur && sim.eylem().tur !== 'yakala') sim.yap(); else if (sim.yakinKisi()) sim.kacak?.durum === 'teslim' ? sim.kimlik() : sim.konus(); }
+    else if (e.code === 'KeyV') sim.ihtar();
+    else if (e.code === 'KeyR') { if (sim.eylem().tur && sim.eylem().tur !== 'yakala') sim.yap(); else if (sim.yakinKisi()) sim.kacak?.durum === 'teslim' ? sim.kimlik() : sim.konus(); }
     else if (e.code === 'KeyT') $('telsiz').dispatchEvent(new Event('pointerdown'));
-    else if (e.code === 'KeyB') destekMenusu();
+    else if (e.code === 'KeyG') destekMenusu();
     else if (e.code === 'KeyF') inBinIste();
     else if (e.code === 'Space') { if (sim.yayaModu) ziplaIste = true; }
-    else if (e.code === 'KeyV') { kaskKam = !kaskKam; yorunge = kamPitch = 0; }
+    else if (e.code === 'KeyC') { kaskKam = !kaskKam; yorunge = kamPitch = 0; }
     else if (e.code === 'KeyM') tamHarita();
     else if (e.code === 'Escape') duraklat();
     else if (e.code === 'Enter') sim.kabul();
@@ -298,6 +318,7 @@ function ayarUygula() {
   sahne.traverse((o: any) => { if (o.material) o.material.needsUpdate = true; });
   sim.trafikSayi = (AYAR.trafik as any)[A.kalite]; sim.yayaSayi = (AYAR.yaya as any)[A.kalite];
   sim.cagriAraligi = A.siklik;
+  ses.konusma = A.konusma;
   Object.assign(ses.duzey, { motor: A.motor, siren: A.siren, telsiz: A.telsiz, ortam: A.ortam }); ses.ayar();
   $('hata-ayik').classList.toggle('gizli', !A.ayik);
   boyut(); yaz(kayit);
@@ -353,9 +374,9 @@ function guvenliKonum() {
   if (sim.gorev) sim.gorev.gosterge = 0;
 }
 function kontroller() {
-  katman(`<h2>Kontroller</h2><p><b>Telefon:</b> Sol altta parmağını sağa-sola kaydır. Sağda GAZ ve FREN. Durunca FREN’i basılı tutarsan motor geri gider. Mavi düğme o an yapılabilecek işi gösterir.</p>
+  katman(`<h2>Kontroller</h2><p><b>Telefon:</b> Sol altta parmağını sağa-sola kaydır. Sağda GAZ ve FREN. Durunca FREN’i basılı tutarsan motor geri gider. Mavi düğme o an yapılabilecek işi gösterir. Gazdaki parmağını yukarı kaydırırsan siren açılır/kapanır; açıkken gazın yanındaki küçük düğme de kapatır.</p>
   <p><b>Yaya:</b> Sol altta sanal çubuk, sağda KOŞ ve ZIPLA. Ekranın boş yerini sürükleyerek kamerayı çevir.</p>
-  <p><b>Bilgisayar:</b> WASD hareket, Shift koşma, Boşluk atlama (motorda sert fren), F bin/in, E etkileşim, T telsiz, B destek, V kamera, H korna, G siren, L çakar, Q dur ihtarı, C arkaya bak, M harita, Esc menü, Enter kabul, X aktar.</p>
+  <p><b>Bilgisayar:</b> WASD hareket, Shift koşma, Boşluk atlama (motorda sert fren), F bin/in, R etkileşim, T telsiz, G destek, C kamera, H korna, E siren, Q çakar, V dur ihtarı, B arkaya bak, M harita, Esc menü, Enter kabul, X aktar.</p>
   <p><b>Durdurma:</b> Aracı “Kontrol et” ile doğrula, “Dur” anonsu ver, 7–27 m arkasında görüşü koru. Yeşil çubuk dolunca teslim olur; yanında dur ve teslim al.</p>`);
   dugmeler([['Geri', duraklatEkran]]);
 }
@@ -364,7 +385,7 @@ function ayarlar(geri: () => void) {
   const kutu = (k: string, ad: string) => `<label>${ad}<input type="checkbox" data-k="${k}" ${(A as any)[k] ? 'checked' : ''}></label>`;
   katman(`<h2>Ayarlar</h2>
   <label>Görüntü kalitesi<select data-k="kalite">${[['dusuk', 'Düşük'], ['orta', 'Orta'], ['yuksek', 'Yüksek']].map(([v, a]) => `<option value="${v}" ${A.kalite === v ? 'selected' : ''}>${a}</option>`).join('')}</select></label>
-  ${kaydir('hassasiyet', 'Direksiyon hassasiyeti', 0.5, 1.8, 0.1)}${kaydir('olcek', 'Düğme boyutu', 0.85, 1.25, 0.05)}${kutu('solak', 'Solak düzeni')}${kutu('ikili', 'İki düğmeli direksiyon')}${kutu('otoGaz', 'Otomatik gaz yardımı')}${kutu('sarsinti', 'Kamera sarsıntısı')}${kutu('bulanik', 'Hız bulanıklığı')}${kutu('otoKalite', 'Kaliteyi otomatik ayarla')}
+  ${kaydir('hassasiyet', 'Direksiyon hassasiyeti', 0.5, 1.8, 0.1)}${kaydir('olcek', 'Düğme boyutu', 0.85, 1.25, 0.05)}${kutu('solak', 'Solak düzeni')}${kutu('ikili', 'İki düğmeli direksiyon')}${kutu('otoGaz', 'Otomatik gaz yardımı')}${kutu('kaydirSiren', 'Gazda yukarı kaydırınca siren')}${kaydir('kaydirEsik', 'Kaydırma mesafesi', 24, 70, 2)}${kutu('otoSiren', 'Takip başlayınca siren açılsın')}${kutu('konusma', 'Sesli telsiz konuşması')}${kutu('sarsinti', 'Kamera sarsıntısı')}${kutu('bulanik', 'Hız bulanıklığı')}${kutu('otoKalite', 'Kaliteyi otomatik ayarla')}
   ${kaydir('parlaklik', 'Çakar parlaklığı', 0.2, 1, 0.1)}${kaydir('motor', 'Motor sesi', 0, 1, 0.1)}${kaydir('siren', 'Siren sesi', 0, 1, 0.1)}${kaydir('telsiz', 'Telsiz sesi', 0, 1, 0.1)}${kaydir('ortam', 'Ortam sesi', 0, 1, 0.1)}${kaydir('siklik', 'Çağrı arası (sn)', 15, 180, 15)}${kutu('ayik', 'Hata ayıklama bilgisi')}
   <p class="atif">Dokular ve gökyüzü: Poly Haven (CC0). Harita verisi ${(veri as any).bilgi.tarih.slice(0, 10)} tarihli OpenStreetMap kesitidir. Bina oturumlarının bir bölümü, işletme adları, plakalar ve araçlar kurgusaldır.</p>${ATIF}`);
   for (const e of $('katman').querySelectorAll<HTMLInputElement>('[data-k]')) e.oninput = () => { const k = e.dataset.k!; (A as any)[k] = e.type === 'checkbox' ? e.checked : e.tagName === 'SELECT' ? e.value : +e.value; ayarUygula(); };
@@ -589,6 +610,12 @@ function hud(dt: number) {
   $('vites').textContent = sim.yayaModu ? '–' : m.v < -0.1 ? 'R' : Math.abs(m.v) < 0.3 ? 'N' : String(m.vites);
   ($('devir').firstElementChild as HTMLElement).style.width = `${sim.yayaModu ? 0 : Math.round(m.devir * 100)}%`;
   $('durum').textContent = (sim.siren ? '♪ SİREN AÇIK' : sim.cakar ? '✦ ÇAKAR' : sim.yayaModu ? '🚶 YAYA' : m.v < -0.1 ? '⟲ GERİ' : '') + (g?.arama ? ' · 🔍 ARAMA' : g && g.durum === 'takip' ? ' · ◎ TAKİP' : '');
+  $('siren-gaz').classList.toggle('gizli', !sim.siren || sim.yayaModu);
+  const gd = sim.gorev as any;
+  if (A.otoSiren && gd && (gd.durum === 'takip' || gd.durum === 'kacis') && !gd.sirenKapali && !gd.otoSirenAcildi && !sim.yayaModu) { gd.otoSirenAcildi = true; sim.sirenAc(true); }
+  if (sim.motor.vites !== sonVites) { if (sim.motor.vites > sonVites && !sim.yayaModu) ses.cal('vites'); sonVites = sim.motor.vites; }
+  if (giris.fren && !sonFren && sim.motor.v > 11 && !sim.yayaModu) ses.cal('fren');
+  sonFren = !!giris.fren;
   $('siren').classList.toggle('acik', sim.siren); $('cakar').classList.toggle('acik', sim.cakar);
   miniCiz($<HTMLCanvasElement>('mini'), harita, isaretler());
   const y = sim.yol.enYakin(p.x, p.z), al = (veri as any).alan;
@@ -663,7 +690,7 @@ function girisOku() {
   giris.ix = tk || yayaX; giris.iz = (k('KeyW', 'ArrowUp') ? 1 : 0) - (k('KeyS', 'ArrowDown') ? 1 : 0) || yayaY;
   giris.kos = dokKos || dokEylemKos || k('ShiftLeft', 'ShiftRight');
   giris.yakala = dokYakala || k('KeyR');
-  giris.arka = k('KeyC');
+  giris.arka = k('KeyB');
   giris.kam = yayaKam;
   // "Koş / yakala" basılıyken çubuk boşsa şüpheliye kendisi koşar
   const kc = sim.kacak;
@@ -720,4 +747,4 @@ cizer.info.autoReset = false;
 $('katman').innerHTML = '';
 ayarUygula(); anaMenu(); boyut();
 requestAnimationFrame(dongu);
-(window as any).__oyun = { sim, dunya, cizer, canli, polisler, kamera, get mod() { return mod; }, basla };
+(window as any).__oyun = { ses, sim, dunya, cizer, canli, polisler, kamera, get mod() { return mod; }, basla };

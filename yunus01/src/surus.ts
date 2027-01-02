@@ -17,11 +17,11 @@ export function hizAdim(m: Motor, g: Girdi, dt: number): void {
   // vites ve devir
   const h = Math.abs(m.v);
   if (m.vitesT > 0) m.vitesT -= dt;
-  else if (m.vites < 6 && h > VITES[m.vites] * 0.97) { m.vites++; m.vitesT = 0.16; }
+  else if (m.vites < 6 && h > VITES[m.vites] * 0.97) { m.vites++; m.vitesT = 0.09; }
   else if (m.vites > 1 && h < VITES[m.vites - 1] * 0.78) { m.vites--; m.vitesT = 0.08; }
   const alt = VITES[m.vites - 1] * 0.55, hedefDevir = h < 1 ? 0.1 + gaz * 0.25 : sinirla(0.18 + 0.82 * (h - alt) / (VITES[m.vites] - alt), 0.15, 1);
   m.devir += (hedefDevir - m.devir) * Math.min(1, dt * 14);
-  const cekis = m.vitesT > 0 ? 0.45 : 0.9 + 0.24 * Math.sin(m.devir * Math.PI);
+  const cekis = m.vitesT > 0 ? 0.25 : 0.9 + 0.24 * Math.sin(m.devir * Math.PI);
   if (g.sert) m.v = Math.sign(m.v) * Math.max(0, Math.abs(m.v) - M.sertFren * dt);
   else if (g.fren > 0) {
     if (m.v > 0.05) m.v = Math.max(0, m.v - M.fren * g.fren * dt);

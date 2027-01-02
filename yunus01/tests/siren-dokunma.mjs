@@ -1,0 +1,51 @@
+// Gerçek çoklu dokunuş: direksiyon parmağı basılıyken gazda yukarı kaydırma ile siren.
+import { chromium } from 'playwright';
+const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] });
+let kalan = 0;
+const bak = (ad, ok, ek = '') => { console.log(ok ? 'GEÇTİ' : 'KALDI', ad, ek); if (!ok) kalan++; };
+for (const [w, h] of [[844, 390], [390, 844]]) {
+  const c = await b.newContext({ viewport: { width: w, height: h }, hasTouch: true, isMobile: true });
+  const s = await c.newPage(); const hata = []; s.on('pageerror', (e) => hata.push(e.message));
+  await s.goto('file://' + new URL('../dist/yunus01.html', import.meta.url).pathname);
+  await s.waitForFunction(() => window.__oyun, null, { timeout: 120000 });
+  await s.getByText('Serbest devriye').tap(); await s.waitForTimeout(1500);
+  const cdp = await c.newCDPSession(s);
+  const yer = async (id) => { const r = await s.locator(id).boundingBox(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; };
+  const g = await yer('#gaz'), d = await yer('#direksiyon');
+  // yazılım çiziminde kareler yavaş: olaylar işlensin diye iki kare beklenir
+  const kareBekle = () => s.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+  const dok = async (type, points) => { await cdp.send('Input.dispatchTouchEvent', { type, touchPoints: points.map(([id, x, y]) => ({ id, x, y })) }); await kareBekle(); };
+  const durum = () => s.evaluate(() => { const { sim, kamera } = window.__oyun; return { siren: sim.siren, cakar: sim.cakar, v: sim.motor.v, dire: sim.motor.dire, fov: kamera.fov, dus: document.querySelector('#gaz').classList.contains('basili'), mod: window.__oyun.mod, ust: document.elementFromPoint(document.querySelector('#gaz').getBoundingClientRect().x + 30, document.querySelector('#gaz').getBoundingClientRect().y + 50)?.id }; });
+  await dok('touchStart', [[1, d.x, d.y]]); await dok('touchMove', [[1, d.x + 25, d.y]]);
+  await dok('touchStart', [[1, d.x + 25, d.y], [2, g.x, g.y]]);
+  await s.waitForTimeout(900);
+  const once = await durum();
+  await dok('touchMove', [[1, d.x + 25, d.y], [2, g.x, g.y - 20]]);
+  bak(`${w}: 20 px sireni açmaz`, !(await durum()).siren);
+  await dok('touchMove', [[1, d.x + 25, d.y], [2, g.x, g.y - 48]]);
+  await s.waitForTimeout(300);
+  const a = await durum();
+  bak(`${w}: 48 px sireni ve çakarı açar`, a.siren && a.cakar);
+  bak(`${w}: gaz ve direksiyon sürüyor`, a.dus && a.v >= once.v && a.dire > 0.1, `v ${once.v.toFixed(1)}→${a.v.toFixed(1)} dire ${a.dire.toFixed(2)}`);
+  await dok('touchMove', [[1, d.x + 25, d.y], [2, g.x, g.y - 90]]);
+  bak(`${w}: aynı harekette ikinci kez değişmez`, (await durum()).siren);
+  await dok('touchMove', [[1, d.x + 25, d.y], [2, g.x, g.y - 2]]); await s.waitForTimeout(500);
+  await dok('touchMove', [[1, d.x + 25, d.y], [2, g.x, g.y - 3]]);
+  await dok('touchMove', [[1, d.x + 25, d.y], [2, g.x, g.y - 50]]);
+  bak(`${w}: başa dönüp ikinci kaydırma kapatır`, !(await durum()).siren);
+  await dok('touchMove', [[1, d.x + 25, d.y], [2, g.x, g.y]]); await s.waitForTimeout(500);
+  await dok('touchMove', [[1, d.x + 25, d.y], [2, g.x, g.y - 1]]); await dok('touchMove', [[1, d.x + 25, d.y], [2, g.x, g.y - 50]]);
+  await dok('touchEnd', [[1, d.x + 25, d.y]]);
+  const k = await yer('#siren-gaz'), kb = await s.locator('#siren-gaz').boundingBox();
+  bak(`${w}: gazın yanında 56 px kapatma düğmesi`, Math.round(kb.width) === 56, `${kb.width}`);
+  await dok('touchStart', [[3, k.x, k.y]]); await dok('touchEnd', []);
+  await s.waitForTimeout(200);
+  bak(`${w}: düğme sireni kapatır`, !(await durum()).siren);
+  await s.evaluate(() => (window.__oyun.sim.cakar = false)); await s.keyboard.press('KeyQ'); await kareBekle(); const q = await durum(); await s.keyboard.press('KeyQ'); await s.keyboard.press('KeyE'); await kareBekle(); const e = await durum();
+  bak(`${w}: Q yalnız çakar, E siren`, q.cakar && !q.siren && e.siren);
+  bak(`${w}: ses kayıtları açıldı`, await s.evaluate(() => (window.__oyun.ses?.kayitli ?? 0) >= 30), `${await s.evaluate(() => window.__oyun.ses?.kayitli)}`);
+  await s.screenshot({ path: `${process.env.CIKTI || 'dist'}/siren-${w}.png` });
+  bak(`${w}: konsol hatası yok`, !hata.length, hata.join(';'));
+  await c.close();
+}
+await b.close(); process.exit(kalan ? 1 : 0);

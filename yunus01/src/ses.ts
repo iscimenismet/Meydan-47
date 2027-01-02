@@ -1,4 +1,11 @@
-// Sesler Web Audio ile üretilir; ilk dokunuşta açılır.
+// Sesler paketin kayıtlarından çalınır; kayıt açılamazsa Web Audio ile üretilen yedek devreye girer.
+const KAYIT = import.meta.glob('../varlik/v3/ses/*.mp3', { query: '?inline', import: 'default', eager: true }) as Record<string, string>;
+const TEK: Record<string, [string, string, number]> = { // olay → [kayıt, kanal, ses]
+  telsiz: ['radio_on', 'telsiz', 0.7], 'telsiz-kapat': ['radio_off', 'telsiz', 0.6], korna: ['horn', 'siren', 0.7], carpma: ['impact', 'motor', 0.6], kaza: ['impact', 'motor', 1],
+  mars: ['start', 'motor', 0.8], vites: ['gear', 'motor', 0.45], fren: ['brake', 'motor', 0.5], foto: ['camera', 'telsiz', 0.8], kapi: ['door', 'ortam', 0.8], kapiKapat: ['door', 'ortam', 1],
+  kelepce: ['handcuff', 'ortam', 0.9], anahtar: ['switch', 'telsiz', 0.5], cagri: ['call', 'telsiz', 0.8], iptal: ['cancel', 'telsiz', 0.7], ceza: ['ticket', 'telsiz', 0.8],
+  atis: ['shot', 'ortam', 0.9], sarjor: ['reload', 'ortam', 0.8], kilif: ['holster', 'ortam', 0.8], canta: ['bag', 'ortam', 0.8],
+};
 export class Ses {
   c: AudioContext | null = null;
   duzey = { motor: 0.7, siren: 0.6, telsiz: 0.8, ortam: 0.5 };
@@ -25,19 +32,62 @@ export class Ses {
       this.so = c.createOscillator(); this.so.type = 'square'; this.so2 = c.createOscillator(); this.so2.type = 'sawtooth';
       const sf = c.createBiquadFilter(); sf.type = 'peaking'; sf.frequency.value = 1500; sf.Q.value = 1.2; sf.gain.value = 9; const sl = c.createBiquadFilter(); sl.type = 'lowpass'; sl.frequency.value = 3200;
       this.sg = c.createGain(); this.sg.gain.value = 0; this.so.connect(sf); this.so2.connect(sf); sf.connect(sl).connect(this.sg).connect(this.k.siren); this.so.start(); this.so2.start();
+      void this.coz();
     } catch { this.c = null; }
   }
+  private tampon: Record<string, AudioBuffer> = {};
+  private dongu: Record<string, GainNode & { kaynak?: AudioBufferSourceNode }> = {};
+  /** Kayıtlar açıldıkça döngüler kurulur (motor, rüzgâr, lastik, sirenler, şehir). */
+  private async coz() {
+    const c = this.c!;
+    await Promise.all(Object.entries(KAYIT).map(async ([yol, uri]) => {
+      const ad = yol.split('/').pop()!.replace('.mp3', '');
+      try { this.tampon[ad] = await c.decodeAudioData(Uint8Array.from(atob(uri.slice(uri.indexOf(',') + 1)), (x) => x.charCodeAt(0)).buffer); } catch { /* yedek ses kullanılır */ }
+    }));
+    for (const [ad, kanal] of [['idle', 'motor'], ['cruise', 'motor'], ['high', 'motor'], ['wind', 'ortam'], ['tyre', 'motor'], ['wail', 'siren'], ['yelp', 'siren'], ['dual', 'siren'], ['city', 'ortam'], ['traffic', 'ortam']]) {
+      const b = this.tampon[ad]; if (!b) continue;
+      const g = c.createGain() as GainNode & { kaynak?: AudioBufferSourceNode }; g.gain.value = 0; g.connect(this.k[kanal]);
+      const s = c.createBufferSource(); s.buffer = b; s.loop = true; s.loopStart = 0.05; s.loopEnd = b.duration - 0.05; s.connect(g); s.start(); g.kaynak = s; this.dongu[ad] = g;
+    }
+  }
+  get kayitli() { return Object.keys(this.tampon).length; }
+  private kazanc(ad: string, v: number, tc = 0.06) { this.dongu[ad]?.gain.setTargetAtTime(v, this.c!.currentTime, tc); }
+  private calKayit(ad: string, kanal: string, guc: number, hiz = 1) {
+    const b = this.tampon[ad]; if (!b) return false;
+    const c = this.c!, s = c.createBufferSource(), g = c.createGain(); s.buffer = b; s.playbackRate.value = hiz; g.gain.value = guc; s.connect(g).connect(this.k[kanal]); s.start();
+    s.onended = () => { s.disconnect(); g.disconnect(); };
+    return true;
+  }
+  konusma = true;
   ayar() { if (this.c) for (const [ad, g] of Object.entries(this.k)) g.gain.value = (this.duzey as any)[ad]; }
   guncelle(hiz: number, gaz: number, siren: boolean, t: number, calisiyor: boolean, devir = 0.1, kayma = 0) {
     if (!this.c) return;
     const n = this.c.currentTime, v = Math.abs(hiz);
-    const f = 34 + devir * 118;
-    for (const o of this.osc) o.frequency.setTargetAtTime(f * (o as any).kat, n, 0.035);
-    this.suz.frequency.setTargetAtTime(320 + devir * 1400 + gaz * 900, n, 0.05);
-    this.mg.gain.setTargetAtTime(calisiyor ? 0.085 + gaz * 0.09 + devir * 0.05 : 0, n, 0.05);
-    this.kg.gain.setTargetAtTime(calisiyor ? kayma * 0.35 : 0, n, 0.04);
-    this.rg.gain.setTargetAtTime(calisiyor ? Math.min(0.35, v * v / 3000) : 0, n, 0.2); this.rf.frequency.setTargetAtTime(500 + v * 35, n, 0.2);
-    this.sg.gain.setTargetAtTime(siren && calisiyor ? 0.055 : 0, n, 0.05);
+    // telsiz konuşurken motor ve siren 6 dB kısılır
+    const kis = globalThis.speechSynthesis?.speaking ? 0.5 : 1;
+    this.k.motor.gain.setTargetAtTime(this.duzey.motor * kis, n, 0.08); this.k.siren.gain.setTargetAtTime(this.duzey.siren * kis, n, 0.08);
+    const ornek = !!this.dongu.idle;
+    if (ornek) {
+      // devre göre rölanti → seyir → yüksek geçişi; aynı anda en çok ikisi yüksek
+      const u = Math.max(0, Math.min(1, (devir - 0.1) / 0.9)), yuk = calisiyor ? 0.5 + gaz * 0.35 : 0;
+      const ag = [Math.max(0, 1 - u * 2.6), u < 0.38 ? u / 0.38 : Math.max(0, 1 - (u - 0.38) / 0.5), Math.max(0, (u - 0.45) / 0.55)];
+      (['idle', 'cruise', 'high'] as const).forEach((ad, i) => { this.kazanc(ad, ag[i] * yuk); const k = this.dongu[ad]?.kaynak; if (k) k.playbackRate.setTargetAtTime([0.9 + u * 1.2, 0.72 + u * 0.75, 0.7 + u * 0.5][i], n, 0.05); });
+      this.mg.gain.setTargetAtTime(0, n, 0.05);
+    } else {
+      const f = 34 + devir * 118;
+      for (const o of this.osc) o.frequency.setTargetAtTime(f * (o as any).kat, n, 0.035);
+      this.suz.frequency.setTargetAtTime(320 + devir * 1400 + gaz * 900, n, 0.05);
+      this.mg.gain.setTargetAtTime(calisiyor ? 0.085 + gaz * 0.09 + devir * 0.05 : 0, n, 0.05);
+    }
+    this.kg.gain.setTargetAtTime(calisiyor && !this.dongu.tyre ? kayma * 0.35 : 0, n, 0.04);
+    this.kazanc('tyre', calisiyor ? kayma * 0.7 : 0, 0.03);
+    const ruzgar = calisiyor ? Math.min(1, v * v / 900) : 0;
+    this.kazanc('wind', ruzgar * 0.65, 0.2); this.kazanc('city', 0.22, 0.5); this.kazanc('traffic', calisiyor ? 0.12 : 0, 0.5);
+    this.rg.gain.setTargetAtTime(calisiyor && !this.dongu.wind ? Math.min(0.35, v * v / 3000) : 0, n, 0.2); this.rf.frequency.setTargetAtTime(500 + v * 35, n, 0.2);
+    // tek siren döngüsü duyulur: seçilen ton
+    const acik = siren && calisiyor, kayitli = !!this.dongu.wail;
+    for (const [tip, ad] of [['wail', 'wail'], ['yelp', 'yelp'], ['hilo', 'dual']]) this.kazanc(ad, acik && this.tip === tip ? 0.5 : 0, 0.02);
+    this.sg.gain.setTargetAtTime(acik && !kayitli ? 0.055 : 0, n, 0.05);
     const sf = this.sirenHz(t);
     this.so.frequency.setTargetAtTime(sf, n, 0.015); this.so2.frequency.setTargetAtTime(sf * 1.006, n, 0.015);
   }
@@ -63,6 +113,7 @@ export class Ses {
   /** Bot sesi: zemine göre tını. */
   adim(yuzey: 'asfalt' | 'beton' | 'cim', guc: number) {
     if (!this.c) return;
+    if (this.calKayit(Math.random() < 0.5 ? 'foot1' : 'foot2', 'ortam', 0.25 + guc * 0.4, yuzey === 'cim' ? 0.8 : yuzey === 'beton' ? 1.15 : 1)) return;
     const f = yuzey === 'cim' ? 450 : yuzey === 'beton' ? 1700 : 950;
     this.patla(yuzey === 'cim' ? 0.12 : 0.07, f, 0.16 + guc * 0.3, 'ortam');
     if (guc > 0.55) { this.patla(0.09, 4200, 0.05 * guc, 'ortam'); this.ton(150 + Math.random() * 60, 0.04, 0.03, 'ortam'); } // teçhizat ve kumaş
@@ -82,7 +133,7 @@ export class Ses {
   }
   /** Türkçe seslendirme (tarayıcının kendi sesi; cihazda Türkçe ses yoksa susar). */
   konus(metin: string, kim: 'polis' | 'merkez' | 'sivil') {
-    const ss = globalThis.speechSynthesis; if (!ss || !this.duzey.telsiz) return;
+    const ss = globalThis.speechSynthesis; if (!ss || !this.duzey.telsiz || !this.konusma) return;
     const ses = ss.getVoices().find((v) => v.lang.toLowerCase().startsWith('tr'));
     if (ss.getVoices().length && !ses) return;
     const u = new SpeechSynthesisUtterance(metin.replace(/[“”…]/g, '')); u.lang = 'tr-TR'; if (ses) u.voice = ses;
@@ -91,6 +142,7 @@ export class Ses {
   }
   cal(ne: string) {
     if (!this.c) return;
+    const k = TEK[ne]; if (k && this.calKayit(k[0], k[1], k[2], ne === 'kapiKapat' ? 0.75 : 1)) return;
     if (ne === 'telsiz') { this.patla(0.12, 3500, 0.25, 'telsiz'); this.ton(1250, 0.08, 0.14, 'telsiz', 0.05); this.ton(1650, 0.08, 0.12, 'telsiz', 0.14); }
     else if (ne === 'korna') { this.ton(415, 0.4, 0.2, 'siren', 0, 'sawtooth'); this.ton(523, 0.4, 0.15, 'siren', 0, 'sawtooth'); }
     else if (ne === 'carpma') this.patla(0.25, 700, 0.8, 'motor');
