@@ -15,6 +15,7 @@ import { IHLALLER, type Ihlal } from './asayis.ts';
 import { haritaTuvali, miniCiz, isaretCiz, type Isaretler } from './harita.ts';
 import { Ses } from './ses.ts';
 import { Telefon } from './telefon.ts';
+import { Silah } from './silah.ts';
 import { ozelGerekli } from './olaylar.ts';
 import { yukle, yaz } from './kayit.ts';
 import { uzak, sinirla, aciFark, type Nokta } from './yol.ts';
@@ -43,7 +44,7 @@ ui.innerHTML = `
   <label>Çakar</label><div data-k="cakar"><button data-v="-1">Kapalı</button><button data-v="0">Normal</button><button data-v="1">Hızlı</button><button data-v="2">Arka</button></div>
   <label>Siren</label><div data-k="siren"><button data-v="">Kapalı</button><button data-v="wail">Wail</button><button data-v="yelp">Yelp</button><button data-v="hilo">İki ses</button></div>
   <div data-k="diger"><button data-v="havali">Havalı korna</button><button data-v="anons">📢 Anons</button><button data-v="kapat">Kapat</button></div></div>
- <div id="yaya-dugme" class="gizli"><button id="kos">KOŞ</button><button id="zipla">ZIPLA</button></div>
+ <div id="yaya-dugme" class="gizli"><button id="kos">KOŞ</button><button id="silah-ac" class="gizli">EKİPMAN</button><button id="zipla">ZIPLA</button></div>
  <button id="inbin" class="gizli"></button>
  <div id="gorev" class="gizli"></div>
  <div id="cagri" class="kart gizli"></div>
@@ -92,7 +93,7 @@ dunya.akis(sim.motor.x, sim.motor.z, true);
 }
 
 // ---------------- durum ----------------
-type Mod = 'menu' | 'oyun' | 'durak' | 'harita' | 'sonuc' | 'form' | 'kamera';
+type Mod = 'menu' | 'oyun' | 'durak' | 'harita' | 'sonuc' | 'form' | 'kamera' | 'nisan';
 let donduruldu = false, mod: Mod = 'menu', vardiyaModu = false, vardiyaSonuc: any[] = [], sonGorev = 0, gpsHedef: Nokta | null = null, gps: Nokta[] | undefined, gpsT = 0, kaskKam = false;
 const giris = { gaz: 0, fren: 0, yon: 0, sert: false, kos: false, yakala: false, arka: false, ix: 0, iz: 0, kam: 0 };
 const tus = new Set<string>();
@@ -277,6 +278,7 @@ tik('cakar', () => { ses.cal('anahtar'); sim.cakar = !sim.cakar; if (!sim.cakar)
 tik('telsiz', () => { const sk = $('sokak').textContent || 'ara sokak'; telsizleKonus(`Merkez, Yunus 01. ${sk} mevkiindeyim.`, 'Yunus 01, anlaşıldı. Devam edin.'); });
 tik('destek', () => destekMenusu());
 tik('telefon-ac', () => telefonAc());
+tik('silah-ac', () => silahAc());
 tik('kumanda-ac', () => { $('kumanda').classList.toggle('gizli'); kumandaCiz(); });
 $('menu-ac').addEventListener('click', () => duraklat());
 tik('korna-hizli', () => sim.korna());
@@ -295,6 +297,7 @@ addEventListener('keydown', (e) => {
     else if (e.code === 'KeyG') destekMenusu();
     else if (e.code === 'KeyF') inBinIste();
     else if (e.code === 'KeyP') telefonAc();
+    else if (e.code === 'KeyX' && sim.yayaModu) silahAc();
     else if (e.code === 'Space') { if (sim.yayaModu) ziplaIste = true; }
     else if (e.code === 'KeyC') { kaskKam = !kaskKam; yorunge = kamPitch = 0; }
     else if (e.code === 'KeyM') tamHarita();
@@ -513,7 +516,7 @@ function esle(dt: number) {
   // boştayken başını yakındaki sese çevirir
   let bak: [number, number] | null = hedef ? [hedef.x, hedef.z] : null;
   if (!bak && sim.yayaModu) { let d = 9; for (const a of sim.trafik.araclar) { const u = uzak(a.x, a.z, ben.x, ben.z); if (u < d && a.v > 2) { d = u; bak = [a.x, a.z]; } } }
-  polisler.guncelle(dt, { fren: giris.fren > 0 || giris.sert ? 1 : 0, gaz: sim.motor.gazY, bakis: hedef ? aciFark(Math.atan2(hedef.x - m.x, hedef.z - m.z), m.a) : 0, gizle: kaskKam && !sim.yayaModu && !sim.gecis && mod !== 'menu', gece: dunya.geceMi, parlaklik: A.parlaklik, bakHedef: bak });
+  polisler.guncelle(dt, { fren: giris.fren > 0 || giris.sert ? 1 : 0, gaz: sim.motor.gazY, bakis: hedef ? aciFark(Math.atan2(hedef.x - m.x, hedef.z - m.z), m.a) : 0, gizle: (kaskKam && !sim.yayaModu && !sim.gecis && mod !== 'menu') || mod === 'nisan' || (mod === 'kamera' && sim.yayaModu), gece: dunya.geceMi, parlaklik: A.parlaklik, bakHedef: bak });
   // destek sireni
   let sm = 1e9, sy = 0;
   for (const e of sim.destek.liste) if (e.durum === 'yolda') { const d = uzak(e.arac.x, e.arac.z, ben.x, ben.z); if (d < sm) { sm = d; sy = Math.sin(aciFark(kamA, Math.atan2(e.arac.x - ben.x, e.arac.z - ben.z))); } }
@@ -567,6 +570,9 @@ const telefon = new Telefon({
   kapat: () => devam(),
 });
 function telefonAc() { if (mod !== 'oyun') return; if (!telefon.kullanilabilir()) return sim.mesaj('Sistem', 'Telefon için dur ya da motordan in.'); telefon.ana(); }
+
+const silah = new Silah({ sim, ses, sahne, katman: $('katman'), ac: () => { mod = 'nisan'; girisSifirla(); goster(false); }, kapat: () => devam() });
+function silahAc() { if (mod !== 'oyun') return; const n = silah.engel(); if (n) return sim.mesaj('Sistem', n); silah.ac(); }
 
 // ---------------- kamera ----------------
 let kamA = sim.motor.a, sarsinti = 0, kamIvme = 0, onceV = 0, kamYatis = 0;
@@ -721,6 +727,7 @@ function hud(dt: number) {
   if (!$('kumanda').classList.contains('gizli')) { if (sim.yayaModu) $('kumanda').classList.add('gizli'); else kumandaCiz(); }
   $('kumanda-ac').classList.toggle('gizli', sim.yayaModu);
   $('yaya-dugme').classList.toggle('gizli', !yaya);
+  $('silah-ac').classList.toggle('gizli', !yaya || !!silah.engel());
   $('ust-sag').classList.toggle('yaya', sim.yayaModu);
   $('korna-hizli').classList.toggle('gizli', sim.yayaModu);
   $('gosterge').classList.toggle('yaya', yaya);
@@ -768,7 +775,7 @@ function dongu(simdi: number) {
   let dt = (simdi - once) / 1000; once = simdi;
   if (dt > 0.25) dt = 0.25;
   if (dt > 0) fps += (1 / dt - fps) * 0.05;
-  const calisiyor = mod === 'oyun' || mod === 'menu' || mod === 'kamera';
+  const calisiyor = mod === 'oyun' || mod === 'menu' || mod === 'kamera' || mod === 'nisan';
   if (calisiyor) {
     girisOku();
     birikim += dt;
@@ -786,6 +793,7 @@ function dongu(simdi: number) {
     if (n >= 8) birikim = 0;
     const p = sim.yayaModu ? sim.yaya : sim.motor;
     if (mod === 'kamera') telefon.yerlestir();
+    silah.adim(dt, mod === 'nisan');
     dunya.gece(!!(sim.gorev?.t.gece && sim.gorev.durum !== 'cagri'));
     if (mod !== 'durak') canli.adim(dt, { x: p.x, z: p.z, v: sim.yayaModu ? sim.yaya.v : Math.abs(sim.motor.v), siren: sim.siren }, A.kalite === 'dusuk');
     if ((akisT -= dt) <= 0) { akisT = 0.15; dunya.akis(p.x, p.z); }
@@ -796,6 +804,7 @@ function dongu(simdi: number) {
     zaman.value = sim.t; cizer.info.reset();
     if (mod === 'oyun') { lastikIzi(); kaliteBak(dt); }
     if (mod === 'kamera') cizer.render(sahne, telefon.kamera);
+    else if (mod === 'nisan') cizer.render(sahne, silah.kamera);
     else if (A.kalite === 'dusuk') cizer.render(sahne, kamera);
     else son.ciz(cizer, sahne, kamera, mod === 'oyun' && A.bulanik && !sim.yayaModu ? sinirla((Math.abs(sim.motor.v) - 10) / 24, 0, 1) * 0.085 : 0, dunya.geceMi);
   }
@@ -805,4 +814,4 @@ cizer.info.autoReset = false;
 $('katman').innerHTML = '';
 ayarUygula(); anaMenu(); boyut();
 requestAnimationFrame(dongu);
-(window as any).__oyun = { ses, telefon, telefonAc, sim, dunya, cizer, canli, polisler, kamera, get mod() { return mod; }, basla };
+(window as any).__oyun = { ses, telefon, telefonAc, silah, silahAc, sim, dunya, cizer, canli, polisler, kamera, get mod() { return mod; }, basla };

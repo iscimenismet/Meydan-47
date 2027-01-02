@@ -1,0 +1,67 @@
+// Tarayıcıda: hatalı park fotoğrafı ve tutanak akışı (geçersiz ve geçerli), ekipman kısıtları.
+import { chromium } from 'playwright';
+const SP = process.env.CIKTI || 'dist';
+const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+let kalan = 0;
+const bak = (ad, ok, ek = '') => { console.log(ok ? 'GEÇTİ' : 'KALDI', ad, ek); if (!ok) kalan++; };
+const c = await b.newContext({ viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true });
+const s = await c.newPage(); const hata = []; s.on('pageerror', (e) => hata.push(e.message));
+await s.goto('file://' + new URL('../dist/yunus01.html', import.meta.url).pathname);
+await s.waitForFunction(() => window.__oyun, null, { timeout: 120000 });
+await s.getByText('Serbest devriye').tap(); await s.waitForTimeout(1500);
+const kare = () => s.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+const park = await s.evaluate(() => {
+  const o = window.__oyun, { sim } = o; sim.iptal(); sim.secili = sim.gorevler.findIndex((g) => g.id === 'park'); sim.cagriBekle = 0; sim.adim(1 / 60, { gaz: 0, fren: 0, yon: 0, sert: false }); sim.kabul();
+  const p = sim.gorev.olay.park, a = p.arac;
+  // aracın arkasında, hafif yolda dur
+  sim.motor.x = a.x - Math.sin(a.a) * 7.5 + Math.cos(a.a) * 1.2; sim.motor.z = a.z - Math.cos(a.a) * 7.5 - Math.sin(a.a) * 1.2; sim.motor.a = a.a; sim.motor.v = 0;
+  return { plaka: a.ozel.plaka, ihlal: p.ihlal };
+});
+await s.waitForTimeout(1500);
+await s.locator('#telefon-ac').tap();
+bak('telefon dururken açılır, 5 uygulama', (await s.locator('#telefon .uygulama button').count()) === 5);
+await s.screenshot({ path: `${SP}/t-telefon.png` });
+// geçersiz fotoğraf: ters yöne bak
+await s.locator('#t-kamera').tap(); await kare();
+await s.evaluate(() => { const o = window.__oyun, a = o.sim.parklar.at(-1).arac, m = o.sim.motor; o.telefon.bakNokta(m.x * 2 - a.x, m.z * 2 - a.z); });
+await kare(); await s.locator('#k-cek').tap(); await kare();
+bak('araca bakmayan karede tutanak açılmaz', (await s.locator('#t-onay').count()) === 0, await s.locator('#telefon p').first().textContent());
+await s.locator('#t-tekrar').tap(); await kare();
+await s.evaluate(() => { const o = window.__oyun, p = o.sim.gorev.olay.park, a = p.arac; o.telefon.bakNokta((a.x + p.tabela[0]) / 2, (a.z + p.tabela[1]) / 2, 1.1); });
+await kare(); await s.screenshot({ path: `${SP}/t-kamera.png` });
+await s.locator('#k-cek').tap(); await kare();
+const durum = await s.locator('#telefon p').first().textContent();
+bak('plaka ve tabela karedeyken okunur', /✔ okunuyor.*✔ görünüyor/.test(durum), durum);
+await s.screenshot({ path: `${SP}/t-onizleme.png` });
+await s.locator('#t-onay').tap();
+bak('plaka seçmeden onaylanmaz', (await s.locator('#t-hata').textContent()).length > 0);
+await s.locator(`#t-plakalar button[data-p="${park.plaka}"]`).tap();
+const yanlis = park.ihlal === 'gecit' ? 'durak' : 'gecit';
+await s.locator(`#t-turler button[data-v="${yanlis}"]`).tap(); await s.locator('#t-onay').tap();
+bak('yanlış ihlal türü reddedilir', /uyuşmuyor/.test(await s.locator('#t-hata').textContent()));
+await s.locator(`#t-turler button[data-v="${park.ihlal}"]`).tap(); await s.locator('#t-onay').tap();
+await s.getByText('Tutanak kesildi').waitFor({ timeout: 20000 });
+bak('doğru delille tutanak kesilir', true);
+await s.screenshot({ path: `${SP}/t-makbuz.png` });
+await s.locator('#t-tamam').tap(); await s.waitForTimeout(1500);
+bak('görev tutanakla tamamlanır', await s.evaluate(() => window.__oyun.mod === 'sonuc'), await s.evaluate(() => window.__oyun.mod));
+await s.screenshot({ path: `${SP}/t-sonuc.png` });
+await s.getByText('Devriyeye dön').tap(); await s.waitForTimeout(500);
+await s.locator('#telefon-ac').tap(); await s.locator('#t-gecmis').tap(); await s.locator('.makbuz').first().waitFor({ timeout: 10000 }).catch(() => {});
+bak('geçmişte fotoğraflı tutanak var', (await s.locator('.makbuz img').count()) === 1);
+await s.locator('#t-geri').tap(); await s.locator('#t-kapat').tap();
+// ekipman
+await s.evaluate(() => { const { sim, silah } = window.__oyun; sim.motor.v = 0; sim.inBin(); sim.yaya.x = silah.hedef.x + 40; sim.yaya.z = silah.hedef.z + 40; });
+await s.waitForTimeout(600);
+bak('tehdit yokken ekipman düğmesi görünmez', await s.locator('#silah-ac').isHidden());
+await s.evaluate(() => { const { sim, silah } = window.__oyun, h = silah.hedef; sim.yayaSayi = 0; sim.yayalar.liste.length = 0; sim.yaya.x = h.x + Math.sin(h.a) * 6; sim.yaya.z = h.z + Math.cos(h.a) * 6; });
+await s.waitForTimeout(800);
+await s.locator('#silah-ac').tap(); await kare(); await s.waitForTimeout(300);
+await s.screenshot({ path: `${SP}/t-nisan.png` });
+const ates = await s.evaluate(() => { const { silah, sim } = window.__oyun; sim.yayalar.liste.length = 0; const ilk = silah.ates(); const h = silah.hedef, y = sim.yaya; sim.yayalar.liste.push({ id: 999, x: (y.x + h.x) / 2, z: (y.z + h.z) / 2, a: 0, v: 0, e: 0, yon: 1, s: 0, taraf: 1, bekle: 99, gecis: null, yolda: false, renk: 1, kacis: 0 }); const engel = silah.ates(); sim.yayalar.liste.pop(); for (let i = 0; i < 20; i++) silah.ates(); const bos = silah.mermi; silah.doldur(); silah.adim(2, true); return { ilk, engel, bos, dolu: silah.mermi }; });
+bak('eğitim hedefine isabet, sivil hattında ateş engeli, şarjör ve doldurma', ates.ilk === 'isabet' && ates.engel === 'engel' && ates.bos === 0 && ates.dolu === 12, JSON.stringify(ates));
+await s.waitForTimeout(300); await s.screenshot({ path: `${SP}/t-isabet.png` });
+await s.locator('#s-birak').tap(); await s.waitForTimeout(300);
+bak('kılıfa koyunca oyuna dönülür', await s.evaluate(() => window.__oyun.mod === 'oyun'));
+bak('konsol hatası yok', !hata.length, hata.join(';'));
+await b.close(); process.exit(kalan ? 1 : 0);
