@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Kırmızı Alarm</title>
+<meta name="claude:search" content="Kırmızı Alarm, tarayıcıda dokunarak oynanan 3B askerî üs komutanı prototipi. Oyuncu üste yürür, kuş bakışından bina kurar, araç kullanır ve acil durum görevlerine ekip gönderir. Koyu renkli sade arayüzlü bir yönetim ve simülasyon oyunu.">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#0d181a;color:#f5f1dc;font:16px/1.4 -apple-system,system-ui,sans-serif;
+  touch-action:none;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#canvas{position:fixed;inset:0;display:block;outline:none;touch-action:none}
+.ortu{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:14px;padding:24px;text-align:center;background:#0d181a}
+.ortu[hidden]{display:none}
+#dik{display:none;z-index:2}
+@media (orientation:portrait) and (pointer:coarse){#dik{display:flex}}
+h1{margin:0;font-size:34px;letter-spacing:2px}
+p{margin:0;max-width:36em}
+#cubuk{height:10px;width:min(360px,80vw);border-radius:5px;background:#26393c;overflow:hidden}
+#dolu{height:100%;width:0;background:#edb456}
+button{display:none;min-height:52px;padding:0 24px;border:0;border-radius:8px;background:#edb456;color:#17263a;font:700 18px -apple-system,system-ui,sans-serif}
+button.ac{display:block}
+</style>
+</head>
+<body>
+<canvas id="canvas" tabindex="0"></canvas>
+<div class="ortu" id="kapak">
+  <h1>KIRMIZI ALARM</h1>
+  <p id="yazi" role="status">Oyun yükleniyor…</p>
+  <div id="cubuk"><div id="dolu"></div></div>
+  <button id="tus" type="button">Yeniden aç</button>
+</div>
+<div class="ortu" id="dik"><h1>Telefonu yan çevir</h1><p>Oyun yatay ekranda oynanır.</p></div>
+<script>
+// iPhone 3 kat çözünürlüklü; 2 katta çizmek işlemciyi belirgin rahatlatır.
+{
+  const gercek = window.devicePixelRatio || 1;
+  try { Object.defineProperty(window, 'devicePixelRatio', { configurable: true, get: () => Math.min(gercek, 2) }); } catch (e) {}
+}
+</script>
+<script src="index.js"></script>
+<script>
+{
+  const $ = (i) => document.getElementById(i);
+  const MOTOR = @MOTOR@, PAKET = @PAKET@;   // açılmış boyutlar (bayt)
+  function dur(yazi) {
+    $('kapak').hidden = false;
+    $('cubuk').style.display = 'none';
+    $('yazi').textContent = yazi;
+    $('tus').className = 'ac';
+  }
+  $('tus').addEventListener('click', () => location.reload());
+  // Motor gzip'li durur (motor.bin); Godot index.wasm istediğinde burada açılıp verilir.
+  const asil = window.fetch.bind(window);
+  window.fetch = async (girdi, ayar) => {
+    const ad = String(girdi && girdi.url || girdi).split('?')[0].split('/').pop();
+    if (ad === 'index.pck') return asil('oyun.bin', ayar);
+    if (ad !== 'index.wasm') return asil(girdi, ayar);
+    const y = await asil('motor.bin', ayar);
+    if (!y.ok) return y;
+    return new Response(y.body.pipeThrough(new DecompressionStream('gzip')), { headers: { 'Content-Type': 'application/wasm' } });
+  };
+  const c = $('canvas');
+  c.addEventListener('contextmenu', (e) => e.preventDefault());
+  c.addEventListener('webglcontextlost', () => dur('Oyun arka planda kapandı. Yeniden açınca kaydından sürer.'));
+  for (const t of ['gesturestart', 'dblclick']) document.addEventListener(t, (e) => e.preventDefault());
+  if (typeof DecompressionStream === 'undefined') dur('Bu oyun için iOS 16.4 veya daha yenisi gerekiyor.');
+  else if (typeof Engine === 'undefined' || !Engine.isWebGLAvailable(2)) dur('Bu tarayıcı 3B grafikleri açamadı. Safari’de açmayı dene.');
+  else {
+    const oyun = new Engine({
+      canvas: c, executable: 'index', args: [], canvasResizePolicy: 2, focusCanvas: true, experimentalVK: false,
+      gdextensionLibs: [], fileSizes: { 'index.wasm': MOTOR, 'index.pck': PAKET },
+      onExit: () => dur('Oyundan çıktın.'),
+    });
+    oyun.startGame({
+      onProgress: (n, t) => {
+        const y = Math.min(100, Math.round(100 * n / (t || MOTOR + PAKET)));
+        $('dolu').style.width = y + '%';
+        $('yazi').textContent = y < 100 ? 'Oyun yükleniyor… %' + y : 'Hazırlanıyor…';
+      },
+    }).then(() => { $('kapak').hidden = true; c.focus(); },
+      (h) => { console.error(h); dur('Oyun açılamadı: ' + (h && h.message || h)); });
+  }
+}
+</script>
+</body>
+</html>

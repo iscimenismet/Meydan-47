@@ -1,8 +1,12 @@
 extends Node3D
 ## Bir personel: hedefe yürür, animasyon değiştirir, komutana selam verir.
+## Yakın plan modeli olan tiplerde kameraya göre model değiştirir.
 
 const DONGU := ["Idle", "Walk", "Run", "Sprint", "March", "Carry", "Talk"]
+const YAKIN := 12.0          # bu mesafeden yakında ayrıntılı model
+const UZAK := 15.0           # bu mesafeden uzakta sade model
 
+var tur := "asker"
 var rota: Array = []          # devriye noktaları (Vector3)
 var sira := 0
 var bekleme := "Idle"         # durunca oynayan klip
@@ -11,24 +15,52 @@ var hiz := 1.4
 var ictima = null             # alarmda gidilecek nokta
 var selam := 0.0              # selamın kalan süresi
 var selam_arasi := 0.0
-var _oyuncu: AnimationPlayer
+var yakinda := false
+var _modeller: Array = []     # [uzak] ya da [uzak, yakın]
+var _oyuncular: Array = []
 var _klip := ""
 
-func kur(model: Node3D) -> void:
-	add_child(model)
-	_oyuncu = model.find_children("*", "AnimationPlayer", true, false)[0]
-	for ad in DONGU:
-		_oyuncu.get_animation(ad).loop_mode = Animation.LOOP_LINEAR
+func kur(model: Node3D, yakin_model: Node3D = null) -> void:
+	for m in [model, yakin_model]:
+		if m == null:
+			continue
+		add_child(m)
+		var o: AnimationPlayer = m.find_children("*", "AnimationPlayer", true, false)[0]
+		for ad in DONGU:
+			o.get_animation(ad).loop_mode = Animation.LOOP_LINEAR
+		m.visible = _modeller.is_empty()
+		o.active = m.visible
+		_modeller.append(m)
+		_oyuncular.append(o)
 	oyna("Idle")
+
+func ayrinti(kamera: Vector3) -> void:
+	if _modeller.size() < 2:
+		return
+	var d := kamera.distance_to(global_position + Vector3(0, 1, 0))
+	var yeni := d < (UZAK if yakinda else YAKIN)
+	if yeni == yakinda:
+		return
+	yakinda = yeni
+	var eski: AnimationPlayer = _oyuncular[int(not yeni)]
+	var o: AnimationPlayer = _oyuncular[int(yeni)]
+	var an := eski.current_animation_position if eski.current_animation != "" else 0.0
+	_modeller[0].visible = not yeni
+	_modeller[1].visible = yeni
+	o.active = true
+	o.play(_klip)
+	o.seek(an, true)
+	eski.active = false
 
 func oyna(ad: String) -> void:
 	if ad == _klip:
 		return
 	_klip = ad
-	_oyuncu.play(ad, 0.25)
+	var o: AnimationPlayer = _oyuncular[int(yakinda)]
+	o.play(ad, 0.25)
 
 func selam_ver() -> void:
-	selam = _oyuncu.get_animation("Salute").length
+	selam = _oyuncular[0].get_animation("Salute").length
 	selam_arasi = 20.0
 	_klip = ""
 	oyna("Salute")
@@ -56,7 +88,7 @@ func adimla(dt: float) -> void:
 			oyna("Idle")
 			don(Vector3(0, 0, 1), dt)
 		return
-	var v := 3.6 if ictima != null else hiz
+	var v := 5.0 if ictima != null else hiz
 	position += fark.normalized() * minf(v * dt, fark.length())
 	don(fark, dt)
 	oyna("Run" if ictima != null else yuru)

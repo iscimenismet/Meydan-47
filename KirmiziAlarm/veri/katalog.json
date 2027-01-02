@@ -133,98 +133,98 @@
   ]
  },
  "Bina/Atolye.glb": {
-  "triangles": 6432,
+  "triangles": 2456,
   "clips": [
    "ShutterOpen",
    "ShutterClose"
   ]
  },
  "Bina/Depo.glb": {
-  "triangles": 3766,
+  "triangles": 2456,
   "clips": [
    "ShutterOpen",
    "ShutterClose"
   ]
  },
  "Bina/Garaj.glb": {
-  "triangles": 3374,
+  "triangles": 2456,
   "clips": [
    "ShutterOpen",
    "ShutterClose"
   ]
  },
  "Bina/Guvenlik.glb": {
-  "triangles": 2828,
+  "triangles": 1636,
   "clips": [
    "DoorOpen",
    "DoorClose"
   ]
  },
  "Bina/Hangar.glb": {
-  "triangles": 5874,
+  "triangles": 3680,
   "clips": [
    "ShutterOpen",
    "ShutterClose"
   ]
  },
  "Bina/Itfaiye.glb": {
-  "triangles": 2582,
+  "triangles": 2456,
   "clips": [
    "ShutterOpen",
    "ShutterClose"
   ]
  },
  "Bina/Kantin.glb": {
-  "triangles": 2302,
+  "triangles": 2128,
   "clips": [
    "DoorOpen",
    "DoorClose"
   ]
  },
  "Bina/Kogus.glb": {
-  "triangles": 13298,
+  "triangles": 10132,
   "clips": [
    "DoorOpen",
    "DoorClose"
   ]
  },
  "Bina/Komuta.glb": {
-  "triangles": 5274,
+  "triangles": 2556,
   "clips": [
    "DoorOpen",
    "DoorClose"
   ]
  },
  "Bina/KopekMerkezi.glb": {
-  "triangles": 4428,
+  "triangles": 2128,
   "clips": [
    "DoorOpen",
    "DoorClose"
   ]
  },
  "Bina/Muhabere.glb": {
-  "triangles": 5898,
+  "triangles": 2448,
   "clips": [
    "DoorOpen",
    "DoorClose"
   ]
  },
  "Bina/Revir.glb": {
-  "triangles": 6532,
+  "triangles": 6100,
   "clips": [
    "DoorOpen",
    "DoorClose"
   ]
  },
  "Bina/Terminal.glb": {
-  "triangles": 3692,
+  "triangles": 2128,
   "clips": [
    "DoorOpen",
    "DoorClose"
   ]
  },
  "Bina/Yemekhane.glb": {
-  "triangles": 2634,
+  "triangles": 2128,
   "clips": [
    "DoorOpen",
    "DoorClose"
@@ -476,7 +476,7 @@
   ]
  },
  "Karakter/Piyade.glb": {
-  "triangles": 13476,
+  "triangles": 15868,
   "clips": [
    "Idle",
    "Walk",

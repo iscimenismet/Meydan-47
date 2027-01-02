@@ -9,7 +9,7 @@ func _post_import(sahne: Node) -> Object:
 	return sahne
 
 func _duz_mu(m: Material) -> bool:
-	return m is BaseMaterial3D and not ResourceLoader.exists("res://malzeme/%s.tres" % m.resource_name) \
+	return m is BaseMaterial3D and m.albedo_texture == null and not ResourceLoader.exists("res://malzeme/%s.tres" % m.resource_name) \
 		and m.transparency == BaseMaterial3D.TRANSPARENCY_DISABLED and not m.emission_enabled
 
 func _birlestir(eski: Mesh) -> ArrayMesh:
