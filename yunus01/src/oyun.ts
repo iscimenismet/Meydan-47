@@ -242,11 +242,18 @@ function telsizleKonus(soru: string, cevap: string, sonra?: () => void) {
   if (ok) { setTimeout(() => { sim.ses('telsiz'); soyle(); }, 1100); }
   return ok;
 }
+let sonEkip: EkipTuru = 'polis';
+/** Sürerken tek dokunuş: olay varsa son uygun ekibi çağırır, yoksa durum bildirir. */
+function tekTelsiz() {
+  const sk = $('sokak').textContent || 'ara sokak', tur: EkipTuru = ozelGerekli(sim) ? 'ozel' : sonEkip, E = EKIPLER[tur];
+  if (!sim.yayaModu && Math.abs(sim.motor.v) > 3 && (sim.gorev || sim.kacak) && !sim.destek.liste.some((e) => e.tur === tur && e.durum !== 'ayriliyor')) return telsizleKonus(E.iste, E.cevap, () => sim.destek.cagir(tur));
+  return telsizleKonus(`Merkez, Yunus 01. ${sk} mevkiindeyim.`, 'Yunus 01, anlaşıldı. Devam edin.');
+}
 function destekMenusu(ac = $('destek-liste').classList.contains('gizli')) {
   const k = $('destek-liste'); k.classList.toggle('gizli', !ac); if (!ac) return;
   k.innerHTML = '';
   const ekle = (ad: string, f: () => void) => { const b = document.createElement('button'); b.textContent = ad; b.addEventListener('pointerdown', (e) => { e.preventDefault(); destekMenusu(false); f(); }); k.appendChild(b); };
-  for (const [tur, E] of Object.entries(EKIPLER)) if (tur !== 'ozel') ekle(`${E.ad} çağır`, () => telsizleKonus(E.iste, E.cevap, () => sim.destek.cagir(tur as EkipTuru)));
+  for (const [tur, E] of Object.entries(EKIPLER)) if (tur !== 'ozel') ekle(`${E.ad} çağır`, () => telsizleKonus(E.iste, E.cevap, () => { sonEkip = tur as EkipTuru; sim.destek.cagir(sonEkip); }));
   // Özel Harekât kısa bir gerekçe ister; doğrulanmamış gerekçeyle yönlendirilmez
   ekle('Özel Harekât iste…', () => {
     destekMenusu(true); k.innerHTML = '';
@@ -275,7 +282,7 @@ const tik = (id: string, f: () => void) => { $(id).addEventListener('pointerdown
 tik('siren', sirenDegistir);
 tik('siren-gaz', () => { if (sim.siren) sirenDegistir(); });
 tik('cakar', () => { ses.cal('anahtar'); sim.cakar = !sim.cakar; if (!sim.cakar) sim.siren = false; polisler.dugme = 1; });
-tik('telsiz', () => { const sk = $('sokak').textContent || 'ara sokak'; telsizleKonus(`Merkez, Yunus 01. ${sk} mevkiindeyim.`, 'Yunus 01, anlaşıldı. Devam edin.'); });
+tik('telsiz', () => { tekTelsiz(); });
 tik('destek', () => destekMenusu());
 tik('telefon-ac', () => telefonAc());
 tik('silah-ac', () => silahAc());
@@ -297,7 +304,7 @@ addEventListener('keydown', (e) => {
     else if (e.code === 'KeyG') destekMenusu();
     else if (e.code === 'KeyF') inBinIste();
     else if (e.code === 'KeyP') telefonAc();
-    else if (e.code === 'KeyX' && sim.yayaModu) silahAc();
+    else if (e.code === 'KeyZ' && sim.yayaModu) silahAc();
     else if (e.code === 'Space') { if (sim.yayaModu) ziplaIste = true; }
     else if (e.code === 'KeyC') { kaskKam = !kaskKam; yorunge = kamPitch = 0; }
     else if (e.code === 'KeyM') tamHarita();
@@ -389,7 +396,7 @@ function guvenliKonum() {
 function kontroller() {
   katman(`<h2>Kontroller</h2><p><b>Telefon:</b> Sol altta parmağını sağa-sola kaydır. Sağda GAZ ve FREN. Durunca FREN’i basılı tutarsan motor geri gider. Mavi düğme o an yapılabilecek işi gösterir. Gazdaki parmağını yukarı kaydırırsan siren açılır/kapanır; açıkken gazın yanındaki küçük düğme de kapatır.</p>
   <p><b>Yaya:</b> Sol altta sanal çubuk, sağda KOŞ ve ZIPLA. Ekranın boş yerini sürükleyerek kamerayı çevir.</p>
-  <p><b>Bilgisayar:</b> WASD hareket, Shift koşma, Boşluk atlama (motorda sert fren), F bin/in, R etkileşim, T telsiz, G destek, C kamera, H korna, E siren, Q çakar, V dur ihtarı, B arkaya bak, M harita, Esc menü, Enter kabul, X aktar.</p>
+  <p><b>Bilgisayar:</b> WASD hareket, Shift koşma, Boşluk atlama (motorda sert fren), F bin/in, R etkileşim, T telsiz, G destek, C kamera, H korna, E siren, Q çakar, V dur ihtarı, B arkaya bak, M harita, Esc menü, Enter kabul, X aktar, P telefon, Z ekipman (yayayken). Ayarlarda “Hareketi azalt” kamera yatışını, sarsıntıyı ve hız bulanıklığını kapatır.</p>
   <p><b>Durdurma:</b> Aracı “Kontrol et” ile doğrula, “Dur” anonsu ver, 7–27 m arkasında görüşü koru. Yeşil çubuk dolunca teslim olur; yanında dur ve teslim al.</p>`);
   dugmeler([['Geri', duraklatEkran]]);
 }
@@ -398,7 +405,7 @@ function ayarlar(geri: () => void) {
   const kutu = (k: string, ad: string) => `<label>${ad}<input type="checkbox" data-k="${k}" ${(A as any)[k] ? 'checked' : ''}></label>`;
   katman(`<h2>Ayarlar</h2>
   <label>Görüntü kalitesi<select data-k="kalite">${[['dusuk', 'Düşük'], ['orta', 'Orta'], ['yuksek', 'Yüksek']].map(([v, a]) => `<option value="${v}" ${A.kalite === v ? 'selected' : ''}>${a}</option>`).join('')}</select></label>
-  ${kaydir('hassasiyet', 'Direksiyon hassasiyeti', 0.5, 1.8, 0.1)}${kaydir('olcek', 'Düğme boyutu', 0.85, 1.25, 0.05)}${kutu('solak', 'Solak düzeni')}${kutu('ikili', 'İki düğmeli direksiyon')}${kutu('otoGaz', 'Otomatik gaz yardımı')}${kutu('kaydirSiren', 'Gazda yukarı kaydırınca siren')}${kaydir('kaydirEsik', 'Kaydırma mesafesi', 24, 70, 2)}${kutu('otoSiren', 'Takip başlayınca siren açılsın')}${kutu('konusma', 'Sesli telsiz konuşması')}${kutu('sarsinti', 'Kamera sarsıntısı')}${kutu('bulanik', 'Hız bulanıklığı')}${kutu('otoKalite', 'Kaliteyi otomatik ayarla')}
+  ${kaydir('hassasiyet', 'Direksiyon hassasiyeti', 0.5, 1.8, 0.1)}${kaydir('olcek', 'Düğme boyutu', 0.85, 1.25, 0.05)}${kutu('solak', 'Solak düzeni')}${kutu('ikili', 'İki düğmeli direksiyon')}${kutu('otoGaz', 'Otomatik gaz yardımı')}${kutu('kaydirSiren', 'Gazda yukarı kaydırınca siren')}${kaydir('kaydirEsik', 'Kaydırma mesafesi', 24, 70, 2)}${kutu('otoSiren', 'Takip başlayınca siren açılsın')}${kutu('konusma', 'Sesli telsiz konuşması')}${kutu('azHareket', 'Hareketi azalt')}${kutu('sarsinti', 'Kamera sarsıntısı')}${kutu('bulanik', 'Hız bulanıklığı')}${kutu('otoKalite', 'Kaliteyi otomatik ayarla')}
   ${kaydir('parlaklik', 'Çakar parlaklığı', 0.2, 1, 0.1)}${kaydir('motor', 'Motor sesi', 0, 1, 0.1)}${kaydir('siren', 'Siren sesi', 0, 1, 0.1)}${kaydir('telsiz', 'Telsiz sesi', 0, 1, 0.1)}${kaydir('ortam', 'Ortam sesi', 0, 1, 0.1)}${kaydir('siklik', 'Çağrı arası (sn)', 15, 180, 15)}${kutu('ayik', 'Hata ayıklama bilgisi')}
   <p class="atif">Dokular ve gökyüzü: Poly Haven (CC0). Harita verisi ${(veri as any).bilgi.tarih.slice(0, 10)} tarihli OpenStreetMap kesitidir. Bina oturumlarının bir bölümü, işletme adları, plakalar ve araçlar kurgusaldır.</p>${ATIF}`);
   for (const e of $('katman').querySelectorAll<HTMLInputElement>('[data-k]')) e.oninput = () => { const k = e.dataset.k!; (A as any)[k] = e.type === 'checkbox' ? e.checked : e.tagName === 'SELECT' ? e.value : +e.value; ayarUygula(); };
@@ -516,7 +523,7 @@ function esle(dt: number) {
   // boştayken başını yakındaki sese çevirir
   let bak: [number, number] | null = hedef ? [hedef.x, hedef.z] : null;
   if (!bak && sim.yayaModu) { let d = 9; for (const a of sim.trafik.araclar) { const u = uzak(a.x, a.z, ben.x, ben.z); if (u < d && a.v > 2) { d = u; bak = [a.x, a.z]; } } }
-  polisler.guncelle(dt, { fren: giris.fren > 0 || giris.sert ? 1 : 0, gaz: sim.motor.gazY, bakis: hedef ? aciFark(Math.atan2(hedef.x - m.x, hedef.z - m.z), m.a) : 0, gizle: (kaskKam && !sim.yayaModu && !sim.gecis && mod !== 'menu') || mod === 'nisan' || (mod === 'kamera' && sim.yayaModu), gece: dunya.geceMi, parlaklik: A.parlaklik, bakHedef: bak });
+  polisler.guncelle(dt, { fren: giris.fren > 0 || giris.sert ? 1 : 0, gaz: sim.motor.gazY, bakis: hedef ? aciFark(Math.atan2(hedef.x - m.x, hedef.z - m.z), m.a) : 0, kask: kaskKam && !sim.yayaModu && !sim.gecis && mod !== 'menu', gizle: mod === 'nisan' || (mod === 'kamera' && sim.yayaModu), gece: dunya.geceMi, parlaklik: A.parlaklik, bakHedef: bak });
   // destek sireni
   let sm = 1e9, sy = 0;
   for (const e of sim.destek.liste) if (e.durum === 'yolda') { const d = uzak(e.arac.x, e.arac.z, ben.x, ben.z); if (d < sm) { sm = d; sy = Math.sin(aciFark(kamA, Math.atan2(e.arac.x - ben.x, e.arac.z - ben.z))); } }
@@ -580,7 +587,7 @@ const kamP = new THREE.Vector3(), kamB = new THREE.Vector3(), kamBak = new THREE
 let kamGecis = 0, onceMod = false;
 function kameraAdim(dt: number) {
   const m = sim.motor, dik = innerHeight > innerWidth, hiz = Math.abs(m.v);
-  let fov = (dik ? 74 : 56) + Math.min(22, hiz * 0.68);
+  let fov = (dik ? 74 : 58) + (A.azHareket ? 0 : Math.min(dik ? 18 : 14, hiz * 0.6));
   if (mod === 'menu') {
     const a = m.a + Math.PI * 0.74 + Math.sin(performance.now() / 6500) * 0.35;
     fov = dik ? 58 : 44;
@@ -598,12 +605,12 @@ function kameraAdim(dt: number) {
     kamYatis += (m.yatis - kamYatis) * Math.min(1, dt * 6);
     const s = Math.sin(kamA), c = Math.cos(kamA);
     if (kaskKam && !sim.yayaModu && !gc) {
-      const ba = m.a + (giris.arka ? Math.PI : 0) + yorunge, yan = Math.sin(-kamYatis) * 1.45;
-      kamera.position.set(m.x - Math.sin(m.a) * 0.2 - Math.cos(m.a) * yan, 1.58 * Math.cos(kamYatis) - m.yunuslama * 0.6, m.z - Math.cos(m.a) * 0.2 + Math.sin(m.a) * yan);
-      kamera.lookAt(m.x + Math.sin(ba) * 12, 0.9 - m.yunuslama * 6 - kamPitch * 8, m.z + Math.cos(ba) * 12); kamera.rotateZ(kamYatis * 0.85); fov += 6;
+      const ba = m.a + (giris.arka ? Math.PI : 0) + yorunge, yan = Math.sin(-kamYatis) * 1.45, ger = 0.26;
+      kamera.position.set(m.x - Math.sin(m.a) * ger - Math.cos(m.a) * yan, 1.62 * Math.cos(kamYatis) - m.yunuslama * 0.6, m.z - Math.cos(m.a) * ger + Math.sin(m.a) * yan);
+      kamera.lookAt(m.x + Math.sin(ba) * 12, -1.6 - m.yunuslama * 6 - kamPitch * 8, m.z + Math.cos(ba) * 12); kamera.rotateZ(A.azHareket ? 0 : kamYatis * 0.25); fov += 6;
     } else {
       const yv = sim.yaya.v;
-      let geri = yayada ? (telsizde ? 2.2 : 3.2 + yv * 0.08) : (dik ? 4.0 : 3.35) + kamIvme + hiz * 0.012;
+      let geri = yayada ? (telsizde ? 2.2 : 3.2 + yv * 0.08) : 4.4 + (A.azHareket ? 0 : kamIvme + hiz * 0.008);
       const tam = geri, kutular = sim.kutular();
       // duvara ve araca girmez: öne gelir
       const dolu = (u: number) => !sim.yol.gorur(p.x, p.z, p.x - s * (u + 0.4), p.z - c * (u + 0.4)) || kutular.some((k) => k.en > 1.2 && daireKutu(p.x - s * u, p.z - c * u, 0.3, k));
@@ -618,10 +625,10 @@ function kameraAdim(dt: number) {
       if (kamGecis > 0) { kamGecis -= dt; const k = Math.min(1, dt * 5); kamera.position.lerp(kamP, k); kamBak.lerp(kamB, k); }
       else { kamera.position.copy(kamP); kamBak.copy(kamB); }
       kamera.lookAt(kamBak);
-      if (!yayada) kamera.rotateZ(kamYatis * 0.34);
+      if (!yayada && !A.azHareket) kamera.rotateZ(kamYatis * 0.25);
       if (yayada) fov = (dik ? 70 : 54) + yv * 1.6;
     }
-    if (A.sarsinti) {
+    if (A.sarsinti && !A.azHareket) {
       const t = sim.t;
       sarsinti = Math.max(sarsinti * Math.exp(-dt * 6), m.toparlan > 0 ? 0.14 : m.kaldirim && !sim.yayaModu ? Math.min(0.03, hiz / 450) : Math.max(0, hiz - 12) / 2600);
       kamera.position.x += Math.sin(t * 53) * Math.sin(t * 29) * sarsinti; kamera.position.y += Math.sin(t * 61 + 1) * sarsinti;
@@ -806,7 +813,7 @@ function dongu(simdi: number) {
     if (mod === 'kamera') cizer.render(sahne, telefon.kamera);
     else if (mod === 'nisan') cizer.render(sahne, silah.kamera);
     else if (A.kalite === 'dusuk') cizer.render(sahne, kamera);
-    else son.ciz(cizer, sahne, kamera, mod === 'oyun' && A.bulanik && !sim.yayaModu ? sinirla((Math.abs(sim.motor.v) - 10) / 24, 0, 1) * 0.085 : 0, dunya.geceMi);
+    else son.ciz(cizer, sahne, kamera, mod === 'oyun' && A.bulanik && !A.azHareket && !sim.yayaModu ? sinirla((Math.abs(sim.motor.v) - 10) / 24, 0, 1) * 0.085 : 0, dunya.geceMi);
   }
 }
 cizer.shadowMap.type = THREE.PCFShadowMap;

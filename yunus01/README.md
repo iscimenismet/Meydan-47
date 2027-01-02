@@ -94,7 +94,7 @@ kapatılabilir, mesafe ayarlanır); açıkken gazın yanındaki küçük düğme
 destek, kumanda, telefon, menü. Yayayken KOŞ, ZIPLA ve uygun yerde EKİPMAN.
 
 Klavye: WASD, Shift koşma, Boşluk atlama/sert fren, F in-bin, R etkileşim, E siren, Q çakar, H korna, V dur ihtarı,
-T telsiz, G destek, P telefon, X ekipman (yaya), C kask kamerası, B arkaya bak, M harita, Esc menü, Enter kabul.
+T telsiz, G destek, P telefon, Z ekipman (yaya), X aktar, C kask kamerası, B arkaya bak, M harita, Esc menü, Enter kabul.
 
 ## Görevler
 

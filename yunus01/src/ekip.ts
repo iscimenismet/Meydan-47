@@ -35,7 +35,7 @@ export class Polisler {
     this.koniler = new THREE.InstancedMesh(koni.geometry, koni.material as THREE.Material, 24); this.koniler.frustumCulled = false; this.koniler.count = 0; this.koniler.castShadow = true; sahne.add(this.koniler);
     this.isik = new CakarIsigi(sahne);
   }
-  guncelle(dt: number, d: { fren: number; gaz: number; bakis: number; gizle: boolean; gece: boolean; parlaklik: number; bakHedef: [number, number] | null }) {
+  guncelle(dt: number, d: { fren: number; gaz: number; bakis: number; gizle: boolean; kask: boolean; gece: boolean; parlaklik: number; bakHedef: [number, number] | null }) {
     const s = this.sim, m = s.motor, gc = s.gecis, A = 1;
     this.t += dt;
     const ivme = dt > 0 ? (m.v - this.onceV) / dt : 0; this.onceV = m.v;
@@ -94,6 +94,8 @@ export class Polisler {
     }
     b.kok.visible = y.kok.visible = !d.gizle;
     b.kaskKapali(!s.yayaModu || !!gc); y.kaskKapali(true);
+    // kask kamerası: sürücünün elleri, gidon ve gösterge görünür
+    if (d.kask) { b.basGoster(false); y.kok.visible = false; }
     this.ekipCiz(dt, d);
     this.sivilCiz(dt);
     this.koniCiz();

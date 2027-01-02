@@ -80,6 +80,8 @@ export class Karakter {
     const kapali = this.model.getObjectByName('basKapali'), acik = this.model.getObjectByName('bas');
     if (kapali && acik) { kapali.visible = v; acik.visible = !v; }
   }
+  /** Kask kamerasında kendi başı çizilmez. */
+  basGoster(v: boolean) { if (!v) { const a = this.model.getObjectByName('bas'), k = this.model.getObjectByName('basKapali'); if (a) a.visible = false; if (k) k.visible = false; } }
   private kemikNo(ad: string) { return this.kemik[this.is.no[ad]]; }
   private telsizYerlestir(elde: boolean) {
     this.elde = elde; const g = this.telsiz.g;
