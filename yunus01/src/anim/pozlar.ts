@@ -126,7 +126,7 @@ export const agirlikAktar = (t: number) => kare([[0, DURUS], [0.8, agirlik(1)], 
 export const kovala = (faz: number) => { const p = adimPozu(YURUYUS.Sprint, faz); p.bas = [-0.2, 0, 0]; p.parmakR = -0.7; return p; };
 
 // ---------------- motosiklet üstü ----------------
-export const GIDON = { eksenZ: 0.5, x: 0.338, y: 1.135, z: 0.29 };
+export const GIDON = { eksenZ: 0.5, x: 0.33, y: 1.095, z: 0.34 };
 export interface Surus { v: number; ivme: number; dire: number; fren: number; gaz: number; t: number; yatis: number; yerde: number; bak: number; titre: number; dugme: number; }
 export const SURUS_SIFIR: Surus = { v: 0, ivme: 0, dire: 0, fren: 0, gaz: 0, t: 0, yatis: 0, yerde: 0, bak: 0, titre: 0, dugme: 0 };
 /** Gidon dönüşüyle birlikte tutamağın yeri (dönüş açısı radyan, + sola). */
@@ -139,17 +139,17 @@ export function surucuPozu(d: Surus, gidonAci: number): Poz {
   const denge = hiz < 3 && !d.yerde ? sin(d.t * 3.1) * 0.035 : 0;
   const egil = 0.27 + hiz * 0.006 + Math.max(0, -ivme) * 0.14 - Math.max(0, ivme) * 0.07;
   const p = poz({
-    kalca: [-d.yatis * 0.09 + denge, 0.935 + bozuk * 0.6 + Math.abs(d.yatis) * 0.01, -0.33 + Math.max(0, -ivme) * 0.035 - Math.max(0, ivme) * 0.025],
+    kalca: [-d.yatis * 0.09 + denge, 0.885 + bozuk * 0.6 + Math.abs(d.yatis) * 0.01, -0.16 + Math.max(0, -ivme) * 0.035 - Math.max(0, ivme) * 0.025],
     kalcaR: [0.12, -d.dire * 0.08, d.yatis * 0.06], govde: [egil + bozuk, -d.dire * 0.06, d.yatis * 0.1 - denge],
     bas: [-egil * 0.85 - bozuk, Math.max(-0.9, Math.min(0.9, d.bak - d.dire * 0.3)), d.yatis * 0.3],
     elL: tutamak(1, gidonAci), elR: tutamak(-1, gidonAci), dirsekL: [1, -0.5 + bozuk * 8, -0.3], dirsekR: [-1, -0.5 - bozuk * 8, -0.3],
     elLR: [0, gidonAci, 0], elRR: [-d.gaz * 0.42, gidonAci, 0], elLW: 1, elRW: 1,
-    ayL: [0.27, 0.44, -0.1], ayR: [-0.27, 0.44, -0.1], dizL: [0.35 + bozuk * 6, 0.15, 1], dizR: [-0.35 - bozuk * 6, 0.15, 1], ayLR: [0.1, 0.12, 0], ayRR: [0.1, -0.12, 0],
+    ayL: [0.26, 0.45, -0.02], ayR: [-0.26, 0.45, -0.02], dizL: [0.35 + bozuk * 6, 0.15, 1], dizR: [-0.35 - bozuk * 6, 0.15, 1], ayLR: [0.1, 0.12, 0], ayRR: [0.1, -0.12, 0],
     parmakL: 0, parmakR: -0.55 * d.fren, isaretR: -0.35 * d.fren, basL: d.dugme,
   });
   if (d.yerde > 0) { // duruşta sol ayak yerde
     const u = yumusak(d.yerde);
-    p.ayL = [0.27 + 0.19 * u, 0.44 - 0.33 * u + 0.08 * sin(PI * u), -0.1 - 0.02 * u]; p.ayLR = [0.1 * (1 - u), 0.12 + 0.2 * u, 0];
+    p.ayL = [0.26 + 0.2 * u, 0.45 - 0.34 * u + 0.08 * sin(PI * u), -0.02 - 0.08 * u]; p.ayLR = [0.1 * (1 - u), 0.12 + 0.2 * u, 0];
     p.kalca = [p.kalca[0] + 0.05 * u, p.kalca[1] - 0.025 * u, p.kalca[2]]; p.dizL = [0.6, 0, 1];
   }
   return p;
@@ -157,10 +157,10 @@ export function surucuPozu(d: Surus, gidonAci: number): Poz {
 export function yolcuPozu(d: Surus): Poz {
   const ivme = Math.max(-1, Math.min(1, d.ivme / 7)), bozuk = d.titre * sin(d.t * 37 + 2) + 0.0014 * sin(d.t * 53);
   return poz({
-    kalca: [-d.yatis * 0.07, 0.995 + bozuk * 0.6, -0.70], kalcaR: [0.05, 0, d.yatis * 0.04],
+    kalca: [-d.yatis * 0.07, 0.955 + bozuk * 0.6, -0.52], kalcaR: [0.05, 0, d.yatis * 0.04],
     govde: [0.14 - ivme * 0.09, 0, d.yatis * 0.06], bas: [-0.1, Math.max(-1, Math.min(1, d.bak * 1.2)), d.yatis * 0.2],
-    elL: [0.19, 1.09, -0.47], elR: [-0.19, 1.09, -0.47], dirsekL: [1, -0.4, -0.5], dirsekR: [-1, -0.4, -0.5],
-    ayL: [0.29, 0.5, -0.5], ayR: [-0.29, 0.5, -0.5], dizL: [0.6, 0.1, 1], dizR: [-0.6, 0.1, 1], parmakL: -0.2, parmakR: -0.2,
+    elL: [0.18, 1.07, -0.24], elR: [-0.18, 1.07, -0.24], dirsekL: [1, -0.4, -0.5], dirsekR: [-1, -0.4, -0.5],
+    ayL: [0.28, 0.48, -0.38], ayR: [-0.28, 0.48, -0.38], dizL: [0.6, 0.1, 1], dizR: [-0.6, 0.1, 1], parmakL: -0.2, parmakR: -0.2,
   });
 }
 

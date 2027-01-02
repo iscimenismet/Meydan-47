@@ -61,6 +61,7 @@ export class Karakter {
       if (renk !== undefined) { o.material = o.material.clone(); o.material.color.set(renk); }
     });
     for (const o of at) o.removeFromParent();
+    this.kaskKapali(false);
     this.kok.add(this.ic); this.ic.add(this.model);
     this.is = new Iskelet(tanim);
     this.kemik = this.is.adlar.map((a) => this.model.getObjectByName(a)!);
@@ -73,6 +74,11 @@ export class Karakter {
       }
     }
     if (telsizli) { this.telsizYerlestir(false); } else this.telsiz.g.visible = false;
+  }
+  /** Sürüşte kapalı vizörlü kask; yaya iken yüz görünür. */
+  kaskKapali(v: boolean) {
+    const kapali = this.model.getObjectByName('basKapali'), acik = this.model.getObjectByName('bas');
+    if (kapali && acik) { kapali.visible = v; acik.visible = !v; }
   }
   private kemikNo(ad: string) { return this.kemik[this.is.no[ad]]; }
   private telsizYerlestir(elde: boolean) {

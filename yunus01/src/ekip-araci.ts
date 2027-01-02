@@ -1,6 +1,8 @@
-// Tourneo ekip otosu: açılan kapılar, iç döşeme, direksiyon, emniyet kemerleri ve tepe lambası.
+// V3 ekip otosu (asayiş / trafik): açılan kapılar, iç döşeme, direksiyon, emniyet kemerleri ve tepe lambası.
 import * as THREE from 'three';
 import { KOLTUK, TABAN } from './anim/arac-poz.ts';
+import { model as v3Model } from './v3.ts';
+import { olcu, cakarMalzemesi } from './model.ts';
 
 export type Kapi = 'OnSol' | 'OnSag' | 'ArkaSol' | 'ArkaSag';
 export interface EkipAraci {
@@ -12,34 +14,45 @@ export interface EkipAraci {
 }
 const MENTESE: Record<Kapi, [number, number]> = { OnSol: [0.93, 0.93], OnSag: [-0.93, 0.93], ArkaSol: [0.93, 0.05], ArkaSag: [-0.93, 0.05] };
 
-export function ekipAraci(sahne: { scene: THREE.Group }): EkipAraci {
-  const kok = new THREE.Group(), m = sahne.scene.clone(true);
-  kok.add(m); m.updateMatrixWorld(true);
-  const mavi: THREE.MeshStandardMaterial[] = [], kirmizi: THREE.MeshStandardMaterial[] = [];
-  const kopya = new Map<THREE.Material, THREE.Material>();
-  m.traverse((o: any) => {
+/** V3 gövdesinin kapı bölgesindeki üçgenleri menteşeli gruplara ayırır (bir model için bir kez). */
+const kesik = new Map<string, Record<string, THREE.Group>>();
+function kapilariKes(ad: string) {
+  let h = kesik.get(ad); if (h) return h;
+  const kaynak = v3Model(ad), olc = 4.5 / (olcu(ad).max.z - olcu(ad).min.z);
+  kaynak.scale.setScalar(olc); kaynak.updateMatrixWorld(true);
+  const parcalar: Record<string, THREE.Group> = { OnSol: new THREE.Group(), OnSag: new THREE.Group(), ArkaSol: new THREE.Group(), ArkaSag: new THREE.Group(), govde: new THREE.Group() };
+  kaynak.getObjectByName('Body')!.traverse((o: any) => {
     if (!o.isMesh) return;
-    o.castShadow = o.receiveShadow = true;
-    let mat: THREE.MeshStandardMaterial = o.material, k = kopya.get(mat) as THREE.MeshStandardMaterial | undefined;
-    if (!k) {
-      k = mat.clone(); k.envMapIntensity = 1.2; kopya.set(mat, k);
-      if (k.name === 'Smoke') { k.transparent = true; k.opacity = 0.42; k.depthWrite = false; k.roughness = 0.08; }
-      else if (k.name === 'Blue') { mavi.push(k); k.emissive.set(0x1550ff); }
-      else if (k.name === 'Red') { kirmizi.push(k); k.emissive.set(0xff1520); }
-      else k.side = THREE.DoubleSide; // kapı açılınca içi görünür
+    const g: THREE.BufferGeometry = o.geometry, p = g.getAttribute('position'), ix = g.index!, sec: Record<string, number[]> = { OnSol: [], OnSag: [], ArkaSol: [], ArkaSag: [], govde: [] };
+    const v = new THREE.Vector3();
+    for (let i = 0; i < ix.count; i += 3) {
+      const u = [ix.getX(i), ix.getX(i + 1), ix.getX(i + 2)]; let x = 0, y = 0, z = 0;
+      for (const j of u) { v.fromBufferAttribute(p, j).applyMatrix4(o.matrixWorld); x += v.x / 3; y += v.y / 3; z += v.z / 3; }
+      const kapi = Math.abs(x) > 0.72 && y > 0.42 && y < 1.82 && z > -0.95 && z < 0.95 ? (z > 0.04 ? 'On' : 'Arka') + (x > 0 ? 'Sol' : 'Sag') : 'govde';
+      sec[kapi].push(...u);
     }
-    o.material = k; if (k.transparent) o.castShadow = false;
+    for (const [k, u] of Object.entries(sec)) {
+      if (!u.length) continue;
+      const yeni = new THREE.BufferGeometry(); for (const [n, a] of Object.entries(g.attributes)) yeni.setAttribute(n, a as THREE.BufferAttribute); yeni.setIndex(u);
+      const m = new THREE.Mesh(yeni, o.material); m.applyMatrix4(o.matrixWorld); m.castShadow = m.receiveShadow = true; parcalar[k].add(m);
+    }
   });
-  // kapılar menteşe düğümlerine asılır (nicemlenmiş düğümlerin kendi dönüşümü bozulmasın)
+  kesik.set(ad, (h = parcalar)); return h;
+}
+
+export function ekipAraci(ad: 'Police' | 'TrafficCar'): EkipAraci {
+  const kok = new THREE.Group(), kesilmis = kapilariKes(ad), tum = v3Model(ad), olc = 4.5 / (olcu(ad).max.z - olcu(ad).min.z);
+  tum.scale.setScalar(olc); tum.getObjectByName('Body')!.removeFromParent(); kok.add(tum, kesilmis.govde.clone());
+  const [kirmizi, mavi] = cakarMalzemesi(tum);
+  // kapılar menteşe düğümlerine asılır; açılınca görünen yüz için iç kaplama eklenir
   const kapilar = {} as Record<Kapi, THREE.Group>;
-  for (const [ad, [x, z]] of Object.entries(MENTESE) as [Kapi, [number, number]][]) {
-    const g = new THREE.Group(); g.position.set(x, 0, z); kok.add(g); g.updateMatrixWorld(true);
-    const k = m.getObjectByName('Kapi' + ad); if (k) g.attach(k);
-    kapilar[ad] = g;
+  const icKaplama = new THREE.MeshStandardMaterial({ color: 0x23262d, roughness: 0.9, side: THREE.DoubleSide });
+  for (const [k, [x, z]] of Object.entries(MENTESE) as [Kapi, [number, number]][]) {
+    const g = new THREE.Group(); g.position.set(x, 0, z); const ic = kesilmis[k].clone(); ic.position.set(-x, 0, -z); g.add(ic);
+    const pano = new THREE.Mesh(new THREE.PlaneGeometry(0.86, 0.6), icKaplama); pano.rotation.y = Math.PI / 2; pano.position.set(-Math.sign(x) * 0.08, 0.82, -0.44); g.add(pano);
+    kok.add(g); kapilar[k] = g;
   }
-  const tekerler = ['Wheel_LF', 'Wheel_RF', 'Wheel_LB', 'Wheel_RB'].map((ad) => {
-    const t = m.getObjectByName(ad)!, g = new THREE.Group(); g.position.copy(t.position); m.add(g); t.position.set(0, 0, 0); g.add(t); return g;
-  });
+  const tekerler = ['FrontL', 'FrontR', 'RearL', 'RearR'].map((n) => tum.getObjectByName(n)!);
   // ---- iç mekân ----
   const std = (renk: number, p = 0.8) => new THREE.MeshStandardMaterial({ color: renk, roughness: p });
   const doseme = std(0x1b1d22), koltuk = std(0x2b3040), ic = std(0x3a3d44);
@@ -68,11 +81,10 @@ export function ekipAraci(sahne: { scene: THREE.Group }): EkipAraci {
     kemer(i, v) { kemerler[i].visible = v; },
     guncelle(d) {
       for (const g of tekerler) g.rotation.x += (d.v || 0) / 0.34 / 60;
-      tekerler[0].rotation.y = tekerler[1].rotation.y = -(d.dire || 0) * 0.45;
+      for (const g of tekerler.slice(0, 2)) { g.rotation.order = 'YXZ'; g.rotation.y = -(d.dire || 0) * 0.45; }
       volan.rotation.z = (d.dire || 0) * 1.6;
       const yak = d.cakar ?? false, f = (d.t * 2.2) % 1, cift = (x: number) => (yak && ((x > 0 ? f < 0.5 : f >= 0.5) && (d.t * 17) % 1 < 0.6) ? 9 : yak ? 0.15 : 0);
-      for (const k of mavi) k.emissiveIntensity = cift(1);
-      for (const k of kirmizi) k.emissiveIntensity = cift(-1);
+      mavi.emissiveIntensity = cift(1); kirmizi.emissiveIntensity = cift(-1);
     },
   };
 }

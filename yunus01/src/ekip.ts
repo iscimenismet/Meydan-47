@@ -2,16 +2,13 @@
 import * as THREE from 'three';
 import { Karakter, DURGUN } from './anim/karakter.ts';
 import * as P from './anim/pozlar.ts';
-import type { KemikTanimi } from './anim/iskelet.ts';
-import iskelet from '../data/iskelet.json';
 import { insan, aracModel, type Insan, type PolisModel, type AracModel } from './model.ts';
 import { motorNokta } from './hareket.ts';
 import { uzak, aciFark, sinirla } from './yol.ts';
 import type { Benzetim } from './benzetim.ts';
-import type { Varlik } from './varlik.ts';
+import { insanlik, model } from './v3.ts';
 import type { Ekip } from './destek.ts';
 import { otolu } from './destek.ts';
-import maviIskelet from '../data/iskelet-mavi.json';
 import { POLIS_BOSTA } from './anim/karakter.ts';
 import { uyarla } from './anim/uyarla.ts';
 import * as A from './anim/arac-poz.ts';
@@ -19,8 +16,6 @@ import { tasi } from './anim/arac-poz.ts';
 import { ekipAraci, CakarIsigi, type EkipAraci } from './ekip-araci.ts';
 import type { Sahis } from './asayis.ts';
 
-const TANIM = iskelet.kemik as unknown as KemikTanimi[];
-const MAVI = maviIskelet.kemik as unknown as KemikTanimi[];
 const DIREKSIYON_DURAN = 1;
 
 export class Polisler {
@@ -33,11 +28,11 @@ export class Polisler {
   araclar = new Map<number, EkipAraci>();
   dugme = 0; surucuYaw = 0; cakarModu = 0;
 
-  constructor(private sim: Benzetim, private v: Varlik, private sahne: THREE.Scene, private motor: PolisModel) {
-    this.surucu = new Karakter(v.surucu, TANIM); this.yolcu = new Karakter(v.surucu, TANIM, { telsiz: false });
+  constructor(private sim: Benzetim, private sahne: THREE.Scene, private motor: PolisModel) {
+    this.surucu = yunus(); this.yolcu = yunus({ telsiz: false });
     sahne.add(this.surucu.kok, this.yolcu.kok);
-    const koni = new THREE.ConeGeometry(0.19, 0.62, 10).translate(0, 0.31, 0);
-    this.koniler = new THREE.InstancedMesh(koni, new THREE.MeshStandardMaterial({ color: 0xff5a14, emissive: 0x551600, roughness: 0.6 }), 24); this.koniler.frustumCulled = false; this.koniler.count = 0; this.koniler.castShadow = true; sahne.add(this.koniler);
+    const koni = model('Cone').getObjectByProperty('isMesh', true) as THREE.Mesh;
+    this.koniler = new THREE.InstancedMesh(koni.geometry, koni.material as THREE.Material, 24); this.koniler.frustumCulled = false; this.koniler.count = 0; this.koniler.castShadow = true; sahne.add(this.koniler);
     this.isik = new CakarIsigi(sahne);
   }
   guncelle(dt: number, d: { fren: number; gaz: number; bakis: number; gizle: boolean; gece: boolean; parlaklik: number; bakHedef: [number, number] | null }) {
@@ -98,6 +93,7 @@ export class Polisler {
       y.ic.rotation.z = egim; y.poz(poz, dt);
     }
     b.kok.visible = y.kok.visible = !d.gizle;
+    b.kaskKapali(!s.yayaModu || !!gc); y.kaskKapali(true);
     this.ekipCiz(dt, d);
     this.sivilCiz(dt);
     this.koniCiz();
@@ -106,10 +102,11 @@ export class Polisler {
   ekipKonus(ad: (e: Ekip) => boolean) {
     for (const e of this.sim.destek.liste) if (ad(e)) { const k = this.ekipler.get(e.id), i = e.kisiler.findIndex((p) => p.asama === 'ayakta'), c = k?.kisiler[i]; if (c instanceof Karakter) c.telsizKonus(2.6, 0); }
   }
-  aracOlustur(id: number): EkipAraci { let a = this.araclar.get(id); if (!a) this.araclar.set(id, (a = ekipAraci(this.v.tourneo))); return a; }
-  private polisKarakteri() { return new Karakter(this.v.mavi, MAVI, { kemer: [-0.235, 1.0, 0.06], bosta: POLIS_BOSTA }); }
+  aracOlustur(id: number, tur = 'polis'): EkipAraci { let a = this.araclar.get(id); if (!a) this.araclar.set(id, (a = ekipAraci(tur === 'trafik' ? 'TrafficCar' : 'Police'))); return a; }
+  private polisKarakteri(ad = 'Patrol') { return new Karakter(insanlik(ad), insanlik(ad).tanim, { kemer: [-0.235, 1.0, 0.06], bosta: POLIS_BOSTA }); }
   private sivilKarakteri(s: Sahis | null) {
-    return new Karakter(this.v.mavi, MAVI, { telsiz: false, bosta: [], sivil: s ?? { gomlek: 0xd9a520, pantolon: 0x2b3446, sac: 0x1c130c, ten: 0xc08a66 } });
+    const ins = insanlik(s ? 'Pedestrian' + (1 + (s.id % 6)) : 'Suspect');
+    return new Karakter(ins, ins.tanim, { telsiz: false, bosta: [] });
   }
   private koniCiz() {
     const a = this.sim.asayis, m = new THREE.Matrix4(); let n = 0;
@@ -169,8 +166,8 @@ export class Polisler {
       while (k.kisiler.length < e.kisiler.length) {
         const i = k.kisiler.length;
         let c: Karakter | Insan;
-        if (otolu(e.tur)) c = this.polisKarakteri();
-        else if (e.tur === 'yunus') c = new Karakter(this.v.surucu, TANIM, { telsiz: false });
+        if (otolu(e.tur)) c = this.polisKarakteri(e.tur === 'trafik' ? 'Traffic' : 'Patrol');
+        else if (e.tur === 'yunus') c = yunus({ telsiz: false });
         else c = insan(e.tur === 'ambulans' ? 2 : 4);
         this.sahne.add(c.kok); k.kisiler.push(c); k.faz.push(i);
       }
@@ -215,10 +212,14 @@ export class Polisler {
   }
 }
 
+/** Yunus personeli: sürüşte kapalı kask. */
+function yunus(sec: ConstructorParameters<typeof Karakter>[2] = {}) { const ins = insanlik('Yunus'); return new Karakter(ins, ins.tanim, sec); }
+
 /** Destek aracı modeli; Yunus ekibi motosikletle gelir (sürücülü). */
-export function destekAraci(e: Ekip['tur'] | string, v: Varlik, motorKopya: () => THREE.Group): AracModel | null {
+export function destekAraci(e: Ekip['tur'] | string, motorKopya: () => THREE.Group): AracModel | null {
   if (e !== 'yunus') return null;
-  const kok = motorKopya(), surucu = new Karakter(v.surucu, TANIM, { telsiz: false });
+  const kok = motorKopya(), surucu = yunus({ telsiz: false });
+  surucu.kaskKapali(true);
   surucu.poz(P.surucuPozu(P.SURUS_SIFIR, 0), 1); kok.add(surucu.kok);
   const isik = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.08, 0.08), new THREE.MeshBasicMaterial({ color: 0x111111 })); isik.position.set(0, 1.08, -1); kok.add(isik);
   return { kok, surucu: surucu.kok, guncelle({ t }) { (isik.material as THREE.MeshBasicMaterial).color.setRGB((t * 6) % 1 < 0.5 ? 6 : 0.1, 0.1, (t * 6) % 1 < 0.5 ? 0.1 : 6); } };

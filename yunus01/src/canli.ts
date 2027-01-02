@@ -68,7 +68,7 @@ export class Canli {
         const kok = new THREE.Group(), g = [boyali(new THREE.CylinderGeometry(0.34, 0.34, 0.04, 14).translate(0, 0.66, 0), 0x8a5a32), kutu(0.06, 0.66, 0.06, 0, 0.33, 0, 0x4a3524)];
         for (const x of [-0.11, 0.1]) g.push(boyali(new THREE.CylinderGeometry(0.028, 0.02, 0.085, 8).translate(x, 0.725, 0.03), 0xb0451c), boyali(new THREE.CylinderGeometry(0.055, 0.055, 0.008, 10).translate(x, 0.684, 0.03), 0xe8e8e8));
         const kisiler: Insan[] = [];
-        for (const [j, yan] of [-0.72, 0.72].entries()) { g.push(kutu(0.36, 0.05, 0.36, yan, 0.44, 0, 0x2f5f8a), kutu(0.32, 0.42, 0.04, yan, 0.21, 0, 0x2f5f8a)); const k = insan((i * 2 + j + 3) % 8); k.kok.position.set(yan, -0.4, 0); k.kok.rotation.y = -Math.sign(yan) * Math.PI / 2; for (const b of k.bacak) b.rotation.x = -1.5; kok.add(k.kok); kisiler.push(k); }
+        for (const [j, yan] of [-0.72, 0.72].entries()) { g.push(kutu(0.36, 0.05, 0.36, yan, 0.44, 0, 0x2f5f8a), kutu(0.32, 0.42, 0.04, yan, 0.21, 0, 0x2f5f8a)); const k = insan((i * 2 + j + 3) % 8); k.kok.position.set(yan, -0.4, 0); k.kok.rotation.y = -Math.sign(yan) * Math.PI / 2; for (const b of k.bacak) b.rotation.x = -1.5; for (const b of k.diz) b.rotation.x = 1.5; kok.add(k.kok); kisiler.push(k); }
         kok.add(mesh(birles(...g)));
         return { kok, nokta: null, adim: (_dt, t) => kisiler.forEach((k, j) => { const u = (t * (0.7 + j * 0.23) + i * 2.1 + j * 3) % 9; const ic = u < 2 ? Math.sin((u / 2) * Math.PI) : 0; k.kol[j].rotation.x = -0.75 - ic * 1.45; k.kol[1 - j].rotation.x = -0.6; k.bas.rotation.set(-ic * 0.15, Math.sin(t * 0.5 + j * 2 + i) * 0.35, 0); }) };
       }],

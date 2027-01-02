@@ -1,4 +1,6 @@
 // Şehir sahnesi: yollar, kaldırımlar, binalar, parklar, ağaçlar, işaretler ve ışık düzeni.
+import yerlesim from '../data/v3-yerlesim.json';
+import { sahne as paketSahne } from './v3.ts';
 import * as THREE from 'three';
 import { Kur, yazi } from './geo.ts';
 import { Yol, Nokta, uzak, kutuKose } from './yol.ts';
@@ -220,8 +222,15 @@ export class Dunya {
       let q = this.bekleyen.get(a); if (!q) this.bekleyen.set(a, q = { bx, bz, binalar: [] });
       q.binalar.push([p, h, gercek, ++no * 7919]);
     };
-    for (const b of veri.binalar) kaydet(b.p, Math.max(6.7, b.h), true);
-    for (const u of veri.uretilen) kaydet(kutuKose(u), u[5], false);
+    // paket binalarının oturduğu yere ayrıca yordamsal bina kurulmaz
+    const bos = (p: number[]) => {
+      let x = 0, z = 0; for (let i = 0; i < p.length; i += 2) { x += p[i] * 2 / p.length; z += p[i + 1] * 2 / p.length; }
+      const bk = yerlesim.banka; // bankanın önü yola kadar açık kalır
+      return Math.hypot((bk.x + bk.kapi[0]) / 2 - x, (bk.z + bk.kapi[1]) / 2 - z) > 22 && !yerlesim.binalar.some((q) => Math.hypot(q.x - x, q.z - z) < Math.max(q.w, q.d) * 7.5 + 7);
+    };
+    for (const b of veri.binalar) if (bos(b.p)) kaydet(b.p, Math.max(6.7, b.h), true);
+    for (const u of veri.uretilen) { const p = kutuKose(u); if (bos(p)) kaydet(p, u[5], false); }
+    this.paketBinalari();
 
     for (const [a, b] of bolum) {
       for (const tur of Object.keys(SINIRLAR) as (keyof typeof SINIRLAR)[]) {
@@ -232,6 +241,26 @@ export class Dunya {
     }
     this.agacDik(agaclar, r);
     this.levhalar(yol, r);
+  }
+  /** Market, eczane, kafe ve banka: paketin cepheleri, haritadaki yerlerine örneklenir. */
+  paketBinalari() {
+    const grup = new Map<string, typeof yerlesim.binalar>();
+    for (const b of yerlesim.binalar) { const k = b.m + Math.floor(b.x / 250) + ',' + Math.floor(b.z / 250); if (!grup.has(k)) grup.set(k, []); grup.get(k)!.push(b); }
+    const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), Y = new THREE.Vector3(0, 1, 0), P = new THREE.Vector3(), S = new THREE.Vector3();
+    // binaların altı toprak kalmasın: parke zemin
+    const zemin = new THREE.InstancedMesh(new THREE.PlaneGeometry(20, 20).rotateX(-Math.PI / 2), undefined, yerlesim.binalar.length);
+    zemin.material = new THREE.MeshStandardMaterial({ color: 0x8d877c, roughness: 0.95, normalMap: this.v.d.beton.normal });
+    yerlesim.binalar.forEach((b, i) => zemin.setMatrixAt(i, m4.compose(P.set(b.x, 0.015, b.z), q.setFromAxisAngle(Y, b.a), S.set(b.w, 1, b.d))));
+    zemin.receiveShadow = true; zemin.computeBoundingSphere(); this.sahne.add(zemin);
+    for (const liste of grup.values()) {
+      const kaynak = paketSahne(liste[0].m); kaynak.updateMatrixWorld(true);
+      kaynak.traverse((o: any) => {
+        if (!o.isMesh) return;
+        const m = new THREE.InstancedMesh(o.geometry, o.material, liste.length);
+        liste.forEach((b, i) => { m.setMatrixAt(i, m4.compose(P.set(b.x, 0, b.z), q.setFromAxisAngle(Y, b.a), S.set(b.w, (b as any).h ?? 1, b.d)).multiply(o.matrixWorld)); });
+        m.castShadow = m.receiveShadow = true; m.computeBoundingSphere(); this.sahne.add(m);
+      });
+    }
   }
   agacDik(a: [number, number, number, boolean][], r: () => number) {
     const govdeG = new THREE.CylinderGeometry(0.11, 0.19, 2.8, 8).translate(0, 1.4, 0);

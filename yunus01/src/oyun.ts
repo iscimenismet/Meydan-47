@@ -7,7 +7,7 @@ import gorevler from '../data/gorevler.json';
 import { AYAR } from './ayar.ts';
 import { Benzetim } from './benzetim.ts';
 import { Dunya } from './dunya.ts';
-import { aracModel, polisMotoru, insan, MAT, type AracModel, type Insan } from './model.ts';
+import { aracModel, polisMotoru, insan, type AracModel, type Insan } from './model.ts';
 import { Polisler, destekAraci } from './ekip.ts';
 import { Canli } from './canli.ts';
 import { EKIPLER, type EkipTuru } from './destek.ts';
@@ -65,24 +65,28 @@ dunya.lambaKur(sim.yol, sim.trafik.isikKume);
 const sahne = dunya.sahne;
 const canli = new Canli(sim.yol, sahne, veri);
 const kamera = new THREE.PerspectiveCamera(62, 1, 0.25, 520);
-const motorHam = varlik.motor.clone(true);
-const polis = polisMotoru(varlik.motor); sahne.add(polis.kok);
-const polisler = new Polisler(sim, varlik, sahne, polis);
-const motorKopya = () => { const p = polisMotoru(motorHam.clone(true)); return p.kok; };
+const polis = polisMotoru(); sahne.add(polis.kok);
+const polisler = new Polisler(sim, sahne, polis);
+const motorKopya = () => polisMotoru().kok;
 const son = new Son();
 const ses = new Ses();
 const harita = haritaTuvali(sim.yol);
 dunya.akis(sim.motor.x, sim.motor.z, true);
 
-// park etmiş araçlar tek geometride birleşir
+// park etmiş araçlar bölge ve malzeme başına tek geometride birleşir
 {
-  const bolum = new Map<string, THREE.BufferGeometry[]>();
+  const bolum = new Map<string, { mat: THREE.Material; g: THREE.BufferGeometry[] }>();
   for (const a of sim.trafik.park) {
     const m = aracModel(a.tur, a.renk, a.en, a.boy, a.ozel, false, true); m.kok.position.set(a.x, 0, a.z); m.kok.rotation.y = a.a; m.kok.updateMatrixWorld(true);
-    const k = Math.floor(a.x / 200) + ',' + Math.floor(a.z / 200); if (!bolum.has(k)) bolum.set(k, []);
-    m.kok.traverse((o: any) => { if (o.isMesh && o.material === MAT) { const g = o.geometry.clone().applyMatrix4(o.matrixWorld); bolum.get(k)!.push(g); } });
+    const yer = Math.floor(a.x / 200) + ',' + Math.floor(a.z / 200);
+    m.kok.traverse((o: any) => {
+      if (!o.isMesh || !o.geometry.getAttribute('color')) return;
+      const k = yer + o.material.uuid; let b = bolum.get(k); if (!b) bolum.set(k, (b = { mat: o.material, g: [] }));
+      const g = o.geometry.clone(); for (const ad of Object.keys(g.attributes)) if (!['position', 'normal', 'color'].includes(ad)) g.deleteAttribute(ad);
+      b.g.push(g.index ? g.applyMatrix4(o.matrixWorld) : g.applyMatrix4(o.matrixWorld));
+    });
   }
-  for (const l of bolum.values()) { const g = mergeGeometries(l); if (g) { g.computeBoundingSphere(); const m = new THREE.Mesh(g, MAT); m.matrixAutoUpdate = false; sahne.add(m); } l.forEach((x) => x.dispose()); }
+  for (const b of bolum.values()) { const g = mergeGeometries(b.g); if (g) { g.computeBoundingSphere(); const m = new THREE.Mesh(g, b.mat); m.matrixAutoUpdate = false; m.receiveShadow = true; sahne.add(m); } b.g.forEach((x) => x.dispose()); }
 }
 
 // ---------------- durum ----------------
@@ -446,7 +450,7 @@ function esle(dt: number) {
     gorulen.add(a.id);
     const binicisiz = !!a.ozel.bos, anahtar = a.id;
     let md = modeller.get(anahtar);
-    if (!md) { md = a.tur === 'polis' || a.tur === 'trafik' ? polisler.aracOlustur(a.id) : destekAraci(a.tur, varlik, motorKopya) || aracModel(a.tur, a.renk, a.en, a.boy, a.ozel); sahne.add(md.kok); modeller.set(anahtar, md); }
+    if (!md) { md = a.tur === 'polis' || a.tur === 'trafik' ? polisler.aracOlustur(a.id, a.tur) : destekAraci(a.tur, motorKopya) || aracModel(a.tur, a.renk, a.en, a.boy, a.ozel); sahne.add(md.kok); modeller.set(anahtar, md); }
     if (md.surucu) md.surucu.visible = !binicisiz; // bırakılan scooter sahipsiz görünür
     md.kok.visible = uzak(a.x, a.z, ben.x, ben.z) < 280;
     if (!md.kok.visible) continue;
