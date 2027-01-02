@@ -1,0 +1,1244 @@
+[
+ {
+  "file": "Zemin/Cimen.glb",
+  "position": [
+   -48,
+   0,
+   32
+  ],
+  "yaw": 0
+ },
+ {
+  "file": "Zemin/Cimen.glb",
+  "position": [
+   -48,
+   0,
+   16
+  ],
+  "yaw": 0
+ },
+ {
+  "file": "Zemin/Asfalt.glb",
+  "position": [
+   -48,
+   0,
+   0
+  ],
+  "yaw": 0
+ },
+ {
+  "file": "Zemin/Beton.glb",
+  "position": [
+   -48,
+   0,
+   -16
+  ],
+  "yaw": 0
+ },
+ {
+  "file": "Zemin/Cimen.glb",
+  "position": [
+   -48,
+   0,
+   -32
+  ],
+  "yaw": 0
+ },
+ {
+  "file": "Zemin/Cimen.glb",
+  "position": [
+   -48,
+   0,
+   -48
+  ],
+  "yaw": 0
+ },
+ {
+  "file": "Zemin/Cimen.glb",
+  "position": [
+   -32,
+   0,
+   32
+  ],
+  "yaw": 0
+ },
+ {
+  "file": "Zemin/Cimen.glb",
+  "position": [
+   -32,
+   0,
+   16
+  ],
+  "yaw": 0
+ },
+ {
+  "file": "Zemin/Asfalt.glb",
+  "position": [
+   -32,
+   0,
+   0
+  ],
+  "yaw": 0
+ },
+ {
+  "file": "Zemin/Beton.glb",
+  "position": [
+   -32,
+   0,
+   -16
+  ],
+  "yaw": 0
+ },
+ {
+  "file": "Zemin/Cimen.glb",
+  "position": [
+   -32,
+   0,
+   -32
+  ],
+  "yaw": 0
+ },
+ {
+  "file": "Zemin/Cimen.glb",
+  "position": [
+   -32,
+   0,
+   -48
+  ],
+  "yaw": 0
+ },
+ {
+  "file": "Zemin/Cimen.glb",
+  "position": [
+   -16,
+   0,
+   32
+  ],
+  "yaw": 0
+ },
+ {
+  "file": "Zemin/Cimen.glb",
+  "position": [
+   -16,
+   0,
+   16
+  ],
+  "yaw": 0
+ },
+ {
+  "file": "Zemin/Asfalt.glb",
+  "position": [
+   -16,
+   0,
+   0
+  ],
+  "yaw": 0
+ },
+ {
+  "file": "Zemin/Beton.glb",
+  "position": [
+   -16,
+   0,
+   -16
+  ],
+  "yaw": 0
+ },
+ {
+  "file": "Zemin/Cimen.glb",
+  "position": [
+   -16,
+   0,
+   -32
+  ],
+  "yaw": 0
+ },
+ {
+  "file": "Zemin/Cimen.glb",
+  "position": [
+   -16,
+   0,
+   -48
+  ],
+  "yaw": 0
+ },
+ {
+  "file": "Zemin/Cimen.glb",
+  "position": [
+   0,
+   0,
+   32
+  ],
+  "yaw": 0
+ },
+ {
+  "file": "Zemin/Cimen.glb",
+  "position": [
+   0,
+   0,
+   16
+  ],
+  "yaw": 0
+ },
+ {
+  "file": "Zemin/Asfalt.glb",
+  "position": [
+   0,
+   0,
+   0
+  ],
+  "yaw": 0
+ },
+ {
+  "file": "Zemin/Beton.glb",
+  "position": [
+   0,
+   0,
+   -16
+  ],
+  "yaw": 0
+ },
+ {
+  "file": "Zemin/Cimen.glb",
+  "position": [
+   0,
+   0,
+   -32
+  ],
+  "yaw": 0
+ },
+ {
+  "file": "Zemin/Cimen.glb",
+  "position": [
+   0,
+   0,
+   -48
+  ],
+  "yaw": 0
+ },
+ {
+  "file": "Zemin/Cimen.glb",
+  "position": [
+   16,
+   0,
+   32
+  ],
+  "yaw": 0
+ },
+ {
+  "file": "Zemin/Cimen.glb",
+  "position": [
+   16,
+   0,
+   16
+  ],
+  "yaw": 0
+ },
+ {
+  "file": "Zemin/Helipad.glb",
+  "position": [
+   16,
+   0,
+   0
+  ],
+  "yaw": 0
+ },
+ {
+  "file": "Zemin/Beton.glb",
+  "position": [
+   16,
+   0,
+   -16
+  ],
+  "yaw": 0
+ },
+ {
+  "file": "Zemin/Cimen.glb",
+  "position": [
+   16,
+   0,
+   -32
+  ],
+  "yaw": 0
+ },
+ {
+  "file": "Zemin/Cimen.glb",
+  "position": [
+   16,
+   0,
+   -48
+  ],
+  "yaw": 0
+ },
+ {
+  "file": "Zemin/Cimen.glb",
+  "position": [
+   32,
+   0,
+   32
+  ],
+  "yaw": 0
+ },
+ {
+  "file": "Zemin/Cimen.glb",
+  "position": [
+   32,
+   0,
+   16
+  ],
+  "yaw": 0
+ },
+ {
+  "file": "Zemin/Asfalt.glb",
+  "position": [
+   32,
+   0,
+   0
+  ],
+  "yaw": 0
+ },
+ {
+  "file": "Zemin/Beton.glb",
+  "position": [
+   32,
+   0,
+   -16
+  ],
+  "yaw": 0
+ },
+ {
+  "file": "Zemin/Cimen.glb",
+  "position": [
+   32,
+   0,
+   -32
+  ],
+  "yaw": 0
+ },
+ {
+  "file": "Zemin/Cimen.glb",
+  "position": [
+   32,
+   0,
+   -48
+  ],
+  "yaw": 0
+ },
+ {
+  "file": "Zemin/Cimen.glb",
+  "position": [
+   48,
+   0,
+   32
+  ],
+  "yaw": 0
+ },
+ {
+  "file": "Zemin/Cimen.glb",
+  "position": [
+   48,
+   0,
+   16
+  ],
+  "yaw": 0
+ },
+ {
+  "file": "Zemin/Asfalt.glb",
+  "position": [
+   48,
+   0,
+   0
+  ],
+  "yaw": 0
+ },
+ {
+  "file": "Zemin/Beton.glb",
+  "position": [
+   48,
+   0,
+   -16
+  ],
+  "yaw": 0
+ },
+ {
+  "file": "Zemin/Cimen.glb",
+  "position": [
+   48,
+   0,
+   -32
+  ],
+  "yaw": 0
+ },
+ {
+  "file": "Zemin/Cimen.glb",
+  "position": [
+   48,
+   0,
+   -48
+  ],
+  "yaw": 0
+ },
+ {
+  "file": "Bina/Komuta.glb",
+  "position": [
+   0,
+   0,
+   -14
+  ],
+  "yaw": 0
+ },
+ {
+  "file": "Bina/Hangar.glb",
+  "position": [
+   24,
+   0,
+   -21
+  ],
+  "yaw": 0
+ },
+ {
+  "file": "Bina/Kogus.glb",
+  "position": [
+   -18,
+   0,
+   -14
+  ],
+  "yaw": 0
+ },
+ {
+  "file": "Donati/Bayrak.glb",
+  "position": [
+   -5,
+   0,
+   -7
+  ],
+  "yaw": 0
+ },
+ {
+  "file": "Arac/Arazi.glb",
+  "position": [
+   1,
+   0,
+   -2
+  ],
+  "yaw": -41
+ },
+ {
+  "file": "Arac/Helikopter.glb",
+  "position": [
+   16,
+   0,
+   0
+  ],
+  "yaw": -50
+ },
+ {
+  "file": "Arac/Kamyon.glb",
+  "position": [
+   -9,
+   0,
+   -4
+  ],
+  "yaw": 18
+ },
+ {
+  "file": "Karakter/Komutan.glb",
+  "position": [
+   -2,
+   0,
+   3
+  ],
+  "yaw": 27
+ },
+ {
+  "file": "Karakter/Piyade.glb",
+  "position": [
+   -0.68,
+   0,
+   2
+  ],
+  "yaw": -44
+ },
+ {
+  "file": "Karakter/Pilot.glb",
+  "position": [
+   11,
+   0,
+   0
+  ],
+  "yaw": 61
+ },
+ {
+  "file": "Karakter/Saglik.glb",
+  "position": [
+   4,
+   0,
+   -6
+  ],
+  "yaw": 0
+ },
+ {
+  "file": "Karakter/Teknisyen.glb",
+  "position": [
+   6,
+   0,
+   -6
+  ],
+  "yaw": 32
+ },
+ {
+  "file": "Karakter/Sofor.glb",
+  "position": [
+   -6,
+   0,
+   -1
+  ],
+  "yaw": 40
+ },
+ {
+  "file": "Karakter/Muhendis.glb",
+  "position": [
+   6,
+   0,
+   -4
+  ],
+  "yaw": 11
+ },
+ {
+  "file": "Karakter/Itfaiyeci.glb",
+  "position": [
+   -7,
+   0,
+   -2
+  ],
+  "yaw": 32
+ },
+ {
+  "file": "Karakter/Nobetci.glb",
+  "position": [
+   -2,
+   0,
+   -8
+  ],
+  "yaw": 0
+ },
+ {
+  "file": "Donati/Kasa.glb",
+  "position": [
+   -4.1,
+   0,
+   -1
+  ],
+  "yaw": 0
+ },
+ {
+  "file": "Donati/Kasa.glb",
+  "position": [
+   -3.0999999999999996,
+   0,
+   -1
+  ],
+  "yaw": 0
+ },
+ {
+  "file": "Donati/Kasa.glb",
+  "position": [
+   -4.1,
+   0,
+   -2
+  ],
+  "yaw": 0
+ },
+ {
+  "file": "Donati/Kasa.glb",
+  "position": [
+   -3.0999999999999996,
+   0,
+   -2
+  ],
+  "yaw": 0
+ },
+ {
+  "file": "Donati/Koni.glb",
+  "position": [
+   7,
+   0,
+   -5
+  ],
+  "yaw": 0
+ },
+ {
+  "file": "Donati/Koni.glb",
+  "position": [
+   7,
+   0,
+   -3
+  ],
+  "yaw": 0
+ },
+ {
+  "file": "Donati/Koni.glb",
+  "position": [
+   7,
+   0,
+   -1
+  ],
+  "yaw": 0
+ },
+ {
+  "file": "Donati/Koni.glb",
+  "position": [
+   7,
+   0,
+   1
+  ],
+  "yaw": 0
+ },
+ {
+  "file": "Donati/Koni.glb",
+  "position": [
+   7,
+   0,
+   3
+  ],
+  "yaw": 0
+ },
+ {
+  "file": "Donati/Koni.glb",
+  "position": [
+   7,
+   0,
+   5
+  ],
+  "yaw": 0
+ },
+ {
+  "file": "Donati/Lamba.glb",
+  "position": [
+   -10,
+   0,
+   -7
+  ],
+  "yaw": 0
+ },
+ {
+  "file": "Donati/Lamba.glb",
+  "position": [
+   8,
+   0,
+   -7
+  ],
+  "yaw": 0
+ },
+ {
+  "file": "Donati/Lamba.glb",
+  "position": [
+   29,
+   0,
+   -7
+  ],
+  "yaw": 0
+ },
+ {
+  "file": "Doga/Cam1.glb",
+  "position": [
+   -7.8044689403129155,
+   0,
+   -26.152945353588553
+  ],
+  "yaw": 85
+ },
+ {
+  "file": "Doga/Cam2.glb",
+  "position": [
+   30.74841420072073,
+   0,
+   -28.941335189364125
+  ],
+  "yaw": 353
+ },
+ {
+  "file": "Doga/Cam3.glb",
+  "position": [
+   -15.02412629927396,
+   0,
+   -26.982151798187147
+  ],
+  "yaw": 295
+ },
+ {
+  "file": "Doga/Cam1.glb",
+  "position": [
+   -35.309712664712166,
+   0,
+   -26.483274369749854
+  ],
+  "yaw": 9
+ },
+ {
+  "file": "Doga/Cam2.glb",
+  "position": [
+   -3.48480619332544,
+   0,
+   -24.790889574289125
+  ],
+  "yaw": 76
+ },
+ {
+  "file": "Doga/Cam3.glb",
+  "position": [
+   36.51784991856333,
+   0,
+   -27.739915110284045
+  ],
+  "yaw": 131
+ },
+ {
+  "file": "Doga/Cam1.glb",
+  "position": [
+   12.444484868266109,
+   0,
+   -33.17392190179357
+  ],
+  "yaw": 30
+ },
+ {
+  "file": "Doga/Cam2.glb",
+  "position": [
+   -27.13341449171858,
+   0,
+   -32.57960170950079
+  ],
+  "yaw": 221
+ },
+ {
+  "file": "Doga/Cam3.glb",
+  "position": [
+   28.149985737024735,
+   0,
+   -37.13882564922379
+  ],
+  "yaw": 110
+ },
+ {
+  "file": "Doga/Cam1.glb",
+  "position": [
+   -30.618907155531566,
+   0,
+   -28.483702340588884
+  ],
+  "yaw": 243
+ },
+ {
+  "file": "Doga/Cam2.glb",
+  "position": [
+   -26.74971961164658,
+   0,
+   -34.05914145956695
+  ],
+  "yaw": 63
+ },
+ {
+  "file": "Doga/Cam3.glb",
+  "position": [
+   -28.697030234497817,
+   0,
+   -24.584594267601723
+  ],
+  "yaw": 91
+ },
+ {
+  "file": "Doga/Cam1.glb",
+  "position": [
+   -32.038814576524665,
+   0,
+   -27.720404059109942
+  ],
+  "yaw": 317
+ },
+ {
+  "file": "Doga/Cam2.glb",
+  "position": [
+   -34.07037537539531,
+   0,
+   -32.40019627867362
+  ],
+  "yaw": 222
+ },
+ {
+  "file": "Doga/Cam3.glb",
+  "position": [
+   29.695743836083906,
+   0,
+   -37.237492360420774
+  ],
+  "yaw": 154
+ },
+ {
+  "file": "Doga/Cam1.glb",
+  "position": [
+   -6.440497824570819,
+   0,
+   -23.920807615055633
+  ],
+  "yaw": 47
+ },
+ {
+  "file": "Doga/Cam2.glb",
+  "position": [
+   -5.86785599893981,
+   0,
+   -33.940115971987865
+  ],
+  "yaw": 252
+ },
+ {
+  "file": "Doga/Cam3.glb",
+  "position": [
+   27.603049719460387,
+   0,
+   -26.14725934259568
+  ],
+  "yaw": 43
+ },
+ {
+  "file": "Doga/Cam1.glb",
+  "position": [
+   -26.01375365434472,
+   0,
+   -30.251510255211528
+  ],
+  "yaw": 205
+ },
+ {
+  "file": "Doga/Cam2.glb",
+  "position": [
+   -4.500834469564587,
+   0,
+   -35.399949483837396
+  ],
+  "yaw": 276
+ },
+ {
+  "file": "Doga/Cam3.glb",
+  "position": [
+   -33.92114487926595,
+   0,
+   -22.256468219996513
+  ],
+  "yaw": 237
+ },
+ {
+  "file": "Doga/Cam1.glb",
+  "position": [
+   -12.181583575543915,
+   0,
+   -24.49861660993611
+  ],
+  "yaw": 33
+ },
+ {
+  "file": "Doga/Cam2.glb",
+  "position": [
+   16.999069190994845,
+   0,
+   -34.9645362460964
+  ],
+  "yaw": 349
+ },
+ {
+  "file": "Doga/Cam3.glb",
+  "position": [
+   28.719765924114455,
+   0,
+   -35.52465122266256
+  ],
+  "yaw": 55
+ },
+ {
+  "file": "Doga/Cam1.glb",
+  "position": [
+   37.00382617769691,
+   0,
+   -34.6929084382787
+  ],
+  "yaw": 211
+ },
+ {
+  "file": "Doga/Cam2.glb",
+  "position": [
+   12.502469066751573,
+   0,
+   -35.49311840188274
+  ],
+  "yaw": 311
+ },
+ {
+  "file": "Doga/Cam3.glb",
+  "position": [
+   3.14332836091657,
+   0,
+   -32.82205996864478
+  ],
+  "yaw": 50
+ },
+ {
+  "file": "Doga/Cam1.glb",
+  "position": [
+   35.16415254735276,
+   0,
+   -26.35156282760925
+  ],
+  "yaw": 223
+ },
+ {
+  "file": "Doga/Cam2.glb",
+  "position": [
+   -9.123438222161116,
+   0,
+   -30.273719848984214
+  ],
+  "yaw": 210
+ },
+ {
+  "file": "Doga/Cam3.glb",
+  "position": [
+   22.38039232269754,
+   0,
+   -23.493866767118483
+  ],
+  "yaw": 342
+ },
+ {
+  "file": "Doga/Cam1.glb",
+  "position": [
+   -15.580293520409086,
+   0,
+   -25.807583709978008
+  ],
+  "yaw": 351
+ },
+ {
+  "file": "Doga/Cam2.glb",
+  "position": [
+   -17.58559473980107,
+   0,
+   -28.790445552424288
+  ],
+  "yaw": 166
+ },
+ {
+  "file": "Doga/Cam3.glb",
+  "position": [
+   23.785625758932234,
+   0,
+   -33.20833796886077
+  ],
+  "yaw": 150
+ },
+ {
+  "file": "Doga/Cam1.glb",
+  "position": [
+   19.583117951728617,
+   0,
+   -35.17630754001672
+  ],
+  "yaw": 109
+ },
+ {
+  "file": "Doga/Cam2.glb",
+  "position": [
+   4.860598356684278,
+   0,
+   -25.8491395902517
+  ],
+  "yaw": 115
+ },
+ {
+  "file": "Doga/Cam3.glb",
+  "position": [
+   -22.633709008320587,
+   0,
+   -33.99797129880047
+  ],
+  "yaw": 32
+ },
+ {
+  "file": "Doga/Cam1.glb",
+  "position": [
+   37.095181819449365,
+   0,
+   -31.8576073065895
+  ],
+  "yaw": 318
+ },
+ {
+  "file": "Doga/Cam2.glb",
+  "position": [
+   -24.51890661965134,
+   0,
+   -27.92326259758588
+  ],
+  "yaw": 116
+ },
+ {
+  "file": "Doga/Cam3.glb",
+  "position": [
+   -7.568771838914511,
+   0,
+   -34.98872953752644
+  ],
+  "yaw": 228
+ },
+ {
+  "file": "Doga/Cam1.glb",
+  "position": [
+   8.306552296497522,
+   0,
+   -34.83484598602869
+  ],
+  "yaw": 282
+ },
+ {
+  "file": "Doga/Cam2.glb",
+  "position": [
+   21.245291313816395,
+   0,
+   -29.069513853433392
+  ],
+  "yaw": 182
+ },
+ {
+  "file": "Doga/Cam3.glb",
+  "position": [
+   30.135287940898493,
+   0,
+   -36.79501307285206
+  ],
+  "yaw": 15
+ },
+ {
+  "file": "Doga/Cam1.glb",
+  "position": [
+   -22.784938457429163,
+   0,
+   -34.752812869479186
+  ],
+  "yaw": 78
+ },
+ {
+  "file": "Doga/Cam2.glb",
+  "position": [
+   11.234654510964539,
+   0,
+   -31.233776176933187
+  ],
+  "yaw": 332
+ },
+ {
+  "file": "Doga/Cam3.glb",
+  "position": [
+   32.064789780219215,
+   0,
+   -29.402385079104683
+  ],
+  "yaw": 36
+ },
+ {
+  "file": "Doga/Cam1.glb",
+  "position": [
+   -32.897147925758475,
+   0,
+   -33.99691938395913
+  ],
+  "yaw": 355
+ },
+ {
+  "file": "Doga/Cam2.glb",
+  "position": [
+   -9.950727523531185,
+   0,
+   -34.27055322518403
+  ],
+  "yaw": 157
+ },
+ {
+  "file": "Doga/Cam3.glb",
+  "position": [
+   -14.988165175691144,
+   0,
+   -26.661740268549273
+  ],
+  "yaw": 194
+ },
+ {
+  "file": "Doga/Cam1.glb",
+  "position": [
+   9.285463102643376,
+   0,
+   -36.93131029765936
+  ],
+  "yaw": 143
+ },
+ {
+  "file": "Doga/Cam2.glb",
+  "position": [
+   10.00636683007182,
+   0,
+   -29.499142359629737
+  ],
+  "yaw": 206
+ },
+ {
+  "file": "Doga/Cam3.glb",
+  "position": [
+   23.014405879158055,
+   0,
+   -34.44807931271173
+  ],
+  "yaw": 122
+ },
+ {
+  "file": "Doga/Cam1.glb",
+  "position": [
+   -28.779052652345765,
+   0,
+   -30.457659696747534
+  ],
+  "yaw": 225
+ },
+ {
+  "file": "Doga/Cam2.glb",
+  "position": [
+   -18.755537228273,
+   0,
+   -25.284848528086414
+  ],
+  "yaw": 242
+ },
+ {
+  "file": "Doga/Cam3.glb",
+  "position": [
+   -14.43421936530795,
+   0,
+   -26.44655195558734
+  ],
+  "yaw": 241
+ },
+ {
+  "file": "Doga/Cam1.glb",
+  "position": [
+   33.558523089616514,
+   0,
+   -36.867789050586296
+  ],
+  "yaw": 27
+ },
+ {
+  "file": "Doga/Cam2.glb",
+  "position": [
+   9.178816609871681,
+   0,
+   -39.97910045755037
+  ],
+  "yaw": 273
+ },
+ {
+  "file": "Doga/Cam3.glb",
+  "position": [
+   -34.01666897510784,
+   0,
+   -35.67816072216516
+  ],
+  "yaw": 100
+ },
+ {
+  "file": "Doga/Cam1.glb",
+  "position": [
+   -5.471709583511863,
+   0,
+   -30.97418914589346
+  ],
+  "yaw": 187
+ },
+ {
+  "file": "Doga/Cam2.glb",
+  "position": [
+   6.900197377407487,
+   0,
+   -29.698585999135418
+  ],
+  "yaw": 8
+ },
+ {
+  "file": "Doga/Cam3.glb",
+  "position": [
+   -19.585601879187085,
+   0,
+   -37.71069861262281
+  ],
+  "yaw": 263
+ },
+ {
+  "file": "Doga/Cam1.glb",
+  "position": [
+   -6.357321120882954,
+   0,
+   -22.478168888336185
+  ],
+  "yaw": 302
+ },
+ {
+  "file": "Doga/Cam2.glb",
+  "position": [
+   3.2827128004643527,
+   0,
+   -22.486656011653007
+  ],
+  "yaw": 138
+ },
+ {
+  "file": "Doga/Cam3.glb",
+  "position": [
+   10.033193765331895,
+   0,
+   -32.02492165412394
+  ],
+  "yaw": 269
+ },
+ {
+  "file": "Doga/Cam1.glb",
+  "position": [
+   17.80197352337349,
+   0,
+   -28.943969674881266
+  ],
+  "yaw": 95
+ },
+ {
+  "file": "Zemin/Dag.glb",
+  "position": [
+   -88,
+   -37,
+   -221
+  ],
+  "yaw": 0
+ },
+ {
+  "file": "Zemin/Dag.glb",
+  "position": [
+   0,
+   -37,
+   -221
+  ],
+  "yaw": 0
+ },
+ {
+  "file": "Zemin/Dag.glb",
+  "position": [
+   88,
+   -37,
+   -221
+  ],
+  "yaw": 0
+ }
+]

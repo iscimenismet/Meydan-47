@@ -1,0 +1,819 @@
+{
+ "Arac/Ambulans.glb": {
+  "triangles": 6404,
+  "clips": [
+   "Drive",
+   "OpenL",
+   "CloseL",
+   "OpenR",
+   "CloseR"
+  ]
+ },
+ "Arac/Arazi.glb": {
+  "triangles": 8528,
+  "clips": [
+   "Drive",
+   "OpenL",
+   "CloseL",
+   "OpenR",
+   "CloseR"
+  ]
+ },
+ "Arac/Cekici.glb": {
+  "triangles": 9296,
+  "clips": [
+   "Drive",
+   "OpenL",
+   "CloseL",
+   "OpenR",
+   "CloseR"
+  ]
+ },
+ "Arac/Dozer.glb": {
+  "triangles": 6468,
+  "clips": [
+   "Drive",
+   "OpenL",
+   "CloseL",
+   "OpenR",
+   "CloseR"
+  ]
+ },
+ "Arac/Helikopter.glb": {
+  "triangles": 4200,
+  "clips": [
+   "Slide-1",
+   "Slide1",
+   "Fly"
+  ]
+ },
+ "Arac/IHA.glb": {
+  "triangles": 1980,
+  "clips": []
+ },
+ "Arac/Itfaiye.glb": {
+  "triangles": 9236,
+  "clips": [
+   "Drive",
+   "OpenL",
+   "CloseL",
+   "OpenR",
+   "CloseR"
+  ]
+ },
+ "Arac/Jet.glb": {
+  "triangles": 1980,
+  "clips": []
+ },
+ "Arac/Kamyon.glb": {
+  "triangles": 9236,
+  "clips": [
+   "Drive",
+   "OpenL",
+   "CloseL",
+   "OpenR",
+   "CloseR"
+  ]
+ },
+ "Arac/KurtarmaHeli.glb": {
+  "triangles": 4200,
+  "clips": [
+   "Slide-1",
+   "Slide1",
+   "Fly"
+  ]
+ },
+ "Arac/NakliyeHeli.glb": {
+  "triangles": 4200,
+  "clips": [
+   "Slide-1",
+   "Slide1",
+   "Fly"
+  ]
+ },
+ "Arac/NakliyeUcagi.glb": {
+  "triangles": 3260,
+  "clips": []
+ },
+ "Arac/Otobus.glb": {
+  "triangles": 6452,
+  "clips": [
+   "Drive",
+   "OpenL",
+   "CloseL",
+   "OpenR",
+   "CloseR"
+  ]
+ },
+ "Arac/Tank.glb": {
+  "triangles": 17380,
+  "clips": [
+   "Drive",
+   "Rotate"
+  ]
+ },
+ "Arac/Tanker.glb": {
+  "triangles": 10336,
+  "clips": [
+   "Drive",
+   "OpenL",
+   "CloseL",
+   "OpenR",
+   "CloseR"
+  ]
+ },
+ "Arac/Zirhli.glb": {
+  "triangles": 6356,
+  "clips": [
+   "Drive",
+   "OpenL",
+   "CloseL",
+   "OpenR",
+   "CloseR"
+  ]
+ },
+ "Bina/Atolye.glb": {
+  "triangles": 6432,
+  "clips": [
+   "ShutterOpen",
+   "ShutterClose"
+  ]
+ },
+ "Bina/Depo.glb": {
+  "triangles": 3766,
+  "clips": [
+   "ShutterOpen",
+   "ShutterClose"
+  ]
+ },
+ "Bina/Garaj.glb": {
+  "triangles": 3374,
+  "clips": [
+   "ShutterOpen",
+   "ShutterClose"
+  ]
+ },
+ "Bina/Guvenlik.glb": {
+  "triangles": 2828,
+  "clips": [
+   "DoorOpen",
+   "DoorClose"
+  ]
+ },
+ "Bina/Hangar.glb": {
+  "triangles": 5874,
+  "clips": [
+   "ShutterOpen",
+   "ShutterClose"
+  ]
+ },
+ "Bina/Itfaiye.glb": {
+  "triangles": 2582,
+  "clips": [
+   "ShutterOpen",
+   "ShutterClose"
+  ]
+ },
+ "Bina/Kantin.glb": {
+  "triangles": 2302,
+  "clips": [
+   "DoorOpen",
+   "DoorClose"
+  ]
+ },
+ "Bina/Kogus.glb": {
+  "triangles": 13298,
+  "clips": [
+   "DoorOpen",
+   "DoorClose"
+  ]
+ },
+ "Bina/Komuta.glb": {
+  "triangles": 5274,
+  "clips": [
+   "DoorOpen",
+   "DoorClose"
+  ]
+ },
+ "Bina/KopekMerkezi.glb": {
+  "triangles": 4428,
+  "clips": [
+   "DoorOpen",
+   "DoorClose"
+  ]
+ },
+ "Bina/Muhabere.glb": {
+  "triangles": 5898,
+  "clips": [
+   "DoorOpen",
+   "DoorClose"
+  ]
+ },
+ "Bina/Revir.glb": {
+  "triangles": 6532,
+  "clips": [
+   "DoorOpen",
+   "DoorClose"
+  ]
+ },
+ "Bina/Terminal.glb": {
+  "triangles": 3692,
+  "clips": [
+   "DoorOpen",
+   "DoorClose"
+  ]
+ },
+ "Bina/Yemekhane.glb": {
+  "triangles": 2634,
+  "clips": [
+   "DoorOpen",
+   "DoorClose"
+  ]
+ },
+ "Doga/Cali.glb": {
+  "triangles": 8580,
+  "clips": []
+ },
+ "Doga/Cam1.glb": {
+  "triangles": 6720,
+  "clips": []
+ },
+ "Doga/Cam2.glb": {
+  "triangles": 6720,
+  "clips": []
+ },
+ "Doga/Cam3.glb": {
+  "triangles": 6720,
+  "clips": []
+ },
+ "Doga/Kavak.glb": {
+  "triangles": 28320,
+  "clips": []
+ },
+ "Doga/Kaya.glb": {
+  "triangles": 960,
+  "clips": []
+ },
+ "Doga/KuruOt.glb": {
+  "triangles": 170,
+  "clips": []
+ },
+ "Doga/Mese.glb": {
+  "triangles": 28320,
+  "clips": []
+ },
+ "Doga/Ot.glb": {
+  "triangles": 170,
+  "clips": []
+ },
+ "Doga/Tas.glb": {
+  "triangles": 960,
+  "clips": []
+ },
+ "Donati/Akaryakit.glb": {
+  "triangles": 392,
+  "clips": []
+ },
+ "Donati/Bank.glb": {
+  "triangles": 664,
+  "clips": []
+ },
+ "Donati/Bariyer.glb": {
+  "triangles": 96,
+  "clips": []
+ },
+ "Donati/Bayrak.glb": {
+  "triangles": 2112,
+  "clips": [
+   "Wind"
+  ]
+ },
+ "Donati/Bilgisayar.glb": {
+  "triangles": 48,
+  "clips": []
+ },
+ "Donati/Cit.glb": {
+  "triangles": 872,
+  "clips": []
+ },
+ "Donati/Jenerator.glb": {
+  "triangles": 352,
+  "clips": []
+ },
+ "Donati/Kamera.glb": {
+  "triangles": 172,
+  "clips": []
+ },
+ "Donati/Kasa.glb": {
+  "triangles": 60,
+  "clips": []
+ },
+ "Donati/Klima.glb": {
+  "triangles": 352,
+  "clips": []
+ },
+ "Donati/Koni.glb": {
+  "triangles": 320,
+  "clips": []
+ },
+ "Donati/Kule.glb": {
+  "triangles": 688,
+  "clips": []
+ },
+ "Donati/Lamba.glb": {
+  "triangles": 264,
+  "clips": []
+ },
+ "Donati/Masa.glb": {
+  "triangles": 652,
+  "clips": []
+ },
+ "Donati/Palet.glb": {
+  "triangles": 120,
+  "clips": []
+ },
+ "Donati/Parkur.glb": {
+  "triangles": 1200,
+  "clips": []
+ },
+ "Donati/Poligon.glb": {
+  "triangles": 4800,
+  "clips": []
+ },
+ "Donati/Sandalye.glb": {
+  "triangles": 664,
+  "clips": []
+ },
+ "Donati/Sedye.glb": {
+  "triangles": 652,
+  "clips": []
+ },
+ "Donati/Telsiz.glb": {
+  "triangles": 184,
+  "clips": []
+ },
+ "Donati/Toren.glb": {
+  "triangles": 48,
+  "clips": []
+ },
+ "Donati/Varil.glb": {
+  "triangles": 880,
+  "clips": []
+ },
+ "Karakter/Itfaiyeci.glb": {
+  "triangles": 13052,
+  "clips": [
+   "Idle",
+   "Walk",
+   "Run",
+   "Sprint",
+   "Salute",
+   "Radio",
+   "Look",
+   "SitDown",
+   "Seated",
+   "StandUp",
+   "Enter",
+   "Exit",
+   "Carry",
+   "Talk",
+   "TurnLeft",
+   "TurnRight",
+   "March",
+   "Crouch"
+  ]
+ },
+ "Karakter/Komutan.glb": {
+  "triangles": 13392,
+  "clips": [
+   "Idle",
+   "Walk",
+   "Run",
+   "Sprint",
+   "Salute",
+   "Radio",
+   "Look",
+   "SitDown",
+   "Seated",
+   "StandUp",
+   "Enter",
+   "Exit",
+   "Carry",
+   "Talk",
+   "TurnLeft",
+   "TurnRight",
+   "March",
+   "Crouch"
+  ]
+ },
+ "Karakter/Muhendis.glb": {
+  "triangles": 12732,
+  "clips": [
+   "Idle",
+   "Walk",
+   "Run",
+   "Sprint",
+   "Salute",
+   "Radio",
+   "Look",
+   "SitDown",
+   "Seated",
+   "StandUp",
+   "Enter",
+   "Exit",
+   "Carry",
+   "Talk",
+   "TurnLeft",
+   "TurnRight",
+   "March",
+   "Crouch"
+  ]
+ },
+ "Karakter/Nobetci.glb": {
+  "triangles": 13476,
+  "clips": [
+   "Idle",
+   "Walk",
+   "Run",
+   "Sprint",
+   "Salute",
+   "Radio",
+   "Look",
+   "SitDown",
+   "Seated",
+   "StandUp",
+   "Enter",
+   "Exit",
+   "Carry",
+   "Talk",
+   "TurnLeft",
+   "TurnRight",
+   "March",
+   "Crouch"
+  ]
+ },
+ "Karakter/Pilot.glb": {
+  "triangles": 13372,
+  "clips": [
+   "Idle",
+   "Walk",
+   "Run",
+   "Sprint",
+   "Salute",
+   "Radio",
+   "Look",
+   "SitDown",
+   "Seated",
+   "StandUp",
+   "Enter",
+   "Exit",
+   "Carry",
+   "Talk",
+   "TurnLeft",
+   "TurnRight",
+   "March",
+   "Crouch"
+  ]
+ },
+ "Karakter/Piyade.glb": {
+  "triangles": 13476,
+  "clips": [
+   "Idle",
+   "Walk",
+   "Run",
+   "Sprint",
+   "Salute",
+   "Radio",
+   "Look",
+   "SitDown",
+   "Seated",
+   "StandUp",
+   "Enter",
+   "Exit",
+   "Carry",
+   "Talk",
+   "TurnLeft",
+   "TurnRight",
+   "March",
+   "Crouch"
+  ]
+ },
+ "Karakter/Saglik.glb": {
+  "triangles": 12860,
+  "clips": [
+   "Idle",
+   "Walk",
+   "Run",
+   "Sprint",
+   "Salute",
+   "Radio",
+   "Look",
+   "SitDown",
+   "Seated",
+   "StandUp",
+   "Enter",
+   "Exit",
+   "Carry",
+   "Talk",
+   "TurnLeft",
+   "TurnRight",
+   "March",
+   "Crouch"
+  ]
+ },
+ "Karakter/Sofor.glb": {
+  "triangles": 12432,
+  "clips": [
+   "Idle",
+   "Walk",
+   "Run",
+   "Sprint",
+   "Salute",
+   "Radio",
+   "Look",
+   "SitDown",
+   "Seated",
+   "StandUp",
+   "Enter",
+   "Exit",
+   "Carry",
+   "Talk",
+   "TurnLeft",
+   "TurnRight",
+   "March",
+   "Crouch"
+  ]
+ },
+ "Karakter/Teknisyen.glb": {
+  "triangles": 12432,
+  "clips": [
+   "Idle",
+   "Walk",
+   "Run",
+   "Sprint",
+   "Salute",
+   "Radio",
+   "Look",
+   "SitDown",
+   "Seated",
+   "StandUp",
+   "Enter",
+   "Exit",
+   "Carry",
+   "Talk",
+   "TurnLeft",
+   "TurnRight",
+   "March",
+   "Crouch"
+  ]
+ },
+ "UI/Alarm.glb": {
+  "triangles": 300,
+  "clips": []
+ },
+ "UI/Arac.glb": {
+  "triangles": 660,
+  "clips": []
+ },
+ "UI/Butce.glb": {
+  "triangles": 480,
+  "clips": []
+ },
+ "UI/Duraklat.glb": {
+  "triangles": 120,
+  "clips": []
+ },
+ "UI/Egitim.glb": {
+  "triangles": 480,
+  "clips": []
+ },
+ "UI/Geri.glb": {
+  "triangles": 180,
+  "clips": []
+ },
+ "UI/Gorev.glb": {
+  "triangles": 420,
+  "clips": []
+ },
+ "UI/Harita.glb": {
+  "triangles": 600,
+  "clips": []
+ },
+ "UI/Insaat.glb": {
+  "triangles": 300,
+  "clips": []
+ },
+ "UI/Kamera.glb": {
+  "triangles": 720,
+  "clips": []
+ },
+ "UI/Kapat.glb": {
+  "triangles": 120,
+  "clips": []
+ },
+ "UI/Komuta.glb": {
+  "triangles": 600,
+  "clips": []
+ },
+ "UI/Kos.glb": {
+  "triangles": 780,
+  "clips": []
+ },
+ "UI/Menu.glb": {
+  "triangles": 180,
+  "clips": []
+ },
+ "UI/Mesaj.glb": {
+  "triangles": 360,
+  "clips": []
+ },
+ "UI/Onay.glb": {
+  "triangles": 120,
+  "clips": []
+ },
+ "UI/Oynat.glb": {
+  "triangles": 180,
+  "clips": []
+ },
+ "UI/Personel.glb": {
+  "triangles": 720,
+  "clips": []
+ },
+ "UI/Saat.glb": {
+  "triangles": 600,
+  "clips": []
+ },
+ "UI/Saglik.glb": {
+  "triangles": 720,
+  "clips": []
+ },
+ "UI/Ses.glb": {
+  "triangles": 600,
+  "clips": []
+ },
+ "UI/Telsiz.glb": {
+  "triangles": 420,
+  "clips": []
+ },
+ "UI/Ucak.glb": {
+  "triangles": 900,
+  "clips": []
+ },
+ "UI/Yakit.glb": {
+  "triangles": 600,
+  "clips": []
+ },
+ "Us.glb": {
+  "triangles": 195690,
+  "clips": []
+ },
+ "Zemin/Asfalt.glb": {
+  "triangles": 12,
+  "clips": []
+ },
+ "Zemin/Beton.glb": {
+  "triangles": 12,
+  "clips": []
+ },
+ "Zemin/Cakil.glb": {
+  "triangles": 12,
+  "clips": []
+ },
+ "Zemin/Cimen.glb": {
+  "triangles": 12,
+  "clips": []
+ },
+ "Zemin/Dag.glb": {
+  "triangles": 8192,
+  "clips": []
+ },
+ "Zemin/Helipad.glb": {
+  "triangles": 912,
+  "clips": []
+ },
+ "Zemin/Kar.glb": {
+  "triangles": 12,
+  "clips": []
+ },
+ "Zemin/Pist.glb": {
+  "triangles": 84,
+  "clips": []
+ },
+ "Zemin/Tepe.glb": {
+  "triangles": 8192,
+  "clips": []
+ },
+ "Zemin/Toprak.glb": {
+  "triangles": 12,
+  "clips": []
+ },
+ "Zemin/Yol.glb": {
+  "triangles": 84,
+  "clips": []
+ },
+ "Ses/Adim0.wav": {
+  "seconds": 0.445
+ },
+ "Ses/Adim1.wav": {
+  "seconds": 0.445
+ },
+ "Ses/Adim2.wav": {
+  "seconds": 0.445
+ },
+ "Ses/Adim3.wav": {
+  "seconds": 0.445
+ },
+ "Ses/Alarm.wav": {
+  "seconds": 9.0
+ },
+ "Ses/Dizel.wav": {
+  "seconds": 8.5
+ },
+ "Ses/Harita.wav": {
+  "seconds": 0.25
+ },
+ "Ses/Insaat.wav": {
+  "seconds": 0.25
+ },
+ "Ses/Iptal.wav": {
+  "seconds": 0.25
+ },
+ "Ses/Kapi.wav": {
+  "seconds": 1.72
+ },
+ "Ses/Komutan1.wav": {
+  "seconds": 1.222
+ },
+ "Ses/Komutan2.wav": {
+  "seconds": 2.137
+ },
+ "Ses/Komutan3.wav": {
+  "seconds": 1.639
+ },
+ "Ses/Komutan4.wav": {
+  "seconds": 1.837
+ },
+ "Ses/Komutan5.wav": {
+  "seconds": 1.071
+ },
+ "Ses/Komutan6.wav": {
+  "seconds": 0.778
+ },
+ "Ses/Merkez1.wav": {
+  "seconds": 2.249
+ },
+ "Ses/Merkez2.wav": {
+  "seconds": 2.044
+ },
+ "Ses/Merkez3.wav": {
+  "seconds": 2.038
+ },
+ "Ses/Merkez4.wav": {
+  "seconds": 2.309
+ },
+ "Ses/Merkez5.wav": {
+  "seconds": 2.086
+ },
+ "Ses/Merkez6.wav": {
+  "seconds": 2.052
+ },
+ "Ses/Mesaj.wav": {
+  "seconds": 0.25
+ },
+ "Ses/Onay.wav": {
+  "seconds": 0.25
+ },
+ "Ses/Orman.wav": {
+  "seconds": 17.5
+ },
+ "Ses/Personel1.wav": {
+  "seconds": 2.513
+ },
+ "Ses/Personel2.wav": {
+  "seconds": 2.07
+ },
+ "Ses/Personel3.wav": {
+  "seconds": 1.79
+ },
+ "Ses/Personel4.wav": {
+  "seconds": 1.556
+ },
+ "Ses/Personel5.wav": {
+  "seconds": 2.026
+ },
+ "Ses/Personel6.wav": {
+  "seconds": 0.876
+ },
+ "Ses/Rotor.wav": {
+  "seconds": 8.5
+ },
+ "Ses/Sec.wav": {
+  "seconds": 0.25
+ },
+ "Ses/Telsiz.wav": {
+  "seconds": 0.25
+ },
+ "Ses/Uyari.wav": {
+  "seconds": 0.25
+ }
+}
