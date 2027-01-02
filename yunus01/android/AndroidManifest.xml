@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="tr.meydan47.yunus01">
+  <application android:label="Yunus 01" android:icon="@mipmap/simge" android:allowBackup="true" android:hardwareAccelerated="true"
+      android:theme="@android:style/Theme.Black.NoTitleBar.Fullscreen">
+    <activity android:name=".AnaEkran" android:exported="true" android:screenOrientation="fullSensor" android:launchMode="singleTask"
+        android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|uiMode">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity>
+  </application>
+</manifest>

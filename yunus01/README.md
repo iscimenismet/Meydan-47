@@ -110,3 +110,15 @@ node tests/siren-dokunma.mjs          # çoklu dokunuşla siren (yatay ve dikey;
 node tests/telefon-silah.mjs          # fotoğraf/tutanak akışı, ekipman kısıtları
 node tests/alti-goruntu.mjs           # altı oyun içi görüntü
 ```
+
+## Android APK
+
+`android/` oyunu tam ekran WebView'de açan küçük bir kabuktur (internet izni yok; Android 7.0+).
+
+```bash
+apt-get install aapt apksigner zipalign dalvik-exchange android-sdk-platform-23
+npm run build && IMZA=yunus01-imza.jks PAROLA=... sh android/yap.sh Yunus01.apk
+```
+
+İmza anahtarı git'e girmez. Aynı anahtar olmadan telefondaki kurulum güncellenemez. Yeni sürümde `android/yap.sh`
+içindeki `--version-code` artırılır. Android WebView'de tarayıcı sesi olmadığından telsiz konuşmaları yalnız altyazıdır.
