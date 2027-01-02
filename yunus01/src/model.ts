@@ -272,8 +272,8 @@ export function aracModel(tur: string, renk: number, en: number, boy: number, oz
 
 // ---- insanlar (V3 yaya modelleri, iskelete bağlı) ----
 export interface Insan { kok: THREE.Group; yuru(faz: number, hiz: number): void; bas: THREE.Object3D; kol: THREE.Object3D[]; bacak: THREE.Object3D[]; diz: THREE.Object3D[]; }
-export function insan(renk: number, polis = false): Insan {
-  const ad = polis ? 'Patrol' : 'Pedestrian' + (1 + (renk % 6));
+export function insan(renk: number, polis = false, model?: string): Insan {
+  const ad = model ?? (polis ? 'Patrol' : 'Pedestrian' + (1 + (renk % 6)));
   const kok = new THREE.Group(), ic = cloneSkeleton(v3Sahne(ad)) as THREE.Group; kok.add(ic);
   kok.scale.setScalar(0.95 + (renk % 5) * 0.022);
   ic.traverse((o: any) => { if (o.isSkinnedMesh) { o.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 1, 0), 1.3); o.castShadow = true; } });
@@ -343,4 +343,23 @@ export function polisMotoru(m: THREE.Group = v3Model('Motor')): PolisModel {
     },
   };
   return model_;
+}
+
+// ---- olay eşyaları: çanta ve park yasağı işaretleri ----
+export function canta(renk: number) {
+  const g = v3Model('Bag'), m = new THREE.MeshStandardMaterial({ color: renk, roughness: 0.6 });
+  g.traverse((o: any) => { if (o.isMesh) o.material = m; });
+  return g;
+}
+export function parkIsareti(ihlal: string, b: { x: number; z: number; a: number; en: number; boy: number }, tabela: [number, number]) {
+  const g = new THREE.Group(), zemin = new THREE.Group(); zemin.position.set(b.x, 0, b.z); zemin.rotation.y = b.a; g.add(zemin);
+  const boya = new THREE.MeshBasicMaterial({ color: ihlal === 'gecit' ? 0xf2f2ee : 0xf2c200, polygonOffset: true, polygonOffsetFactor: -3 });
+  const serit = (x: number, z: number, en: number, boy: number) => { const p = new THREE.Mesh(new THREE.PlaneGeometry(en, boy).rotateX(-Math.PI / 2), boya); p.position.set(x, ihlal === 'kaldirim' ? 0.2 : 0.035, z); zemin.add(p); };
+  if (ihlal === 'gecit') for (let i = -3; i <= 3; i++) serit(i * 0.9, 0, 0.5, 3);
+  else { for (const s of [-1, 1]) { serit(s * b.en / 2, 0, 0.14, b.boy); serit(0, (s * b.boy) / 2, b.en, 0.14); } if (ihlal === 'cift') serit(0, 0, 0.1, b.boy); }
+  const yazilar: Record<string, string> = { gecit: 'YAYA GEÇİDİ', durak: 'DURAK · PARK YASAK', kaldirim: 'KALDIRIM · PARK YASAK', cift: 'ÇİFT SIRA YASAK' };
+  const direk = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 2.4, 8), new THREE.MeshStandardMaterial({ color: 0x8a8f96, metalness: 0.6, roughness: 0.4 })); direk.position.set(tabela[0], 1.2, tabela[1]); g.add(direk);
+  const levha = new THREE.MeshBasicMaterial({ map: yazi('🚫 ' + yazilar[ihlal], '#fff', '#b3202a', 384, 96, 30), side: THREE.FrontSide });
+  for (const t of [0, Math.PI]) { const p = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 0.3), levha); p.position.set(tabela[0], 2.35, tabela[1]); p.rotation.y = b.a + t; g.add(p); }
+  return g;
 }

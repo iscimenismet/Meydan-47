@@ -1,16 +1,252 @@
 [
- {"id":"sarikask","ad":"Sarı kask","tur":"takip","nokta":[-155,-80],"yaricap":220,"arac":"scooter","renk":15921906,"ozel":{"kask":16762880,"serit":true},"digerSayi":2,"digerOzel":[{"kask":16777215,"serit":true},{"kask":16762880,"serit":false}],
-  "olay":"Çalıntı motosiklet","ipucu":["Beyaz scooter","Sürücüde sarı kask","Arka çantada kırmızı şerit"],"teyit":"Sarı kask, kırmızı şerit. Eşleşiyor!",
-  "cagri":"Merkezden Yunus 01’e. Atatürk Parkı yakınında çalıntı motosiklet ihbarı. Beyaz scooter, sürücüde sarı kask. Son görüldüğü yer haritanızda.","hiz":"egitim","uyma":0,"par":100,"enAz":22},
- {"id":"stop","ad":"Kırık stop","tur":"takip","sokak":"Ziyapaşa Bulvarı","nokta":[-300,-500],"yaricap":450,"arac":"otomobil","renk":9079434,"ozel":{"kirikStop":true,"plaka":"01 ZR 27"},"digerSayi":2,"digerOzel":[{"plaka":"01 KT 64"},{"plaka":"01 MD 81"}],
-  "olay":"Kaza yerinden ayrılma","ipucu":["Gri hatchback","Sol arka stop kırık","Plakanın sonu 27"],"teyit":"Sol stop kırık, plaka sonu 27. Bu o!",
-  "cagri":"Merkezden Yunus 01’e. Ziyapaşa Bulvarı çevresinde kaza yerinden ayrılan gri hatchback. Sol arka stop kırık, plaka sonu yirmi yedi.","hiz":"normal","uyma":0.25,"par":150,"enAz":25},
- {"id":"yaya","ad":"Motoru bırakıp kaçtı","tur":"yaya","nokta":[300,-200],"yaricap":260,"arac":"scooter","renk":12071983,"ozel":{"kask":1710618,"serit":false},"digerSayi":1,"digerOzel":[{"kask":16777215,"serit":false}],
-  "olay":"Kapkaç şüphelisi","ipucu":["Kırmızı scooter","Siyah kask","Arka çanta düz"],"teyit":"Kırmızı scooter, siyah kask. Doğrulandı!",
-  "cagri":"Merkezden Yunus 01’e. Reşatbey’de kapkaç şüphelisi, kırmızı scooter, siyah kasklı. Takip sırasında yaya kaçabilir.","hiz":"egitim","uyma":0,"par":140},
- {"id":"ambulans","ad":"Ambulansa yol aç","tur":"eskort","nokta":[-100,0],"yaricap":200,"olay":"Ambulans eskortu","ipucu":["Ambulansın önünde kal","Sireni aç","120 metreden fazla uzaklaşma"],
-  "cagri":"Merkezden Yunus 01’e. Ağır hasta taşıyan ambulansa yol açın. Güzergâh haritanızda.","par":130},
- {"id":"gece","ad":"Gece vardiyası","tur":"takip","gece":true,"nokta":[100,300],"yaricap":500,"arac":"otomobil","renk":2054006,"ozel":{"plaka":"01 NV 503"},"digerSayi":2,"digerOzel":[{"plaka":"01 NB 508"},{"plaka":"01 HV 503"}],
-  "olay":"Aranan araç","ipucu":["Koyu mavi otomobil","Plaka 01 NV 503"],"teyit":"Plaka 01 NV 503. Teyit ediyorum!",
-  "cagri":"Merkezden Yunus 01’e. Aranan araç: koyu mavi otomobil, plaka sıfır bir, N V, beş yüz üç. Trafiğe karışabilir, dikkatli teyit edin.","hiz":"gece","uyma":0.2,"par":160,"enAz":25}
+ {
+  "id": "sarikask",
+  "ad": "Sarı kask",
+  "tur": "takip",
+  "nokta": [
+   -155,
+   -80
+  ],
+  "yaricap": 220,
+  "arac": "scooter",
+  "renk": 15921906,
+  "ozel": {
+   "kask": 16762880,
+   "serit": true
+  },
+  "digerSayi": 2,
+  "digerOzel": [
+   {
+    "kask": 16777215,
+    "serit": true
+   },
+   {
+    "kask": 16762880,
+    "serit": false
+   }
+  ],
+  "olay": "Çalıntı motosiklet",
+  "ipucu": [
+   "Beyaz scooter",
+   "Sürücüde sarı kask",
+   "Arka çantada kırmızı şerit"
+  ],
+  "teyit": "Sarı kask, kırmızı şerit. Eşleşiyor!",
+  "cagri": "Merkezden Yunus 01’e. Atatürk Parkı yakınında çalıntı motosiklet ihbarı. Beyaz scooter, sürücüde sarı kask. Son görüldüğü yer haritanızda.",
+  "hiz": "egitim",
+  "uyma": 0,
+  "par": 100,
+  "enAz": 22,
+  "agirlik": 17
+ },
+ {
+  "id": "stop",
+  "ad": "Kırık stop",
+  "tur": "takip",
+  "sokak": "Ziyapaşa Bulvarı",
+  "nokta": [
+   -300,
+   -500
+  ],
+  "yaricap": 450,
+  "arac": "otomobil",
+  "renk": 9079434,
+  "ozel": {
+   "kirikStop": true,
+   "plaka": "01 ZR 27"
+  },
+  "digerSayi": 2,
+  "digerOzel": [
+   {
+    "plaka": "01 KT 64"
+   },
+   {
+    "plaka": "01 MD 81"
+   }
+  ],
+  "olay": "Kaza yerinden ayrılma",
+  "ipucu": [
+   "Gri hatchback",
+   "Sol arka stop kırık",
+   "Plakanın sonu 27"
+  ],
+  "teyit": "Sol stop kırık, plaka sonu 27. Bu o!",
+  "cagri": "Merkezden Yunus 01’e. Ziyapaşa Bulvarı çevresinde kaza yerinden ayrılan gri hatchback. Sol arka stop kırık, plaka sonu yirmi yedi.",
+  "hiz": "normal",
+  "uyma": 0.25,
+  "par": 150,
+  "enAz": 25,
+  "agirlik": 16
+ },
+ {
+  "id": "yaya",
+  "ad": "Motoru bırakıp kaçtı",
+  "tur": "yaya",
+  "nokta": [
+   300,
+   -200
+  ],
+  "yaricap": 260,
+  "arac": "scooter",
+  "renk": 12071983,
+  "ozel": {
+   "kask": 1710618,
+   "serit": false
+  },
+  "digerSayi": 1,
+  "digerOzel": [
+   {
+    "kask": 16777215,
+    "serit": false
+   }
+  ],
+  "olay": "Kapkaç şüphelisi",
+  "ipucu": [
+   "Kırmızı scooter",
+   "Siyah kask",
+   "Arka çanta düz"
+  ],
+  "teyit": "Kırmızı scooter, siyah kask. Doğrulandı!",
+  "cagri": "Merkezden Yunus 01’e. Reşatbey’de kapkaç şüphelisi, kırmızı scooter, siyah kasklı. Takip sırasında yaya kaçabilir.",
+  "hiz": "egitim",
+  "uyma": 0,
+  "par": 140,
+  "agirlik": 9
+ },
+ {
+  "id": "ambulans",
+  "ad": "Ambulansa yol aç",
+  "tur": "eskort",
+  "nokta": [
+   -100,
+   0
+  ],
+  "yaricap": 200,
+  "olay": "Ambulans eskortu",
+  "ipucu": [
+   "Ambulansın önünde kal",
+   "Sireni aç",
+   "120 metreden fazla uzaklaşma"
+  ],
+  "cagri": "Merkezden Yunus 01’e. Ağır hasta taşıyan ambulansa yol açın. Güzergâh haritanızda.",
+  "par": 130,
+  "agirlik": 10
+ },
+ {
+  "id": "gece",
+  "ad": "Gece vardiyası",
+  "tur": "takip",
+  "gece": true,
+  "nokta": [
+   100,
+   300
+  ],
+  "yaricap": 500,
+  "arac": "otomobil",
+  "renk": 2054006,
+  "ozel": {
+   "plaka": "01 NV 503"
+  },
+  "digerSayi": 2,
+  "digerOzel": [
+   {
+    "plaka": "01 NB 508"
+   },
+   {
+    "plaka": "01 HV 503"
+   }
+  ],
+  "olay": "Aranan araç",
+  "ipucu": [
+   "Koyu mavi otomobil",
+   "Plaka 01 NV 503"
+  ],
+  "teyit": "Plaka 01 NV 503. Teyit ediyorum!",
+  "cagri": "Merkezden Yunus 01’e. Aranan araç: koyu mavi otomobil, plaka sıfır bir, N V, beş yüz üç. Trafiğe karışabilir, dikkatli teyit edin.",
+  "hiz": "gece",
+  "uyma": 0.2,
+  "par": 160,
+  "enAz": 25,
+  "agirlik": 6
+ },
+ {
+  "nokta": [
+   0,
+   0
+  ],
+  "yaricap": 650,
+  "digerSayi": 0,
+  "digerOzel": [],
+  "ozel": {},
+  "renk": 0,
+  "arac": "otomobil",
+  "hiz": "normal",
+  "uyma": 0,
+  "gece": false,
+  "id": "hirsizlik",
+  "tur": "hirsizlik",
+  "ad": "Çanta hırsızlığı",
+  "olay": "Kapkaç ihbarı",
+  "par": 150,
+  "agirlik": 19,
+  "cagri": "Yunus 01, kapkaç ihbarı. Tanık kırmızı çantalı bir şahıs tarif ediyor.",
+  "ipucu": [
+   "Kırmızı çanta",
+   "Yaya"
+  ],
+  "teyit": ""
+ },
+ {
+  "nokta": [
+   0,
+   0
+  ],
+  "yaricap": 650,
+  "digerSayi": 0,
+  "digerOzel": [],
+  "ozel": {},
+  "renk": 0,
+  "arac": "otomobil",
+  "hiz": "gece",
+  "uyma": 0,
+  "gece": false,
+  "id": "banka",
+  "tur": "banka",
+  "ad": "Banka alarmı",
+  "olay": "Banka alarmı",
+  "par": 200,
+  "agirlik": 6,
+  "cagri": "Yunus 01, banka alarmı alındı. Yerine git, durumu teyit et.",
+  "ipucu": [
+   "Durum teyitsiz",
+   "Yaklaşırken dikkat"
+  ],
+  "teyit": ""
+ },
+ {
+  "nokta": [
+   0,
+   0
+  ],
+  "yaricap": 650,
+  "digerSayi": 0,
+  "digerOzel": [],
+  "ozel": {},
+  "renk": 0,
+  "arac": "otomobil",
+  "hiz": "normal",
+  "uyma": 0,
+  "gece": false,
+  "id": "park",
+  "tur": "park",
+  "ad": "Hatalı park ihbarı",
+  "olay": "Hatalı park",
+  "par": 120,
+  "agirlik": 17,
+  "cagri": "Yunus 01, yasak yere bırakılmış bir araç ihbarı var.",
+  "ipucu": [
+   "Fotoğraf ve tutanak gerekli"
+  ],
+  "teyit": ""
+ }
 ]

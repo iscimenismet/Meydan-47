@@ -105,7 +105,7 @@ export class Polisler {
   aracOlustur(id: number, tur = 'polis'): EkipAraci { let a = this.araclar.get(id); if (!a) this.araclar.set(id, (a = ekipAraci(tur === 'trafik' ? 'TrafficCar' : 'Police'))); return a; }
   private polisKarakteri(ad = 'Patrol') { return new Karakter(insanlik(ad), insanlik(ad).tanim, { kemer: [-0.235, 1.0, 0.06], bosta: POLIS_BOSTA }); }
   private sivilKarakteri(s: Sahis | null) {
-    const ins = insanlik(s ? 'Pedestrian' + (1 + (s.id % 6)) : 'Suspect');
+    const ins = insanlik(s ? 'Pedestrian' + (1 + (s.id % 6)) : this.sim.gorev?.olay?.kacakModel ?? 'Suspect');
     return new Karakter(ins, ins.tanim, { telsiz: false, bosta: [] });
   }
   private koniCiz() {
@@ -168,7 +168,7 @@ export class Polisler {
         let c: Karakter | Insan;
         if (otolu(e.tur)) c = this.polisKarakteri(e.tur === 'trafik' ? 'Traffic' : 'Patrol');
         else if (e.tur === 'yunus') c = yunus({ telsiz: false });
-        else c = insan(e.tur === 'ambulans' ? 2 : 4);
+        else c = e.tur === 'ozel' ? this.polisKarakteri('SpecialOps') : insan(e.tur === 'ambulans' ? 2 : 4);
         this.sahne.add(c.kok); k.kisiler.push(c); k.faz.push(i);
       }
       while (k.kisiler.length > e.kisiler.length) this.sahne.remove(k.kisiler.pop()!.kok);

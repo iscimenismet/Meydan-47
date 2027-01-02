@@ -14,6 +14,7 @@ export const TURLER: Record<string, { en: number; boy: number; ivme: number; fre
   polis: { en: 1.85, boy: 4.5, ivme: 3, fren: 4.8, hiz: 1.2, agirlik: 0 },
   trafik: { en: 1.85, boy: 4.5, ivme: 3, fren: 4.8, hiz: 1.2, agirlik: 0 },
   cekici: { en: 2.2, boy: 6, ivme: 1.8, fren: 3.8, hiz: 1, agirlik: 0 },
+  zirhli: { en: 2.45, boy: 5.6, ivme: 2, fren: 4, hiz: 1, agirlik: 0 },
   yunus: { en: 0.8, boy: 2.2, ivme: 4, fren: 6, hiz: 1.3, agirlik: 0 },
 };
 const SINIF_HIZ = [14.5, 13.5, 11.5, 10, 8, 5];

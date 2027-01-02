@@ -8,9 +8,10 @@ import { puanla } from './puan.ts';
 import { yeniYaya, yayaAdim, inisYani, yaklas, motorNokta, INIS_SURE, type YayaBen, type Gecis } from './hareket.ts';
 import { Asayis, type Sahis } from './asayis.ts';
 import { Destek } from './destek.ts';
+import { siradakiGorev, olayKur, olayAdim, olayEylem, olayYap, parkKur, PARK_IHLAL, type Olay, type ParkKaydi, type ParkIhlal } from './olaylar.ts';
 
 export function tohumlu(t: number) { let s = (t % 2147483646) + 1; return () => (s = (s * 16807) % 2147483647) / 2147483647; }
-export type Eylem = null | 'kontrol' | 'dur' | 'teslim' | 'yakala';
+export type Eylem = null | 'kontrol' | 'dur' | 'teslim' | 'yakala' | 'olay';
 export interface Gorev {
   t: any; durum: 'cagri' | 'ara' | 'takip' | 'durdu' | 'yaya' | 'eskort';
   hedef: Arac | null; digerleri: Arac[];
@@ -18,7 +19,7 @@ export interface Gorev {
   gorunur: boolean; kapali: number; arama: boolean; gosterge: number; ipucu: string; sure: number; yol: number; azami: number; kayipSayi: number;
   yayaTemas: number; aracTemas: number; duvarTemas: number; kaldirim: number; yanlis: number;
   dogrulandi: boolean; kontrolT: number; kontrolArac: Arac | null; kontrolEdilen: Set<number>; yakalaT: number; takipT: number;
-  iz: Nokta[]; gozlem: Nokta[][]; varis?: Nokta; rota?: Nokta[]; uyari: number; sonDonus: any;
+  iz: Nokta[]; gozlem: Nokta[][]; varis?: Nokta; rota?: Nokta[]; uyari: number; sonDonus: any; olay?: Olay;
 }
 export interface Kacak { x: number; z: number; a: number; v: number; e: number; yon: number; s: number; taraf: number; t: number; teslim: boolean;
   /** tepki: polisi fark edip bakar; kac: koşar; konus: durup konuşur; sendele; teslim: elleri havada */
@@ -33,6 +34,9 @@ export class Benzetim {
   gorev: Gorev | null = null; gorevler: any[];
   trafikSayi = AYAR.trafik.orta; yayaSayi = AYAR.yaya.orta;
   cagriBekle = AYAR.cagriGecikmesi; cagriAraligi = 45; sira = 0;
+  /** oyuncunun seçtiği görev; yoksa rastgele */
+  secili: number | null = null; sonGorevler: string[] = [];
+  parklar: ParkKaydi[] = []; parkSayac = 0; bankaZorla?: 'asilsiz' | 'kacan' | 'soygun';
   mesaj: (kim: string, metin: string) => void = () => {};
   sonucOlay: (s: any) => void = () => {};
   ses: (ne: string) => void = () => {};
@@ -77,8 +81,8 @@ export class Benzetim {
     const n = this.yol.noktalar(l), m = n[Math.floor(n.length / 2)];
     g.son = { x: m[0], z: m[1], aci: this.yol.bagAci(l), v: 0, t: 0 };
     (g as any).basL = l; (g as any).oran = oran;
-    this.gorev = g;
-    this.anons('Merkez', t.cagri);
+    this.gorev = g; this.sonGorevler = [...this.sonGorevler, t.id].slice(-4);
+    this.anons('Merkez', t.cagri); this.ses('cagri');
     return true;
   }
   /** Görev için geçerli bir başlangıç bağlantısı: oyuncudan uzak, görev bölgesinde, önünde yan sokak dönüşü olan. */
@@ -128,6 +132,7 @@ export class Benzetim {
     const t = g.t, l = (g as any).basL;
     this.anons('Ekip', 'Yunus 01, anlaşıldı.');
     if (t.tur === 'eskort') return this.eskortKur(g);
+    if (t.tur === 'hirsizlik' || t.tur === 'banka' || t.tur === 'park') return olayKur(this, g);
     g.durum = 'ara';
     g.hedef = this.aracKoy(l, (g as any).oran, t.arac, t.renk, t.ozel);
     g.hedef.ozel.hedef = true;
@@ -164,30 +169,48 @@ export class Benzetim {
   }
   aktar() {
     if (this.gorev?.durum !== 'cagri') return;
-    this.gorev = null; this.cagriBekle = this.cagriAraligi; this.sira++;
+    this.gorev = null; this.bekle(); this.secili = null; this.ses('iptal');
     this.anons('Merkez', 'Anlaşıldı Yunus 01, çağrı başka ekibe aktarıldı.');
   }
-  iptal() { this.temizle(); this.destek.temizle(); this.asayis.temizle(); this.gecis = null; this.gorev = null; this.cagriBekle = this.cagriAraligi; }
+  /** İki çağrı arası: varsayılan ayarda 35–95 saniye. */
+  bekle() { this.cagriBekle = this.cagriAraligi * (0.78 + this.rast() * 1.33); }
+  iptal() { this.temizle(); this.destek.temizle(); this.asayis.temizle(); this.gecis = null; this.gorev = null; this.secili = null; this.bekle(); }
   temizle() {
     const g = this.gorev; if (!g) return;
     for (const a of [g.hedef, ...g.digerleri]) if (a) this.trafik.sil(a);
+    if (g.olay?.park) this.parkSil(g.olay.park);
     this.kacak = null;
   }
   bitir(basari: boolean, neden: string) {
     const g = this.gorev; if (!g) return;
     const ases = !!(g.t as any).asayis, kc = this.kacak, hedefArac = g.hedef;
     const puan = puanla({ basari, yayaTemas: g.yayaTemas, aracTemas: g.aracTemas, duvarTemas: g.duvarTemas, kaldirim: g.kaldirim, yanlis: g.yanlis, sure: g.sure, par: g.t.par });
-    const s = { id: g.t.id, ad: g.t.ad, basari, neden, puan, sure: g.sure, yol: g.yol, azami: g.azami, kayip: g.kayipSayi, temas: g.yayaTemas + g.aracTemas + g.duvarTemas, iz: g.iz, gozlem: g.gozlem };
+    const ek = g.olay ? (g.olay.tur === 'hirsizlik' && basari ? [['Şüpheli yakalandı', true], ['Çanta kurtarıldı', true]] : g.olay.ek) : [];
+    if (g.olay?.park && !g.olay.park.yazildi) this.parkSil(g.olay.park);
+    const s = { id: g.t.id, ad: g.t.ad, basari, neden, puan, ek, sure: g.sure, yol: g.yol, azami: g.azami, kayip: g.kayipSayi, temas: g.yayaTemas + g.aracTemas + g.duvarTemas, iz: g.iz, gozlem: g.gozlem };
     // araçlar sahnede kalır, trafiğe karışır ya da kenarda bekler
     for (const a of g.digerleri) { a.mod = 'normal'; a.ozel.hedef = false; }
     if (g.hedef && ases && basari) { /* araç işlem için kenarda kalır */ } else if (g.hedef) { if (basari && g.t.tur !== 'eskort') { g.hedef.mod = 'bos'; this.birakilanlar.push({ a: g.hedef, t: 25 }); } else { g.hedef.mod = 'normal'; g.hedef.ozel.hedef = false; g.hedef.yanHedef = 0; g.hedef.rota = []; } }
-    this.kacak = null; this.gorev = null; this.cagriBekle = this.cagriAraligi; if (!ases) this.sira++;
+    this.kacak = null; this.gorev = null; this.bekle(); if (!ases) { this.sira++; this.secili = null; }
     if (basari && kc) this.asayis.sahisYakalandi(kc, neden.includes('yakala'));
     else if (basari && ases && hedefArac) this.asayis.takipBitti(hedefArac);
     this.anons('Merkez', basari ? 'Eline sağlık Yunus 01. Devriyeye devam.' : neden);
     this.sonucOlay({ ...s, asayis: ases });
   }
   birakilanlar: { a: Arac; t: number }[] = [];
+  parkSil(p: ParkKaydi) { this.trafik.sil(p.arac); this.parklar = this.parklar.filter((q) => q !== p); }
+  /** Devriyede de görülebilen hatalı parklar: uzaklaşılanlar kalkar, yakında yenisi belirir. */
+  private parkAdim() {
+    const b = this.yayaModu ? this.yaya : this.motor;
+    for (const p of [...this.parklar]) if (p !== this.gorev?.olay?.park && uzak(p.arac.x, p.arac.z, b.x, b.z) > (p.yazildi ? 80 : 320)) this.parkSil(p);
+    if (this.parklar.length >= 2 || this.t < 20 || this.rast() > 0.25) return;
+    const liste = [...new Set([...this.yol.ag.cevre(b.x, b.z, 160)].map((v) => v[0]))].filter((k) => k.sinif >= 2 && k.sinif <= 4 && k.boy > 35);
+    if (!liste.length) return;
+    const k = liste[Math.floor(this.rast() * liste.length)], p = k.pts[Math.floor(k.pts.length / 2)];
+    if (uzak(p[0], p[1], b.x, b.z) < 60 || this.parklar.some((q) => uzak(q.arac.x, q.arac.z, p[0], p[1]) < 50)) return;
+    const turler = Object.keys(PARK_IHLAL) as ParkIhlal[];
+    parkKur(this, k.i * 2, 0.5, turler[Math.floor(this.rast() * turler.length)]);
+  }
 
   // ---------------- eylemler ----------------
   gorusVar(x: number, z: number, a: number) {
@@ -197,10 +220,11 @@ export class Benzetim {
     const s = Math.sin(a) * 0.8, c = Math.cos(a) * 0.8;
     return this.yol.gorur(m.x, m.z, x, z) || this.yol.gorur(m.x, m.z, x + s, z + c) || this.yol.gorur(m.x, m.z, x - s, z - c);
   }
-  adaylar(): Arac[] { const g = this.gorev; return g && g.durum === 'ara' ? [g.hedef!, ...g.digerleri] : []; }
-  eylem(): { tur: Eylem; arac?: Arac } {
+  adaylar(): Arac[] { const g = this.gorev; return g && g.durum === 'ara' && g.hedef ? [g.hedef, ...g.digerleri] : []; }
+  eylem(): { tur: Eylem; arac?: Arac; etiket?: string } {
     const g = this.gorev, m = this.motor;
-    if (!g) return { tur: null };
+    if (!g || g.durum === 'cagri') return { tur: null };
+    if (g.olay && !g.olay.devir && !this.kacak) return olayEylem(this);
     if (this.kacak) return this.yayaModu && uzak(this.yaya.x, this.yaya.z, this.kacak.x, this.kacak.z) < AYAR.yaya_mod.yakala && this.yol.gorur(this.yaya.x, this.yaya.z, this.kacak.x, this.kacak.z) ? { tur: 'yakala' } : { tur: null };
     if (this.yayaModu) return { tur: null };
     if (g.durum === 'ara' && !g.kontrolArac) {
@@ -214,6 +238,7 @@ export class Benzetim {
   }
   yap() {
     const e = this.eylem(), g = this.gorev; if (!g || !e.tur) return;
+    if (e.tur === 'olay') return olayYap(this);
     if (e.tur === 'kontrol') { g.kontrolArac = e.arac!; g.kontrolT = 1.4; this.anons('Ekip', 'Bakıyorum…'); }
     else if (e.tur === 'dur') this.durAnonsu();
     else if (e.tur === 'teslim') this.bitir(true, 'Şüpheli güvenli şekilde teslim alındı.');
@@ -371,6 +396,7 @@ export class Benzetim {
       if (b.t <= 0 && uzak(b.a.x, b.a.z, ben.x, ben.z) > 90) { tr.sil(b.a); this.birakilanlar.splice(i, 1); }
     }
     this.destek.adim(dt);
+    if (Math.floor(this.t / 3) !== Math.floor((this.t - dt) / 3)) this.parkAdim();
     this.asayis.adim(dt);
     this.gorevAdim(dt, g, uzak(oncekiX, oncekiZ, m.x, m.z));
   }
@@ -378,7 +404,7 @@ export class Benzetim {
   gorevAdim(dt: number, girdi: any, yolFark: number) {
     const g = this.gorev, m = this.motor;
     if (!g) {
-      if ((this.cagriBekle -= dt) <= 0) this.cagriAc(this.sira % this.gorevler.length);
+      if ((this.cagriBekle -= dt) <= 0) this.cagriAc(this.secili ?? siradakiGorev(this));
       return;
     }
     if (g.durum === 'cagri') return;
@@ -386,6 +412,7 @@ export class Benzetim {
     if (m.kaldirim && !this.yayaModu && Math.abs(m.v) > 2) g.kaldirim += dt;
     if (!g.iz.length || uzak(m.x, m.z, g.iz[g.iz.length - 1][0], g.iz[g.iz.length - 1][1]) > 6) g.iz.push([m.x, m.z]);
     const ben = this.yayaModu ? this.yaya : m;
+    if (g.olay && !g.olay.devir) return olayAdim(this, g, dt, girdi);
 
     if (g.durum === 'eskort') {
       const a = g.hedef!, d = uzak(a.x, a.z, ben.x, ben.z);
@@ -470,7 +497,7 @@ export class Benzetim {
     g.durum = 'yaya'; g.gosterge = 0; g.ipucu = 'Motoru park et, in ve yakala';
     this.sonMesaj = ''; this.anons('Ekip', 'İndi, yaya kaçıyor! Motoru bırak, ben aracı tutuyorum.');
   }
-  kacakAdim(dt: number, girdi: any) {
+  kacakAdim(dt: number, girdi: any): void {
     const k = this.kacak!, g = this.gorev!, ben = this.yayaModu ? this.yaya : this.motor;
     k.t += dt; k.durumT += dt;
     const e = this.yol.kenar[k.e];

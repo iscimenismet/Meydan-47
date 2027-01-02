@@ -12,6 +12,7 @@ export const EKIPLER = {
   polis: { ad: 'Ekip otosu', arac: 'polis', renk: 0xf1f3f6, kisi: 2, iste: 'Merkez, Yunus 01. Bulunduğum noktaya bir ekip otosu gönderebilir misiniz?', cevap: 'Anlaşıldı Yunus 01, ekip otosu yola çıktı.' },
   trafik: { ad: 'Trafik ekibi', arac: 'trafik', renk: 0xf1f3f6, kisi: 2, iste: 'Merkez, Yunus 01. Trafik ekibi talep ediyorum.', cevap: 'Anlaşıldı, trafik ekibi yönlendirildi.' },
   ambulans: { ad: 'Ambulans', arac: 'ambulans', renk: 0xf4f4f4, kisi: 2, iste: 'Merkez, bir ambulans yönlendirebilir misiniz?', cevap: 'Anlaşıldı, sağlık ekibi yola çıktı.' },
+  ozel: { ad: 'Özel Harekât', arac: 'zirhli', renk: 0x1c2430, kisi: 4, iste: 'Merkez, Yunus 01. Silahlı şahıs ve içeride siviller var, Özel Harekât desteği istiyorum.', cevap: 'Yunus 01, gerekçe alındı. Özel Harekât yönlendiriliyor.' },
   cekici: { ad: 'Çekici', arac: 'cekici', renk: 0xe8a317, kisi: 1, iste: 'Merkez, Yunus 01. Konumuma bir çekici rica ediyorum.', cevap: 'Anlaşıldı Yunus 01, çekici yönlendirildi.' },
 } as const;
 export type EkipTuru = keyof typeof EKIPLER;
@@ -35,6 +36,7 @@ export class Destek {
   olayYeri(): Nokta {
     const s = this.sim, g = s.gorev;
     if (s.kacak) return [s.kacak.x, s.kacak.z];
+    if (g?.olay && !g.olay.devir) return [...g.olay.yer] as Nokta;
     if (g?.hedef && g.durum === 'durdu') return [g.hedef.x, g.hedef.z];
     const b = s.yayaModu ? s.yaya : s.motor;
     return [b.x, b.z];
