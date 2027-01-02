@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Depo Avcıları</title>
+<meta name="claude:search" content="Depo Avcıları, telefonda dikey oynanan 3B depo açık artırması ve ikinci el ticaret oyunu. Oyuncu kapalı depoları inceleyip teklif verir, kazandığı depodaki kutuları açar, eşyaları onarıp dükkânında pazarlıkla satar. Koyu gri ve turuncu arayüzlü bir işletme ve koleksiyon oyunu.">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#15191f;color:#fff;font:16px/1.4 -apple-system,"Barlow Semi Condensed",system-ui,sans-serif;
+  touch-action:none;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#canvas{position:fixed;inset:0;display:block;outline:none;touch-action:none}
+#kapak{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:flex-end;padding:24px 24px 48px;
+  background:linear-gradient(#15191f00 35%,#15191f 82%),url(kapak.jpg) center top/cover #15191f}
+#kapak[hidden]{display:none}
+h1{margin:0 0 4px;font-size:44px;line-height:1.05}
+p{margin:0 0 18px;max-width:36em}
+#cubuk{height:12px;max-width:420px;border-radius:6px;background:#323a45;overflow:hidden}
+#dolu{height:100%;width:0;background:#f5a623}
+button{display:none;min-height:52px;max-width:420px;border:0;border-radius:12px;background:#f5a623;color:#17263a;font:700 19px/1 inherit;font-family:inherit}
+button.ac{display:block}
+</style>
+</head>
+<body>
+<canvas id="canvas" tabindex="0"></canvas>
+<div id="kapak">
+  <h1>Depo Avcıları</h1>
+  <p id="yazi" role="status">Oyun yükleniyor…</p>
+  <div id="cubuk"><div id="dolu"></div></div>
+  <button id="tus" type="button">Yeniden aç</button>
+</div>
+<script>
+// iPhone ekranı 3 kat çözünürlüklü; oyunu 2 katta çizmek göze aynı görünür, işlemciyi yarı yarıya rahatlatır.
+{
+  const gercek = window.devicePixelRatio || 1;
+  try { Object.defineProperty(window, 'devicePixelRatio', { configurable: true, get: () => Math.min(gercek, 2) }); } catch (e) {}
+}
+</script>
+<script src="index.js"></script>
+<script>
+{
+  const $ = (i) => document.getElementById(i);
+  const MOTOR = 32012415, PAKET = 6385212;   // açılmış boyutlar (bayt)
+
+  function dur(yazi) {
+    $('kapak').hidden = false;
+    $('cubuk').style.display = 'none';
+    $('yazi').textContent = yazi;
+    $('tus').className = 'ac';
+  }
+  $('tus').addEventListener('click', () => location.reload());
+
+  // Motor sıkıştırılmış duruyor (motor.bin, gzip). Godot index.wasm istediğinde burada açılıp verilir.
+  const asil = window.fetch.bind(window);
+  window.fetch = async (girdi, ayar) => {
+    const ad = String(girdi && girdi.url || girdi).split('?')[0].split('/').pop();
+    if (ad === 'index.pck') return asil('oyun.bin', ayar);
+    if (ad !== 'index.wasm') return asil(girdi, ayar);
+    const y = await asil('motor.bin', ayar);
+    if (!y.ok) return y;
+    return new Response(y.body.pipeThrough(new DecompressionStream('gzip')), { headers: { 'Content-Type': 'application/wasm' } });
+  };
+
+  const c = $('canvas');
+  c.addEventListener('contextmenu', (e) => e.preventDefault());
+  // Uzun süre arka planda kalınca iOS ekran belleğini boşaltır; oyun kayıttan sürer.
+  c.addEventListener('webglcontextlost', () => dur('Oyun arka planda kapandı. Yeniden açınca kaydından sürer.'));
+  for (const t of ['gesturestart', 'dblclick']) document.addEventListener(t, (e) => e.preventDefault());
+
+  if (typeof DecompressionStream === 'undefined') dur('Bu oyun için iOS 16.4 veya daha yenisi gerekiyor. Ayarlar, Genel, Yazılım Güncelleme bölümünden güncelle.');
+  else if (typeof Engine === 'undefined' || !Engine.isWebGLAvailable(2)) dur('Bu tarayıcı 3B grafikleri açamadı. Sayfayı Safari’de açmayı dene.');
+  else {
+    const oyun = new Engine({
+      canvas: c, executable: 'index', args: [], canvasResizePolicy: 2, focusCanvas: true, experimentalVK: true,
+      gdextensionLibs: [], fileSizes: { 'index.wasm': MOTOR, 'index.pck': PAKET },
+      onExit: () => dur('Oyundan çıktın. Oyunun kaydedildi.'),
+    });
+    oyun.startGame({
+      onProgress: (n, t) => {
+        const y = Math.min(100, Math.round(100 * n / (t || MOTOR + PAKET)));
+        $('dolu').style.width = y + '%';
+        $('yazi').textContent = y < 100 ? 'Oyun yükleniyor… %' + y : 'Hazırlanıyor…';
+      },
+    }).then(() => { $('kapak').hidden = true; c.focus(); },
+      (h) => { console.error(h); dur('Oyun açılamadı: ' + (h && h.message || h)); });
+  }
+}
+</script>
+</body>
+</html>

@@ -60,6 +60,11 @@ func yakinlas(k: float) -> void:
 	_uzak = clampf(_uzak * k, 0.9, 4.0)
 	_kamera()
 
+## Bırakılışı kaçan parmak (iPhone her dokunuşa yeni numara verir) sürüklemeyi kilitlemesin.
+func _process(_dt: float) -> void:
+	if not _parmak.is_empty() and not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
+		_parmak.clear()
+
 func _gui_input(e: InputEvent) -> void:
 	if e is InputEventScreenTouch:
 		if e.pressed:

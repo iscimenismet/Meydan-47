@@ -382,6 +382,8 @@ func _bitti(kazanan: int, tutar: int) -> void:
 
 func _process(dt: float) -> void:
 	_t += dt
+	if not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
+		_parmak.clear()
 	if asama != "giris":
 		_yan = clampf(_yan, -0.9, 0.9)
 		kamera.position = kamera.position.lerp(_hedef_kamera + Vector3(_yan, 0, 0), minf(1.0, dt * 5.0))

@@ -1,3 +1,4 @@
 cikti/
 .godot/
 *.keystore
+web_iphone/*.bin
