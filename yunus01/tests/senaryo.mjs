@@ -91,7 +91,7 @@ await s.getByText('Devriyeye dön').tap();
 await oyun(() => { const { sim } = window.__oyun, k = sim.asayis.kisi; if (k) Object.assign(sim.yaya, { x: k.x - Math.sin(k.a) * 0 + 1.3, z: k.z + 1.3, vx: 0, vz: 0 }); window.__iz.onceki = null; });
 await s.waitForTimeout(900); await kare('12b-gozalti');
 sonuc('gözaltı paneli açık', await s.locator('#islem [data-id="bindir"]').isVisible());
-await dokun('#islem [data-id="gbt"]'); await s.waitForTimeout(600);
+await dokun('#islem [data-id="gbt"]'); await s.waitForTimeout(1500); sonuc('GBT ekranı açıldı', await s.locator('#gbt-ekran .durum').isVisible()); await kare('12b-gbt'); await dokun('#gbt-kapat'); await s.waitForTimeout(600);
 await dokun('#islem [data-id="bindir"]');
 const bindirildi = await bekle(() => window.__oyun.sim.asayis.sahislar.some((k) => k.durum === 'biniyor' || k.durum === 'arabada'), undefined, 90000);
 await s.waitForTimeout(500); await kare('12c-bindirme');

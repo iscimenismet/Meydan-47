@@ -96,6 +96,12 @@ destek, kumanda, telefon, menü. Yayayken KOŞ, ZIPLA ve uygun yerde EKİPMAN.
 Klavye: WASD, Shift koşma, Boşluk atlama/sert fren, F in-bin, R etkileşim, E siren, Q çakar, H korna, V dur ihtarı,
 T telsiz, G destek, P telefon, Z ekipman (yaya), X aktar, C kask kamerası, B arkaya bak, M harita, Esc menü, Enter kabul.
 
+## Sorgu, konuşma ve kumanda
+
+Durdurulan yaya ya da sürücüde **GBT sorgula** kayıt ekranını açar (arama, adli kayıt, trafik cezaları, ehliyet, araç;
+tamamı kurgusal). **Soru sor / Sürücüyle konuş** penceresinde tavır sorulara göre değişir; aranan biri fazla gerilirse
+kaçar. Kumanda: çakar TAM/ŞİMŞEK/ARKA, siren WAIL/YELP/Hİ-LO, basmalı VİU, DAT, MANUEL. Klavye: J, K, 1/2/3, 0.
+
 ## Görevler
 
 Rastgele sıra (ilk çağrı alıştırma, son ikisi tekrarlanmaz, arada 35–95 sn): sarı kasklı sürücü, kırık stoplu araç,

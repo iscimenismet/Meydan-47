@@ -110,6 +110,36 @@ export class Ses {
     this.uz.p.pan.setTargetAtTime(Math.max(-1, Math.min(1, yan)), c.currentTime, 0.1);
     const eski = this.tip; this.tip = 'wail'; this.uz.o.frequency.setTargetAtTime(this.sirenHz(t + 1.7), c.currentTime, 0.02); this.tip = eski;
   }
+  // ---- kumandanın anlık tuşları ----
+  private anlik: Record<string, { o: OscillatorNode[]; g: GainNode } | undefined> = {};
+  private anlikAc(ad: string, frekanslar: number[], guc: number) {
+    const c = this.c!; this.anlikKapat(ad, 0.02);
+    const g = c.createGain(), f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 2600; g.gain.value = 0; g.gain.setTargetAtTime(guc, c.currentTime, 0.015);
+    const o = frekanslar.map((hz) => { const o = c.createOscillator(); o.type = 'sawtooth'; o.frequency.value = hz; o.connect(f); o.start(); return o; });
+    f.connect(g).connect(this.k.siren);
+    return (this.anlik[ad] = { o, g });
+  }
+  private anlikKapat(ad: string, sure: number) {
+    const a = this.anlik[ad]; if (!a) return; const t = this.c!.currentTime;
+    a.g.gain.cancelScheduledValues(t); a.g.gain.setTargetAtTime(0, t + sure * 0.7, Math.max(0.01, sure * 0.15));
+    for (const o of a.o) o.stop(t + sure + 0.2); this.anlik[ad] = undefined;
+  }
+  /** Kısa “viu”: hızlı yükselip düşen tek çığlık. */
+  viu() {
+    if (!this.c) return; const t = this.c.currentTime, a = this.anlikAc('viu', [560, 566], 0.13);
+    for (const o of a.o) { o.frequency.setValueAtTime(o.frequency.value, t); o.frequency.exponentialRampToValueAtTime(1500, t + 0.22); o.frequency.exponentialRampToValueAtTime(620, t + 0.46); }
+    this.anlikKapat('viu', 0.5);
+  }
+  /** “Dat”: tuş basılı kaldıkça havalı korna. */
+  dat(acik: boolean) { if (!this.c) return; if (acik) this.anlikAc('dat', [311, 370, 624], 0.12); else this.anlikKapat('dat', 0.14); }
+  /** Manuel siren: basılıyken yükselir, bırakınca ağır ağır söner. */
+  manuel(acik: boolean) {
+    if (!this.c) return; const t = this.c.currentTime;
+    if (acik) { const a = this.anlikAc('manuel', [480, 484], 0.12); for (const o of a.o) { o.frequency.setValueAtTime(o.frequency.value, t); o.frequency.setTargetAtTime(1420, t, 0.55); } return; }
+    const a = this.anlik.manuel; if (!a) return;
+    for (const o of a.o) { const v = o.frequency.value; o.frequency.cancelScheduledValues(t); o.frequency.setValueAtTime(v, t); o.frequency.exponentialRampToValueAtTime(420, t + 1.4); }
+    this.anlikKapat('manuel', 1.4);
+  }
   /** Bot sesi: zemine göre tını. */
   adim(yuzey: 'asfalt' | 'beton' | 'cim', guc: number) {
     if (!this.c) return;

@@ -5,6 +5,7 @@ import { tohumlu } from './benzetim.ts';
 import { disariIt, motorNokta } from './hareket.ts';
 import { KOMUTLAR, type Ekip } from './destek.ts';
 import { replik } from './replik.ts';
+import { konusma, cezaEkle } from './sicil.ts';
 import type { Benzetim, Gorev, Kacak } from './benzetim.ts';
 import type { Arac } from './trafik.ts';
 
@@ -14,7 +15,7 @@ export const IHLALLER = {
   sigorta: { ad: 'Zorunlu sigorta yok', tutar: 993 }, ehliyet: { ad: 'Ehliyetsiz sürüş', tutar: 18000 }, alkol: { ad: 'Alkollü sürüş', tutar: 11000 },
 } as const; // tutarlar oyun içi temsilîdir
 export type Ihlal = keyof typeof IHLALLER;
-export interface Kimlik { ad: string; yas: number; no: string; arama: string | null; }
+export interface Kimlik { ad: string; yas: number; no: string; arama: string | null; /** yaya model tipi 1–6 */ tip?: number; }
 export interface Sahis {
   id: number; x: number; z: number; a: number; v: number; kimlik: Kimlik; gomlek: number; pantolon: number; sac: number; ten: number;
   durum: 'duruyor' | 'kelepceli' | 'yuruyor' | 'biniyor' | 'arabada' | 'gidiyor';
@@ -23,7 +24,9 @@ export interface Sahis {
 export interface AracIslemi { arac: Arac; surucu: Kimlik; belge: boolean; gbt: boolean; alkol: number; alkolBakildi: boolean; foto: boolean; ceza: boolean; ihlaller: Ihlal[]; gozlem: string; plaka: string; kacti: boolean; }
 export interface Secenek { id: string; ad: string; }
 
-const ADLAR = ['Mehmet', 'Ayşe', 'Mustafa', 'Fatma', 'Ali', 'Zeynep', 'Hasan', 'Elif', 'Emre', 'Merve', 'Burak', 'Selin', 'Kemal', 'Derya', 'Okan', 'Sevgi'];
+const ERKEK = ['Mehmet', 'Mustafa', 'Ali', 'Hasan', 'Emre', 'Burak', 'Kemal', 'Okan'], KADIN = ['Ayşe', 'Fatma', 'Zeynep', 'Elif', 'Merve', 'Selin', 'Derya', 'Sevgi'];
+// model görünümü ile ad uyuşsun: 3 ve 5 numaralı yaya modelleri kadın
+const KADIN_TIPLER = [3, 5];
 const SOYAD = ['Yıldız', 'Kaya', 'Demir', 'Şahin', 'Çelik', 'Aydın', 'Arslan', 'Doğan', 'Kılıç', 'Aslan', 'Polat', 'Koç'];
 const ARAMA = ['hakkında yakalama kararı var', 'ifadesi alınmak üzere aranıyor', 'kesinleşmiş para cezasından aranıyor'];
 const GOZLEM: Partial<Record<Ihlal, string>> = { hiz: 'hız sınırının çok üstünde gidiyordu', isik: 'kırmızı ışıkta geçti', telefon: 'direksiyonda telefonla oynuyordu', kemer: 'emniyet kemeri takılı değil', kask: 'kasksız' };
@@ -42,11 +45,11 @@ export class Asayis {
   private sec<T>(l: readonly T[]) { return l[Math.floor(this.rast() * l.length)]; }
   private sonra(t: number, f: () => void) { this.bekleyen.push({ t, f }); }
   private soyle(kim: string, metin: string) { this.sim.sonMesaj = ''; this.sim.anons(kim, metin); }
-  private kimlikUret(): Kimlik {
-    return { ad: `${this.sec(ADLAR)} ${this.sec(SOYAD)}`, yas: 19 + Math.floor(this.rast() * 45), no: '•••••••' + String(1000 + Math.floor(this.rast() * 8999)), arama: this.rast() < 0.16 ? this.sec(ARAMA) : null };
+  private kimlikUret(tip = 1 + (this.no * 5 + this.sayac.durdurma) % 6): Kimlik {
+    return { tip, ad: `${this.sec(KADIN_TIPLER.includes(tip) ? KADIN : ERKEK)} ${this.sec(SOYAD)}`, yas: 19 + Math.floor(this.rast() * 45), no: '•••••••' + String(1000 + Math.floor(this.rast() * 8999)), arama: this.rast() < 0.16 ? this.sec(ARAMA) : null };
   }
-  yeniSahis(x: number, z: number, a: number, renk?: number): Sahis {
-    const s: Sahis = { id: this.no++, x, z, a, v: 0, kimlik: this.kimlikUret(), gomlek: renk ?? this.sec([0x8c2f2f, 0x3f6b4f, 0x6b6e75, 0xb58a3c, 0x2c2d33, 0x7a4f7d, 0xd5d2c8]), pantolon: this.sec([0x23252b, 0x3a4a63, 0x5b4c3a, 0x1b1c20]), sac: this.sec([0x15100c, 0x2a1b10, 0x4a3420, 0x77706a]), ten: this.sec([0xc99470, 0xb57c58, 0xdcb08c, 0x9a6a4a]), durum: 'duruyor', gbt: false, arandi: false, bulgu: null, kacti: false, t: 0 };
+  yeniSahis(x: number, z: number, a: number, renk?: number, tip?: number): Sahis {
+    const s: Sahis = { id: this.no++, x, z, a, v: 0, kimlik: this.kimlikUret(tip), gomlek: renk ?? this.sec([0x8c2f2f, 0x3f6b4f, 0x6b6e75, 0xb58a3c, 0x2c2d33, 0x7a4f7d, 0xd5d2c8]), pantolon: this.sec([0x23252b, 0x3a4a63, 0x5b4c3a, 0x1b1c20]), sac: this.sec([0x15100c, 0x2a1b10, 0x4a3420, 0x77706a]), ten: this.sec([0xc99470, 0xb57c58, 0xdcb08c, 0x9a6a4a]), durum: 'duruyor', gbt: false, arandi: false, bulgu: null, kacti: false, t: 0 };
     this.sahislar.push(s); return s;
   }
   private bosta() { const g = this.sim.gorev; return !g || g.durum === 'cagri'; }
@@ -76,7 +79,8 @@ export class Asayis {
     if (s.gecis) return { baslik: '', liste: l };
     const k = this.kisi;
     if (k && k.durum !== 'gidiyor' && k.durum !== 'arabada' && k.durum !== 'biniyor' && s.yayaModu && uzak(b.x, b.z, k.x, k.z) < 5) {
-      if (!k.gbt) e('gbt', 'GBT sorgula');
+      e('gbt', k.gbt ? 'GBT ekranı' : 'GBT sorgula');
+      e('sorgu', 'Soru sor');
       if (!k.arandi) e('ustara', 'Üst araması');
       if (k.durum === 'duruyor') { e('kelepce', 'Kelepçele'); e('birak', 'Serbest bırak'); }
       else { e('bindir', 'Ekip otosuna bindir'); e(k.durum === 'yuruyor' ? 'kal' : 'yurut', k.durum === 'yuruyor' ? 'Burada dursun' : 'Yanında yürüt'); e('coz', 'Kelepçeyi çöz, bırak'); }
@@ -87,7 +91,8 @@ export class Asayis {
       const yakin = s.yayaModu && uzak(b.x, b.z, i.arac.x, i.arac.z) < i.arac.boy / 2 + 2.6, durdu = i.arac.v < 0.3;
       if (yakin && durdu) {
         if (!i.belge) e('belge', 'Belgeleri iste');
-        if (!i.gbt) e('gbt', 'GBT sorgula');
+        e('gbt', i.gbt ? 'GBT ekranı' : 'GBT sorgula');
+        e('sorgu', 'Sürücüyle konuş');
         if (!i.alkolBakildi) e('alkol', 'Alkol ölç');
         e('foto', i.foto ? 'Fotoğraf ✓' : 'Fotoğraf çek');
         if (!i.ceza) e('ceza', 'Ceza yaz');
@@ -127,9 +132,11 @@ export class Asayis {
       case 'cevirmeBitir': this.cevirme = null; return this.soyle('Yunus 01', 'Çevirme kaldırıldı.');
       case 'blok': return this.yolKes();
     }
+    if (id === 'sorgu' && (k || i)) return s.olay('sorguEkran');
     if (k) {
-      if (id === 'gbt') { k.gbt = true; s.olay('kimlik', { yaya: k }); s.mesaj('Yunus 01', `Merkez, ${k.kimlik.no} numaralı şahsın GBT sorgusu.`); return this.sonra(2.2, () => this.soyle('Merkez', k.kimlik.arama ? `Dikkat: ${k.kimlik.ad}, ${k.kimlik.yas} yaşında, ${k.kimlik.arama}.` : `${k.kimlik.ad}, ${k.kimlik.yas} yaşında. Kaydı temiz.`)); }
-      if (id === 'ustara') { k.arandi = true; k.ust = 'HandsUp'; s.olay('ara'); s.mesaj('Yunus 01', 'Ellerini aç, üst araması yapacağım.'); return this.sonra(2.6, () => { k.ust = undefined; k.bulgu = this.rast() < (k.kacti ? 0.55 : 0.12) ? this.sec(['Kesici alet', 'Şüpheli madde', 'Başkasına ait telefon']) : null; this.soyle('Ekip', k.bulgu ? `Üzerinden çıkan: ${k.bulgu.toLowerCase()}.` : 'Üzeri temiz.'); }); }
+      if (id === 'gbt' && k.gbt) return s.olay('gbtEkran');
+      if (id === 'gbt') { k.gbt = true; s.olay('kimlik', { yaya: k }); s.mesaj('Yunus 01', `Merkez, ${k.kimlik.no} numaralı şahsın GBT sorgusu.`); s.olay('gbtYeni'); return this.sonra(2.2, () => this.soyle('Merkez', k.kimlik.arama ? `Dikkat: ${k.kimlik.ad}, ${k.kimlik.yas} yaşında, ${k.kimlik.arama}.` : `${k.kimlik.ad}, ${k.kimlik.yas} yaşında. Kaydı temiz.`)); }
+      if (id === 'ustara') { k.arandi = true; k.ust = 'HandsUp'; s.olay('ara'); s.mesaj('Yunus 01', 'Ellerini aç, üst araması yapacağım.'); return this.sonra(2.6, () => { k.ust = undefined; k.bulgu = konusma(k.kimlik).itiraf ?? (this.rast() < (k.kacti ? 0.55 : 0.12) ? this.sec(['Kesici alet', 'Şüpheli madde', 'Başkasına ait telefon']) : null); this.soyle('Ekip', k.bulgu ? `Üzerinden çıkan: ${k.bulgu.toLowerCase()}.` : 'Üzeri temiz.'); }); }
       if (id === 'kelepce') { k.durum = 'kelepceli'; s.olay('kelepce'); this.sayac.gozalti++; const hakli = !!(k.kacti || k.bulgu || (k.gbt && k.kimlik.arama)); this.sayac.puan += hakli ? 40 : -30; s.mesaj('Yunus 01', 'Ellerini arkaya ver, gözaltındasın.'); return this.soyle('Merkez', hakli ? 'Gözaltı kayda girdi. Ekip otosuyla merkeze getirin.' : 'Dikkat Yunus 01: gözaltı gerekçesi görünmüyor. Kayda dayanak gir.'); }
       if (id === 'coz' || id === 'birak') { k.durum = 'gidiyor'; k.t = 0; k.ust = undefined; this.kisi = null; return s.mesaj('Yunus 01', 'Gidebilirsin, iyi günler.'); }
       if (id === 'yurut') { k.durum = 'yuruyor'; return s.mesaj('Yunus 01', 'Yürü, yanımda kal.'); }
@@ -139,7 +146,8 @@ export class Asayis {
     if (i) {
       const d = i.surucu;
       if (id === 'belge') { i.belge = true; s.olay('konus'); s.mesaj('Yunus 01', 'Ehliyet ve ruhsat lütfen.'); return this.sonra(1.8, () => this.soyle('Sürücü', `${d.ad}. Ehliyet ${i.ihlaller.includes('ehliyet') ? 'YOK' : 'geçerli'}, muayene ${i.ihlaller.includes('muayene') ? 'GEÇMİŞ' : 'geçerli'}, sigorta ${i.ihlaller.includes('sigorta') ? 'YOK' : 'var'}.`)); }
-      if (id === 'gbt') { i.gbt = true; s.olay('kimlik'); s.mesaj('Yunus 01', `Merkez, ${i.plaka} plaka ve sürücü sorgusu.`); return this.sonra(2.2, () => this.soyle('Merkez', d.arama ? `Dikkat: ${d.ad} ${d.arama}. Araçtan indirin.` : `${i.plaka} ve ${d.ad} temiz.`)); }
+      if (id === 'gbt' && i.gbt) return s.olay('gbtEkran');
+      if (id === 'gbt') { i.gbt = true; s.olay('kimlik'); s.mesaj('Yunus 01', `Merkez, ${i.plaka} plaka ve sürücü sorgusu.`); s.olay('gbtYeni'); return this.sonra(2.2, () => this.soyle('Merkez', d.arama ? `Dikkat: ${d.ad} ${d.arama}. Araçtan indirin.` : `${i.plaka} ve ${d.ad} temiz.`)); }
       if (id === 'alkol') { i.alkolBakildi = true; s.olay('kimlik'); s.mesaj('Yunus 01', 'Alkolmetreye üfleyin.'); return this.sonra(2, () => this.soyle('Ekip', `Alkolmetre: ${i.alkol.toFixed(2)} promil${i.alkol > 0.5 ? ' — sınırın üstünde!' : '.'}`)); }
       if (id === 'indir') {
         const a = i.arac, k2 = this.yeniSahis(a.x + Math.cos(a.a) * (a.en / 2 + 0.6), a.z - Math.sin(a.a) * (a.en / 2 + 0.6), a.a);
@@ -155,6 +163,7 @@ export class Asayis {
   cezaYaz(secilen: Ihlal[]) {
     const i = this.islem; if (!i || i.ceza || !secilen.length) return null;
     i.ceza = true;
+    for (const x of secilen) cezaEkle(i.surucu, IHLALLER[x].ad, IHLALLER[x].tutar);
     const dogru = secilen.filter((x) => i.ihlaller.includes(x)), yanlis = secilen.length - dogru.length, kacan = i.ihlaller.length - dogru.length;
     const tutar = secilen.reduce((t, x) => t + IHLALLER[x].tutar, 0), puan = dogru.length * 20 - yanlis * 25 - kacan * 5 + (i.foto ? 10 : 0);
     this.sayac.ceza++; this.sayac.tutar += tutar; this.sayac.puan += puan;
@@ -167,7 +176,7 @@ export class Asayis {
   durdur() {
     const s = this.sim, y = this.yakinYaya(); if (!y) return;
     s.yayalar.liste.splice(s.yayalar.liste.indexOf(y), 1);
-    const k = this.yeniSahis(y.x, y.z, y.a); this.kisi = k; this.sayac.durdurma++;
+    const k = this.yeniSahis(y.x, y.z, y.a, undefined, 1 + (y.renk % 6)); this.kisi = k; // durdurulan kişi aynı görünümde kalır this.sayac.durdurma++;
     s.olay('ihtar'); s.mesaj('Yunus 01', 'Polis. İyi günler, kimlik kontrolü yapacağım.');
     const b = this.ben(); k.a = Math.atan2(b.x - k.x, b.z - k.z);
     if (this.rast() < (k.kimlik.arama ? 0.55 : 0.04)) this.sonra(1.1, () => this.kacir(k));
