@@ -1,5 +1,7 @@
 # Kırmızı Alarm (çalışma adı) — V2 prototip
 
+**0.3.0:** Ana oyun artık Vadi 47 savunma maçı; ayrıntılar ve test günlüğü `VADI47.md` içinde. Aşağıdaki metin V2 üs yönetimi kipini anlatır.
+
 Godot 4.7.2, `gl_compatibility`. Meydan 47'den bağımsız projedir.
 
 ```bash

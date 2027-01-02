@@ -225,6 +225,7 @@ func ac(ad: String, basa := true, veri = null) -> void:
 			_satir("Helikopteri havalandır", "KALKIŞ", func(): kapat(); ana.helikopter_kaldir(), ana.heli_var())
 			_satir("Görüntü: %s" % ("akıcı" if ana.akici else "kaliteli"), "DEĞİŞTİR", func(): ana.kalite_degistir(); tazele())
 			_satir("Telefonda hız ölçümü", "FPS ÖLÇ", func(): ac("fps"))
+			_satir("Vadi 47 savunma maçı", "ANA MENÜ", func(): Oyun.kaydet(); get_tree().change_scene_to_file("res://menu.tscn"))
 			var emin: bool = _panel.get_meta("sil", false)
 			_satir("Kaydı sil, baştan başla", "EMİN MİSİN?" if emin else "YENİ OYUN", func():
 				if emin:

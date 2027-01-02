@@ -2,8 +2,8 @@
 <html lang="tr">
 <head>
 <meta charset="utf-8">
-<title>Kırmızı Alarm</title>
-<meta name="claude:search" content="Kırmızı Alarm, tarayıcıda dokunarak oynanan 3B askerî üs komutanı prototipi. Oyuncu üste yürür, kuş bakışından bina kurar, araç kullanır ve acil durum görevlerine ekip gönderir. Koyu renkli sade arayüzlü bir yönetim ve simülasyon oyunu.">
+<title>Kırmızı Alarm • Vadi 47</title>
+<meta name="claude:search" content="Kırmızı Alarm • Vadi 47: tarayıcıda yatay ekranda dokunarak oynanan 3B savunma oyunu. Yedi askerlik birlikle röle istasyonunu üç saldırı dalgası boyunca ayakta tutarsın; silah kurar, emir verir, araç sürer ve telsizle takviye istersin.">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <style>
@@ -56,7 +56,13 @@ button.ac{display:block}
   const asil = window.fetch.bind(window);
   window.fetch = async (girdi, ayar) => {
     const ad = String(girdi && girdi.url || girdi).split('?')[0].split('/').pop();
-    if (ad === 'index.pck') return asil('oyun.bin', ayar);
+    if (ad === 'index.pck') {     // gzip'li, iki parça
+      const p = await Promise.all(['oyun1.bin', 'oyun2.bin'].map((d) => asil(d, ayar)));
+      const kotu = p.find((y) => !y.ok);
+      if (kotu) return kotu;
+      const govde = new Blob(await Promise.all(p.map((y) => y.blob()))).stream();
+      return new Response(govde.pipeThrough(new DecompressionStream('gzip')), { headers: { 'Content-Type': 'application/octet-stream' } });
+    }
     if (ad !== 'index.wasm') return asil(girdi, ayar);
     const y = await asil('motor.bin', ayar);
     if (!y.ok) return y;

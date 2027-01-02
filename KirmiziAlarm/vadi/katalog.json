@@ -1,0 +1,176 @@
+{
+  "Karakol_Onizleme.glb": {
+    "triangles": 158796,
+    "clips": []
+  },
+  "Arac/ZPT.glb": {
+    "triangles": 18646,
+    "clips": []
+  },
+  "Arac/Devriye.glb": {
+    "triangles": 19980,
+    "clips": []
+  },
+  "Harita/Vadi.glb": {
+    "triangles": 116076,
+    "clips": []
+  },
+  "Karakter/Piyade_LOD.glb": {
+    "triangles": 6531,
+    "clips": [
+      "Idle",
+      "Look",
+      "Walk",
+      "Run",
+      "Sprint",
+      "CrouchDown",
+      "CrouchIdle",
+      "CrouchWalk",
+      "StandUp",
+      "Ready",
+      "Aim",
+      "Fire",
+      "Reload",
+      "Radio",
+      "Signal",
+      "MG_Idle",
+      "MG_Fire",
+      "Hit",
+      "Seated",
+      "Enter",
+      "Exit",
+      "Salute",
+      "RifleWalk",
+      "RifleRun"
+    ]
+  },
+  "Karakter/Piyade.glb": {
+    "triangles": 19826,
+    "clips": [
+      "Idle",
+      "Look",
+      "Walk",
+      "Run",
+      "Sprint",
+      "CrouchDown",
+      "CrouchIdle",
+      "CrouchWalk",
+      "StandUp",
+      "Ready",
+      "Aim",
+      "Fire",
+      "Reload",
+      "Radio",
+      "Signal",
+      "MG_Idle",
+      "MG_Fire",
+      "Hit",
+      "Seated",
+      "Enter",
+      "Exit",
+      "Salute",
+      "RifleWalk",
+      "RifleRun"
+    ]
+  },
+  "Doga/Cam1.glb": {
+    "triangles": 6720,
+    "clips": []
+  },
+  "Donati/Lamba.glb": {
+    "triangles": 264,
+    "clips": []
+  },
+  "Donati/Bayrak.glb": {
+    "triangles": 2112,
+    "clips": [
+      "Wind"
+    ]
+  },
+  "Donati/Varil.glb": {
+    "triangles": 880,
+    "clips": []
+  },
+  "Donati/Kule.glb": {
+    "triangles": 688,
+    "clips": []
+  },
+  "Donati/Kasa.glb": {
+    "triangles": 60,
+    "clips": []
+  },
+  "Karakol/Tufek.glb": {
+    "triangles": 560,
+    "clips": []
+  },
+  "Karakol/Role.glb": {
+    "triangles": 3056,
+    "clips": []
+  },
+  "Karakol/Kaide.glb": {
+    "triangles": 1832,
+    "clips": [
+      "Pulse"
+    ]
+  },
+  "Karakol/Siper.glb": {
+    "triangles": 1280,
+    "clips": []
+  },
+  "Karakol/Platform.glb": {
+    "triangles": 464,
+    "clips": []
+  },
+  "Karakol/Duvar.glb": {
+    "triangles": 540,
+    "clips": []
+  },
+  "Karakol/Giris.glb": {
+    "triangles": 660,
+    "clips": [
+      "Open"
+    ]
+  },
+  "Bina/Depo.glb": {
+    "triangles": 2456,
+    "clips": [
+      "ShutterOpen",
+      "ShutterClose"
+    ]
+  },
+  "Bina/Komuta.glb": {
+    "triangles": 2556,
+    "clips": [
+      "DoorOpen",
+      "DoorClose"
+    ]
+  },
+  "Bina/Kogus.glb": {
+    "triangles": 10132,
+    "clips": [
+      "DoorOpen",
+      "DoorClose"
+    ]
+  },
+  "Bina/Guvenlik.glb": {
+    "triangles": 1636,
+    "clips": [
+      "DoorOpen",
+      "DoorClose"
+    ]
+  },
+  "Bina/Garaj.glb": {
+    "triangles": 2456,
+    "clips": [
+      "ShutterOpen",
+      "ShutterClose"
+    ]
+  },
+  "Bina/Revir.glb": {
+    "triangles": 6100,
+    "clips": [
+      "DoorOpen",
+      "DoorClose"
+    ]
+  }
+}

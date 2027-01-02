@@ -21,7 +21,7 @@ func _birlestir(eski: Mesh) -> ArrayMesh:
 		var a := eski.surface_get_arrays(i)
 		var bayrak: int = eski.surface_get_format(i) & Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS
 		if not _duz_mu(m):
-			var ozel := "res://malzeme/%s.tres" % m.resource_name
+			var ozel := "res://malzeme/%s.tres" % m.resource_name if m.albedo_texture == null else ""
 			yeni.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, bayrak)
 			yeni.surface_set_material(yeni.get_surface_count() - 1, load(ozel) if ResourceLoader.exists(ozel) else m)
 			continue
