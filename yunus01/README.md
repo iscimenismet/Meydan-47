@@ -51,20 +51,36 @@ yola taşan 310 gerçek bina oturumu çizilmedi.
 
 three (MIT), vite (MIT), typescript (Apache-2.0), gltf-transform (MIT, yalnız model hazırlarken).
 
-## Grafik varlıkları
+## V3 paketi (modeller, sesler, yerleşim)
 
-- **Motosiklet:** proje sahibinin verdiği `Yunus.glb`. `tools/model.mjs` konileri atar, üçgeni azaltır (101 bin),
-  `varlik/yunus.glb` üretir. İçindeki eski sürücü çalışırken sahneden çıkarılır.
-- **Karakter:** proje sahibinin verdiği `YunusSurucu.usdz`. İskeletli model ve 40 animasyon `varlik/YunusSurucu.glb`
-  içindedir (31 kemik, 41 bin üçgen). Yeniden üretme (kaynak `varlik/surucu-kaynak.usdz`, git'e girmez; `pip install usd-core`):
-  `python3 -I tools/rig.py varlik/surucu-kaynak.usdz /tmp/rig.json && node --experimental-strip-types tools/rig.mjs /tmp/rig.json`
-- **Ekip polisi:** verilen `PolisMavi.glb`, `tools/rig-mavi.mjs` ile 31 kemikli iskelete bağlanır; rozet ve kemer
-  atılıp yeniden renklendirilerek durdurulan kişiler de aynı modelden üretilir.
-- **Ekip otosu:** verilen `TourneoPolis.glb`; `tools/arac.mjs` kapıları keser, cam arkalarını oyar, sadeleştirir.
-  Modelde üretici logosu ve plaka vardır; yayımlamadan önce kaldırılmalıdır.
-- İki modelin de kullanım hakkı proje sahibindedir; yayımlamadan önce kaynaklarının lisansı doğrulanmalı.
-- **Dokular ve gökyüzü:** Poly Haven, CC0. `python3 tools/dokular.py` indirip küçültür (`varlik/web/`).
-- Sivil araçlar, yayalar, binalar, ağaçlar ve sesler koddan üretilir.
+Paketin ham dosyaları `assets/` içindedir (git'e girmez). Dönüştürme:
+
+```bash
+node tools/v3.mjs        # assets/models → varlik/v3/*.gzbin (gzip'li GLB), data/v3-iskelet.json
+node tools/yerlesim.mjs  # assets/map/placements.json → data/v3-yerlesim.json (69 bina, biri banka)
+# varlik/v3/ses/*.mp3: assets/sound/*.wav dosyalarından ffmpeg ile (mono, 80 kbit/s)
+```
+
+**Paketten oyunda olanlar:** Yunus, Patrol, Traffic, SpecialOps, Pedestrian1–6, Suspect; Motor, Police, TrafficCar,
+Armored, Ambulance, Scooter; Market, Eczane, Cafe, Bank; Bag, Cone, Pistol; 31 ses. İnsan modelleri oyunun 31 kemikli
+iskeletine bağlıdır; animasyonlar açılışta o iskelete pişirilir (paketteki Walk/Run/Idle klipleri kullanılmaz).
+
+**Kullanılmayanlar ve nedeni:**
+- `Seyhan.glb` (16 MB): tek dosyalık sayfaya sığmıyor. Aynı merkez koordinatlı mevcut OpenStreetMap şehri ve paketin
+  yerleşim listesi kullanıldı.
+- `Car`, `Taxi`, `Van`, `Bus`, `Minibus`: her biri yaklaşık 1500 üçgenlik kutu; sivil trafikte oyunun daha ayrıntılı
+  gövdeleri korundu.
+- `Riot`, `Phone`, `Radio`, `Signal` modelleri sahneye konmadı (telsiz ve telefon için önceki nesne ve arayüz kullanılıyor).
+- `Yunus.blend`, `Incele.html`, `Tam_Onizleme.py`: çalıştırılmadı / gömülmedi.
+- `anonslar.json`: kayıt değil metin; telsiz konuşmaları tarayıcının Türkçe sesiyle, yoksa yalnız altyazıyla verilir.
+
+## Lisanslar
+
+- Harita: © OpenStreetMap contributors, ODbL 1.0.
+- İnsan baş/göz/cilt: MakeHuman Community (CC0). Dokular ve gökyüzü: Poly Haven (CC0). three.js: MIT.
+- Paketteki modeller ve sesler proje sahibinin verdiği dosyalardır; kurum/marka onayı yoktur. Satıştan ya da herkese
+  açık yayından önce her birinin kaynağı yazılı olarak doğrulanmalı. "POLİS" kimliği taşıyan içerik için ayrıca hukuki
+  görüş alınmalı.
 
 ## Görüntü
 
@@ -73,29 +89,24 @@ Kalite “Düşük”te son işlem ve gölge kapanır. Kare hızı uzun süre d�
 
 ## Kontroller
 
-Dokunmatik: sol altta sanal çubuk, sağda pedallar (yayayken KOŞ ve ZIPLA), üstte korna, siren, çakar, telsiz, destek,
-menü. “Motordan in / Motora bin” ve şüpheliye yaklaşınca çıkan seçenekler duruma göre görünür.
-Klavye: WASD, Shift koşma, Boşluk atlama/sert fren, F in-bin, E etkileşim, T telsiz, B destek (dokunmatikte KUMANDA: çakar modu, siren tonu, havalı korna, anons), V kamera, H korna,
-G siren, L çakar, Q dur ihtarı, C arkaya bak, M harita.
+Dokunmatik: sol altta direksiyon, sağda FREN ve GAZ. Gazdaki parmağı yukarı kaydırmak sireni açar/kapatır (ayarlardan
+kapatılabilir, mesafe ayarlanır); açıkken gazın yanındaki küçük düğme de kapatır. Üstte korna, siren, çakar, telsiz,
+destek, kumanda, telefon, menü. Yayayken KOŞ, ZIPLA ve uygun yerde EKİPMAN.
 
-## Karakter ve animasyon
+Klavye: WASD, Shift koşma, Boşluk atlama/sert fren, F in-bin, R etkileşim, E siren, Q çakar, H korna, V dur ihtarı,
+T telsiz, G destek, P telefon, X ekipman (yaya), C kask kamerası, B arkaya bak, M harita, Esc menü, Enter kabul.
 
-`src/anim/`: iskelet ve iki kemikli IK (`iskelet.ts`), pozlar ve adım döngüleri (`pozlar.ts`), klip pişirme (`klip.ts`),
-oyun içi karıştırıcı (`karakter.ts`). Adım fazı alınan yola bağlıdır. Animasyonlar koddan üretilir, hareket yakalama değildir.
+## Görevler
 
-## Bilinen eksikler
+Rastgele sıra (ilk çağrı alıştırma, son ikisi tekrarlanmaz, arada 35–95 sn): sarı kasklı sürücü, kırık stoplu araç,
+yaya kaçan, ambulans eskortu, gece araç kontrolü, çanta hırsızlığı, banka alarmı (yanlış alarm / araçla kaçış /
+içeride silahlı şahıs), hatalı park. Devriyede hatalı park etmiş araçlar ayrıca bulunabilir.
 
-- Gerçek telefonda performans ve dokunma hissi ölçülmedi. JS belleği bilgisayar ölçümünde ~1 GB'a çıkabiliyor.
-- Merdiven ve tırmanma yok (haritada merdiven yok). Yayalar kaldırım yüksekliğine adım atmaz.
-- Ayaklar zemin eğimine uyum sağlamaz (zemin düz).
-- Parmaklar tek tek değil, el olarak kapanır/açılır; kumaş simülasyonu yok.
-- Yoldan geçen yayalar ve ambulans/çekici personeli basit modellerdir; bir yaya durdurulunca ayrıntılı modele geçer
-  (görünüşü değişir).
-- Araçtan iniş-biniş pozları koddan canlı hesaplanır, GLB içinde klip olarak yoktur. Kapı kolunu el yaklaşık tutar.
-- Ekip polisi modeli 25 malzemelidir (kişi başı 25 çizim çağrısı); telefonda ilk hızlandırılacak yer burasıdır.
-- Yüz mimiği, ağız hareketi, mesafeye göre nefes sesi yok.
-- Türkçe seslendirme cihazın kendi sesidir (yoksa yalnız altyazı); ortam konuşması kaydı yok.
-- Motosikletli NPC'ler, bisikletliler, park yerinden çıkan araç ve açılan araç kapısı yok.
-- Normal trafik şerit değiştirmez. Fotogerçekçi değildir. Refüj fiziksel engel değil.
-- Ön çatal modelde ayrı parça olmadığı için dönmez (gidon ve eller döner).
-- Destek aracı 200 sn içinde ulaşamazsa talep iptal edilir.
+## Testler
+
+```bash
+npm test                              # benzetim: tüm görevler, yeni olaylar, tutanak kuralı
+node tests/siren-dokunma.mjs          # çoklu dokunuşla siren (yatay ve dikey; önce build)
+node tests/telefon-silah.mjs          # fotoğraf/tutanak akışı, ekipman kısıtları
+node tests/alti-goruntu.mjs           # altı oyun içi görüntü
+```

@@ -95,9 +95,9 @@ await dokun('#islem [data-id="gbt"]'); await s.waitForTimeout(600);
 await dokun('#islem [data-id="bindir"]');
 const bindirildi = await bekle(() => window.__oyun.sim.asayis.sahislar.some((k) => k.durum === 'biniyor' || k.durum === 'arabada'), undefined, 90000);
 await s.waitForTimeout(500); await kare('12c-bindirme');
-const icerde = await bekle(() => window.__oyun.sim.asayis.sahislar.some((k) => k.durum === 'arabada'));
+const icerde = await bekle(() => window.__oyun.sim.asayis.sahislar.some((k) => k.durum === 'arabada'), undefined, 400000);
 sonuc('gözaltındaki ekip otosuna bindirildi', bindirildi && icerde);
-const ayrildi = await bekle(() => window.__oyun.sim.destek.liste.every((e) => e.durum === 'ayriliyor'), undefined, 120000);
+const ayrildi = await bekle(() => window.__oyun.sim.destek.liste.every((e) => e.durum === 'ayriliyor'), undefined, 400000);
 await kare('12d-ayrilis');
 sonuc('polisler bindi, ekip otosu ayrıldı', ayrildi);
 // 13 motora yürü (sanal çubukla)

@@ -242,10 +242,11 @@ export class Dunya {
     this.agacDik(agaclar, r);
     this.levhalar(yol, r);
   }
+  private paket: THREE.InstancedMesh[] = [];
   /** Market, eczane, kafe ve banka: paketin cepheleri, haritadaki yerlerine örneklenir. */
   paketBinalari() {
     const grup = new Map<string, typeof yerlesim.binalar>();
-    for (const b of yerlesim.binalar) { const k = b.m + Math.floor(b.x / 250) + ',' + Math.floor(b.z / 250); if (!grup.has(k)) grup.set(k, []); grup.get(k)!.push(b); }
+    for (const b of yerlesim.binalar) { const k = b.m + Math.floor(b.x / 130) + ',' + Math.floor(b.z / 130); if (!grup.has(k)) grup.set(k, []); grup.get(k)!.push(b); }
     const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), Y = new THREE.Vector3(0, 1, 0), P = new THREE.Vector3(), S = new THREE.Vector3();
     // binaların altı toprak kalmasın: parke zemin
     const zemin = new THREE.InstancedMesh(new THREE.PlaneGeometry(20, 20).rotateX(-Math.PI / 2), undefined, yerlesim.binalar.length);
@@ -258,7 +259,7 @@ export class Dunya {
         if (!o.isMesh) return;
         const m = new THREE.InstancedMesh(o.geometry, o.material, liste.length);
         liste.forEach((b, i) => { m.setMatrixAt(i, m4.compose(P.set(b.x, 0, b.z), q.setFromAxisAngle(Y, b.a), S.set(b.w, (b as any).h ?? 1, b.d)).multiply(o.matrixWorld)); });
-        m.castShadow = m.receiveShadow = true; m.computeBoundingSphere(); this.sahne.add(m);
+        m.castShadow = m.receiveShadow = true; m.computeBoundingSphere(); this.sahne.add(m); this.paket.push(m);
       });
     }
   }
@@ -324,6 +325,8 @@ export class Dunya {
   /** Oyuncunun çevresindeki bina parçalarını kurar, uzaktakileri boşaltır. */
   akis(x: number, z: number, hepsi = false) {
     let kalan = hepsi ? 99 : 1;
+    // uzaktaki paket binaları çizilmez
+    for (const m of this.paket) { const c = m.boundingSphere!; m.visible = Math.hypot(c.center.x - x, c.center.z - z) - c.radius < 280; }
     const liste = [...this.bekleyen].map(([a, q]) => [a, q, Math.hypot((q.bx + 0.5) * PARCA - x, (q.bz + 0.5) * PARCA - z)] as const).sort((a, b) => a[2] - b[2]);
     for (const [a, q, d] of liste) {
       const var_ = this.kurulu.get(a);
